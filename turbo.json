@@ -1,0 +1,21 @@
+{
+  "$schema": "https://turborepo.dev/schema.json",
+  "globalDependencies": [".node-version", "pnpm-workspace.yaml"],
+  "globalPassThroughEnv": ["NEXT_TELEMETRY_DISABLED"],
+  "remoteCache": { "enabled": false },
+  "tasks": {
+    "dev": { "cache": false, "persistent": true },
+    "lint": {},
+    "check-types": { "cache": false },
+    "test": {},
+    "build": { "cache": false },
+    "@belladona/api#dev": {
+      "cache": false,
+      "persistent": true,
+      "envMode": "loose"
+    },
+    "@belladona/api#lint": { "cache": false, "envMode": "loose" },
+    "@belladona/api#test": { "cache": false, "envMode": "loose" },
+    "@belladona/api#build": { "cache": false, "envMode": "loose" }
+  }
+}

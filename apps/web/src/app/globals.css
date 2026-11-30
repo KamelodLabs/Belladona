@@ -1,0 +1,23 @@
+:root {
+  color-scheme: light dark;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+}
+
+body {
+  max-inline-size: 64ch;
+  margin: 1rem auto;
+  padding: 0 1rem;
+  overflow-wrap: anywhere;
+}
+
+h1 {
+  scroll-margin-block-start: 1rem;
+}
+
+body > a {
+  display: inline-flex;
+  align-items: center;
+  min-block-size: 44px;
+  touch-action: manipulation;
+}

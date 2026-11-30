@@ -1,0 +1,4 @@
+{
+  "*.{js,mjs,cjs,ts,tsx,json,md,yaml,yml,css}": "prettier --ignore-path .prettierignore --ignore-unknown --write",
+  "*.go": "gofmt -w"
+}

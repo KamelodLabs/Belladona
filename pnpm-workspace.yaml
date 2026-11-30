@@ -1,0 +1,9 @@
+packages:
+  - apps/*
+
+engineStrict: true
+
+# These optional install scripts are not needed for the starter or its checks.
+ignoredBuiltDependencies:
+  - sharp
+  - unrs-resolver

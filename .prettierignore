@@ -1,0 +1,9 @@
+pnpm-lock.yaml
+node_modules/
+.next/
+.turbo/
+.build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+.husky/_/
