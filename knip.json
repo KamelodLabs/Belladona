@@ -1,0 +1,19 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["scripts/dev-isolated.integration.mjs"]
+    },
+    "apps/web": {
+      "entry": [
+        "src/app/**/*.{ts,tsx}",
+        "src/**/*.test.{ts,tsx}",
+        "next.config.ts",
+        "dev-isolated.mjs"
+      ]
+    },
+    "apps/api": {
+      "entry": []
+    }
+  }
+}

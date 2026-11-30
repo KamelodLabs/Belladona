@@ -43,7 +43,17 @@ function fixture(t) {
     writeFileSync(path, contents);
   }
   git("init", "--quiet", "--initial-branch=main", "--template=");
-  write("AGENTS.md", "[Docs](docs/README.md)\n");
+  write(
+    "AGENTS.md",
+    "[Docs](docs/README.md)\n\n## Agent surfaces\n\nEdit AGENTS.md.\n",
+  );
+  for (const file of [
+    "CLAUDE.md",
+    "GEMINI.md",
+    ".github/copilot-instructions.md",
+    ".cursor/rules/agents.mdc",
+  ])
+    write(file, "See AGENTS.md.\n");
   write("pnpm-lock.yaml", "lockfileVersion: '9.0'\n");
   write("docs/README.md", "# Docs\n");
   write(
@@ -153,6 +163,15 @@ test("reports broken targets, unsafe links, and unregistered or missing commands
     ],
   );
   assert.match(repo.run([]).stderr, /"docs\/README.md":1: broken-link/);
+});
+
+test("fails when AGENTS.md exists without the Agent surfaces heading", (t) => {
+  const repo = fixture(t);
+  repo.write("AGENTS.md", "[Docs](docs/README.md)\n");
+  assert.deepEqual(
+    report(repo, 1).map(({ code, file }) => [code, file]),
+    [["missing-agent-surfaces", "AGENTS.md"]],
+  );
 });
 
 test("checks live tracked and untracked policy files without writing the fixture index", (t) => {
