@@ -9,6 +9,13 @@ const requiredFiles = [
   "package.json",
   "pnpm-lock.yaml",
 ];
+const adapters = [
+  "CLAUDE.md",
+  "GEMINI.md",
+  ".github/copilot-instructions.md",
+  ".cursor/rules/agents.mdc",
+];
+const adapterPaths = new Set(adapters);
 const lockfile =
   /^(?:pnpm-lock\.yaml|package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|bun\.lockb?|deno\.lock)$/i;
 const pnpmCommands = new Set(["install", "exec", "dlx"]);
@@ -209,7 +216,11 @@ function check(root, diagnostics) {
     const type = kind(path);
     if (type === "missing" || type === "directory") continue;
     const name = posix.basename(path);
-    if (/^agents\.md$/i.test(name) && path !== "AGENTS.md") {
+    if (
+      /^agents\.md$/i.test(name) &&
+      path !== "AGENTS.md" &&
+      !adapterPaths.has(path)
+    ) {
       add(
         "extra-agents",
         path,
@@ -244,6 +255,38 @@ function check(root, diagnostics) {
   }
 
   const read = (file) => utf8.decode(readFileSync(join(root, file)));
+  const hasAgents = files.has("AGENTS.md");
+  const adapterSurface =
+    hasAgents && /^## Agent surfaces\s*$/m.test(read("AGENTS.md"));
+  if (hasAgents && !adapterSurface)
+    add(
+      "missing-agent-surfaces",
+      "AGENTS.md",
+      "Add the exact '## Agent surfaces' heading; without it, adapter checks are disabled.",
+    );
+  if (adapterSurface) {
+    for (const file of adapters) {
+      if (!files.has(file)) {
+        add("missing-adapter", file, "Expected a thin pointer to AGENTS.md.");
+        continue;
+      }
+      const text = read(file);
+      const lines = text.replace(/\r?\n$/, "").split(/\r?\n/);
+      if (!text.includes("AGENTS.md"))
+        add("adapter-pointer", file, "The adapter must name AGENTS.md.");
+      if (lines.length > 15)
+        add("adapter-too-long", file, "Keep the adapter to at most 15 lines.");
+      if (
+        lines.filter((line) => /^#{1,6}\s/.test(line)).length > 1 ||
+        lines.some((line) => /^#{2,6}\s/.test(line))
+      )
+        add(
+          "adapter-duplicates",
+          file,
+          "Keep one heading; edit AGENTS.md instead of duplicating instructions.",
+        );
+    }
+  }
   const manifests = new Map();
   function scripts(file) {
     if (manifests.has(file)) return manifests.get(file);
