@@ -27,11 +27,15 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .node-version
-          package-manager-cache: false
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+          cache: pnpm
+      - name: Guard changed content
+        if: github.event_name == 'pull_request'
+        run: node scripts/guard.mjs --diff --base "origin/${{ github.event.pull_request.base.ref }}"
       - name: Check repository docs
         run: pnpm run docs:check
       - name: Test repository tooling
@@ -40,6 +44,11 @@ jobs:
         run: pnpm install --frozen-lockfile
       - name: Check formatting
         run: pnpm exec prettier --check .
+      - name: Quality gates
+        run: pnpm run quality
+      - name: Lint commit messages
+        if: github.event_name == 'pull_request' && github.base_ref == 'dev' && !startsWith(github.head_ref, 'sync/')
+        run: pnpm exec commitlint --from "${{ github.event.pull_request.base.sha }}" --to "${{ github.event.pull_request.head.sha }}" --verbose
       - name: Lint, type-check, and test the web app
         run: pnpm exec turbo run lint check-types test --filter=@belladona/web
       - name: Build the web app

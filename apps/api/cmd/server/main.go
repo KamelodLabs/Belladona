@@ -12,16 +12,18 @@ import (
 	"syscall"
 	"time"
 
+	"belladona.local/api/internal/config"
 	"belladona.local/api/internal/httpapi"
 )
 
 func main() {
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	addr := os.Getenv("BELLADONA_API_ADDR")
-	if addr == "" {
-		addr = "127.0.0.1:8080"
+	addr, err := config.Addr()
+	if err != nil {
+		log.Print(err)
+		os.Exit(1)
 	}
-	err := run(ctx, addr)
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	err = run(ctx, addr)
 	stop()
 	if err != nil {
 		log.Print(err)
