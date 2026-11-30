@@ -3,6 +3,10 @@ node_modules/
 .turbo/
 .build/
 .dev-isolated/
+.dev/
+.cache/
+.atl/
+.codegraph/
 coverage/
 *.tsbuildinfo
 next-env.d.ts

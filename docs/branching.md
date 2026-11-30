@@ -38,6 +38,17 @@ git branch --list dev staging main
 - **Promote the reviewed tree:** Confirm `git rev-parse "STAGING_SHA^{tree}" "PR_HEAD_SHA^{tree}"` returns two identical tree IDs before merging into `main`. Compare again using the resulting `main` commit in place of `PR_HEAD_SHA`. If the trees differ, stop and investigate rather than treating the result as the release candidate.
 - **After the promotion:** Sync the validated `main` tip back to `dev` by reviewed merge PR, starting from `dev` and merging the frozen `main` SHA when they diverge. This carries the approved content and both histories upstream without discarding newer work on `dev`. If the host cannot open a history-only sync PR, stop and agree on a reviewed path; do not bypass protections.
 
-## Host setup (not configured)
+## Automated candidate (optional)
 
-After a remote is chosen and CI reports both check names, maintainers can configure a ruleset for `dev`, `staging`, and `main`: require PRs, approvals and both checks, enable strict up-to-date checks, and block force-pushes and deletion. Enable merge commits; **do not require linear history** on these branches. The workflow cannot configure these settings. See the [Rose audit](rose-audit.md) for the branching trap this process avoids.
+`pnpm promote status` reports local and `origin` SHAs, ancestry, and open promotion PRs without fetching. To build a candidate, run `pnpm promote start staging` (dry run by default), then re-run with `--yes` to fetch, create, push, and open the PR. Use `pnpm promote start main --yes` for `main`, and add `--watch` to follow checks after the PR is created.
+
+The command freezes the source and destination SHAs, starts the candidate from the destination tip, and merges the frozen source with a merge commit. It only freezes, builds, pushes, and opens the PR; it never merges, approves, or force-pushes. Promotion to `main` requires `origin/main` to be an ancestor of the frozen `origin/staging` SHA and enforces tree equality with the source before pushing. If either branch advances, discard the candidate and rebuild from the new tips.
+
+## Host setup
+
+Two repository rulesets are applied to `KamelodLabs/Belladona`:
+
+- **Protect dev** (`refs/heads/dev`): require pull requests and the **Web checks** and **Go checks** status checks, require branches to be up to date (strict), block force-pushes and deletion, and allow merge and squash merges.
+- **Protect promotion branches** (`refs/heads/staging`, `refs/heads/main`): the same gates, but allow **merge commits only** — no squash or rebase on a promotion.
+
+Neither ruleset requires linear history, both use 0 required approvals for solo operation, and both apply to administrators (no bypass actors). The process still expects human review of the combined diff and both checks. See the [Rose audit](rose-audit.md) for the branching trap this process avoids.
