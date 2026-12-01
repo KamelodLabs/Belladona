@@ -1,6 +1,6 @@
 # Belladona
 
-Belladona is a two-app monorepo: a Next.js web app and a Go HTTP API. They run independently. The web app has one page, and the API exposes a health endpoint. No credentials or database are needed.
+Belladona is a two-app monorepo: a Next.js web app and a Go HTTP API. They run independently. The web app renders a static KDL-based SaaS overview dashboard at `/`, and the API exposes a health endpoint. No credentials or database are needed.
 
 Find the [docs index](docs/README.md) and [command index](docs/scripts.md) for local checks, isolated dev, and branch and artifact runbooks.
 
@@ -16,7 +16,7 @@ pnpm dev
 
 | Service              | Local URL                                                    | Expected result             |
 | -------------------- | ------------------------------------------------------------ | --------------------------- |
-| Web `@belladona/web` | [http://127.0.0.1:3000](http://127.0.0.1:3000)               | Belladona heading           |
+| Web `@belladona/web` | [http://127.0.0.1:3000](http://127.0.0.1:3000)               | KDL overview dashboard      |
 | API `@belladona/api` | [http://127.0.0.1:8080/health](http://127.0.0.1:8080/health) | `200` and `{"status":"ok"}` |
 
 Use `pnpm dev --filter @belladona/web` or `pnpm dev --filter @belladona/api` to start one app. Stop with Ctrl+C. The web app reloads on edits; for Go edits, restart the API. Set `BELLADONA_API_ADDR` to override the API bind address. Port 8080 binds to loopback by default.
