@@ -1,0 +1,30 @@
+schema-version: "1.0"
+product:
+  id: belladona
+  name: Belladona
+kdl:
+  version: 2.0.0-dev.1
+  affinity: A0
+identity:
+  brand-theme: native
+experience:
+  appearance: light
+  density: standard
+  expression: E2
+  platforms:
+    - web
+architecture:
+  blueprints: []
+  extensions: []
+localization:
+  default-locale: en
+  supported-locales:
+    - en
+resources:
+  kdl-source: design-system/kamelod
+  identity-status: base-palette
+  custom-visual-identity: deferred
+  adoption-scope: tokens-and-components
+  license-status: owner-authorized
+quality:
+  profile: QP1

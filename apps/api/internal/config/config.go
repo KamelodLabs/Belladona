@@ -36,12 +36,8 @@ func validateAddr(addr string) error {
 	if err != nil {
 		return fmt.Errorf("address %q: %w", addr, err)
 	}
-	n, err := strconv.ParseUint(port, 10, 16)
-	if err != nil {
-		return fmt.Errorf("address %q: port %q must be a number from 1 to 65535", addr, port)
-	}
-	if n == 0 {
-		return fmt.Errorf("address %q: port must be between 1 and 65535", addr)
+	if _, err := strconv.ParseUint(port, 10, 16); err != nil {
+		return fmt.Errorf("address %q: port %q must be a number from 0 to 65535", addr, port)
 	}
 	return nil
 }

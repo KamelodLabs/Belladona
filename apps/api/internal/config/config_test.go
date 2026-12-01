@@ -24,7 +24,7 @@ func TestAddr(t *testing.T) {
 		{name: "empty port", set: true, value: "127.0.0.1:", wantErr: true},
 		{name: "non-numeric port", set: true, value: "127.0.0.1:http", wantErr: true},
 		{name: "negative port", set: true, value: "127.0.0.1:-1", wantErr: true},
-		{name: "zero port", set: true, value: "127.0.0.1:0", wantErr: true},
+		{name: "zero port", set: true, value: "127.0.0.1:0", want: "127.0.0.1:0"},
 		{name: "port above range", set: true, value: "127.0.0.1:65536", wantErr: true},
 		{name: "too many colons", set: true, value: "127.0.0.1:8080:extra", wantErr: true},
 		{name: "leading space", set: true, value: " 127.0.0.1:8080", wantErr: true},
