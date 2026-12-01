@@ -10,6 +10,18 @@ The web app is a Next.js App Router project. Imports flow one way: route → fea
 
 Use the `@/` alias across layers. Relative imports are for files inside the same feature or layer. ESLint enforces the public feature entry for `src/app`.
 
+## Overview feature
+
+`src/features/overview` renders the `/` route as a static SaaS workspace overview. It uses
+feature-local demo data for metrics, revenue, plan usage and customer activity; there is no client
+state, fetching, API coupling or persistence. The feature is a server component. Its icons are
+inline SVG components derived from the pinned KDL Lucide set, and its layout is styled by the
+curated KDL component layer in `design-system/kamelod/components.css`.
+
+The overview test renders through `renderToStaticMarkup` and checks the primary heading, key metric
+copy and the activity table. Keep mock interactions honest: use buttons with `aria-describedby`
+pointing to the visible mock note instead of dead links.
+
 ## Rendering and interactivity
 
 Components are server components by default. Add `"use client"` only to an island that needs state, effects, or browser events, and keep that island small; server components can render it. Prefer passing data down as props over client-side fetching.

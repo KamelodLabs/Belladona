@@ -1,0 +1,25 @@
+# Belladona semantic tokens over the pinned KDL Native base.
+# Values are aliases from design-system/kamelod/native.css; no primitive values are duplicated here.
+schema: kdl-product-tokens/1
+product:
+  id: belladona
+  name: Belladona
+kdl:
+  version: 2.0.0-dev.1
+  source: design-system/kamelod/native.css
+  source-sha256: 0e8bb8c2c785989f8079033cef59e802196e2b06181995306e9b45520cb2d206
+appearance:
+  default: light
+  supported:
+    - light
+tokens:
+  color:
+    canvas: var(--canvas)
+    surface: var(--surface)
+    ink: var(--ink)
+    secondary: var(--secondary)
+    action: var(--action)
+    focus: var(--focus)
+  font:
+    display: var(--kdl-identity-font-display)
+    interface: var(--kdl-identity-font-interface)
