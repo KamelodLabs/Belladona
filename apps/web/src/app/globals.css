@@ -1,7 +1,11 @@
+@import "../../../../design-system/kamelod/native.css";
+
 :root {
-  color-scheme: light dark;
-  font-family: system-ui, sans-serif;
   line-height: 1.5;
+}
+
+html {
+  background: var(--canvas);
 }
 
 body {
@@ -9,10 +13,27 @@ body {
   margin: 1rem auto;
   padding: 0 1rem;
   overflow-wrap: anywhere;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: var(--kdl-identity-font-interface);
 }
 
 h1 {
   scroll-margin-block-start: 1rem;
+  font-family: var(--kdl-identity-font-display);
+}
+
+p {
+  color: var(--secondary);
+}
+
+a {
+  color: var(--action);
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
 }
 
 body > a {

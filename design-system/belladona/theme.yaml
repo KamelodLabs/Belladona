@@ -1,0 +1,35 @@
+# Product theme status for Belladona. The pinned KDL Native base is the only palette in use.
+schema: kdl-product-theme/1
+product:
+  id: belladona
+  name: Belladona
+kdl:
+  version: 2.0.0-dev.1
+  commit: 6cd17aac8506272f8413b7bb396633d7d1e8ab51
+  source: design-system/kamelod/native.css
+  source-sha256: 0e8bb8c2c785989f8079033cef59e802196e2b06181995306e9b45520cb2d206
+appearance:
+  default: light
+  supported:
+    - light
+  deferred:
+    - system
+    - dark
+    - amoled
+density:
+  default: standard
+  supported:
+    - standard
+theme-status: base-palette
+custom-visual-identity: deferred
+resolver:
+  affinity: A0
+  brand-theme: native
+  result: accepted
+  limitations:
+    - KDL 2.0.0-dev.1 resolves only the A0/Native preview.
+    - System appearance is deferred; light is declared explicitly.
+    - Dark and amoled blocks exist in native.css but are not enabled by this product.
+license:
+  status: internal-use
+  note: KDL LICENSE.md grants no public license or redistribution rights.

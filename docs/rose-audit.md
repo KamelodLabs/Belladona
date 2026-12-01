@@ -4,6 +4,16 @@
 
 **Evidence:** Two read-only audits covered tracked Rose commit `cbb1dc7` (`cbb1dc709a1e78e2df881f6b6534c73abe8ad2d5`). The implementation session confirmed that commit at `HEAD` and checked selected evidence against the tracked tree. Paths and line ranges below refer to **Rose**, unless linked to a Belladona file. The audit did not execute Rose or verify its live GitHub settings or deployed behavior.
 
+## Superseding decision (2026-11-30): KDL token layer
+
+The original decision above and the **Web design** row below remain the historical record of the
+Rose audit. On 2026-11-30, Belladona adopted the Kamelod Design Language (KDL) **token layer only**:
+a checksummed `native.css` snapshot plus repository-local semantic token and theme files. This
+replaces the earlier "no design system" stance for tokens and base styling. It does not adopt KDL
+components, fonts, icons, product-kit assets or mobile UI; those remain out of scope. See the
+[design authority](design-system/DESIGN.md), [provenance](design-system/PROVENANCE.md), and
+[product manifest](../kamelod.product.yaml).
+
 ## Adoption matrix
 
 | Area                                | Observed in Rose                                                                                                                                                                                                                                                                                                                                                                                                                                                    | Belladona decision and reason                                                                                                                                                                                                                                                                                                        |
