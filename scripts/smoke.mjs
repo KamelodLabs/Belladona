@@ -105,8 +105,9 @@ async function smoke() {
   ]);
 
   assert.equal(home.response.status, 200);
-  assert.match(home.body, /<h1\b[^>]*>Belladona<\/h1>/);
-  console.log(`PASS web GET ${home.url}: 200 with Belladona heading`);
+  assert.match(home.body, /<h1\b[^>]*>Overview<\/h1>/);
+  assert.match(home.body, /Monthly recurring revenue/);
+  console.log(`PASS web GET ${home.url}: 200 with the KDL overview dashboard`);
 
   assert.equal(health.response.status, 200);
   assert.equal(health.response.headers.get("content-type"), "application/json");
