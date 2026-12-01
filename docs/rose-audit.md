@@ -4,14 +4,19 @@
 
 **Evidence:** Two read-only audits covered tracked Rose commit `cbb1dc7` (`cbb1dc709a1e78e2df881f6b6534c73abe8ad2d5`). The implementation session confirmed that commit at `HEAD` and checked selected evidence against the tracked tree. Paths and line ranges below refer to **Rose**, unless linked to a Belladona file. The audit did not execute Rose or verify its live GitHub settings or deployed behavior.
 
-## Superseding decision (2026-11-30): KDL token layer
+## Superseding decisions: KDL tokens and local components
 
 The original decision above and the **Web design** row below remain the historical record of the
-Rose audit. On 2026-11-30, Belladona adopted the Kamelod Design Language (KDL) **token layer only**:
-a checksummed `native.css` snapshot plus repository-local semantic token and theme files. This
-replaces the earlier "no design system" stance for tokens and base styling. It does not adopt KDL
-components, fonts, icons, product-kit assets or mobile UI; those remain out of scope. See the
-[design authority](design-system/DESIGN.md), [provenance](design-system/PROVENANCE.md), and
+Rose audit. On 2026-11-30, Belladona adopted the Kamelod Design Language (KDL) token layer: a
+checksummed `native.css` snapshot plus repository-local semantic token and theme files. On
+2026-12-01, the placeholder home page was replaced with a static KDL overview dashboard and a
+curated local component layer. The mock uses feature-local demo data only; it has no backend
+integration, client-side state or live product behavior. It also bundles the three KDL variable
+fonts and a selected subset of KDL Lucide icons, with their licenses and provenance. This replaces
+the earlier "no design system" stance for tokens, base styling and the overview mock, but it does
+not add product features, hosting or mobile UI. See the
+[design authority](design-system/DESIGN.md), [provenance](design-system/PROVENANCE.md),
+[third-party notices](../design-system/kamelod/THIRD_PARTY_NOTICES.md), and
 [product manifest](../kamelod.product.yaml).
 
 ## Adoption matrix
@@ -34,7 +39,7 @@ components, fonts, icons, product-kit assets or mobile UI; those remain out of s
 
 ## Belladona verification
 
-- **Locally exercised:** Frozen root install, `pnpm verify`, the [web render test](../apps/web/src/features/home/home.test.tsx), both Go packages, and [production HTTP smoke](../scripts/smoke.mjs) on Windows. The smoke checks web HTML, health JSON, unsupported POST, and exit `1` on a second API process’s bind failure. Go cancellation is tested separately; the POSIX signal assertion does not run on Windows.
+- **Locally exercised:** Frozen root install, `pnpm verify`, the [web render test](../apps/web/src/features/overview/overview.test.tsx), both Go packages, and [production HTTP smoke](../scripts/smoke.mjs) on Windows. The smoke checks web HTML, health JSON, unsupported POST, and exit `1` on a second API process’s bind failure. Go cancellation is tested separately; the POSIX signal assertion does not run on Windows.
 - **Other checks:** [`ci.yml`](../.github/workflows/ci.yml) passed actionlint; action pins matched upstream release tag refs, dereferencing annotated tags. The configured pre-commit hook ran with an empty index, commitlint accepted `feat(api): add health endpoint` and rejected `add health endpoint`, and ESLint accepted a public feature alias while rejecting deep and reverse aliases. No files were staged to exercise the staged-file rewrite.
 - **Not hosted or exercised here:** GitHub Actions runs, GitHub rulesets and Dependabot updates, Linux race checks, browser E2E, containers, and deploys.
 

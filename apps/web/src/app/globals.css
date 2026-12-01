@@ -1,34 +1,100 @@
 @import "../../../../design-system/kamelod/native.css";
+@import "../../../../design-system/kamelod/components.css";
 
 :root {
-  line-height: 1.5;
+  --space-2xs: calc(var(--kdl-semantic-spacing-stack-related) / 2);
+  --space-xs: var(--kdl-semantic-spacing-stack-related);
+  --space-sm: calc(var(--kdl-semantic-spacing-stack-related) * 1.5);
+  --space-md: var(--kdl-semantic-spacing-stack-content);
+  --space-lg: calc(var(--kdl-semantic-spacing-stack-content) * 1.25);
+  --space-xl: var(--kdl-semantic-spacing-group-default);
+  --space-2xl: var(--kdl-semantic-spacing-section-default);
+  --space-3xl: calc(var(--kdl-semantic-spacing-section-default) * 1.5);
+
+  --radius-compact: var(--kdl-semantic-radius-compact);
+  --radius-control: var(--kdl-semantic-radius-control);
+  --radius-container: var(--kdl-semantic-radius-container);
+  --radius-pill: var(--kdl-semantic-radius-capsule);
+
+  --motion-feedback: var(--kdl-semantic-motion-feedback);
+  --motion-state: var(--kdl-semantic-motion-state);
+  --motion-enter: var(--kdl-semantic-motion-enter);
+  --ease-standard: var(--kdl-primitive-easing-balanced);
+  --ease-enter: var(--kdl-primitive-easing-enter);
+
+  --surface-raised: var(--kdl-semantic-color-surface-raised);
+  --surface-inset: var(--kdl-semantic-color-surface-inset);
+
+  --success: var(--kdl-semantic-color-feedback-success-foreground);
+  --success-bg: var(--kdl-semantic-color-feedback-success-background);
+  --warning: var(--kdl-semantic-color-feedback-warning-foreground);
+  --warning-bg: var(--kdl-semantic-color-feedback-warning-background);
+  --info: var(--kdl-semantic-color-feedback-info-foreground);
+  --info-bg: var(--kdl-semantic-color-feedback-info-background);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 html {
   background: var(--canvas);
+  color-scheme: light;
 }
 
 body {
-  max-inline-size: 64ch;
-  margin: 1rem auto;
-  padding: 0 1rem;
-  overflow-wrap: anywhere;
-  background: var(--surface);
+  min-block-size: 100dvh;
+  margin: 0;
+  background: var(--canvas);
   color: var(--ink);
   font-family: var(--kdl-identity-font-interface);
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
 }
 
-h1 {
-  scroll-margin-block-start: 1rem;
+h1,
+h2,
+h3,
+h4,
+p,
+figure {
+  margin-block: 0;
+}
+
+h1,
+h2,
+h3,
+h4 {
   font-family: var(--kdl-identity-font-display);
+  line-height: 1.12;
+  text-wrap: balance;
 }
 
 p {
-  color: var(--secondary);
+  text-wrap: pretty;
 }
 
 a {
-  color: var(--action);
+  color: var(--focus);
+  text-underline-offset: 0.2em;
+}
+
+button,
+input {
+  font: inherit;
+}
+
+button {
+  color: inherit;
+}
+
+.icon {
+  flex: none;
+  inline-size: 1.25rem;
+  block-size: 1.25rem;
 }
 
 :focus-visible {
@@ -36,9 +102,40 @@ a {
   outline-offset: 2px;
 }
 
-body > a {
+::selection {
+  background: var(--context);
+  color: var(--on-context);
+}
+
+.visually-hidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  padding: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.skip-link {
+  position: fixed;
+  inset-block-start: var(--space-md);
+  inset-inline-start: var(--space-md);
+  z-index: 20;
   display: inline-flex;
   align-items: center;
-  min-block-size: 44px;
+  min-block-size: 2.75rem;
+  padding: 0 var(--space-md);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
   touch-action: manipulation;
+  transform: translateY(calc(-100% - var(--space-md)));
+}
+
+.skip-link:focus-visible {
+  transform: translateY(0);
 }

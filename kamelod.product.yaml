@@ -24,7 +24,7 @@ resources:
   kdl-source: design-system/kamelod
   identity-status: base-palette
   custom-visual-identity: deferred
-  adoption-scope: tokens-only
-  license-status: internal-use-review
+  adoption-scope: tokens-and-components
+  license-status: owner-authorized
 quality:
   profile: QP1
