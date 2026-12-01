@@ -10,12 +10,12 @@ This is the canonical contributor guide. Open it explicitly if your tool did not
 
 For promotion work, use `pnpm promote` (dry run unless `--yes` is passed); it freezes refs, builds a destination-based candidate, and opens a PR without merging. See [branching and promotion](docs/branching.md).
 
-| Working on               | Open first                                                                                             | Focused check                                                        |
-| ------------------------ | ------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
-| Web routes or features   | [`apps/web/src/app`](apps/web/src/app), [`home.test.tsx`](apps/web/src/features/home/home.test.tsx)    | `pnpm --filter @belladona/web test`                                  |
-| API routing or lifecycle | [`apps/api/internal/httpapi`](apps/api/internal/httpapi), [`apps/api/cmd/server`](apps/api/cmd/server) | `go test ./...` from `apps/api`                                      |
-| Tooling or docs          | [Command index](docs/scripts.md), [CI](.github/workflows/ci.yml)                                       | `pnpm docs:check`, `pnpm test:tooling`, `pnpm guard`, `pnpm quality` |
-| Branches or promotion    | [Branching and promotion](docs/branching.md)                                                           | `pnpm promote status`, then compare the frozen SHAs                  |
+| Working on               | Open first                                                                                                      | Focused check                                                        |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| Web routes or features   | [`apps/web/src/app`](apps/web/src/app), [`overview.test.tsx`](apps/web/src/features/overview/overview.test.tsx) | `pnpm --filter @belladona/web test`                                  |
+| API routing or lifecycle | [`apps/api/internal/httpapi`](apps/api/internal/httpapi), [`apps/api/cmd/server`](apps/api/cmd/server)          | `go test ./...` from `apps/api`                                      |
+| Tooling or docs          | [Command index](docs/scripts.md), [CI](.github/workflows/ci.yml)                                                | `pnpm docs:check`, `pnpm test:tooling`, `pnpm guard`, `pnpm quality` |
+| Branches or promotion    | [Branching and promotion](docs/branching.md)                                                                    | `pnpm promote status`, then compare the frozen SHAs                  |
 
 ## Agent surfaces
 

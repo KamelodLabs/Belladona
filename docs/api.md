@@ -4,7 +4,7 @@ The API is a standard-library Go HTTP service. `cmd/server` is the composition r
 
 ## Packages
 
-- `internal/config` resolves the bind address from `BELLADONA_API_ADDR`. The default is `127.0.0.1:8080`. The value must be `host:port`; an empty host such as `:8080` is allowed.
+- `internal/config` resolves the bind address from `BELLADONA_API_ADDR`. The default is `127.0.0.1:8080`. The value must be `host:port`; an empty host such as `:8080` is allowed. A port of `0` requests an OS-assigned ephemeral port, and the server logs the resulting address.
 - `internal/httpapi` owns transport: route registration and HTTP behavior. `NewRouter` returns the `http.Handler` used by the server.
 - Handlers stay in `internal/<domain>` as those packages appear. The starter has no domain package yet, so the health handler lives in `internal/httpapi`.
 

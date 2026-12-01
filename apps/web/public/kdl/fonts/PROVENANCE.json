@@ -1,0 +1,49 @@
+{
+  "source": "https://github.com/google/fonts",
+  "commit": "5026800714d07231937d92eb4cceabf06e05d74e",
+  "retrieved": "2026-11-28",
+  "license": "OFL-1.1",
+  "transformation": "Variable TTF downloaded from the pinned Google Fonts commit and compressed to WOFF2 with fontTools 4.63.0 + Brotli; variable axes preserved.",
+  "fonts": [
+    {
+      "id": "space-grotesk",
+      "family": "Space Grotesk",
+      "file": "space-grotesk.woff2",
+      "sha256": "8e085aa438094f11487a836652edd5c054fa6a96f63fc7c282105ee3a4b08c07",
+      "license-file": "space-grotesk.LICENSE.txt",
+      "license-sha256": "c6dec685825f73b18c20926fddc65e8315642e12986f15db0699170940a09efc",
+      "version": "Version 2.000",
+      "axes": {
+        "wght": [300, 300, 700]
+      },
+      "source-url": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/spacegrotesk/SpaceGrotesk%5Bwght%5D.ttf"
+    },
+    {
+      "id": "instrument-sans",
+      "family": "Instrument Sans",
+      "file": "instrument-sans.woff2",
+      "sha256": "55ff84a7a3ac3d4b37b1d071f23e6c9403813dc958f073b5e654f48eba690781",
+      "license-file": "instrument-sans.LICENSE.txt",
+      "license-sha256": "9e27a72ed30eb49a08678f6a5d6ed98ec7ba5368f541637ee0683ec9134ef966",
+      "version": "Version 1.000;gftools[0.9.28]",
+      "axes": {
+        "wdth": [75, 100, 100],
+        "wght": [400, 400, 700]
+      },
+      "source-url": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/instrumentsans/InstrumentSans%5Bwdth,wght%5D.ttf"
+    },
+    {
+      "id": "source-code-pro",
+      "family": "Source Code Pro",
+      "file": "source-code-pro.woff2",
+      "sha256": "d5354036d08c4a7cea27a1e02bd3c1bc2fbfdd8c85818a35ee890068eb4a4217",
+      "license-file": "source-code-pro.LICENSE.txt",
+      "license-sha256": "4a4a4179a96b5ef6786186d199f0d049b151352f460b8d2f3c00083792f37dd9",
+      "version": "Version 1.026;hotconv 1.1.0;makeotfexe 2.6.0",
+      "axes": {
+        "wght": [200, 200, 900]
+      },
+      "source-url": "https://raw.githubusercontent.com/google/fonts/5026800714d07231937d92eb4cceabf06e05d74e/ofl/sourcecodepro/SourceCodePro%5Bwght%5D.ttf"
+    }
+  ]
+}
