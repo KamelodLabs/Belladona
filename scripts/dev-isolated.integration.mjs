@@ -155,7 +155,7 @@ watchFile("fixture-stop-web", { interval: 100 }, (stat) => {
       assert.ok(existsSync(join(dir, "apps/web/.next/dev")));
     }
     for (const { webUrl, apiUrl } of [one, two]) {
-      assert.match(await response(webUrl), /<h1[^>]*>Overview<\/h1>/);
+      assert.match(await response(webUrl), /<h1[^>]*>Asistente de IA<\/h1>/);
       assert.deepEqual(JSON.parse(await response(`${apiUrl}/health`)), {
         status: "ok",
       });
@@ -171,7 +171,7 @@ watchFile("fixture-stop-web", { interval: 100 }, (stat) => {
     const original = await readFile(home, "utf8");
     await writeFile(
       home,
-      original.replace(">Overview</h1>", ">Overview live edit</h1>"),
+      original.replace('"Asistente de IA"', '"Asistente de IA live edit"'),
     );
     const deadline = Date.now() + 45_000;
     let html;
@@ -179,17 +179,20 @@ watchFile("fixture-stop-web", { interval: 100 }, (stat) => {
       await delay(150);
       html = await response(one.webUrl);
     } while (
-      !html.includes("Overview live edit</h1>") &&
+      !html.includes("Asistente de IA live edit</h1>") &&
       Date.now() < deadline
     );
-    assert.match(html, /Overview live edit<\/h1>/);
-    assert.doesNotMatch(await response(two.webUrl), /Overview live edit<\/h1>/);
+    assert.match(html, /Asistente de IA live edit<\/h1>/);
+    assert.doesNotMatch(
+      await response(two.webUrl),
+      /Asistente de IA live edit<\/h1>/,
+    );
 
     first.child.stdin.end();
     await finish(first);
     await Promise.all([one.webUrl, one.apiUrl].map(assertClosed));
     assert.equal(existsSync(join(a, guard)), false);
-    assert.match(await response(two.webUrl), /<h1[^>]*>Overview<\/h1>/);
+    assert.match(await response(two.webUrl), /<h1[^>]*>Asistente de IA<\/h1>/);
     assert.deepEqual(JSON.parse(await response(`${two.apiUrl}/health`)), {
       status: "ok",
     });
