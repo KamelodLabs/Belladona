@@ -125,6 +125,43 @@ export const fold = (s = "") =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+export function matchesRecord(
+  query: string,
+  item: Item,
+  linked?: Item,
+  extra: (string | undefined)[] = [],
+) {
+  const client =
+    item.kind === "case" &&
+    linked?.kind === "client" &&
+    !linked.trash &&
+    linked.id === item.client
+      ? linked
+      : undefined;
+  const key = fold(query.trim());
+  const fields = [
+    item.name,
+    item.folio,
+    item.tag,
+    item.owner,
+    item.place,
+    item.email,
+    item.phone,
+    client?.name,
+    client?.email,
+    client?.phone,
+    ...extra,
+  ];
+  if (fold(fields.join(" ")).includes(key)) return true;
+  const digits = key.replace(/\D/g, "");
+  return (
+    !!digits &&
+    /^[+\d\s().-]+$/.test(key) &&
+    [item.phone, client?.phone].some((phone) =>
+      phone?.replace(/\D/g, "").includes(digits),
+    )
+  );
+}
 export const lines = (text = "") =>
   text
     .split("\n")

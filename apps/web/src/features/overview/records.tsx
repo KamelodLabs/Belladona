@@ -33,7 +33,15 @@ import {
   prefs,
   toast,
 } from "./store";
-import { day, stages, fold, row, dateLabel, type Item } from "./model";
+import {
+  day,
+  stages,
+  fold,
+  row,
+  dateLabel,
+  matchesRecord,
+  type Item,
+} from "./model";
 import {
   A,
   Btn,
@@ -76,18 +84,7 @@ export function Records() {
     (d) =>
       (!tag || d.tag === tag) &&
       (!status || status === d.status) &&
-      fold(
-        [
-          d.name,
-          d.folio,
-          d.email,
-          d.phone,
-          d.place,
-          d.tag,
-          d.owner,
-          get(d.client)?.name,
-        ].join(" "),
-      ).includes(fold(q)),
+      matchesRecord(q, d, get(d.client)),
   );
   if (order)
     arr.sort((a, b) =>

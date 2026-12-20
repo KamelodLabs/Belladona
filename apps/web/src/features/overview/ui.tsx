@@ -34,7 +34,7 @@ import {
   visit,
   open,
 } from "./store";
-import { dateLabel, fold, type Item, type Kind } from "./model";
+import { dateLabel, fold, matchesRecord, type Item, type Kind } from "./model";
 export const names: Record<Kind, string> = {
   case: "Expediente",
   client: "Cliente",
@@ -472,20 +472,11 @@ export function Results({ mode }: { mode: string }) {
         : mode === "history"
           ? ["review", "chat"].includes(d.kind)
           : true) &&
-      fold(
-        [
-          d.name,
-          d.text,
-          d.folio,
-          d.tag,
-          d.email,
-          d.phone,
-          d.owner,
-          get(d.matter)?.name,
-          get(d.client)?.name,
-          ...(d.messages || []).flatMap((m) => [m.q, m.a]),
-        ].join(" "),
-      ).includes(fold(q)),
+      matchesRecord(q, d, get(d.client), [
+        d.text,
+        get(d.matter)?.name,
+        ...(d.messages || []).flatMap((m) => [m.q, m.a]),
+      ]),
   );
   return (
     <div className="stack">
