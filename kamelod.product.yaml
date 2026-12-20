@@ -1,12 +1,12 @@
 schema-version: "1.0"
 product:
-  id: belladona
-  name: Belladona
+  id: galeeuz
+  name: Galeeuz
 kdl:
   version: 2.0.0-dev.1
-  affinity: A0
+  affinity: A2
 identity:
-  brand-theme: native
+  brand-theme: galeeuz
 experience:
   appearance: light
   density: standard
@@ -17,13 +17,13 @@ architecture:
   blueprints: []
   extensions: []
 localization:
-  default-locale: en
+  default-locale: es-MX
   supported-locales:
-    - en
+    - es-MX
 resources:
   kdl-source: design-system/kamelod
-  identity-status: base-palette
-  custom-visual-identity: deferred
+  identity-status: product
+  custom-visual-identity: implemented
   adoption-scope: tokens-and-components
   license-status: owner-authorized
 quality:
