@@ -1,23 +1,78 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { expect, test } from "vitest";
+import { test, expect } from "vitest";
 import { Overview } from "./index";
-
-test("renders Overview as the only primary heading", () => {
+import {
+  seed,
+  row,
+  publish,
+  linkStatus,
+  evaluate,
+  extract,
+  day,
+} from "./model";
+import { answer } from "./assistant";
+import { word } from "./files";
+import { unzipSync, strFromU8 } from "fflate";
+test("bootstrap does not disclose another case while opening a link", () => {
   const html = renderToStaticMarkup(<Overview />);
-
-  expect(html.match(/<h1\b/g)).toHaveLength(1);
-  expect(html).toMatch(/<h1\b[^>]*>Overview<\/h1>/);
+  expect(html).toContain("Galeeuz");
+  expect(html).not.toContain("Constructora");
+});
+test("published snapshots exclude internal records, notes and other matters", () => {
+  const d = row("doc", "Visible", {
+    matter: "1",
+    text: "Contenido",
+    notes: [{ from: 0, to: 1, quote: "a", body: "Confidencial" }],
+  });
+  const other = row("doc", "Otro", { matter: "2" });
+  const share = row("share", "Entrega", { matter: "1", ids: [d.id, other.id] });
+  const copy = publish([d, other], share);
+  d.text = "Posterior";
+  expect(copy).toHaveLength(1);
+  expect(copy[0].text).toBe("Contenido");
+  expect(copy[0].notes).toBeUndefined();
+});
+test("links expire at the end of the local calendar day", () => {
+  const d = row("share", "Prueba", { expires: day() });
+  expect(linkStatus(d)).toBe("Activo");
+  expect(linkStatus({ ...d, expires: day(-1) })).toBe("Caducado");
+  expect(linkStatus({ ...d, status: "Revocado" })).toBe("Revocado");
+  expect(linkStatus()).toBe("Inválido");
+});
+test("contract terms and court deadlines have distinct sources", () => {
+  const { items } = seed(),
+    m = items.find((d) => d.id === "exp0"),
+    doc = items.find((d) => d.id === "doc0")!;
+  const tasks = items.filter((d) => d.kind === "task");
+  expect(answer("¿Qué vence mañana?", [doc], tasks, m).source).toBe(
+    tasks[0].id,
+  );
+  expect(answer("¿Hay renovación?", [doc], tasks, m).quote).toContain(
+    "30 días",
+  );
+  expect(answer("Contrato", [], []).source).toBeUndefined();
+});
+test("review flags evidence and absence separately", () => {
+  const rule = "Penalización | 5 % | 10 %";
+  expect(evaluate(rule, extract("Penalización del 12 %", rule))).toBe(
+    "Inaceptable",
+  );
+  expect(evaluate(rule, extract("Falta la cláusula", rule))).toBe("Ausente");
+});
+test("word export escapes XML", async () => {
+  const file = word(row("doc", "A", { text: "A & B <Contrato>" }));
+  const xml = strFromU8(
+    unzipSync(new Uint8Array(await file.arrayBuffer()))["word/document.xml"],
+  );
+  expect(xml).toContain("A &amp; B &lt;Contrato&gt;");
 });
 
-test("renders the KDL dashboard metrics and customer activity", () => {
-  const html = renderToStaticMarkup(<Overview />);
-
-  expect(html).toContain("Monthly recurring revenue");
-  expect(html).toContain("$48,240");
-  expect(html).toContain("Open invoices");
-  expect(html).toContain("Northstar Labs");
-  expect(html).toContain("Past due");
-  expect(html).toContain("Scroll horizontally to see MRR and last activity.");
-  expect(html).toContain("Static design-system mock.");
-  expect(html).toMatch(/<table\b/);
+test("la consulta usa la cláusula correcta incluso con flexión verbal", () => {
+  const docs = seed().items.filter(
+    (d) => d.kind === "doc" && d.matter === "exp0",
+  );
+  expect(answer("¿Cómo se renueva el contrato?", docs, []).quote).toContain(
+    "30 días",
+  );
+  expect(answer("¿Hay fideicomiso?", docs, []).source).toBeUndefined();
 });
