@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Plus, Play } from "lucide-react";
+import { Plus } from "lucide-react";
 import {
   open,
   useApp,
@@ -96,19 +96,17 @@ export function Tools() {
                     fold(t.name + " " + t.text).includes(fold(q)),
                 )
                 .map((t) => (
-                  <article className="stack" key={t.id}>
+                  <article className="stack directCard" key={t.id}>
                     <div className="between">
                       <small>
                         {t.tag || title} · {t.place || "Despacho"}
                       </small>
                       <Favorite d={t} />
                     </div>
-                    <h2>{t.name}</h2>
+                    <h2>
+                      <A to={"/" + page + "/" + t.id}>{t.name}</A>
+                    </h2>
                     <p className="cut">{t.text}</p>
-                    <A className="outline" to={"/" + page + "/" + t.id}>
-                      <Play />
-                      Abrir
-                    </A>
                   </article>
                 ))}
             </div>

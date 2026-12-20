@@ -255,9 +255,6 @@ blockquote {
     z-index: 4;
     box-shadow: var(--shadow);
   }
-  .quick .outline {
-    padding: 7px 9px;
-  }
 }
 @media (max-width: 900px) {
   .shell,
@@ -393,26 +390,9 @@ blockquote {
   .composer .between .flex:last-child {
     margin-left: auto;
   }
-  .quick .between {
-    margin-top: 14px;
-  }
-  .recents,
   .pair {
     grid-template-columns: 1fr;
     gap: 7px;
-  }
-  .recents a {
-    min-height: auto;
-    flex-direction: row;
-    align-items: center;
-    padding: 12px;
-    gap: 10px;
-  }
-  .recents svg {
-    margin: 0;
-  }
-  .recents small {
-    margin-left: auto;
   }
   .file {
     flex-wrap: wrap;

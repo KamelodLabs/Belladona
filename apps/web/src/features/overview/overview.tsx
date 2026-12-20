@@ -1,9 +1,9 @@
 "use client";
+import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import {
   PanelLeft,
-  Search,
   Plus,
   MessageSquare,
   PanelsTopLeft,
@@ -62,7 +62,7 @@ const Studio = dynamic(() => import("./studio"), {
 const Reviews = dynamic(() => import("./review").then((m) => m.Reviews));
 const Compare = dynamic(() => import("./review").then((m) => m.Compare));
 const links: [string, string, typeof Menu][] = [
-  ["assistant", "Asistente", MessageSquare],
+  ["assistant", "Agente", MessageSquare],
   ["studio", "Estudio", PanelsTopLeft],
   ["cases", "Expedientes", BriefcaseBusiness],
   ["clients", "Clientes", Users],
@@ -167,7 +167,7 @@ function Route() {
               <Btn className="outline">Secundario</Btn>
               <Btn disabled>Desactivado</Btn>
               <span className="pill">Revisión</span>
-              <Btn onClick={() => open("search")}>Diálogo</Btn>
+              <Btn onClick={() => open("create")}>Diálogo</Btn>
             </div>
             <Field name="example" title="Campo de texto" />
             <Field
@@ -202,7 +202,11 @@ function ContextPanel() {
   const matter = d?.kind === "case" ? d.id : d?.matter;
   const heading =
     kind === "ask"
-      ? "Consulta · " + (d?.name || "Documentos seleccionados")
+      ? d
+        ? "Consulta · " + d.name
+        : ids?.length
+          ? "Documentos seleccionados"
+          : "Agente"
       : d?.name ||
         {
           history: "Historial",
@@ -287,6 +291,7 @@ function ContextPanel() {
 }
 function Workspace() {
   const { page, p, list, path, current } = useApp();
+  const running = useStateDB()?.running || [];
   const [mobile, set] = useState(false),
     [alerts, show] = useState(false);
   const group = ["reviews", "compare"].includes(page)
@@ -307,10 +312,6 @@ function Workspace() {
       if (e.key === "Escape") {
         set(false);
         show(false);
-      }
-      if (!portal && (e.metaKey || e.ctrlKey) && e.key === "k") {
-        e.preventDefault();
-        open("search");
       }
     }
     window.addEventListener("keydown", key);
@@ -386,17 +387,6 @@ function Workspace() {
             <Plus />
             <span>Crear nuevo</span>
           </Btn>
-          <Btn
-            label="Buscar ⌘ K"
-            onClick={() => {
-              set(false);
-              open("search");
-            }}
-          >
-            <Search />
-            <span>Buscar</span>
-            <kbd>⌘ K</kbd>
-          </Btn>
         </div>
         <nav>
           {links
@@ -462,6 +452,7 @@ function Workspace() {
           </A>
           <Btn label="Notificaciones" onClick={() => show(!alerts)}>
             <Bell />
+            {running.length > 0 && <small>{running.length}</small>}
           </Btn>
         </div>
       </aside>
@@ -473,6 +464,12 @@ function Workspace() {
               <X />
             </Btn>
           </div>
+          {running.map(({ name, controller }, i) => (
+            <div className="between" key={i}>
+              <span className="clip">{name}</span>
+              <Btn onClick={() => controller.abort()}>Detener objetivo</Btn>
+            </div>
+          ))}
           <Rows items={due} />
           {deliveries.map((d) => (
             <A key={d.id} to={"/cases/" + d.matter + "/shared"}>
@@ -487,11 +484,33 @@ function Workspace() {
             <Menu />
           </Btn>
           <b>Galeeuz</b>
-          <Btn label="Buscar" onClick={() => open("search")}>
-            <Search />
+          <Btn
+            label="Crear"
+            onClick={() =>
+              open("create", {
+                matter: current?.kind === "case" ? current.id : current?.matter,
+              })
+            }
+          >
+            <Plus />
           </Btn>
         </div>
         <Route key={path} />
+        <Scheduler />
+        {!["assistant", "studio"].includes(page) && (
+          <Btn
+            className="agentDock"
+            label="Abrir agente"
+            onClick={() =>
+              inspect(
+                "ask",
+                current?.kind === "case" ? current.id : current?.matter,
+              )
+            }
+          >
+            <Orb />
+          </Btn>
+        )}
         <ContextPanel />
         <div className="bottom">
           {links

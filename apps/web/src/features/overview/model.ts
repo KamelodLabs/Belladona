@@ -24,6 +24,8 @@ export type Version = {
   at: number;
 };
 export type Message = {
+  steps?: string[];
+  artifact?: string;
   q: string;
   a: string;
   source?: string;

@@ -12,7 +12,7 @@ Desde la raíz de Belladona, con Node 24.22.2 y pnpm 10.33.4, ejecuta `pnpm inst
 
 ## Recorrido recomendado
 
-1. En Asistente selecciona Contrato de suministro. Pregunta «¿Cómo se renueva?» y abre la fuente. Recupera la conversación en Historial.
+1. En Agente selecciona Contrato de suministro. Pregunta «¿Cómo se renueva?» y abre la fuente. Recupera la conversación en Historial.
 2. En Expedientes abre Contrato de suministro. Revisa el plazo, los documentos y la agenda. Abre el estudio y elige el contrato. Usa Control de cambios, modifica el aviso y abre Revisión. Compara las versiones antes de aceptar cambios. La barra lateral se contrae manualmente. En móvil abre cada panel mediante su botón.
 3. En Biblioteca selecciona el contrato y el anexo. Elige Revisión en tabla, ejecuta, abre una celda y corrígela. En Guías de revisión ejecuta la guía de suministro para ver las diferencias entre las posiciones del despacho y las del contrato.
 4. En Compartidos dentro del expediente genera un enlace con cuestionario o solicitud de archivo. Usa Vista previa. En otra pestaña del mismo navegador completa la solicitud. En la pestaña del despacho acepta la entrega, prepara un borrador y revoca el enlace.
@@ -20,7 +20,7 @@ Desde la raíz de Belladona, con Node 24.22.2 y pnpm 10.33.4, ejecuta `pnpm inst
 
 ## Límites de la simulación
 
-- El espacio se abre como Ana Torres. El acceso, la identidad, las claves, los conectores, los modelos y los roles son simulaciones. Las consultas y revisiones se resuelven con reglas locales. No hay investigación en línea, correo ni generación real. Verifica cualquier resultado en el original.
+- El espacio se abre como Ana Torres. El acceso, la identidad, los servicios en la nube de Preferencias y los roles son simulaciones. El agente usa extracción local por defecto y admite conexiones voluntarias a Ollama y servidores MCP locales. Verifica cualquier resultado en el original.
 - El enlace de portal usa `/p/[token]` y requiere el mismo origen y perfil del navegador. Comparte una instantánea de texto y excluye las notas internas. La navegación, el PIN y los roles de muestra no constituyen aislamiento de datos. La entrega entre dispositivos y el control de accesos requieren servicios futuros.
 - Registros y versiones se almacenan en localStorage. Los originales se conservan en IndexedDB. Los datos no se sincronizan entre perfiles. El límite de almacenamiento depende del navegador. Ante un aviso de cuota, conserva una copia antes de salir. El JSON de la demo excluye los binarios.
 - PDF.js extrae texto de hasta 120 páginas, sin OCR. Se admiten archivos de hasta 20 MB y textos de hasta 300 000 caracteres. Las imágenes incrustadas en el editor están limitadas a 600 KB.
@@ -34,9 +34,9 @@ Desde la raíz usa `pnpm --filter @belladona/web test`, `pnpm --filter @belladon
 
 ## Navegación y trabajo en contexto
 
-Los siete destinos principales son Asistente, Estudio, Expedientes, Clientes, Biblioteca, Agenda y Herramientas. La acción Crear conserva el expediente para tareas y documentos. Biblioteca reúne la revisión en tabla y la comparación. Herramientas reúne guías, plantillas, cuestionarios y flujos. Los enlaces directos anteriores siguen disponibles.
+Los siete destinos principales son Agente, Estudio, Expedientes, Clientes, Biblioteca, Agenda y Herramientas. La acción Crear conserva el expediente para tareas y documentos. Biblioteca reúne la revisión en tabla y la comparación. Herramientas reúne guías, plantillas, cuestionarios y flujos. Los enlaces directos anteriores siguen disponibles.
 
-Prueba el contrato de ejemplo desde la pantalla inicial para obtener una respuesta con fuente en una acción. Es una medida del recorrido de demostración. Medir el tiempo real hasta el primer resultado útil requiere observar a usuarios representativos. Esta versión no envía telemetría.
+En Biblioteca puedes arrastrar uno o varios documentos a una carpeta y deshacer el movimiento. Para subir un documento externo directamente a una carpeta, suéltalo encima de ella. La ruta superior sirve como destino para regresar al nivel anterior. Hay un selector alternativo al marcar documentos.
 
 En Expedientes abre la consulta o una referencia sin abandonar la ficha. En Biblioteca pulsa un documento para leerlo y elige Editar en Estudio para cambiarlo. En Agenda cambia entre Lista, Semana y Kanban conservando los filtros. En Kanban usa el asa con ratón, toque o teclado (espacio, flechas, espacio). Escape cancela. El selector de estado ofrece la misma acción sin arrastrar.
 
@@ -45,3 +45,16 @@ En Expedientes abre la consulta o una referencia sin abandonar la ficha. En Bibl
 - [Divulgación progresiva de Nielsen Norman Group](https://www.nngroup.com/articles/progressive-disclosure/) para situar acciones secundarias dentro de su contexto.
 - [WCAG 2.2, movimientos de arrastre](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) para ofrecer alternativas sin arrastre.
 - [View Transition API de MDN](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) para conectar visualmente la navegación y el título de la ficha. Las transiciones se omiten cuando el navegador carece de soporte o el usuario prefiere menos movimiento.
+
+## Agente de Galeeuz
+
+Elige un expediente o archivos para acotar el contexto. Despacho abarca los documentos del espacio. Los informes generados quedan fuera de búsquedas automáticas para evitar que se reutilicen como fuentes. Puedes adjuntarlos explícitamente.
+
+- En Consulta pregunta «¿Cómo se renueva el contrato?» y pulsa la referencia. En Objetivo pide «Prepara un informe de obligaciones y plazos». Sin modelo, el resultado es una extracción de cláusulas y agenda, con reglas limitadas. La entrega se guarda como documento editable.
+- Escribe «Recuerda que el responsable es Diego». Cambia de expediente y pregunta «¿Qué recuerdas?». Administra las notas en Configurar agente. Las notas explícitas permanecen en el navegador incluso si borras el texto de la conversación.
+- El reloj programa informes locales únicos, diarios y semanales según la zona del navegador. Al reabrir se recupera una ejecución vencida por programación. La pestaña debe estar abierta para ejecutar. El navegador puede ralentizar temporizadores en segundo plano. Los informes se guardan en Biblioteca.
+- Skills admite instrucciones en texto Markdown de hasta 64 KB. El contenido se inserta en la consulta para revisarlo antes de enviarlo. No se ejecutan scripts de archivos importados. Los conectores de archivos y calendario permiten importar documentos y exportar tareas en iCalendar.
+- En Configurar agente y Modelo puedes indicar el nombre de un modelo de Ollama ya instalado que admita llamadas a herramientas. Requiere http://127.0.0.1:11434/api/chat con acceso CORS para el origen de la aplicación. Vacía el nombre para desconectar. El modelo recibe la pregunta, hasta cuatro intercambios y, cuando lo solicita, hasta 50 000 caracteres de documentos, agenda o memoria. Hay un límite de seis rondas. Los objetivos siguen activos al navegar entre pantallas en la misma pestaña. Se pueden detener desde Notificaciones. Cerrar o recargar interrumpe la inferencia.
+- MCP admite descubrimiento y ejecución manual aprobada de herramientas por HTTP local con respuestas JSON o SSE. El servidor debe permitir el origen, los encabezados del protocolo y exponer Mcp-Session-Id cuando lo necesite. Usa servidores de confianza sin autenticación en la URL. Lee los argumentos antes de autorizar y revisa el resultado adjunto. El modelo no ejecuta herramientas externas por su cuenta.
+
+Usa exclusivamente datos ficticios. El almacenamiento local carece de aislamiento entre usuarios del mismo perfil. No hay telemetría de producto.

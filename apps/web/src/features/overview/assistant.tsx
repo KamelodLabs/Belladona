@@ -1,3 +1,5 @@
+import { Controls, notes, Orb } from "./agent";
+import { infer, report } from "./engine";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
@@ -8,20 +10,23 @@ import {
   RotateCcw,
   Square,
   BookOpen,
-  SlidersHorizontal,
   Clock3,
   Scissors,
   X,
-  MessageSquare,
-  Scale,
-  FileText,
-  Columns2,
-  CalendarDays,
-  ChevronRight,
 } from "lucide-react";
-import { inspect, useApp, go, save, visit, update, copy } from "./store";
+import {
+  toast,
+  trackGoal,
+  inspect,
+  useApp,
+  go,
+  save,
+  visit,
+  prefs,
+  copy,
+} from "./store";
 import { row, fold, lines, dateLabel, type Item, type Message } from "./model";
-import { A, Btn, Header, Modal, Multi, Picker, Rows } from "./ui";
+import { A, Btn, Header, Modal, Multi, Picker } from "./ui";
 import { importFiles } from "./files";
 export function Brand() {
   return (
@@ -140,17 +145,19 @@ export function Assistant() {
   const tool = get(tab);
   return (
     <>
-      <Header title={chat?.name || "Asistente"}>
+      <Header title={chat?.name || "Agente"}>
         <Btn className="outline" onClick={() => inspect("history")}>
           <Clock3 />
           Historial
         </Btn>
-        <Btn
-          label="Nueva conversación"
-          onClick={() => go("/assistant/new/" + crypto.randomUUID())}
-        >
-          <Plus />
-        </Btn>
+        {(chat || tool || context) && (
+          <Btn
+            label="Nueva conversación"
+            onClick={() => go("/assistant/new/" + crypto.randomUUID())}
+          >
+            <Plus />
+          </Btn>
+        )}
       </Header>
       <Chat
         key={page + id + tab}
@@ -211,33 +218,45 @@ export function Chat({
     [pending, wait] = useState<Message>(),
     [source, view] = useState<Message>(),
     [chatId, identify] = useState(chat?.id),
-    [model, modelSet] = useState(p.model || "Jurídico");
+    [model, modelSet] = useState("Consulta");
   const current = get(chatId),
     messages = current?.messages || [];
   const all = list("doc").filter((d) => !matter || d.matter === matter);
   const selected = all.filter((d) => ids.includes(d.id));
-  const timer = useRef<ReturnType<typeof setInterval> | null>(null);
+  const timer = useRef<AbortController | null>(null);
+  const [error, fail] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
-  useEffect(
-    () => () => {
-      if (timer.current) clearInterval(timer.current);
-    },
-    [],
-  );
+  const mounted = useRef(true),
+    background = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+      if (!background.current) timer.current?.abort();
+    };
+  }, []);
   useEffect(() => {
     end.current?.scrollIntoView({ block: "nearest" });
   }, [pending, messages.length]);
   const fresh = !messages.length && !pending;
-  function ask(question: string, scope = matter) {
+  async function ask(question: string, scope = matter) {
     if (!question.trim() || pending) return;
-    if (!scope && !ids.length) {
-      show("Documentos");
+    if (p.role === "Lector") {
+      fail("Tu perfil es de solo lectura.");
       return;
     }
+    fail("");
+    const key = fold(question);
+    const remembered = notes(p, scope);
     const docs = ids.length
       ? selected
-      : list("doc").filter((d) => d.matter === scope);
+      : all.filter((d) => d.type !== "agent-report");
+    const tasks = list("task").filter((t) =>
+      scope ? t.matter === scope : !ids.length,
+    );
+    const controller = new AbortController();
+    timer.current = controller;
     const item =
       current ||
       row("chat", question.slice(0, 52), {
@@ -245,12 +264,114 @@ export function Chat({
         ids,
         parent: document?.id,
       });
-    const message = answer(question, docs, list("task"), get(scope));
-    if (p.tone === "Conciso" || model === "Rápido")
-      message.a = message.a.split("\n\n").slice(0, 2).join("\n\n");
-    if (model === "Detallado")
-      message.a +=
-        "\n\nSe consultaron " + docs.length + " documentos de demostración.";
+    let message: Message;
+    const remember = question.trim().match(/^recuerda(?: que)?[,: ]+(.+)/i);
+    const goal =
+      model === "Objetivo" ||
+      /^(?:prepara|genera|crea|elabora|entrega|haz).*?(informe|resumen|reporte|borrador)/.test(
+        key,
+      );
+    if (remember) {
+      prefs({
+        ["notes-" + scope]: JSON.stringify([
+          ...new Set([...remembered, remember[1]]),
+        ]),
+      });
+      message = {
+        q: question,
+        a:
+          "Guardado en la memoria de " +
+          (get(scope)?.name || "este despacho") +
+          ".",
+        steps: ["Guardar nota"],
+      };
+    } else if (/que recuerdas|mis notas|mi memoria/.test(key)) {
+      message = {
+        q: question,
+        a: remembered.join("\n") || "Sin notas en este ámbito.",
+        steps: ["Consultar memoria"],
+      };
+    } else if (p.ollama) {
+      if (
+        !scope &&
+        !ids.length &&
+        !window.confirm(
+          "¿Permitir al modelo local consultar los documentos y la agenda de todo el despacho para este objetivo?",
+        )
+      )
+        return;
+      const status = (a: string) => wait({ q: question, a });
+      background.current = goal;
+      const release = goal ? trackGoal(question, controller) : undefined;
+      status("Analizando el objetivo");
+      try {
+        message = await infer(
+          p.ollama,
+          question,
+          docs,
+          tasks,
+          [...remembered, p.instructions || ""],
+          messages,
+          controller.signal,
+          status,
+        );
+      } catch (e) {
+        if (controller.signal.aborted && mounted.current) wait(undefined);
+        if (!controller.signal.aborted) {
+          wait(undefined);
+          if (mounted.current)
+            fail("No se pudo completar el objetivo. " + String(e));
+          else toast("Objetivo interrumpido. Comprueba el modelo local.");
+        }
+        return;
+      } finally {
+        release?.();
+        background.current = false;
+      }
+      if (controller.signal.aborted) {
+        if (mounted.current) wait(undefined);
+        return;
+      }
+      if (mounted.current) wait(undefined);
+    } else if (goal || /agenda|pendientes|vencimientos/.test(key)) {
+      message = {
+        q: question,
+        a: report(question, docs, tasks, remembered),
+        steps: [
+          "Leer " + docs.length + " documentos",
+          "Comprobar agenda",
+          "Preparar informe",
+        ],
+      };
+    } else {
+      message = answer(question, docs, tasks, get(scope));
+      message.steps = [
+        "Buscar en " + docs.length + " documentos",
+        "Contrastar la cita",
+      ];
+      if (remembered.length && message.a.startsWith("No encontr")) {
+        const related = remembered.filter((n) =>
+          key.split(/\s+/).some((w) => w.length > 4 && fold(n).includes(w)),
+        );
+        if (related.length)
+          message = {
+            q: question,
+            a: related.join("\n"),
+            steps: ["Consultar memoria"],
+          };
+      }
+      if (p.tone === "Conciso")
+        message.a = message.a.split("\n\n").slice(0, 2).join("\n\n");
+    }
+    if (goal && !remember && !/que recuerdas|mis notas|mi memoria/.test(key)) {
+      const doc = row("doc", "Informe · " + question.slice(0, 58), {
+        matter: scope,
+        text: message.a,
+        type: "agent-report",
+      });
+      save(doc, "Informe preparado", mounted.current);
+      message.artifact = doc.id;
+    }
     if (selection && question.includes(selection)) {
       message.quote = selection;
       message.source = document?.id;
@@ -262,32 +383,23 @@ export function Chat({
           .replace(/por medio del presente/gi, "por este escrito") +
         "\n\nValida esta propuesta antes de incorporarla.";
     }
-    sessionStorage.removeItem(draftKey);
+    if (mounted.current || sessionStorage.getItem(draftKey) === question)
+      sessionStorage.removeItem(draftKey);
     write("");
-    wait({ ...message, a: "" });
-    let n = 0;
-    timer.current = setInterval(() => {
-      n += Math.max(10, Math.ceil(message.a.length / 22));
-      if (n < message.a.length) {
-        wait({ ...message, a: message.a.slice(0, n) });
-        return;
-      }
-      clearInterval(timer.current!);
-      wait(undefined);
-      save(
-        {
-          ...item,
-          messages: [...messages, message],
-          matter: scope,
-          ids,
-          tag: secondary ? "Secundario" : model,
-        },
-        "Consulta guardada",
-        true,
-      );
-      identify(item.id);
-      if (!embedded && !current) visit(item);
-    }, 65);
+    save(
+      {
+        ...item,
+        messages: [...messages, message],
+        matter: scope,
+        ids,
+        tag: secondary ? "Secundario" : model,
+      },
+      "Consulta guardada",
+      true,
+    );
+    if (!mounted.current) return;
+    identify(item.id);
+    if (!embedded && !current) visit(item);
   }
   function applyTool(d: Item) {
     show("");
@@ -301,7 +413,9 @@ export function Chat({
       visit(r);
       return;
     }
-    write(d.text || d.name);
+    const next = [d.text || d.name, q].filter(Boolean).join("\n\n");
+    write(next);
+    sessionStorage.setItem(draftKey, next);
     area.current?.focus();
   }
   const cited = get(source?.source);
@@ -314,35 +428,18 @@ export function Chat({
       : cited?.text) ||
     "";
   const at = citedText.indexOf(quote);
-  const tools = list("tool");
-  const recent = list("case").slice(0, 3);
   return (
     <div className={"chatwrap " + (embedded ? "embedded" : "")}>
       <div className={"conversation " + (fresh ? "fresh" : "")}>
         {fresh ? (
           <div className="greet">
-            <Brand />
+            <Orb />
             <h2>
               {embedded
-                ? "Asistente del expediente"
+                ? get(matter)?.name || "Agente"
                 : "Hola, " + p.name.split(" ")[0]}
             </h2>
-            {!embedded && <p>¿En qué vamos a trabajar hoy?</p>}
-            {!q &&
-              !ids.length &&
-              !matter &&
-              get("exp0") &&
-              !get("exp0")?.trash && (
-                <Btn
-                  className="example"
-                  onClick={() => {
-                    setMatter("exp0");
-                    ask("¿Cómo se renueva el contrato?", "exp0");
-                  }}
-                >
-                  Probar con {get("exp0")?.name} <ArrowUp />
-                </Btn>
-              )}
+            {!embedded && <p>¿Qué quieres resolver?</p>}
           </div>
         ) : (
           <div className="messages">
@@ -353,7 +450,23 @@ export function Chat({
                   <Brand />
                   Galeeuz
                 </b>
-                <div className="pre">{msg.a || "Consultando documentos…"}</div>
+                {msg === pending ? (
+                  <div role="status" className="working">
+                    <Orb />
+                    {msg.a}
+                  </div>
+                ) : (
+                  <div className="pre">{msg.a}</div>
+                )}
+                {msg.steps?.length ? (
+                  <details>
+                    <summary>Actividad · {msg.steps.length} pasos</summary>
+                    {msg.steps.map((v, j) => (
+                      <small key={j}>{v}</small>
+                    ))}
+                  </details>
+                ) : null}
+
                 {msg !== pending && (
                   <>
                     <div className="flex">
@@ -380,20 +493,29 @@ export function Chat({
                       <Btn label="Reintentar" onClick={() => ask(msg.q)}>
                         <RotateCcw />
                       </Btn>
-                      <Btn
-                        onClick={() => {
-                          const d = row(
-                            "doc",
-                            "Borrador · " + msg.q.slice(0, 35),
-                            { matter, text: msg.a },
-                          );
-                          save(d, "Borrador creado");
-                          visit(d);
-                        }}
-                      >
-                        <FilePenLine />
-                        Crear borrador
-                      </Btn>
+                      {msg.artifact && get(msg.artifact) ? (
+                        <Btn
+                          className="outline"
+                          onClick={() => visit(get(msg.artifact)!)}
+                        >
+                          Abrir informe
+                        </Btn>
+                      ) : (
+                        <Btn
+                          onClick={() => {
+                            const d = row(
+                              "doc",
+                              "Borrador · " + msg.q.slice(0, 35),
+                              { matter, text: msg.a },
+                            );
+                            save(d, "Borrador creado");
+                            visit(d);
+                          }}
+                        >
+                          <FilePenLine />
+                          Crear borrador
+                        </Btn>
+                      )}
                       {onSuggest && (
                         <Btn
                           onClick={() =>
@@ -421,17 +543,7 @@ export function Chat({
               Usar selección
             </Btn>
           )}
-          {q.startsWith("/") && (
-            <div className="panel flex">
-              {tools
-                .filter((d) => fold(d.name).includes(fold(q.slice(1))))
-                .map((d) => (
-                  <Btn key={d.id} onClick={() => applyTool(d)}>
-                    {d.name}
-                  </Btn>
-                ))}
-            </div>
-          )}
+          {error && <p role="alert">{error}</p>}{" "}
           <div
             className="composer"
             onDragOver={(e) => e.preventDefault()}
@@ -466,9 +578,14 @@ export function Chat({
               </div>
             )}
             <textarea
+              readOnly={!!pending}
               ref={area}
               rows={2}
-              placeholder="Escribe una consulta o usa / para ver herramientas"
+              placeholder={
+                model === "Objetivo"
+                  ? "Describe el resultado que necesitas…"
+                  : "Pregunta o delega un objetivo…"
+              }
               aria-label="Consulta"
               value={q}
               onChange={(e) => {
@@ -498,7 +615,7 @@ export function Chat({
                   <Picker
                     kind="case"
                     value={matter}
-                    empty="Sin expediente"
+                    empty="Despacho"
                     onChange={(v) => {
                       if (messages.length)
                         go(v ? "/assistant/" + v : "/assistant");
@@ -509,19 +626,28 @@ export function Chat({
                     }}
                   />
                 )}
-                <Btn label="Herramientas" onClick={() => show("Herramientas")}>
-                  <Scale />
-                </Btn>
+                <Controls
+                  matter={matter}
+                  ids={ids}
+                  goal={q}
+                  insert={(v) => {
+                    const next = q ? q + "\n" + v : v;
+                    write(next);
+                    sessionStorage.setItem(draftKey, next);
+                    area.current?.focus();
+                  }}
+                  skill={applyTool}
+                  attach={(v) => choose([...new Set([...ids, ...v])])}
+                />{" "}
               </div>
               <div className="flex">
                 <select
-                  aria-label="Modelo de demostración"
+                  aria-label="Modo del agente"
                   value={model}
                   onChange={(e) => modelSet(e.target.value)}
                 >
-                  <option>Jurídico</option>
-                  <option>Rápido</option>
-                  <option>Detallado</option>
+                  <option>Consulta</option>
+                  <option>Objetivo</option>
                 </select>
                 <Btn
                   label={pending ? "Detener" : "Enviar"}
@@ -529,7 +655,7 @@ export function Chat({
                   disabled={!pending && !q.trim()}
                   onClick={() => {
                     if (pending) {
-                      clearInterval(timer.current!);
+                      timer.current?.abort();
                       write(pending.q);
                       wait(undefined);
                     } else ask(q);
@@ -541,110 +667,35 @@ export function Chat({
             </div>
           </div>
           <small className="center">
-            Simulación local · Verifica las fuentes antes de usar una respuesta.
+            {p.ollama ? "Ollama · " + p.ollama : "Extracción local"} ·{" "}
+            {model === "Objetivo"
+              ? "Entrega en Biblioteca"
+              : "Verifica las fuentes"}
           </small>
         </div>
-        {fresh && !embedded && (
-          <div className="quick stack">
-            <div className="flex center">
-              {tools
-                .filter((d) => d.star || d.memory)
-                .slice(0, 4)
-                .map((d, i) => {
-                  const Icon = [FileText, Scale, FilePenLine, Columns2][i];
-                  return (
-                    <Btn
-                      key={d.id}
-                      className="outline"
-                      onClick={() => applyTool(d)}
-                    >
-                      <Icon />
-                      {d.name}
-                    </Btn>
-                  );
-                })}
-              <Btn
-                onClick={() => inspect("compare", undefined, ids.slice(0, 2))}
-                className="outline"
-              >
-                <Columns2 />
-                Comparar
-              </Btn>
-              <Btn
-                label="Configurar accesos"
-                onClick={() => show("Acciones rápidas")}
-              >
-                <SlidersHorizontal />
-              </Btn>
-            </div>
-            <div className="between">
-              <h3>Retomar trabajo</h3>
-              <A to="/cases">
-                Ver expedientes <ChevronRight />
-              </A>
-            </div>
-            <div className="recents">
-              {recent.map((d, i) => {
-                const I = [Scale, MessageSquare, CalendarDays][i];
-                return (
-                  <A key={d.id} to={"/cases/" + d.id}>
-                    <I />
-                    <b>{d.name}</b>
-                    <small>{d.folio}</small>
-                  </A>
-                );
-              })}
-            </div>
-          </div>
-        )}
       </div>
 
       {pick && (
         <Modal title={pick} exit={() => show("")}>
-          {pick === "Documentos" ? (
-            <>
-              <small>
-                Selecciona al menos un documento o asigna un expediente para
-                poder consultar.
-              </small>
-              <Multi items={all} selected={ids} set={choose} />
-              <label>
-                Subir archivo
-                <input
-                  type="file"
-                  multiple
-                  onChange={async (e) =>
-                    choose(
-                      ids.concat(
-                        await importFiles(
-                          Array.from(e.target.files || []),
-                          matter,
-                        ),
-                      ),
-                    )
-                  }
-                />
-              </label>
-              <Btn className="primary" onClick={() => show("")}>
-                Aplicar selección
-              </Btn>
-            </>
-          ) : pick === "Herramientas" ? (
-            <Rows items={tools} onSelect={applyTool} />
-          ) : (
-            tools.map((d) => (
-              <label key={d.id}>
-                <input
-                  type="checkbox"
-                  checked={!!(d.star || d.memory)}
-                  onChange={() =>
-                    update(d.id, { star: !(d.star || d.memory), memory: false })
-                  }
-                />
-                {d.name}
-              </label>
-            ))
-          )}
+          <Multi items={all} selected={ids} set={choose} />
+          <label>
+            Subir archivos
+            <input
+              type="file"
+              multiple
+              onChange={async (e) => {
+                const added = await importFiles(
+                  Array.from(e.target.files || []),
+                  matter,
+                );
+                choose([...ids, ...added]);
+                if (added.length) show("");
+              }}
+            />
+          </label>
+          <Btn className="primary" onClick={() => show("")}>
+            Listo · {ids.length}
+          </Btn>
         </Modal>
       )}
       {source && cited && (

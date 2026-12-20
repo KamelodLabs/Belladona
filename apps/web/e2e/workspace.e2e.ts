@@ -11,8 +11,6 @@ test("expediente, plazo y consulta con cita", async ({ page: p }) => {
   await click(p, "Nuevo expediente");
   await p.getByLabel("Asunto", { exact: true }).fill("Recurso Norte");
   await p.locator('select[name="client"]').selectOption("cli0");
-  await click(p, "Continuar");
-  await click(p, "Continuar");
   await click(p, "Crear");
   await expect(p.locator("h1")).toHaveText("Recurso Norte");
   await click(p, "Añadir tarea");
@@ -122,7 +120,6 @@ test("navegación móvil, tema y filtros", async ({ page: p }) => {
   await p.locator(".account a").click();
   await p.locator('main a[href="/settings/style"]').click();
   await p.locator("[name=theme]").selectOption("dark");
-  await click(p, "Guardar preferencias");
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
   await p.locator('.bottom a[href="/cases"]').click();
   await p.getByPlaceholder("Buscar expediente").fill("Amparo");
@@ -153,7 +150,7 @@ test("plantilla vinculada al expediente, tarea y recarga", async ({
   page: p,
 }) => {
   await p.goto("/templates");
-  await p.getByRole("link", { name: "Abrir", exact: true }).first().click();
+  await p.locator(".directCard h2 a").first().click();
   await p.locator("section select").first().selectOption("exp0");
   await p.getByLabel("hechos", { exact: true }).fill("Se recibió el contrato");
   await click(p, "Preparar borrador");
@@ -206,9 +203,14 @@ test("configurar cuestionario, completar y convertir en borrador", async ({
   await click(p, "Preparar borrador");
   await expect(p.locator(".tiptap")).toContainText("Datos de prueba");
 });
-test("una acción devuelve una respuesta con fuente", async ({ page: p }) => {
+test("una consulta general devuelve una respuesta con fuente", async ({
+  page: p,
+}) => {
   await p.goto("/");
-  await p.locator(".example").click();
+  await p
+    .getByLabel("Consulta", { exact: true })
+    .fill("¿Cómo se renueva el contrato?");
+  await click(p, "Enviar");
   await expect(p.locator(".messages")).toContainText("30 días");
   await expect(p.locator(".source").first()).toBeVisible();
 });

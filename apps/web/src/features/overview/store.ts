@@ -9,6 +9,7 @@ type DialogState = {
   parent?: string;
 };
 type State = {
+  running?: { name: string; controller: AbortController }[];
   question?: {
     title: string;
     value: string;
@@ -126,6 +127,8 @@ function commit(db: DB) {
 }
 export const retry = () => commit(state!.db);
 export const reset = () => {
+  state?.running?.forEach((r) => r.controller.abort());
+  emit({ running: [] });
   commit(seed());
   go("/");
 };
@@ -207,4 +210,20 @@ export function finishQuestion(value = "") {
   const q = state?.question;
   emit({ question: undefined });
   q?.resolve(value);
+}
+
+export function runBatch(apply: (db: DB) => boolean) {
+  const raw = localStorage.getItem(dataKey);
+  if (!raw) return;
+  const db: DB = JSON.parse(raw);
+  if (db.prefs.role !== "Lector" && apply(db) && commit(db))
+    toast("Informe disponible en Biblioteca");
+}
+
+export function trackGoal(name: string, controller: AbortController) {
+  emit({ running: [...(state?.running || []), { name, controller }] });
+  return () =>
+    emit({
+      running: state?.running?.filter((r) => r.controller !== controller),
+    });
 }

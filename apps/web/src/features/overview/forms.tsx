@@ -1,16 +1,7 @@
 import { useState } from "react";
 import { row, day, type Kind } from "./model";
 import { open, useApp, save, close, visit, reset, toast } from "./store";
-import {
-  Btn,
-  Modal,
-  Field,
-  DialogActions,
-  opts,
-  names,
-  Results,
-  Multi,
-} from "./ui";
+import { Btn, Modal, Field, DialogActions, opts, names, Multi } from "./ui";
 import { importFiles } from "./files";
 import { ShareForm } from "./sharing";
 export function Dialog() {
@@ -40,12 +31,6 @@ export function Dialog() {
         </div>
       </Modal>
     );
-  if (modal.action === "search")
-    return (
-      <Modal title="Buscar en el despacho">
-        <Results mode="all" />
-      </Modal>
-    );
   if (modal.action === "share") return <ShareForm />;
   if (modal.action === "reset")
     return (
@@ -73,13 +58,11 @@ function RecordForm() {
     d = get(m.id),
     kind: Kind = d?.kind || m.kind || "doc";
   const matter = d?.matter || m.matter;
-  const [step, next] = useState(1),
-    [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [ids, select] = useState(d?.ids || []);
-  const wizard = !d && kind === "case";
+  const creatingCase = !d && kind === "case";
   const members = list("member").map((x) => x.name);
   const clients = opts(list("client"));
-  const titles = ["Información básica", "Documentación", "Equipo y permisos"];
   const rich = ["guide", "tool", "flow", "form", "template"].includes(kind);
   return (
     <Modal title={(d ? "Editar " : "Crear ") + names[kind].toLowerCase()}>
@@ -87,10 +70,6 @@ function RecordForm() {
         className="stack"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (wizard && step < 3) {
-            next(step + 1);
-            return;
-          }
           if (busy) return;
           const fd = new FormData(e.currentTarget);
           const values = Object.fromEntries(
@@ -134,7 +113,7 @@ function RecordForm() {
                     ? " creada"
                     : " creado"),
           );
-          if (wizard) {
+          if (creatingCase) {
             for (const id of ids) {
               const file = get(id);
               if (file)
@@ -157,15 +136,7 @@ function RecordForm() {
             visit(result);
         }}
       >
-        {wizard && (
-          <div className="between">
-            <b>
-              {step} de 3 · {titles[step - 1]}
-            </b>
-            <progress value={step} max="3" />
-          </div>
-        )}
-        <div className="stack" hidden={step !== 1}>
+        <div className="stack">
           <Field
             title={kind === "case" ? "Asunto" : "Nombre"}
             name="name"
@@ -409,58 +380,55 @@ function RecordForm() {
             </>
           )}
         </div>
-        {wizard && (
-          <div className="stack" hidden={step !== 2}>
-            <label>
-              Incorporar archivos
-              <input
-                type="file"
-                multiple
-                name="files"
-                accept=".docx,.pdf,.txt,.md,.jpg,.png"
-              />
-            </label>
-            <small>Crear copias desde la biblioteca</small>
-            <Multi items={list("doc")} selected={ids} set={select} />
-          </div>
+        {creatingCase && (
+          <details>
+            <summary>Documentación opcional</summary>
+            <div className="stack">
+              <label>
+                Incorporar archivos
+                <input
+                  type="file"
+                  multiple
+                  name="files"
+                  accept=".docx,.pdf,.txt,.md,.jpg,.png"
+                />
+              </label>
+              <small>Crear copias desde la biblioteca</small>
+              <Multi items={list("doc")} selected={ids} set={select} />
+            </div>
+          </details>
         )}
         {kind === "case" && (
-          <div className="stack" hidden={wizard && step !== 3}>
-            <Field
-              name="owner"
-              title="Responsable"
-              options={members}
-              value={d?.owner || p.name}
-            />
-            <Field
-              name="access"
-              title="Acceso interno"
-              options={["Despacho", "Privado", "Equipo de revisión"]}
-              value={d?.access}
-            />
-            <label>
-              <input
-                type="checkbox"
-                name="memory"
-                defaultChecked={d?.memory ?? p.memory === "Sí"}
-              />{" "}
-              Memoria del expediente
-            </label>
-          </div>
+          <details open={!creatingCase}>
+            <summary>Equipo y permisos</summary>
+            <div className="stack">
+              <Field
+                name="owner"
+                title="Responsable"
+                options={members}
+                value={d?.owner || p.name}
+              />
+              <Field
+                name="access"
+                title="Acceso interno"
+                options={["Despacho", "Privado", "Equipo de revisión"]}
+                value={d?.access}
+              />
+              <label>
+                <input
+                  type="checkbox"
+                  name="memory"
+                  defaultChecked={d?.memory ?? p.memory === "Sí"}
+                />{" "}
+                Memoria del expediente
+              </label>
+            </div>
+          </details>
         )}
         <div className="end">
-          {step > 1 && <Btn onClick={() => next(step - 1)}>Atrás</Btn>}
           <DialogActions
-            label={
-              busy
-                ? "Guardando…"
-                : wizard && step < 3
-                  ? "Continuar"
-                  : d
-                    ? "Guardar"
-                    : "Crear"
-            }
-          />
+            label={busy ? "Guardando…" : d ? "Guardar" : "Crear"}
+          />{" "}
         </div>
       </form>
     </Modal>

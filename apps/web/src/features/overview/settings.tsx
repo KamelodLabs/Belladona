@@ -20,13 +20,12 @@ const sections: Record<string, [string, ...[string, string, string?][]]> = {
     ["size", "Tamaño", "16|18|20|22"],
   ],
   assistant: [
-    "Asistente",
-    ["model", "Modelo simulado", "Jurídico|Rápido|Detallado"],
+    "Agente",
+
     ["tone", "Tono", "Formal|Claro|Conciso"],
     ["memory", "Memoria de nuevos expedientes", "Sí|No"],
     ["personal", "Recordar preferencias", "Sí|No"],
     ["instructions", "Instrucciones del despacho"],
-    ["search", "Búsqueda web simulada", "No|Sí"],
   ],
   notifications: [
     "Notificaciones",
@@ -87,6 +86,13 @@ export function Settings() {
           {fields.length > 0 && (
             <form
               className="stack"
+              onChange={(e) => {
+                if (id === "style" || id === "notifications") {
+                  const field = e.target;
+                  if (!(field instanceof HTMLSelectElement)) return;
+                  prefs({ [field.name]: field.value });
+                }
+              }}
               onSubmit={(e) => {
                 e.preventDefault();
                 const values = Object.fromEntries(
@@ -120,11 +126,13 @@ export function Settings() {
                   area={["message", "instructions"].includes(name)}
                 />
               ))}
-              <button className="primary">
-                {id === "support"
-                  ? "Registrar solicitud"
-                  : "Guardar preferencias"}
-              </button>
+              {id !== "style" && id !== "notifications" && (
+                <button className="primary">
+                  {id === "support"
+                    ? "Registrar solicitud"
+                    : "Guardar preferencias"}
+                </button>
+              )}
             </form>
           )}
           {id === "team" && (

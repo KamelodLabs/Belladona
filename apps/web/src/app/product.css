@@ -317,8 +317,7 @@ article p {
 .board,
 .week,
 .cards,
-.settings,
-.recents {
+.settings {
   display: grid;
   gap: var(--space);
   align-items: start;
@@ -490,8 +489,7 @@ tr:hover td {
   max-height: 72dvh;
   overflow: auto;
 }
-.board,
-.recents {
+.board {
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .week {
@@ -798,7 +796,6 @@ dialog::backdrop {
   margin-top: 9px;
 }
 .composeArea,
-.quick,
 .messages {
   width: min(100%, 760px);
   flex: none;
@@ -865,50 +862,6 @@ dialog::backdrop {
   margin-top: 12px;
   font-size: 12px;
 }
-.quick {
-  gap: 12px;
-}
-.quick .outline {
-  border-radius: 22px;
-  font-size: 13px;
-  padding: 9px 14px;
-}
-.quick .outline svg,
-.recents svg {
-  color: var(--wine);
-}
-.quick .between {
-  margin-top: clamp(22px, 5vh, 68px);
-}
-.quick .between a {
-  font-size: 13px;
-  color: var(--muted);
-}
-.recents a {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 5px;
-  padding: 17px;
-  border: 1px solid var(--rule);
-  border-radius: 14px;
-  min-height: 118px;
-}
-.recents a:hover {
-  background: var(--soft);
-}
-.recents svg {
-  margin-bottom: 9px;
-}
-.recents a:nth-child(2) svg {
-  color: var(--green);
-}
-.recents a:nth-child(3) svg {
-  color: var(--info);
-}
-.recents small {
-  font: 11px "Source Code Pro";
-}
 .sourcePanel {
   width: min(420px, 100%);
   border-left: 1px solid var(--rule);
@@ -953,12 +906,6 @@ dialog::backdrop {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
   line-height: 1.8;
-}
-.greet .example {
-  margin: 14px auto 0;
-  color: var(--wine);
-  background: var(--blush);
-  font-size: 13px;
 }
 .board {
   align-items: stretch;
@@ -1040,7 +987,6 @@ dialog::backdrop {
   button:active:not(.grip) {
     scale: 0.98;
   }
-  .recents a:hover,
   .task:focus-within {
     box-shadow: var(--shadow);
   }
@@ -1055,4 +1001,184 @@ dialog::backdrop {
       opacity: 0;
     }
   }
+}
+.directCard {
+  position: relative;
+  cursor: pointer;
+}
+.directCard h2 a {
+  display: block;
+  text-align: left;
+  padding: 0;
+  color: var(--ink);
+}
+.directCard h2 a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.directCard button {
+  position: relative;
+  z-index: 1;
+}
+.directCard:hover,
+.directCard:focus-within {
+  border-color: var(--accent);
+  box-shadow: var(--shadow);
+}
+.directRow,
+.file {
+  cursor: pointer;
+}
+.directRow:hover,
+.file:hover {
+  background: var(--soft);
+}
+.file.target,
+.target,
+.fileGhost {
+  background: var(--blush);
+  color: var(--wine);
+  outline: 2px solid var(--accent);
+  border-radius: 12px;
+}
+.fileGhost {
+  padding: 16px;
+  box-shadow: var(--shadow);
+  max-width: 360px;
+}
+.file.picked {
+  opacity: 0.5;
+}
+.file .grow {
+  user-select: none;
+}
+.orb {
+  display: block;
+  width: clamp(120px, 20vh, 200px);
+  height: auto;
+  margin: 0 auto 12px;
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at center,
+    #dc89ac 0%,
+    #95335e 22%,
+    #3e0e25 46%,
+    transparent 52%
+  );
+  filter: drop-shadow(0 12px 28px #ac486638);
+}
+.conversation.fresh {
+  padding-top: clamp(12px, 8vh, 100px);
+  gap: clamp(20px, 5vh, 60px);
+  background: radial-gradient(
+    ellipse at 50% 28%,
+    color-mix(in srgb, var(--blush) 50%, transparent),
+    transparent 56%
+  );
+}
+.greet h2 {
+  font-weight: 500;
+}
+.agentDock {
+  position: fixed;
+  z-index: 4;
+  right: 10px;
+  top: 45%;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  border: 1px solid var(--rule);
+  padding: 5px 2px;
+  border-radius: 24px;
+}
+.agentDock .orb,
+.working .orb {
+  width: 36px;
+  margin: 0;
+}
+.embedded .orb {
+  width: 84px;
+}
+.working {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.messages summary {
+  cursor: pointer;
+  font-size: 13px;
+  color: var(--muted);
+}
+.messages details small {
+  display: block;
+  padding: 5px;
+}
+.composer textarea {
+  field-sizing: content;
+  max-height: 24vh;
+}
+.composer .between {
+  row-gap: 6px;
+}
+.composer .flex {
+  gap: 3px;
+}
+.composer .flex select {
+  max-width: 145px;
+}
+.composer button {
+  padding: 8px;
+}
+.composer .send {
+  border-radius: 50%;
+}
+.composer:focus-within {
+  box-shadow:
+    0 0 0 3px var(--blush),
+    var(--shadow);
+}
+@media (max-width: 900px) {
+  .agentDock {
+    top: auto;
+    bottom: 76px;
+    right: 6px;
+  }
+  .composer .flex select {
+    max-width: 106px;
+  }
+  .conversation.fresh {
+    padding: 4vh 14px 14px;
+  }
+  .composer .between {
+    flex-wrap: wrap;
+  }
+  .composer .between > .flex:last-child {
+    margin-left: auto;
+  }
+  .composer button {
+    padding: 6px;
+  }
+  .agentDock .orb {
+    width: 30px;
+  }
+}
+
+.composer:has(dialog[open]) {
+  box-shadow: none;
+}
+.composer dialog select {
+  max-width: 100% !important;
+  width: 100%;
+}
+.composer dialog .flex {
+  gap: 6px;
+}
+.composer dialog textarea {
+  border: 1px solid var(--rule);
+}
+.composer dialog .stack {
+  overflow-wrap: anywhere;
+}
+.agentDock:hover {
+  background: var(--blush);
 }
