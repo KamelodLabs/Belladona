@@ -78,8 +78,8 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await expect(editor.locator("td")).toHaveCount(9);
   await click(p, "Comentarios");
   await click(p, "Añadir comentario");
-  await p.locator("dialog textarea").fill("Verificar nombres");
-  await click(p, "Guardar");
+  await p.getByLabel("Nuevo comentario").fill("Verificar nombres");
+  await click(p, "Publicar");
   await expect(p.locator(".inspector")).toContainText("Verificar nombres");
   await click(p, "Resolver");
   await click(p, "Descargar");

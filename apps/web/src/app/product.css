@@ -177,6 +177,17 @@ select {
 textarea {
   resize: vertical;
 }
+textarea:not(.composer > textarea) {
+  border-end-end-radius: 4px;
+}
+:is(
+  textarea:not(.composer > textarea),
+  label > input:not([type]),
+  label > input[type="text"],
+  label > select
+):focus-visible {
+  outline-offset: -1px;
+}
 label {
   display: flex;
   flex-direction: column;
@@ -1285,7 +1296,8 @@ dialog::backdrop {
   .find:has(> input:focus-visible),
   .composer:has(> textarea:focus-visible),
   .find > button:focus-visible,
-  .quickTask > :focus-visible {
+  .quickTask > :focus-visible,
+  :is(textarea, input, select):focus-visible {
     outline-color: Highlight;
   }
 }

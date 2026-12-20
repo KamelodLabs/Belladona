@@ -209,6 +209,9 @@ export function saveTogether(
   if (commit({ ...db, items }) && notice && !silent) toast(notice);
 }
 export function canRestore(doc: Item) {
+  return doc.tag !== "Seguimiento" && canWriteDocument(doc);
+}
+export function canWriteDocument(doc: Item) {
   // A storage event may still be queued when a confirmation is accepted.
   try {
     if (
@@ -223,7 +226,6 @@ export function canRestore(doc: Item) {
     state?.path === "/studio/" + doc.id &&
     state.db.prefs.role !== "Lector" &&
     state.db.items.find((d) => d.id === doc.id) === doc &&
-    doc.tag !== "Seguimiento" &&
     !doc.trash
   );
 }

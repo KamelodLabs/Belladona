@@ -42,14 +42,15 @@ export type Message = {
   revision?: number;
   sourceText?: string;
 };
-export type Note = {
+export type Reply = { body: string; author?: string; at?: number };
+export type Note = Reply & {
   from: number;
   to: number;
   quote: string;
-  body: string;
+  detached?: boolean;
   change?: boolean;
   done?: string;
-  replies?: string[];
+  replies?: (Reply | string)[];
 };
 export type Item = {
   id: string;

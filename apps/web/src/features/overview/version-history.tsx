@@ -1,3 +1,4 @@
+import { mapNote } from "./comment-anchors";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { closeHistory } from "@tiptap/pm/history";
 import { useState } from "react";
@@ -172,15 +173,7 @@ export function VersionHistory({
           errorOnInvalidContent: true,
         })
         .command(({ tr }) => {
-          notes = doc.notes?.map((n) =>
-            n.done
-              ? n
-              : {
-                  ...n,
-                  from: tr.mapping.map(n.from, 1),
-                  to: tr.mapping.map(n.to, -1),
-                },
-          );
+          notes = doc.notes?.map((n) => mapNote(n, tr));
           return true;
         })
         .run();

@@ -1,3 +1,5 @@
+import { commentAnchors, mapNote } from "./comment-anchors";
+import { useComments } from "./comments";
 import { useView } from "./view";
 import { inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
@@ -17,12 +19,11 @@ import {
   X,
   History,
   BookOpen,
-  Check,
 } from "lucide-react";
 import { useApp, go, open, update, visit, toast } from "./store";
 import { DeliveryMenu, isBinary } from "./delivery";
 import { VersionHistory } from "./version-history";
-import { fold, snapshot, row, type Note, type Item } from "./model";
+import { fold, snapshot, row, type Item } from "./model";
 import { plain, original, importFiles } from "./files";
 import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
@@ -202,7 +203,7 @@ function Desk({ d }: { d: Item }) {
   const editWithAgent = useRef<() => void>(() => {});
   const ed = useEditor(
     {
-      extensions,
+      extensions: [...extensions, commentAnchors],
       content: d.json || plain(d.text || d.name),
       editable: mode === "Edición",
       immediatelyRender: false,
@@ -264,15 +265,7 @@ function Desk({ d }: { d: Item }) {
       onUpdate: ({ editor, transaction }) => {
         if (binary) return;
         const current = get(d.id) || d;
-        const mapped = current.notes?.map((n) =>
-          n.done
-            ? n
-            : {
-                ...n,
-                from: transaction.mapping.map(n.from, 1),
-                to: transaction.mapping.map(n.to, -1),
-              },
-        );
+        const mapped = current.notes?.map((n) => mapNote(n, transaction));
         const changes = {
           json: editor.getJSON(),
           text: editor.getText({ blockSeparator: "\n" }),
@@ -304,10 +297,22 @@ function Desk({ d }: { d: Item }) {
     observer.observe(ed.view.dom);
     return () => observer.disconnect();
   }, [ed, binary]);
-  const notes = d.notes || [];
+  function showComments() {
+    focusMode(false);
+    explore(false);
+    panel("Comentarios");
+  }
+  const comments = useComments(
+    binary ? null : ed,
+    d,
+    right === "Comentarios",
+    showComments,
+    () => panel(""),
+  );
+
   const baseline = d.versions?.at(-1);
   const tracked =
-    historyMode && baseline && right === "Revisión"
+    historyMode && baseline && right === "Comentarios"
       ? diffWordsWithSpace(baseline.text, d.text || "", {
           timeout: 100,
           maxEditLength: 5000,
@@ -315,7 +320,7 @@ function Desk({ d }: { d: Item }) {
       : null;
   function tracking() {
     if (historyMode) {
-      panel("Revisión");
+      showComments();
       return;
     }
     update(
@@ -330,10 +335,10 @@ function Desk({ d }: { d: Item }) {
       "Seguimiento activado",
     );
     track(true);
-    panel("Revisión");
+    showComments();
   }
   function endTracking(accepted: boolean) {
-    if (!baseline || !ed) return;
+    if (!baseline || !ed?.isEditable) return;
     if (!accepted)
       ed.commands.setContent(baseline.json || plain(baseline.text));
     update(
@@ -364,47 +369,6 @@ function Desk({ d }: { d: Item }) {
           },
           "Versión guardada",
         );
-  async function annotate(change: boolean, value?: string) {
-    if (!ed || binary) return;
-    const { from, to } = ed.state.selection;
-    const quote = ed.state.doc.textBetween(from, to, "\n");
-    const body =
-      value ||
-      (await askText(
-        change ? "Proponer reemplazo" : "Nuevo comentario",
-        change ? quote : "",
-      ));
-    if (!body) return;
-    update(
-      d.id,
-      { notes: [...notes, { from, to, quote, body, change }] },
-      change ? "Cambio propuesto" : "Comentario añadido",
-    );
-    panel("Revisión");
-  }
-  function resolve(n: Note, result: string) {
-    if (!ed) return;
-    if (n.change && result === "Aceptado") {
-      if (
-        n.from > n.to ||
-        n.from > ed.state.doc.content.size ||
-        (n.quote &&
-          ed.state.doc.textBetween(
-            Math.min(n.from, ed.state.doc.content.size),
-            Math.min(n.to, ed.state.doc.content.size),
-            "\n",
-          ) !== n.quote)
-      )
-        return toast("La selección cambió. Vuelve a proponer el cambio.");
-      version("Antes de aceptar la propuesta");
-      ed.view.dispatch(ed.state.tr.insertText(n.body, n.from, n.to));
-    }
-    update(
-      d.id,
-      { notes: notes.map((x) => (x === n ? { ...x, done: result } : x)) },
-      result,
-    );
-  }
   function resize(side: string, start: number, size: number) {
     const el = ref.current!;
     const move = (e: PointerEvent) =>
@@ -494,23 +458,21 @@ function Desk({ d }: { d: Item }) {
                   revision?.close();
                   setMode(e.target.value);
                   ed.setEditable(e.target.value === "Edición", false);
-                  if (e.target.value === "Revisión") panel("Revisión");
                 }}
               >
                 <option>Lectura</option>
                 <option>Edición</option>
-                <option>Revisión</option>
               </select>
               <Btn
-                disabled={p.role === "Lector"}
+                disabled={!ed.isEditable}
                 aria-pressed={historyMode}
                 onClick={tracking}
               >
                 Control de cambios
               </Btn>
               <Btn
-                disabled={p.role === "Lector"}
-                onClick={() => annotate(true)}
+                disabled={!ed.isEditable || historyMode}
+                onClick={() => comments.begin(true)}
               >
                 Proponer cambio
               </Btn>
@@ -537,8 +499,9 @@ function Desk({ d }: { d: Item }) {
         <div className="flex">
           <Btn
             label="Comentarios"
-            aria-pressed={right === "Revisión"}
-            onClick={() => togglePanel("Revisión")}
+            className={comments.hasDraft ? "hasDraft" : undefined}
+            aria-pressed={right === "Comentarios"}
+            onClick={() => togglePanel("Comentarios")}
           >
             <MessageSquarePlus />
           </Btn>
@@ -767,7 +730,30 @@ function Desk({ d }: { d: Item }) {
                     )}
                   </>
                 )}
-                <div className="canvas" data-incomplete={pending}>
+                <div
+                  className="canvas"
+                  data-incomplete={pending}
+                  onKeyDownCapture={(e) => {
+                    if (
+                      !e.nativeEvent.isComposing &&
+                      e.altKey &&
+                      (e.ctrlKey || e.metaKey) &&
+                      e.key.toLowerCase() === "m" &&
+                      ed.isEditable
+                    ) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      comments.begin();
+                    }
+                  }}
+                  onClickCapture={(e) => {
+                    const anchor = (e.target as Element).closest<HTMLElement>(
+                      "[data-thread]",
+                    );
+                    if (anchor)
+                      comments.activate(Number(anchor.dataset.thread));
+                  }}
+                >
                   <div
                     className="sheet"
                     style={{
@@ -785,12 +771,9 @@ function Desk({ d }: { d: Item }) {
                     >
                       {mode === "Edición" && <Format ed={ed} />}
                       <Btn
-                        disabled={p.role === "Lector"}
+                        disabled={!ed.isEditable}
                         label="Comentar"
-                        onClick={() => {
-                          concentrate(false);
-                          void annotate(false);
-                        }}
+                        onClick={() => comments.begin()}
                       >
                         <MessageSquarePlus />
                       </Btn>
@@ -846,6 +829,9 @@ function Desk({ d }: { d: Item }) {
                     Editar con el agente <kbd>Ctrl/⌘ J</kbd>
                   </div>
                   <div className="between">
+                    Comentar selección <kbd>Ctrl/⌘ Alt M</kbd>
+                  </div>
+                  <div className="between">
                     Ir a herramientas <kbd>Alt F10</kbd>
                   </div>
                 </div>
@@ -871,7 +857,7 @@ function Desk({ d }: { d: Item }) {
           )}
         </div>
         {right && (
-          <aside className="inspector">
+          <aside className="inspector" data-comments={right === "Comentarios"}>
             <div
               className="handle"
               onPointerDown={(e) =>
@@ -883,7 +869,7 @@ function Desk({ d }: { d: Item }) {
               }
             />
             <div className="between modes">
-              <b>{right === "Revisión" ? "Comentarios" : right}</b>
+              <b>{right}</b>
               <Btn label="Cerrar panel" onClick={() => panel("")}>
                 <X />
               </Btn>
@@ -915,7 +901,7 @@ function Desk({ d }: { d: Item }) {
                   El historial solo está disponible en documentos editables.
                 </p>
               )}
-              {right === "Revisión" && (
+              {right === "Comentarios" && (
                 <>
                   {historyMode && (
                     <article className="stack">
@@ -933,13 +919,13 @@ function Desk({ d }: { d: Item }) {
                       </p>
                       <Btn
                         className="outline"
-                        disabled={p.role === "Lector"}
+                        disabled={!ed?.isEditable}
                         onClick={() => endTracking(true)}
                       >
                         Aceptar todos
                       </Btn>
                       <Btn
-                        disabled={p.role === "Lector"}
+                        disabled={!ed?.isEditable}
                         onClick={() => endTracking(false)}
                       >
                         Rechazar todos
@@ -957,68 +943,7 @@ function Desk({ d }: { d: Item }) {
                       </Btn>
                     </article>
                   )}
-                  <Btn
-                    disabled={p.role === "Lector"}
-                    className="outline"
-                    onClick={() => annotate(false)}
-                  >
-                    Añadir comentario
-                  </Btn>
-                  {notes.map((n, i) => (
-                    <article key={i} className="stack">
-                      <small>
-                        {n.change ? "Sugerencia" : "Comentario"} ·{" "}
-                        {n.done || "Pendiente"}
-                      </small>
-                      {n.quote && (
-                        <Btn
-                          className="start"
-                          onClick={() => ed && locate(ed, n.quote)}
-                        >
-                          {n.quote}
-                        </Btn>
-                      )}
-                      <p>{n.body}</p>
-                      {n.replies?.map((r, j) => (
-                        <blockquote key={j}>{r}</blockquote>
-                      ))}
-                      {!n.done && p.role !== "Lector" && (
-                        <div className="flex">
-                          <Btn
-                            onClick={async () => {
-                              const r = await askText("Respuesta");
-                              if (r)
-                                update(d.id, {
-                                  notes: notes.map((x) =>
-                                    x === n
-                                      ? {
-                                          ...x,
-                                          replies: [...(x.replies || []), r],
-                                        }
-                                      : x,
-                                  ),
-                                });
-                            }}
-                          >
-                            Responder
-                          </Btn>
-                          <Btn
-                            onClick={() =>
-                              resolve(n, n.change ? "Aceptado" : "Resuelto")
-                            }
-                          >
-                            <Check />
-                            {n.change ? "Aceptar" : "Resolver"}
-                          </Btn>
-                          {n.change && (
-                            <Btn onClick={() => resolve(n, "Rechazado")}>
-                              Rechazar
-                            </Btn>
-                          )}
-                        </div>
-                      )}
-                    </article>
-                  ))}
+                  {comments.rail}
                 </>
               )}
             </div>

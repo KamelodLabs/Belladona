@@ -89,3 +89,20 @@ test("la búsqueda compartida no se recorta en móvil", async ({ page }) => {
     ).toBe(true);
   }
 });
+
+test("el comentario móvil enfocado integra el borde y mantiene el contraste", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/studio/doc0");
+  await page.locator(".sheet .tiptap").press("Control+Alt+m");
+  const input = page.getByLabel("Nuevo comentario");
+  for (const forcedColors of ["none", "active"] as const) {
+    await page.emulateMedia({ forcedColors });
+    await expect(input).toBeFocused();
+    expect(await ring(input)).toBe(true);
+    await expect(input).toHaveCSS("outline-offset", "-1px");
+    await expect(input).toHaveCSS("resize", "vertical");
+    expect(await ring(page.locator(".threadDraft"))).toBe(false);
+  }
+});
