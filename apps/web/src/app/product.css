@@ -624,8 +624,10 @@ tr:hover td {
 .account {
   border-top: 1px solid var(--rule);
   padding-top: 6px;
+  gap: 2px;
 }
 .account a {
+  gap: 8px;
   padding: 6px;
 }
 .avatar {

@@ -5,6 +5,10 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
+  Maximize2,
+  Minimize2,
+  Keyboard,
+  MessageSquarePlus,
   PanelLeft,
   PanelRight,
   Plus,
@@ -154,10 +158,18 @@ export default function Studio() {
     />
   );
 }
+// A new options object makes BubbleMenu dispatch a transaction on every render.
+const selectionPosition = {
+  placement: "top",
+  offset: 8,
+  shift: { padding: 10 },
+  flip: true,
+} as const;
 function Desk({ d }: { d: Item }) {
   const { p, list, get } = useApp();
   const matter = get(d.matter),
     files = list("doc").filter((x) => x.matter === d.matter);
+  const [concentration, focusMode] = useState(false);
   const [left, explore] = useState(false),
     [right, panel] = useState(""),
     [mode, setMode] = useState(p.role === "Lector" ? "Lectura" : "Edición"),
@@ -414,6 +426,10 @@ function Desk({ d }: { d: Item }) {
   const newDoc = () => open("edit", { kind: "doc", matter: d.matter });
   const active = get(source);
   const pending = pendingFields(d);
+  function concentrate(active: boolean) {
+    focusMode(active);
+    ed?.commands.focus();
+  }
   return (
     <>
       <Header
@@ -521,8 +537,37 @@ function Desk({ d }: { d: Item }) {
         >
           <PanelRight />
         </Btn>
+        {!binary && (
+          <Btn label="Concentración" onClick={() => concentrate(true)}>
+            <Maximize2 />
+          </Btn>
+        )}
       </Header>
-      <div className="desk" ref={ref}>
+      <div
+        className="desk"
+        ref={ref}
+        data-concentration={concentration}
+        data-revision={!!revision}
+        onKeyDown={(e) => {
+          if (
+            e.nativeEvent.isComposing ||
+            document.querySelector("dialog[open],:popover-open")
+          )
+            return;
+          if (e.key === "Escape" && concentration && !field && !revision) {
+            e.preventDefault();
+            concentrate(false);
+          }
+          if (e.altKey && e.key === "F10") {
+            e.preventDefault();
+            const bubble = ref.current?.querySelector<HTMLElement>(".bubble");
+            const group = bubble?.checkVisibility({ visibilityProperty: true })
+              ? bubble
+              : ref.current?.querySelector(".toolbar");
+            group?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+          }
+        }}
+      >
         {left && (
           <aside className="explorer stack">
             <div className="between">
@@ -607,6 +652,18 @@ function Desk({ d }: { d: Item }) {
           </aside>
         )}
         <div className="editing">
+          {concentration && (
+            <div className="focusBar between">
+              <b>{d.name}</b>
+              <Btn
+                label="Salir de concentración"
+                onClick={() => concentrate(false)}
+              >
+                <Minimize2 />
+                Salir de concentración <kbd>Esc</kbd>
+              </Btn>
+            </div>
+          )}
           <div className="tabs">
             {tabs.map(
               (t) =>
@@ -690,16 +747,32 @@ function Desk({ d }: { d: Item }) {
                     }}
                   >
                     <EditorContent editor={ed} />
-                    <BubbleMenu editor={ed} className="bubble">
+                    <BubbleMenu
+                      editor={ed}
+                      className="bubble"
+                      role="group"
+                      aria-label="Formato de selección"
+                      options={selectionPosition}
+                    >
                       {mode === "Edición" && <Format ed={ed} />}
                       <Btn
                         disabled={p.role === "Lector"}
-                        onClick={() => annotate(false)}
+                        label="Comentar"
+                        onClick={() => {
+                          concentrate(false);
+                          void annotate(false);
+                        }}
                       >
-                        Comentar
+                        <MessageSquarePlus />
                       </Btn>
                       {mode === "Edición" && (
-                        <Btn onClick={begin}>Editar con el agente</Btn>
+                        <Btn
+                          label="Editar con el agente"
+                          className="selectionAgent"
+                          onClick={begin}
+                        >
+                          Agente
+                        </Btn>
                       )}
                     </BubbleMenu>
                   </div>
@@ -731,18 +804,31 @@ function Desk({ d }: { d: Item }) {
           />
           {ed && !binary && (
             <div className="between status">
-              {mode === "Edición" && (
-                <small className="keyHints">
-                  @ Campos · / Agente en una línea vacía · Ctrl/⌘ J
-                </small>
-              )}
+              <EditorMenu title="Atajos de escritura" icon={<Keyboard />}>
+                <div className="stack shortcutList">
+                  <b>Atajos de escritura</b>
+                  <div className="between">
+                    Insertar campo <kbd>@</kbd>
+                  </div>
+                  <div className="between">
+                    Agente en línea vacía <kbd>/</kbd>
+                  </div>
+                  <div className="between">
+                    Editar con el agente <kbd>Ctrl/⌘ J</kbd>
+                  </div>
+                  <div className="between">
+                    Ir a herramientas <kbd>Alt F10</kbd>
+                  </div>
+                </div>
+              </EditorMenu>
               <small>
                 ≈ {pages} pág. · {ed.getText().trim().split(/\s+/).length}{" "}
-                palabras · v{(d.versions?.length || 0) + 1} · Local
+                palabras · v{(d.versions?.length || 0) + 1}
               </small>
               <label>
-                Zoom
+                <span>Zoom</span>
                 <input
+                  aria-label="Zoom"
                   type="range"
                   min="70"
                   max="160"

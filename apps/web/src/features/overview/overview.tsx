@@ -300,6 +300,8 @@ function Workspace() {
       ? "tools"
       : page;
   const portal = page === "p";
+  const firmLabel =
+    p.firm + " · " + (p.role === "Lector" ? "Solo lectura" : "Demo");
   const tiny = p.sidebar === "mini";
   useEffect(() => {
     document.documentElement.dataset.theme = p.theme;
@@ -458,10 +460,10 @@ function Workspace() {
                 .join("")
                 .slice(0, 2)}
             </b>
-            <span className="clip">
+            <span className="clip" title={p.name}>
               {p.name}
-              <small>
-                {p.firm} · {p.role === "Lector" ? "Solo lectura" : "Demo"}
+              <small className="clip" title={firmLabel}>
+                {firmLabel}
               </small>
             </span>
             <Settings2 />

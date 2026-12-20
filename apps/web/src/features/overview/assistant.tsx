@@ -6,6 +6,7 @@ import { infer, report } from "./engine";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  ChevronUp,
   Paperclip,
   Plus,
   Copy,
@@ -891,7 +892,7 @@ export function Chat({
           </div>
         )}
         <div className="composeArea">
-          {!editing && choices.length > 0 && (
+          {!editing && (!studio || expanded) && choices.length > 0 && (
             <div className="actionBox stack">
               <b>¿A qué asunto te refieres?</b>
               {choices.map((id) => (
@@ -901,7 +902,9 @@ export function Chat({
               ))}
             </div>
           )}
-          {!editing && error && <p role="alert">{error}</p>}
+          {!editing && (!studio || expanded) && error && (
+            <p role="alert">{error}</p>
+          )}
           <div
             className="composer"
             onDragOver={(e) => e.preventDefault()}
@@ -922,6 +925,7 @@ export function Chat({
               ]);
             }}
           >
+            {studio && !editing && !expanded && <Brand />}
             {revision?.header}
             {!editing && (!studio || expanded) && selected.length > 0 && (
               <div className="flex">
@@ -943,9 +947,7 @@ export function Chat({
               rows={revision?.reviewing ? 3 : studio ? 1 : 2}
               placeholder={
                 revision?.placeholder ||
-                (studio
-                  ? "Pregunta al agente sobre este documento…"
-                  : "¿Qué necesitas?")
+                (studio ? "Pregunta al agente…" : "¿Qué necesitas?")
               }
               aria-label={
                 revision
@@ -981,7 +983,15 @@ export function Chat({
             />
             {revision ? (
               revision.footer
-            ) : studio && !expanded ? null : (
+            ) : studio && !expanded ? (
+              <Btn
+                label="Abrir agente"
+                className="openStudioAgent"
+                onClick={() => area.current?.focus()}
+              >
+                <ChevronUp />
+              </Btn>
+            ) : (
               <div className="between">
                 <div className="flex">
                   {studio?.begin && (

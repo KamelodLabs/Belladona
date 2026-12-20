@@ -88,12 +88,16 @@
 .editing .tabs:has(> :only-child) {
   display: none;
 }
+.editing {
+  --canvas: color-mix(in srgb, var(--soft) 94%, var(--muted));
+  container-type: inline-size;
+}
 .writingBar {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  padding: 5px 10px;
+  padding: 6px 10px;
   gap: 6px;
   font-size: 13px;
   border-bottom: 1px solid var(--rule);
@@ -105,6 +109,50 @@
   justify-content: center;
 }
 
+.toolbarGroup {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  position: relative;
+}
+.toolbarGroup:not(:first-child) {
+  margin-left: 8px;
+  padding-left: 10px;
+}
+.toolbarGroup:not(:first-child)::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  width: 1px;
+  height: 20px;
+  background: var(--rule);
+}
+.toolbarGroup > button {
+  min-height: 34px;
+  min-width: 34px;
+  padding: 6px;
+}
+.toolbarGroup > select {
+  width: 94px;
+  background: transparent;
+  padding-inline: 6px;
+  cursor: pointer;
+}
+.toolbarGroup > button[popovertarget] {
+  padding-inline: 8px;
+}
+.moreStyle {
+  display: none;
+}
+@container (max-width:640px) {
+  .quickStyle,
+  .quickMarks {
+    display: none;
+  }
+  .moreStyle {
+    display: flex;
+  }
+}
 .fieldPanel,
 .editorMenu {
   position: fixed;
@@ -179,32 +227,36 @@ header:has(+ .desk) h1 {
   width: 100%;
   flex: 1;
   min-height: 0;
-  background: var(--soft);
+  background: var(--canvas);
+  scroll-padding: 40px;
 }
 .viewer {
   min-height: 350px;
 }
 .canvas {
   overflow: auto;
-  padding: 22px;
+  padding: clamp(14px, 2.3cqw, 32px);
 }
 
 .studioAgent.chatwrap {
   width: 100%;
   justify-content: center;
-  background: var(--soft);
+  background: var(--canvas);
   flex: none;
   max-height: min(46dvh, 52%);
-  padding: 4px 10px 8px;
+  padding: 8px 14px 12px;
 }
 .studioAgent.embedded .conversation {
-  max-width: 700px;
+  max-width: 680px;
   padding: 3px;
   gap: 6px;
   background: none;
   align-items: stretch;
   justify-content: flex-start;
   overscroll-behavior: contain;
+}
+.studioAgent[data-open="false"] .conversation {
+  overflow: visible;
 }
 .studioAgent .threadBar select {
   border: none;
@@ -224,7 +276,39 @@ header:has(+ .desk) h1 {
   font-size: 16px;
 }
 .studioAgent[data-open="false"] .composer {
-  padding: 4px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px 7px 15px;
+  border-radius: 22px;
+  box-shadow:
+    var(--shadow),
+    0 3px 10px #2a203008;
+}
+.studioAgent[data-open="false"] .composer .emblem {
+  width: 24px;
+  height: 24px;
+  flex: none;
+  color: var(--wine);
+}
+.studioAgent[data-open="false"] .composer > textarea {
+  min-width: 0;
+  font-size: 14px;
+  min-height: 30px;
+  max-height: 36px;
+  align-content: center;
+}
+.studioAgent .composer > textarea::placeholder {
+  color: var(--muted);
+  opacity: 1;
+}
+.studioAgent .openStudioAgent {
+  flex: none;
+  min-height: 34px;
+  width: 34px;
+  border-radius: 50%;
+  background: var(--blush);
+  color: var(--wine);
 }
 .studioAgent .revision .pre small {
   display: block;
@@ -249,19 +333,22 @@ header:has(+ .desk) h1 {
 }
 
 .sheet {
-  width: min(100%, 848px);
-  min-height: 1050px;
+  width: min(100%, 800px);
+  min-height: 1035px;
   margin: auto;
-  padding: clamp(20px, 3vw, 48px) clamp(24px, 6vw, 92px);
+  padding: clamp(36px, 6cqw, 72px) clamp(32px, 8cqw, 88px);
   background: white;
   color: #26242a;
-  box-shadow: 0 1px 6px #0001;
-  border: 1px solid #ddd;
+  box-shadow:
+    0 1px 2px #18101509,
+    0 8px 30px #18101509;
+  border: 1px solid #211a201a;
+  color-scheme: light;
   line-height: 1.65;
   overflow-wrap: anywhere;
 }
 .sheet .tiptap {
-  min-height: 900px;
+  min-height: 890px;
   outline: 0;
 }
 .sheet :is(h1, h2, h3, h4) {
@@ -271,8 +358,25 @@ header:has(+ .desk) h1 {
   letter-spacing: normal;
 }
 .sheet h1 {
-  font-size: 1.65em;
-  letter-spacing: -0.022em;
+  font-size: 1.82em;
+  line-height: 1.2;
+  margin-bottom: 1.15em;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.sheet h2 {
+  font-size: 1.38em;
+}
+.sheet h3 {
+  font-size: 1.16em;
+}
+.sheet :is(h2, h3, h4) {
+  margin: 1.4em 0 0.4em;
+}
+.sheet .tiptap::selection,
+.sheet .tiptap *::selection {
+  background: #f0dce4;
+  color: #251821;
 }
 .sheet .tiptap > :first-child {
   margin-top: 0;
@@ -385,7 +489,75 @@ header:has(+ .desk) h1 {
   border-radius: 10px;
   box-shadow: var(--shadow);
   border: 1px solid var(--rule);
-  max-width: min(420px, 92vw);
+  max-width: min(420px, calc(100vw - 20px));
+  align-items: center;
+  font: 13px/1.3 system-ui;
+  z-index: 3;
+}
+.bubble button {
+  min-width: 34px;
+  min-height: 36px;
+  padding: 6px;
+}
+.bubble .selectionAgent {
+  color: var(--wine);
+  background: var(--blush);
+  padding-inline: 10px;
+}
+.status > button {
+  padding: 4px;
+  min-width: 32px;
+}
+.status small {
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.status label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 500;
+}
+.status input[type="range"] {
+  width: 92px;
+}
+.shortcutList kbd,
+.focusBar kbd {
+  font: inherit;
+  color: var(--muted);
+  padding: 2px 6px;
+  border: 1px solid var(--rule);
+  border-radius: 5px;
+}
+.focusBar {
+  padding: 6px 18px;
+  background: var(--canvas);
+  font-size: 13px;
+}
+.focusBar b {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
+}
+.focusBar button {
+  flex: none;
+  background: var(--paper);
+}
+.shell:has(.desk[data-concentration="true"]) {
+  grid-template-columns: minmax(0, 1fr);
+  padding: 0;
+}
+.shell:has(.desk[data-concentration="true"]) main {
+  border: 0;
+  border-radius: 0;
+}
+.shell:has(.desk[data-concentration="true"])
+  :is(.sidebar, .mobile, .bottom, header),
+.desk[data-concentration="true"]
+  :is(.tabs, .inspector, .explorer, .status, .writingBar),
+.desk[data-concentration="true"][data-revision="false"] .studioAgent {
+  display: none;
 }
 .embedded .conversation {
   padding: 12px;
@@ -606,33 +778,29 @@ blockquote {
     gap: 0;
     font-size: 12px;
   }
-  .writingBar button:not(.editorMenu button),
-  .writingBar .toolbar > select {
-    min-height: 40px;
-    padding: 5px;
-    gap: 2px;
-  }
   .writingBar .toolbar {
     gap: 0;
   }
-  .writingBar .toolbar > select {
-    width: 78px;
+  .toolbarGroup {
+    gap: 0;
   }
-  .writingBar .toolbar > button svg {
-    width: 16px;
+  .toolbarGroup:not(:first-child) {
+    margin-left: 4px;
+    padding-left: 4px;
+  }
+  .toolbarGroup > select {
+    width: 80px;
+    padding-inline: 4px;
+  }
+  .toolbarGroup > button,
+  .toolbarGroup > button[popovertarget] {
+    min-width: 38px;
+    min-height: 40px;
+    padding-inline: 5px;
   }
   header:has(+ .desk) .flex button {
     padding-inline: 5px;
     min-height: 40px;
-  }
-  .writingBar .toolbar > button:has(> svg:only-child) {
-    min-width: 33px;
-  }
-  .writingBar .toolbar > button[popovertarget] svg:not(:only-child) {
-    display: none;
-  }
-  .keyHints {
-    display: none;
   }
   .editorMenu button {
     min-height: 44px;
@@ -649,6 +817,22 @@ blockquote {
   .status input[type="range"] {
     width: 65px;
   }
+  .focusBar {
+    padding-inline: 8px;
+  }
+  .focusBar kbd,
+  .status label span {
+    display: none;
+  }
+  .studioAgent.chatwrap {
+    padding: 4px 6px;
+  }
+  .studioAgent[data-open="false"] .composer {
+    padding-block: 4px;
+  }
+  .status {
+    padding: 1px 8px;
+  }
   .sheet h1 {
     font-size: 1.4em;
   }
@@ -656,7 +840,7 @@ blockquote {
     padding: 7px;
   }
   .sheet {
-    padding: 17px;
+    padding: 26px 18px;
   }
   .side .chatwrap {
     height: 55vh;
@@ -669,6 +853,21 @@ blockquote {
     font-size: 16px;
   }
 }
+@media (max-width: 365px) {
+  header:has(+ .desk) .flex > button[popovertarget] svg {
+    display: none;
+  }
+  header:has(+ .desk) .flex > button {
+    padding-inline: 4px;
+  }
+  header:has(+ .desk) .flex {
+    gap: 0;
+  }
+  header:has(+ .desk) .crumb a {
+    flex: none;
+    max-width: 40%;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
@@ -676,6 +875,7 @@ blockquote {
   }
 }
 @media print {
+  .focusBar,
   .studioAgent.chatwrap {
     display: none;
   }
