@@ -1,3 +1,4 @@
+import { usePageViews } from "./page-views";
 import { printStyle, templatePaper } from "./paper";
 import { PaperSettings } from "./paper-settings";
 import { DocumentReader, Viewer, isBinary } from "./reader";
@@ -154,12 +155,10 @@ function Desk({ d }: { d: Item }) {
   const [left, explore] = useState(false),
     [right, panel] = useState(""),
     [mode, setMode] = useState(p.role === "Lector" ? "Lectura" : "Edición"),
-    [zoom, scale] = useView<number>("zoom", 100),
     [source, show] = useState("");
   const [historyMode, track] = useState(d.tag === "Seguimiento");
   const dismissedField = useRef<number | undefined>(undefined);
   const [field, pickField] = useState<FieldTarget>();
-  const [pages, count] = useState(1);
   const [tabs, setTabs] = useState<string[]>(() => {
     try {
       return Array.from(
@@ -267,14 +266,11 @@ function Desk({ d }: { d: Item }) {
       return true;
     };
   }, [begin, revision]);
-  useEffect(() => {
-    if (!ed || binary) return;
-    const measure = () =>
-      count(Math.max(1, Math.ceil(ed.view.dom.scrollHeight / 960)));
-    const observer = new ResizeObserver(measure);
-    observer.observe(ed.view.dom);
-    return () => observer.disconnect();
-  }, [ed, binary]);
+  const canvas = useRef<HTMLDivElement>(null);
+  const views = usePageViews(canvas, d, binary ? null : ed, {
+    fontFamily: p.font || "Georgia",
+    fontSize: Number(p.size || 16) + "px",
+  });
   function showComments() {
     focusMode(false);
     explore(false);
@@ -732,6 +728,8 @@ function Desk({ d }: { d: Item }) {
                 {!pending && <style media="print">{printStyle(d.paper)}</style>}
                 <div
                   className="canvas"
+                  ref={canvas}
+                  data-continuous={views.continuous}
                   data-incomplete={pending}
                   onKeyDownCapture={(e) => {
                     if (
@@ -754,13 +752,7 @@ function Desk({ d }: { d: Item }) {
                       comments.activate(Number(anchor.dataset.thread));
                   }}
                 >
-                  <div
-                    className="sheet"
-                    style={{
-                      fontFamily: p.font || "Georgia",
-                      fontSize: (Number(p.size || 16) * zoom) / 100 + "px",
-                    }}
-                  >
+                  <div className="sheet" style={views.style}>
                     <EditorContent editor={ed} />
                     <BubbleMenu
                       editor={ed}
@@ -837,22 +829,11 @@ function Desk({ d }: { d: Item }) {
                 </div>
               </EditorMenu>
               <small>
-                {historyMode ? "Seguimiento activo" : "≈ " + pages + " pág."} ·{" "}
+                {historyMode && "Seguimiento activo · "}
                 {ed.getText().trim().split(/\s+/).length} palabras · v
                 {(d.versions?.length || 0) + 1}
               </small>
-              <label>
-                <span>Zoom</span>
-                <input
-                  aria-label="Zoom"
-                  type="range"
-                  min="70"
-                  max="160"
-                  value={zoom}
-                  onChange={(e) => scale(+e.target.value)}
-                />
-                {zoom}%
-              </label>
+              {views.controls}
             </div>
           )}
         </div>

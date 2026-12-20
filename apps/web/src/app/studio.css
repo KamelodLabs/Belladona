@@ -1697,3 +1697,254 @@ blockquote {
     min-height: 40px;
   }
 }
+
+@media screen {
+  .canvas > .sheet {
+    zoom: var(--paper-scale);
+    border: 0;
+  }
+  .canvas[data-continuous="false"] > .sheet {
+    width: var(--paper-width);
+    min-height: var(--paper-height);
+    padding: var(--paper-padding);
+  }
+  .canvas[data-continuous="false"] .tiptap {
+    min-height: var(--text-height);
+  }
+  .canvas[data-continuous="true"] > .sheet {
+    min-height: 100%;
+    width: 100%;
+    padding: clamp(18px, 4cqw, 56px);
+    box-shadow: none;
+  }
+  .canvas[data-continuous="true"] .tiptap {
+    min-height: 65dvh;
+    max-width: 74ch;
+    margin: auto;
+  }
+  .canvas[data-continuous="true"] {
+    background: white;
+    padding: 0;
+    scroll-padding: 16px;
+  }
+  .canvas[data-continuous="true"] .sheet td {
+    min-width: 0;
+  }
+}
+.status > button[aria-label="Vista y zoom"] {
+  padding: 4px 9px;
+  gap: 6px;
+  color: var(--wine);
+  border-radius: 16px;
+  background: var(--soft);
+  font-variant-numeric: tabular-nums;
+}
+.viewOptions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 4px;
+}
+.viewOptions strong {
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.viewOptions > div,
+.pageControls > div {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+.viewOptions > div button {
+  flex: 1;
+  justify-content: center;
+  font-size: 13px;
+  padding-inline: 4px;
+  gap: 5px;
+}
+.viewOptions button[aria-pressed="true"],
+.pageControls button[aria-pressed="true"] {
+  background: var(--blush);
+  color: var(--wine);
+}
+.status .viewOptions label {
+  align-items: stretch;
+  flex-direction: column;
+  border-top: 1px solid var(--rule);
+  padding: 12px 0 0;
+  font-size: 13px;
+}
+.status .viewOptions input[type="range"] {
+  width: 100%;
+}
+dialog.pageDialog[open] {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border: none;
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+}
+.pageTop {
+  padding: 10px 18px;
+  border-bottom: 1px solid var(--rule);
+  flex-wrap: nowrap;
+  font-size: 14px;
+}
+.pageTop > div {
+  min-width: 0;
+}
+.pageTop b {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.pageTop small {
+  display: block;
+}
+.pageViewport {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  display: flex;
+  padding: 14px;
+  background: color-mix(in srgb, var(--soft) 92%, var(--muted));
+}
+.pageViewport:focus-visible {
+  outline-offset: -3px;
+}
+.pageClip {
+  flex: none;
+  position: relative;
+  overflow: clip;
+  margin: auto;
+  filter: drop-shadow(0 2px 5px #24101b1c);
+}
+.pageTrack {
+  position: absolute;
+  inset: 0 auto auto 0;
+  transform-origin: top left;
+  color: #26242a;
+  pointer-events: none;
+}
+.pageFrame {
+  position: absolute;
+  top: 0;
+  background: white;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  font:
+    10pt/1.25 Georgia,
+    serif;
+  overflow-wrap: anywhere;
+}
+.pageFrame > div {
+  display: flex;
+  align-items: center;
+}
+.pageFoot {
+  justify-content: space-between;
+  position: relative;
+}
+.pageFoot[data-number="left"] {
+  flex-direction: row-reverse;
+}
+.pageFoot[data-number="center"] span:nth-child(2) {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+}
+.pageFoot[data-number="center"] span:first-child {
+  max-width: 46%;
+}
+.sheet.pageFlow {
+  position: absolute;
+  column-count: 1;
+  column-fill: auto;
+  min-height: 0;
+  margin: 0;
+  border: none;
+  box-shadow: none;
+  background: none;
+  padding: 0;
+  white-space: pre-wrap;
+}
+.pageFlow > :first-child {
+  margin-top: 0;
+}
+.pageFlow h1 {
+  font-size: 1.82em;
+}
+.pageFlow :is(h1, h2, h3, h4) {
+  break-after: avoid;
+}
+.pageFlow [data-page] {
+  break-after: column;
+  margin: 0;
+  border: none;
+  height: 0;
+}
+.pageFlow pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pageFlow td {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pageFlow tr {
+  break-inside: avoid;
+}
+.pageFlow img {
+  display: block;
+  max-height: 100%;
+  object-fit: contain;
+}
+.pageControls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 8px;
+  flex-wrap: wrap;
+  border-top: 1px solid var(--rule);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.pageControls > div + div {
+  padding-left: 22px;
+  border-left: 1px solid var(--rule);
+}
+.pageControls output {
+  padding: 0 6px;
+}
+@media (max-width: 620px) {
+  .pageControls {
+    gap: 4px 12px;
+    padding: 4px;
+  }
+  .pageControls > div + div {
+    padding-left: 0;
+    border: none;
+  }
+  .pageControls button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .status small {
+    font-size: 11px;
+  }
+  .status > button[aria-label="Vista y zoom"] {
+    gap: 3px;
+    padding-inline: 6px;
+  }
+}

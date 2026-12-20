@@ -47,7 +47,7 @@ export function Viewer({ d }: { d: Copy }) {
 }
 
 // Render a passive subset. Never forward pasted HTML, URLs or arbitrary styles.
-function rich(node: JSONContent): ReactNode {
+export function rich(node: JSONContent): ReactNode {
   const attrs = node.attrs || {};
   const children = node.content?.map((child, i) => (
     <Fragment key={i}>{rich(child)}</Fragment>
@@ -67,8 +67,9 @@ function rich(node: JSONContent): ReactNode {
     case "hardBreak":
       return <br />;
     case "horizontalRule":
-    case "pageBreak":
       return <hr />;
+    case "pageBreak":
+      return <hr data-page="true" />;
     case "blockquote":
       return <blockquote>{body}</blockquote>;
     case "codeBlock":

@@ -12,13 +12,15 @@ Edge 1280×720, supplied links: [Document Editor](https://labs.tiptap.dev/docume
 
 - [x] E1 Document inspector: Carta/A4/Oficio with dimensions, orientation, validated margins, headers, footers and numbering. Preserve on reload, templates and versions. Test apply/cancel, read-only and isolation.
 - [x] E2 Output: share layout with printing and DOCX. Validate actual PDF sizes, margins, multiple pages, breaks, header/footer, page numbers, XML, and exclusions.
-- [ ] E3 Views: independent visual zoom, fit width and continuous writing, paged and facing-page preview, navigation and honest count. Test long documents, tables, cursor, mobile and content integrity.
+- [x] E3 Views: independent visual zoom, fit width and continuous writing, paged and facing-page preview, navigation and honest count. Test long documents, tables, cursor, mobile and content integrity.
 - [ ] E4 Formatting: useful contextual properties for selection, real typography controls and style previews. Verify formatting survives editing, reader and output.
 - [ ] E5 Workspace: compact default, optional pinnable grouped ribbon, efficient keyboard, touch and desktop, clear save status. Avoid duplicate controls, protect focus mode and writing space.
 - [ ] E6 Agent: selection-aware quick actions, review, cancel, preserve scope, no misleading simulation or duplicate chat. Verify full product and screenshots.
 
-Each delegated direct (multi-file and Edge verification). No strict TDD setting found; tests first. Run pnpm --filter @belladona/web test, check-types, targeted lint, Edge tests and git diff --check per unit. Final clean pnpm verify, smoke and full browser suite. RDD disabled globally. Forecast 3,000–5,000 authored changes; split oversized units before any future PR. Next: E3.
+Each delegated direct (multi-file and Edge verification). No strict TDD setting found; tests first. Run pnpm --filter @belladona/web test, check-types, targeted lint, Edge tests and git diff --check per unit. Final clean pnpm verify, smoke and full browser suite. RDD disabled globally. Forecast 3,000–5,000 authored changes; split oversized units before any future PR. Next: E4.
 
 E1 | paper-layout. Physical dimensions in mm with cm controls and explicit 8.5 × 13 inch Oficio. Template copies omit private header/footer text. Edge 21/21, web unit 18/18, build, types, lint, format and diff pass. Medium risk; separate inspector and persistence before PR.
 
 E1 df7bff0 (686). E2 | paper-output. Real Edge PDF: three 936 × 612 pt landscape Oficio sheets, 30 items and page numbers; DOCX XML, relationships and PAGE verified. Edge 15/15; web 18/18, build, types, lint, format and diff pass. Medium risk. No desktop Word; browser print settings can override CSS.
+
+E2 f4b25e1 (353). E3 | paper-views. Measured, read-only single and facing pages separate from one editable flow. Tested manual breaks, 64 rows, zoom 125%, mobile, field and agent positioning. Edge 35/35 and 3/3 after final adjustment. Web 18/18, build, types, lint, format and diff pass. Medium risk. Split zoom and pagination before PR.
