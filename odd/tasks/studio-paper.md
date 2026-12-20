@@ -34,3 +34,11 @@ E4 b66f2bb (805). E5 | paper-ribbon. Optional ribbon, contextual table tab, save
 E5 8c18e89 (1,304). E6 | paper-agent. Separate deterministic replacements from model prompts; warn on changed numbers and negation. Two unit regressions and one Edge regression corrected. Web 21/21, Edge 45/45, build, types, lint, format and diff pass. Medium risk. Mock transport, no real model. Independent full proof pending.
 
 E6 dfc7b0a (322). Clean pnpm verify (31 tooling, 21 web, 3 Go packages), pnpm smoke 4/4 and production Edge 148/148 without retries. E7 | paper-history. Reproduced missing historical header, then confirmed preview, comparison, restore, cancellation, backup, DOCX and public isolation. Edge 27/27 focused, web 21/21, types, production build, smoke, lint, format and diff pass. Medium risk. Full suite not repeated after this adjustment.
+
+## Local evaluation
+
+E7 2d7128c (308). Total across seven implementation units: 4,667 additions and deletions including tests and tracking. No publication or merge. Test with Ctrl+F1, Disposición, Vista and Ctrl+J. Editing uses one continuous tree; one- and two-sheet review is read-only and can differ from Word. Not tested on physical phones, desktop Word or a live model. Existing untracked apps/web/AGENTS.md preserved; ignored verification cache remains under .turbo/review-dfc7b0a.
+
+Full run at dfc7b0a: node scripts/doctor.mjs (detached HEAD warning), pnpm install --offline --frozen-lockfile, pnpm verify, pnpm smoke and pnpm --filter @belladona/web test:e2e --reporter=list. Final revision: pnpm --filter @belladona/web test, pnpm --filter @belladona/web check-types, pnpm --filter @belladona/web build, pnpm smoke, focused Edge history/paper/reader/output/isolation, git diff --check 08007bd.
+
+Changed under apps/web: e2e/{output,paper,ribbon,selection-agent,styles,views}.e2e.ts; src/app/studio.css; src/features/overview/{delivery,drafting,drafting.test,engine,extensions,files,model,overview.test,page-views,paper-settings,paper,reader,ribbon,selection-properties,studio,toolbar,tools,typography,ui,version-history}.
