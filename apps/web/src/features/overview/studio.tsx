@@ -1,4 +1,4 @@
-import { templatePaper } from "./paper";
+import { printStyle, templatePaper } from "./paper";
 import { PaperSettings } from "./paper-settings";
 import { DocumentReader, Viewer, isBinary } from "./reader";
 import { commentAnchors, mapNote } from "./comment-anchors";
@@ -729,6 +729,7 @@ function Desk({ d }: { d: Item }) {
                     )}
                   </>
                 )}
+                {!pending && <style media="print">{printStyle(d.paper)}</style>}
                 <div
                   className="canvas"
                   data-incomplete={pending}

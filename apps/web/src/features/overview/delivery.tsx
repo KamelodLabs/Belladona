@@ -47,10 +47,18 @@ export function DeliveryMenu({
             </Btn>
             <small>Conserva texto, tablas y formato básico.</small>
             {studio ? (
-              <Btn disabled={pending} onClick={() => window.print()}>
-                <Printer />
-                Imprimir o guardar PDF
-              </Btn>
+              <>
+                <Btn disabled={pending} onClick={() => window.print()}>
+                  <Printer />
+                  Imprimir o guardar PDF
+                </Btn>
+                {d.paper && (
+                  <small>
+                    Verifica el tamaño del papel y la numeración en la vista
+                    previa del navegador.
+                  </small>
+                )}
+              </>
             ) : (
               <A to={"/studio/" + d.id}>
                 Abrir en Estudio para imprimir o guardar PDF

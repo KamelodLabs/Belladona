@@ -1,3 +1,4 @@
+import { dimensions, outputPaper } from "./paper";
 import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
 import { row, type Item } from "./model";
@@ -107,20 +108,69 @@ function toWord(n: JSONContent): string {
     );
   return children;
 }
+const relationNS =
+  "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
+const packageNS =
+  "http://schemas.openxmlformats.org/package/2006/relationships";
+const wordMime =
+  "application/vnd.openxmlformats-officedocument.wordprocessingml.";
+const twips = (mm: number) => Math.round((mm * 1440) / 25.4);
+
 export function word(d: Item) {
+  const p = outputPaper(d.paper);
+  const { width, height } = dimensions(p);
+  const files: Record<string, Uint8Array> = {};
+  let overrides = "",
+    relations = "",
+    references = "";
+  function addPart(name: "header" | "footer", body: string) {
+    const tag = name === "header" ? "hdr" : "ftr";
+    const path = name + "1.xml",
+      id = "rId" + name;
+    files["word/" + path] = strToU8(
+      `<w:${tag} xmlns:w="${wordNS}">${body}</w:${tag}>`,
+    );
+    overrides += `<Override PartName="/word/${path}" ContentType="${wordMime}${name}+xml"/>`;
+    relations += `<Relationship Id="${id}" Type="${relationNS}/${name}" Target="${path}"/>`;
+    references += `<w:${name}Reference w:type="default" r:id="${id}"/>`;
+  }
+  function paragraph(align: string, body: string) {
+    return `<w:p><w:pPr><w:spacing w:before="0" w:after="0"/><w:jc w:val="${align}"/></w:pPr>${body}</w:p>`;
+  }
+  const text = (s: string) =>
+    `<w:r><w:rPr><w:sz w:val="20"/></w:rPr><w:t xml:space="preserve">${xml(s)}</w:t></w:r>`;
+  if (p.header) addPart("header", paragraph("left", text(p.header)));
+  const footer = p.footer
+    ? paragraph(p.numbering === "left" ? "right" : "left", text(p.footer))
+    : "";
+  const number =
+    p.numbering === "none"
+      ? ""
+      : paragraph(
+          p.numbering,
+          '<w:fldSimple w:instr="PAGE">' + text("1") + "</w:fldSimple>",
+        );
+  if (footer || number) addPart("footer", footer + number);
+  if (relations)
+    files["word/_rels/document.xml.rels"] = strToU8(
+      `<Relationships xmlns="${packageNS}">${relations}</Relationships>`,
+    );
+  const orientation = p.landscape ? "landscape" : "portrait";
+  const section = `<w:sectPr>${references}
+    <w:pgSz w:w="${twips(width)}" w:h="${twips(height)}" w:orient="${orientation}"/>
+    <w:pgMar w:top="${twips(p.top)}" w:right="${twips(p.right)}" w:bottom="${twips(p.bottom)}" w:left="${twips(p.left)}" w:header="${twips(p.top / 3)}" w:footer="${twips(p.bottom / 3)}" w:gutter="0"/>
+  </w:sectPr>`;
   const bytes = zipSync({
-    "[Content_Types].xml": strToU8(
-      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>',
-    ),
+    ...files,
+    "[Content_Types].xml":
+      strToU8(`<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+      <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+      <Override PartName="/word/document.xml" ContentType="${wordMime}document.main+xml"/>${overrides}</Types>`),
     "_rels/.rels": strToU8(
-      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>',
+      `<Relationships xmlns="${packageNS}"><Relationship Id="rId1" Type="${relationNS}/officeDocument" Target="word/document.xml"/></Relationships>`,
     ),
     "word/document.xml": strToU8(
-      '<w:document xmlns:w="' +
-        wordNS +
-        '"><w:body>' +
-        toWord(d.json || plain(d.text || d.name)) +
-        "<w:sectPr/></w:body></w:document>",
+      `<w:document xmlns:w="${wordNS}" xmlns:r="${relationNS}"><w:body>${toWord(d.json || plain(d.text || d.name))}${section}</w:body></w:document>`,
     ),
   });
   return new Blob([new Uint8Array(bytes)], {

@@ -50,3 +50,66 @@ export function marginIssue(p: Paper) {
 export function templatePaper(p?: Paper) {
   return p && { ...p, header: "", footer: "" };
 }
+
+// Old documents have no paper entry. Reject malformed stored values before
+// inserting any dimensions or positions into a stylesheet or a Word part.
+export function outputPaper(p?: Paper): Paper {
+  if (
+    !p ||
+    !Object.hasOwn(sizes, p.size) ||
+    typeof p.landscape !== "boolean" ||
+    typeof p.header !== "string" ||
+    typeof p.footer !== "string" ||
+    !["none", "left", "center", "right"].includes(p.numbering) ||
+    marginIssue(p)
+  )
+    return defaultPaper;
+  const line = (s: string) =>
+    Array.from(s)
+      .filter((c) => {
+        const n = c.codePointAt(0)!;
+        return (
+          n >= 32 && (n < 0xd800 || n > 0xdfff) && n !== 0xfffe && n !== 0xffff
+        );
+      })
+      .slice(0, 60)
+      .join("");
+  return { ...p, header: line(p.header), footer: line(p.footer) };
+}
+
+// Hex escapes keep even quotes, backslashes and closing tags literal.
+function content(text: string) {
+  return (
+    '"' +
+    Array.from(text, (c) => "\\" + c.codePointAt(0)!.toString(16) + " ").join(
+      "",
+    ) +
+    '"'
+  );
+}
+export function printStyle(settings?: Paper) {
+  const p = outputPaper(settings);
+  const { width, height } = dimensions(p);
+  const box = (place: string, value: string) =>
+    "@" +
+    place +
+    " {content:" +
+    value +
+    ";font:10pt/1.25 Georgia,serif;color:#26242a;overflow-wrap:anywhere;}";
+  return [
+    "@page studio {",
+    "size:" + width + "mm " + height + "mm;",
+    "margin:" +
+      [p.top, p.right, p.bottom, p.left].map((v) => v + "mm").join(" ") +
+      ";",
+    p.header ? box("top-left", content(p.header)) : "",
+    p.footer
+      ? box(
+          p.numbering === "left" ? "bottom-right" : "bottom-left",
+          content(p.footer),
+        )
+      : "",
+    p.numbering === "none" ? "" : box("bottom-" + p.numbering, "counter(page)"),
+    "}",
+  ].join("\n");
+}

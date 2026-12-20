@@ -1033,13 +1033,14 @@ blockquote {
   .shell:has(.desk) {
     page: studio;
   }
+  .toast,
+  .notices,
+  .skip-link,
+  dialog,
+  [popover]:popover-open,
   .focusBar,
-  .studioAgent.chatwrap {
-    display: none;
-  }
-  .fieldPanel {
-    display: none;
-  }
+  .studioAgent.chatwrap,
+  .fieldPanel,
   .writingBar,
   .editorMenu:popover-open {
     display: none !important;
@@ -1090,6 +1091,21 @@ blockquote {
   }
   .sheet [data-page] {
     border: 0;
+    margin: 0;
+    height: 0;
+  }
+  .sheet :is(h1, h2, h3, h4) {
+    break-after: avoid;
+  }
+  .sheet :is(tr, img) {
+    break-inside: avoid;
+  }
+  .sheet .hit,
+  .sheet .selectedCell {
+    background: transparent;
+  }
+  .sheet .ProseMirror-selectednode {
+    outline: none;
   }
 }
 
