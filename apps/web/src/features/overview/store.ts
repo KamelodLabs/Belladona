@@ -165,6 +165,26 @@ export function update(
   const d = state!.db.items.find((i) => i.id === id);
   if (d) save({ ...d, ...fields }, event, silent);
 }
+export function setRecordStars(records: Item[], star: boolean) {
+  const { db } = state!;
+  if (db.prefs.role === "Lector") return [];
+  const selected = new Set(records);
+  const changed: Item[] = [];
+  const items = db.items.map((item) => {
+    if (
+      !selected.has(item) ||
+      item.trash ||
+      !!item.star === star ||
+      !["client", "case"].includes(item.kind)
+    )
+      return item;
+    const updated = { ...item, star };
+    changed.push(updated);
+    return updated;
+  });
+  if (changed.length) commit({ ...db, items });
+  return changed;
+}
 export const routes: Partial<Record<Kind, string>> = {
   case: "cases",
   doc: "studio",

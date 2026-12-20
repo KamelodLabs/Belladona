@@ -32,6 +32,7 @@ import {
   update,
   prefs,
   toast,
+  setRecordStars,
 } from "./store";
 import {
   day,
@@ -68,6 +69,10 @@ export function Records() {
     [order, sort] = useView<string>("order", ""),
     [checked, check] = useState<string[]>([]),
     [status, stage] = useView<string>("stage", "");
+  const [last, remember] = useState<
+    | { type: "stage"; id: string; before?: string; after: string }
+    | { type: "favorites"; changed: Item[] }
+  >();
   if (id && current?.kind === kind) return <Detail d={current} />;
   const all = list(kind);
   const upcoming = new Map<string, Item>();
@@ -86,6 +91,13 @@ export function Records() {
       (!status || status === d.status) &&
       matchesRecord(q, d, get(d.client)),
   );
+  const selected = arr.filter((d) => checked.includes(d.id));
+  // A storage event in another tab can remove rows without changing our filters.
+  if (selected.length !== checked.length) check(selected.map((d) => d.id));
+  const canUndo =
+    last?.type === "stage"
+      ? all.some((d) => d.id === last.id && d.status === last.after)
+      : last?.changed.every((d) => arr.includes(d));
   if (order)
     arr.sort((a, b) =>
       (order === "name" ? a.name : deadline(a) || "z").localeCompare(
@@ -144,11 +156,11 @@ export function Records() {
               }}
             >
               <option value="">Todos los tipos</option>
-              {Array.from(new Set(all.map((d) => d.tag).filter(Boolean))).map(
-                (t) => (
-                  <option key={t}>{t}</option>
-                ),
-              )}
+              {Array.from(
+                new Set([tag, ...all.map((d) => d.tag)].filter(Boolean)),
+              ).map((t) => (
+                <option key={t}>{t}</option>
+              ))}
             </select>
             {!clients && (
               <select
@@ -160,7 +172,7 @@ export function Records() {
                 }}
               >
                 <option value="">Todas las etapas</option>
-                {Array.from(new Set(all.map((d) => d.status))).map((t) => (
+                {stages.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
               </select>
@@ -199,10 +211,23 @@ export function Records() {
             <Btn
               onClick={async () => {
                 const n = await askText("Nombre de la vista");
-                if (n)
-                  prefs({
-                    [page + "-" + n]: JSON.stringify([q, tag, status, order]),
-                  });
+                if (!n) return;
+                const key = page + "-" + n;
+                const value = JSON.stringify([q, tag, status, order]);
+                if (
+                  p[key] &&
+                  p[key] !== value &&
+                  !(await askText(
+                    "¿Reemplazar los filtros y el orden de la vista «" +
+                      n +
+                      "»?",
+                    "",
+                    true,
+                  ))
+                )
+                  return;
+                prefs({ [key]: value });
+                toast("Vista guardada");
               }}
             >
               Guardar vista
@@ -242,13 +267,39 @@ export function Records() {
             ))}
           </div>
         )}
-        {!!checked.length && (
+        {last && canUndo && p.role !== "Lector" && (
+          <div className="flex" role="status">
+            {last.type === "stage"
+              ? get(last.id)?.name + " · " + last.after
+              : "Favoritos añadidos: " + last.changed.length}
+            <Btn
+              onClick={() => {
+                if (last.type === "stage")
+                  update(
+                    last.id,
+                    { status: last.before },
+                    "Cambio de etapa deshecho",
+                  );
+                else setRecordStars(last.changed, false);
+                remember(undefined);
+              }}
+            >
+              Deshacer
+            </Btn>
+          </div>
+        )}
+        {!!selected.length && (
           <div className="flex">
-            {checked.length} seleccionados
+            <span>
+              {selected.length}{" "}
+              {selected.length === 1 ? "seleccionado" : "seleccionados"}
+            </span>
             <Btn
               disabled={p.role === "Lector"}
               onClick={() => {
-                checked.forEach((id) => update(id, { star: true }));
+                const changed = setRecordStars(selected, true);
+                if (changed.length) remember({ type: "favorites", changed });
+                else toast("La selección ya está en favoritos");
                 check([]);
               }}
             >
@@ -364,6 +415,12 @@ export function Records() {
                             value={d.status}
                             onChange={(e) => {
                               check([]);
+                              remember({
+                                type: "stage",
+                                id: d.id,
+                                before: d.status,
+                                after: e.target.value,
+                              });
                               update(
                                 d.id,
                                 { status: e.target.value },
@@ -555,6 +612,7 @@ function Detail({ d }: { d: Item }) {
                       <input
                         type="checkbox"
                         checked={!!d.memory}
+                        disabled={p.role === "Lector"}
                         onChange={() =>
                           update(
                             d.id,
@@ -599,6 +657,7 @@ export function Activity({ id }: { id?: string }) {
   const { list, get, tab, page } = useApp();
   const [q, set] = useView<string>("activity", "");
   const preview = page === "cases" && (!tab || tab === "summary");
+  const linked = new Set<string>();
   const events = list("event").filter(
     (d) =>
       (!id || d.matter === id) &&
@@ -619,25 +678,34 @@ export function Activity({ id }: { id?: string }) {
             </small>
           </span>
         );
-        return !preview &&
+        if (
+          !preview &&
           target &&
+          !linked.has(target.id) &&
+          target.id !== id &&
+          (!id || target.matter === id) &&
           !target.trash &&
           ["doc", "case", "client", "chat", "task", "review", "share"].includes(
             target.kind,
-          ) ? (
-          <Btn
-            key={d.id}
-            className="start line"
-            onClick={() =>
-              ["doc", "case", "client", "chat"].includes(target.kind)
-                ? inspect(target.kind, target.id)
-                : visit(target)
-            }
-          >
-            {content}
-            <ChevronRight />
-          </Btn>
-        ) : (
+          )
+        ) {
+          linked.add(target.id);
+          return (
+            <Btn
+              key={d.id}
+              className="start line"
+              onClick={() =>
+                ["doc", "case", "client", "chat"].includes(target.kind)
+                  ? inspect(target.kind, target.id)
+                  : visit(target)
+              }
+            >
+              {content}
+              <ChevronRight />
+            </Btn>
+          );
+        }
+        return (
           <div key={d.id} className="line">
             {content}
           </div>
