@@ -24,6 +24,13 @@ export type Version = {
   at: number;
 };
 export type Message = {
+  recipe?: string;
+  scope?: string;
+  job?: string;
+  tasks?: string[];
+  recall?: string[];
+  ui?: import("./planner").Presentation;
+  key?: string;
   steps?: string[];
   artifact?: string;
   q: string;

@@ -26,7 +26,7 @@ test("memoria aislada, entrega en Biblioteca y persistencia", async ({
   await ask(p, "¿Qué recuerdas?");
   await expect(p.locator(".messages")).not.toContainText("Norte");
   await p.goto("/assistant/exp0");
-  await p.getByLabel("Modo del agente").selectOption("Objetivo");
+
   await ask(p, "Prepara un informe del contrato");
   await click(p, "Abrir informe");
   await expect(p.locator(".tiptap")).toContainText("30 días");
@@ -146,7 +146,7 @@ test("el objetivo continúa al cambiar de vista", async ({ page: p }) => {
   await click(p, "Modelo");
   await p.locator("[name=model]").fill("prueba");
   await click(p, "Guardar modelo");
-  await p.getByLabel("Modo del agente").selectOption("Objetivo");
+
   await ask(p, "Analizar resoluciones");
   await expect(p.locator(".working")).toBeVisible();
   await p.locator('aside nav a[href="/library"]').click();

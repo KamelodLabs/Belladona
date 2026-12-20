@@ -1,7 +1,8 @@
+import { jobs, persist, JobCard } from "./actions";
 import { useEffect, useRef, useState } from "react";
 import { Clock3, Settings2, X } from "lucide-react";
 import { day, row, type Item } from "./model";
-import { prefs, useApp, save, download, visit, runBatch } from "./store";
+import { prefs, useApp, save, download, runBatch } from "./store";
 import { Modal, Btn, Picker } from "./ui";
 import { advance, mcp, report, type Job, type Remote } from "./engine";
 import { importFiles } from "./files";
@@ -63,11 +64,25 @@ export function Orb() {
     />
   );
 }
-export function jobs(p: Record<string, string>): Job[] {
-  return JSON.parse(p.agentJobs || "[]");
-}
 export function notes(p: Record<string, string>, scope: string): string[] {
   return JSON.parse(p["notes-" + scope] || "[]");
+}
+function incoming(j: Job, items: Item[]) {
+  return items.filter(
+    (i) =>
+      i.kind === "doc" &&
+      !i.trash &&
+      i.type !== "agent-report" &&
+      (!j.matter || j.matter === i.matter) &&
+      !j.seen?.includes(i.id),
+  );
+}
+function due(j: Job, items: Item[], now: Date) {
+  return (
+    j.manual ||
+    (!j.paused &&
+      (j.seen ? incoming(j, items).length > 0 : new Date(j.next) <= now))
+  );
 }
 export function Scheduler() {
   const { db } = useApp();
@@ -75,8 +90,7 @@ export function Scheduler() {
     if (!db.prefs.agentJobs || db.prefs.role === "Lector") return;
     function check() {
       const now = new Date();
-      if (!jobs(db.prefs).some((j) => !j.paused && new Date(j.next) <= now))
-        return;
+      if (!jobs(db.prefs).some((j) => due(j, db.items, now))) return;
       void navigator.locks.request("galeeuz-schedule", () => runDue(now));
     }
     check();
@@ -89,30 +103,51 @@ function runDue(now: Date) {
   runBatch((db) => {
     let changed = false;
     const updated = jobs(db.prefs).map((j) => {
-      if (j.paused || new Date(j.next) > now) return j;
+      if (!due(j, db.items, now)) return j;
       changed = true;
       const items = db.items.filter(
         (i) => !i.trash && (!j.matter || i.matter === j.matter),
       );
-      const docs = items.filter(
-        (i) =>
-          i.kind === "doc" &&
-          (j.ids.length ? j.ids.includes(i.id) : i.type !== "agent-report"),
-      );
+      const docs = j.seen
+        ? incoming(j, items)
+        : items.filter(
+            (i) =>
+              i.kind === "doc" &&
+              (j.ids.length ? j.ids.includes(i.id) : i.type !== "agent-report"),
+          );
       const text = report(
         j.goal,
         docs,
         items.filter((i) => i.kind === "task" && (!!j.matter || !j.ids.length)),
         notes(db.prefs, j.matter),
       );
-      const result = row("doc", "Informe · " + j.goal.slice(0, 48), {
-        text,
-        matter: j.matter,
-        type: "agent-report",
-      });
+      const result = j.reminder
+        ? row("task", j.goal, {
+            matter: j.matter,
+            type: "agent-reminder",
+            tag: "Tarea",
+            status: "Pendiente",
+            owner: db.prefs.name,
+            date: j.manual
+              ? day(0, now) + "T" + now.toTimeString().slice(0, 5)
+              : j.next,
+          })
+        : row("doc", "Informe · " + j.goal.slice(0, 48), {
+            text,
+            matter: j.matter,
+            type: "agent-report",
+          });
       db.items.unshift(result);
       return {
-        ...advance(j, now),
+        ...(j.manual && (j.paused || new Date(j.next) > now)
+          ? j
+          : advance(j, now)),
+        seen: j.seen ? [...j.seen, ...docs.map((d) => d.id)] : undefined,
+        manual: false,
+        runs: [
+          { id: result.id, at: now.toLocaleString("es-MX") },
+          ...(j.runs || []),
+        ].slice(0, 20),
         result: result.id,
         ran: now.toLocaleString("es-MX"),
       };
@@ -219,15 +254,12 @@ export function Controls({
   skill: (d: Item) => void;
   attach: (ids: string[]) => void;
 }) {
-  const { p, list, get } = useApp();
+  const { p, list } = useApp();
   const [tab, set] = useState(""),
     [scope, change] = useState(matter),
     [error, say] = useState("");
   const plan = jobs(p);
   const memories = notes(p, scope);
-  function persist(v: Job[]) {
-    prefs({ agentJobs: JSON.stringify(v) });
-  }
   function useText(v: string) {
     insert(v);
     set("");
@@ -277,7 +309,7 @@ export function Controls({
               </Btn>
             ))}
           </div>
-          {["Memoria", "Programaciones"].includes(tab) && (
+          {tab === "Memoria" && (
             <Picker
               kind="case"
               empty="Despacho"
@@ -339,7 +371,7 @@ export function Controls({
               <small>
                 Informes locales de cláusulas y agenda. Se ejecutan con el
                 despacho abierto y recuperan una ejecución pendiente al volver.{" "}
-                {scope === matter && ids.length
+                {ids.length
                   ? ids.length + " documentos seleccionados."
                   : "Incluye todo el ámbito elegido."}
               </small>
@@ -357,8 +389,8 @@ export function Controls({
                       goal,
                       next,
                       repeat: String(data.get("repeat")),
-                      matter: scope,
-                      ids: scope === matter ? ids : [],
+                      matter,
+                      ids,
                     },
                     ...plan,
                   ]);
@@ -377,45 +409,15 @@ export function Controls({
                   <option>Una vez</option>
                   <option>Diaria</option>
                   <option>Semanal</option>
+                  <option>Laborables</option>
+                  <option>Mensual</option>
                 </select>
                 <button className="primary" disabled={p.role === "Lector"}>
                   Programar
                 </button>
               </form>
               {plan.map((j) => (
-                <article key={j.id} className="stack">
-                  <b>{j.goal}</b>
-                  <small>
-                    {get(j.matter)?.name || "Despacho"} · {j.repeat} ·{" "}
-                    {j.paused ? "Inactiva" : j.next.replace("T", " ")}
-                  </small>
-                  {j.result && get(j.result) && (
-                    <Btn
-                      className="outline"
-                      onClick={() => visit(get(j.result)!)}
-                    >
-                      Ver informe · {j.ran}
-                    </Btn>
-                  )}
-                  <div className="flex">
-                    <Btn
-                      onClick={() =>
-                        persist(
-                          plan.map((x) =>
-                            x.id === j.id ? { ...x, paused: !j.paused } : x,
-                          ),
-                        )
-                      }
-                    >
-                      {j.paused ? "Reactivar" : "Pausar"}
-                    </Btn>
-                    <Btn
-                      onClick={() => persist(plan.filter((x) => x.id !== j.id))}
-                    >
-                      Eliminar
-                    </Btn>
-                  </div>
-                </article>
+                <JobCard key={j.id} id={j.id} />
               ))}
             </>
           )}
@@ -449,6 +451,7 @@ export function Controls({
                     save(
                       row("tool", f.name.replace(/\.md$/i, ""), {
                         text: await f.text(),
+                        type: "skill",
                         tag: "Asistente",
                       }),
                       "Skill guardada",

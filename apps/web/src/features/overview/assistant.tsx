@@ -1,3 +1,5 @@
+import { context, objective, parseSchedule, visualize } from "./planner";
+import { jobs, persist, Response } from "./actions";
 import { Controls, notes, Orb } from "./agent";
 import { infer, report } from "./engine";
 import { useEffect, useRef, useState } from "react";
@@ -25,8 +27,16 @@ import {
   prefs,
   copy,
 } from "./store";
-import { row, fold, lines, dateLabel, type Item, type Message } from "./model";
-import { A, Btn, Header, Modal, Multi, Picker } from "./ui";
+import {
+  day,
+  row,
+  fold,
+  lines,
+  dateLabel,
+  type Item,
+  type Message,
+} from "./model";
+import { A, Btn, Header, Modal, Multi } from "./ui";
 import { importFiles } from "./files";
 export function Brand() {
   return (
@@ -218,7 +228,7 @@ export function Chat({
     [pending, wait] = useState<Message>(),
     [source, view] = useState<Message>(),
     [chatId, identify] = useState(chat?.id),
-    [model, modelSet] = useState("Consulta");
+    [choices, clarify] = useState<string[]>([]);
   const current = get(chatId),
     messages = current?.messages || [];
   const all = list("doc").filter((d) => !matter || d.matter === matter);
@@ -237,10 +247,17 @@ export function Chat({
     };
   }, []);
   useEffect(() => {
-    end.current?.scrollIntoView({ block: "nearest" });
+    const last = end.current?.previousElementSibling;
+    if (last)
+      last.scrollIntoView({
+        block:
+          last.clientHeight > (last.parentElement?.clientHeight || 0)
+            ? "start"
+            : "nearest",
+      });
   }, [pending, messages.length]);
   const fresh = !messages.length && !pending;
-  async function ask(question: string, scope = matter) {
+  async function ask(question: string, forced?: string) {
     if (!question.trim() || pending) return;
     if (p.role === "Lector") {
       fail("Tu perfil es de solo lectura.");
@@ -248,13 +265,46 @@ export function Chat({
     }
     fail("");
     const key = fold(question);
+    const prior = messages.at(-1);
+    const inferred = context(
+      question,
+      [...list("case"), ...list("client"), ...list("doc")],
+      matter,
+      ids,
+    );
+    if (!forced && inferred.choices.length) {
+      clarify(inferred.choices);
+      write(question);
+      return;
+    }
+    clarify([]);
+    const scope = forced ?? inferred.id;
     const remembered = notes(p, scope);
     const docs = ids.length
       ? selected
-      : all.filter((d) => d.type !== "agent-report");
-    const tasks = list("task").filter((t) =>
-      scope ? t.matter === scope : !ids.length,
+      : list("doc").filter(
+          (d) => (!scope || d.matter === scope) && d.type !== "agent-report",
+        );
+    const tasks = list("task")
+      .filter((t) => (scope ? t.matter === scope : !ids.length))
+      .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
+    const history = messages.filter(
+      (m) => m.scope === scope || (m.scope === undefined && matter === scope),
     );
+    const learned = list("tool").find(
+      (t) =>
+        (t.parent?.startsWith("reply-") || t.type === "skill") &&
+        key.includes(fold(t.name)),
+    );
+    const follow =
+      !!prior &&
+      prior.scope === scope &&
+      /\b(eso|esto|lo anterior|conviertelo|hazlo|procede|encargate|ahora|programalo|repitelo|pasalo|lo mismo)\b/.test(
+        key,
+      );
+    const request = [learned?.text, follow ? prior.q : "", question]
+      .filter(Boolean)
+      .join("\n");
     const controller = new AbortController();
     timer.current = controller;
     const item =
@@ -265,13 +315,206 @@ export function Chat({
         parent: document?.id,
       });
     let message: Message;
-    const remember = question.trim().match(/^recuerda(?: que)?[,: ]+(.+)/i);
-    const goal =
-      model === "Objetivo" ||
-      /^(?:prepara|genera|crea|elabora|entrega|haz).*?(informe|resumen|reporte|borrador)/.test(
+    const remember = question
+      .trim()
+      .match(
+        /^(?:recuerda(?: que)?|ten en cuenta que|mi preferencia es|prefiero)[,: ]+(.+)/i,
+      );
+    const plan = jobs(p);
+    const last = plan.find(
+      (j) => j.id === messages.findLast((m) => m.job)?.job,
+    );
+    const operation =
+      /^(cancela (?:la )?(?:programacion|tarea|automatizacion)|pausa|deten|suspende|reactiva|reanuda|ejecuta ahora|ejecutala ahora|ejecutalo ahora|cambial[ao]|muevel[ao]|reprograma)/.test(
         key,
       );
-    if (remember) {
+    const schedule = parseSchedule(
+      operation && last ? "programa " + question : question,
+    );
+    const goal =
+      !remember &&
+      !key.startsWith("olvida ") &&
+      !schedule &&
+      !operation &&
+      objective(question, prior);
+    const calendar =
+      /agenda|pendientes|vencimientos|tareas|que vence|mis plazos/.test(key);
+    const ui = visualize(
+      learned ? learned.text + " " + question : question,
+      docs,
+    );
+    if (/^olvida (?:que |mi preferencia )?/.test(key)) {
+      const term = key.replace(/^olvida (?:que |mi preferencia )?/, "").trim();
+      const matches = remembered.filter((n) => fold(n).includes(term));
+      if (term.length < 3 || matches.length !== 1) {
+        fail("Especifica una única nota guardada para olvidarla.");
+        return;
+      }
+      prefs({
+        ["notes-" + scope]: JSON.stringify(
+          remembered.filter((n) => n !== matches[0]),
+        ),
+      });
+      message = {
+        q: question,
+        a: "Nota eliminada de la memoria.",
+        steps: ["Actualizar memoria"],
+      };
+    } else if (operation && !last) {
+      fail("Abre Programaciones para elegir la tarea que quieres cambiar.");
+      return;
+    } else if (operation && last) {
+      if (
+        last.seen &&
+        !/^(pausa|cancela|deten|suspende|reactiva|reanuda)/.test(key)
+      ) {
+        fail(
+          "Esta regla responde a documentos nuevos. Puedes pausarla o reanudarla.",
+        );
+        return;
+      }
+      if (
+        schedule?.next &&
+        last.repeat === "Semanal" &&
+        schedule.repeat === "Una vez" &&
+        !/lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana|hoy|una vez/.test(
+          key,
+        )
+      ) {
+        const d = new Date(last.next);
+        d.setHours(
+          Number(schedule.next.slice(11, 13)),
+          Number(schedule.next.slice(14, 16)),
+        );
+        while (d <= new Date()) d.setDate(d.getDate() + 7);
+        schedule.next = day(0, d) + "T" + schedule.next.slice(11);
+      }
+      const patch = /^(cancela|pausa|deten|suspende)/.test(key)
+        ? { paused: true }
+        : /^(reactiva|reanuda)/.test(key)
+          ? { paused: false }
+          : /^ejecuta/.test(key)
+            ? { manual: true }
+            : schedule?.next
+              ? {
+                  ...schedule,
+                  repeat:
+                    schedule.repeat === "Una vez" &&
+                    last.repeat !== "Una vez" &&
+                    !/una vez/.test(key)
+                      ? last.repeat
+                      : schedule.repeat,
+                  paused: false,
+                }
+              : undefined;
+      if (!patch) {
+        fail("Indica la nueva fecha y hora.");
+        return;
+      }
+      persist(plan.map((j) => (j.id === last.id ? { ...j, ...patch } : j)));
+      message = { q: question, a: "Programación actualizada", job: last.id };
+    } else if (schedule && !remember) {
+      if (!schedule.next) {
+        fail(
+          "¿Cuándo? Añade una hora y una fecha futura, por ejemplo «mañana a las 9».",
+        );
+        area.current?.focus();
+        return;
+      }
+      const reference = history.findLast((m) => !m.job);
+      const task =
+        reference &&
+        /programalo|repitelo|hazlo|lo mismo|ese informe|este informe|^cada /.test(
+          key,
+        )
+          ? reference.recipe || reference.q
+          : question;
+      const existing = plan.find(
+        (j) =>
+          j.goal === task &&
+          JSON.stringify(j.ids) === JSON.stringify(ids) &&
+          j.next === schedule.next &&
+          j.matter === scope &&
+          j.repeat === schedule.repeat &&
+          !j.paused,
+      );
+      const j = existing || {
+        id: crypto.randomUUID(),
+        matter: scope,
+        goal: task,
+        reminder: /recuerdame|avisame|notificame|recordatorio|alertame/.test(
+          key,
+        ),
+        seen:
+          schedule.repeat === "Documento nuevo"
+            ? list("doc").map((d) => d.id)
+            : undefined,
+        chat: item.id,
+        ids,
+        ...schedule,
+      };
+      if (!existing) persist([j, ...plan]);
+      message = {
+        q: question,
+        job: j.id,
+        a: j.goal + " · " + j.next,
+        steps: [
+          existing
+            ? "Programación existente"
+            : "Programación guardada en este navegador",
+        ],
+      };
+    } else if (
+      /(busca|recupera|encuentra|retoma|recuerda).*(conversacion|sesion|hablamos|chat)/.test(
+        key,
+      )
+    ) {
+      const terms = key
+        .split(/\W+/)
+        .filter(
+          (w) =>
+            w.length > 3 &&
+            !/^(busca|recupera|encuentra|retoma|conversacion|sesion|hablamos|chat|sobre|donde|anterior|recuerda)/.test(
+              w,
+            ),
+        );
+      const matches = list("chat")
+        .filter(
+          (c) =>
+            c.id !== chatId &&
+            (!scope || scope === c.matter) &&
+            terms.every((w) =>
+              fold(c.name + " " + JSON.stringify(c.messages)).includes(w),
+            ),
+        )
+        .slice(0, 6);
+      message = {
+        q: question,
+        a: matches.length
+          ? matches.map((m) => m.name).join("\n")
+          : "Sin conversaciones coincidentes.",
+        recall: matches.length ? matches.map((m) => m.id) : undefined,
+      };
+    } else if (!goal && calendar && !ui) {
+      const date = key.includes("manana")
+        ? day(1)
+        : key.includes("hoy")
+          ? day()
+          : undefined;
+      const results = tasks.filter(
+        (t) =>
+          (!date || t.date?.startsWith(date)) &&
+          (!/pendiente|vence/.test(key) || t.status !== "Hecha"),
+      );
+      message = {
+        q: question,
+        a:
+          results.map((t) => t.name + " · " + t.date).join("\n") ||
+          "Sin tareas",
+        tasks: results.map((t) => t.id),
+        steps: ["Consultar agenda"],
+      };
+    } else if (remember) {
       prefs({
         ["notes-" + scope]: JSON.stringify([
           ...new Set([...remembered, remember[1]]),
@@ -292,14 +535,6 @@ export function Chat({
         steps: ["Consultar memoria"],
       };
     } else if (p.ollama) {
-      if (
-        !scope &&
-        !ids.length &&
-        !window.confirm(
-          "¿Permitir al modelo local consultar los documentos y la agenda de todo el despacho para este objetivo?",
-        )
-      )
-        return;
       const status = (a: string) => wait({ q: question, a });
       background.current = goal;
       const release = goal ? trackGoal(question, controller) : undefined;
@@ -307,11 +542,18 @@ export function Chat({
       try {
         message = await infer(
           p.ollama,
-          question,
-          docs,
-          tasks,
-          [...remembered, p.instructions || ""],
-          messages,
+          request,
+          scope || ids.length || key.includes("todo el despacho") ? docs : [],
+          scope || key.includes("todo el despacho") ? tasks : [],
+          [
+            ...remembered,
+            p.instructions || "",
+            ...history
+              .slice(0, -4)
+              .slice(-40)
+              .map((m) => m.q + " · " + m.a.slice(0, 240)),
+          ],
+          history,
           controller.signal,
           status,
         );
@@ -336,7 +578,7 @@ export function Chat({
     } else if (goal || /agenda|pendientes|vencimientos/.test(key)) {
       message = {
         q: question,
-        a: report(question, docs, tasks, remembered),
+        a: report(request, docs, tasks, remembered),
         steps: [
           "Leer " + docs.length + " documentos",
           "Comprobar agenda",
@@ -344,7 +586,7 @@ export function Chat({
         ],
       };
     } else {
-      message = answer(question, docs, tasks, get(scope));
+      message = answer(request, docs, tasks, get(scope));
       message.steps = [
         "Buscar en " + docs.length + " documentos",
         "Contrastar la cita",
@@ -363,8 +605,54 @@ export function Chat({
       if (p.tone === "Conciso")
         message.a = message.a.split("\n\n").slice(0, 2).join("\n\n");
     }
-    if (goal && !remember && !/que recuerdas|mis notas|mi memoria/.test(key)) {
-      const doc = row("doc", "Informe · " + question.slice(0, 58), {
+    message.q = question;
+    message.scope = scope;
+    message.key = "reply-" + crypto.randomUUID();
+    if (
+      !message.job &&
+      !remember &&
+      !message.tasks &&
+      !message.recall &&
+      !p.ollama &&
+      !message.ui &&
+      ui
+    ) {
+      if (
+        ui.kind === "table" ||
+        ui.kind === "timeline" ||
+        ui.kind === "checklist"
+      ) {
+        delete message.source;
+        delete message.quote;
+        delete message.sourceText;
+        message.steps = [
+          "Revisar " + docs.length + " documentos",
+          "Organizar resultados",
+        ];
+      }
+      message.ui = ui;
+      message.a = ui.rows.map((r) => r.join(" · ")).join("\n");
+    }
+    if (learned)
+      message.steps = [
+        ...(message.steps || []),
+        "Aplicar skill · " + learned.name,
+      ];
+    if (!scope && !ids.length && message.source)
+      message.scope = get(message.source)?.matter || scope;
+    if (mounted.current) setMatter(message.scope || "");
+    if (
+      goal &&
+      !message.job &&
+      !remember &&
+      !/que recuerdas|mis notas|mi memoria/.test(key)
+    ) {
+      const title =
+        follow && get(scope) ? get(scope)!.name : question.slice(0, 58);
+      message.recipe = follow
+        ? "Informe · " + title + " — " + prior.q
+        : question;
+      const doc = row("doc", "Informe · " + title, {
         matter: scope,
         text: message.a,
         type: "agent-report",
@@ -390,9 +678,9 @@ export function Chat({
       {
         ...item,
         messages: [...messages, message],
-        matter: scope,
+        matter: message.scope,
         ids,
-        tag: secondary ? "Secundario" : model,
+        tag: secondary ? "Secundario" : goal ? "Objetivo" : "Consulta",
       },
       "Consulta guardada",
       true,
@@ -456,7 +744,10 @@ export function Chat({
                     {msg.a}
                   </div>
                 ) : (
-                  <div className="pre">{msg.a}</div>
+                  <Response
+                    msg={msg}
+                    identity={msg.key || "reply-" + chatId + "-" + i}
+                  />
                 )}
                 {msg.steps?.length ? (
                   <details>
@@ -486,46 +777,47 @@ export function Chat({
                         </Btn>
                       )}
                     </div>
-                    <div className="flex">
-                      <Btn label="Copiar respuesta" onClick={() => copy(msg.a)}>
-                        <Copy />
-                      </Btn>
-                      <Btn label="Reintentar" onClick={() => ask(msg.q)}>
-                        <RotateCcw />
-                      </Btn>
-                      {msg.artifact && get(msg.artifact) ? (
+                    {!msg.job && !msg.tasks && !msg.recall && (
+                      <div className="flex">
                         <Btn
-                          className="outline"
-                          onClick={() => visit(get(msg.artifact)!)}
+                          label="Copiar respuesta"
+                          onClick={() => copy(msg.a)}
                         >
-                          Abrir informe
+                          <Copy />
                         </Btn>
-                      ) : (
                         <Btn
-                          onClick={() => {
-                            const d = row(
-                              "doc",
-                              "Borrador · " + msg.q.slice(0, 35),
-                              { matter, text: msg.a },
-                            );
-                            save(d, "Borrador creado");
-                            visit(d);
-                          }}
+                          label="Reintentar"
+                          onClick={() => ask(msg.q, msg.scope)}
                         >
-                          <FilePenLine />
-                          Crear borrador
+                          <RotateCcw />
                         </Btn>
-                      )}
-                      {onSuggest && (
-                        <Btn
-                          onClick={() =>
-                            onSuggest(msg.a.split("\n\n")[1] || msg.a)
-                          }
-                        >
-                          Proponer cambio
-                        </Btn>
-                      )}
-                    </div>
+                        {!msg.artifact && (
+                          <Btn
+                            onClick={() => {
+                              const d = row(
+                                "doc",
+                                "Borrador · " + msg.q.slice(0, 35),
+                                { matter: msg.scope ?? matter, text: msg.a },
+                              );
+                              save(d, "Borrador creado");
+                              visit(d);
+                            }}
+                          >
+                            <FilePenLine />
+                            Crear borrador
+                          </Btn>
+                        )}
+                        {onSuggest && (
+                          <Btn
+                            onClick={() =>
+                              onSuggest(msg.a.split("\n\n")[1] || msg.a)
+                            }
+                          >
+                            Proponer cambio
+                          </Btn>
+                        )}
+                      </div>
+                    )}
                   </>
                 )}
               </div>
@@ -542,6 +834,16 @@ export function Chat({
               <Scissors />
               Usar selección
             </Btn>
+          )}
+          {choices.length > 0 && (
+            <div className="actionBox stack">
+              <b>¿A qué asunto te refieres?</b>
+              {choices.map((id) => (
+                <Btn className="outline" key={id} onClick={() => ask(q, id)}>
+                  {get(id)?.name} · {get(id)?.folio}
+                </Btn>
+              ))}
+            </div>
           )}
           {error && <p role="alert">{error}</p>}{" "}
           <div
@@ -581,14 +883,12 @@ export function Chat({
               readOnly={!!pending}
               ref={area}
               rows={2}
-              placeholder={
-                model === "Objetivo"
-                  ? "Describe el resultado que necesitas…"
-                  : "Pregunta o delega un objetivo…"
-              }
+              placeholder="¿Qué necesitas?"
               aria-label="Consulta"
               value={q}
               onChange={(e) => {
+                clarify([]);
+                fail("");
                 write(e.target.value);
                 sessionStorage.setItem(draftKey, e.target.value);
               }}
@@ -611,21 +911,6 @@ export function Chat({
                 >
                   <Paperclip />
                 </Btn>
-                {!embedded && (
-                  <Picker
-                    kind="case"
-                    value={matter}
-                    empty="Despacho"
-                    onChange={(v) => {
-                      if (messages.length)
-                        go(v ? "/assistant/" + v : "/assistant");
-                      else {
-                        setMatter(v);
-                        choose([]);
-                      }
-                    }}
-                  />
-                )}
                 <Controls
                   matter={matter}
                   ids={ids}
@@ -641,14 +926,6 @@ export function Chat({
                 />{" "}
               </div>
               <div className="flex">
-                <select
-                  aria-label="Modo del agente"
-                  value={model}
-                  onChange={(e) => modelSet(e.target.value)}
-                >
-                  <option>Consulta</option>
-                  <option>Objetivo</option>
-                </select>
                 <Btn
                   label={pending ? "Detener" : "Enviar"}
                   className="send primary"
@@ -667,10 +944,8 @@ export function Chat({
             </div>
           </div>
           <small className="center">
-            {p.ollama ? "Ollama · " + p.ollama : "Extracción local"} ·{" "}
-            {model === "Objetivo"
-              ? "Entrega en Biblioteca"
-              : "Verifica las fuentes"}
+            {p.ollama ? "Ollama · " + p.ollama : "Extracción local"} · Verifica
+            las fuentes{" "}
           </small>
         </div>
       </div>

@@ -337,6 +337,9 @@ function Workspace() {
       t.status !== "Hecha" &&
       t.date!.slice(0, 10) <= day(p.alerts === "Esta semana" ? 7 : 0),
   );
+  const reports = list("doc")
+    .filter((d) => d.type === "agent-report")
+    .slice(0, 4);
   const deliveries = list("delivery").filter(
     (d) => p.delivery !== "No" && d.status === "Por revisar",
   );
@@ -470,7 +473,19 @@ function Workspace() {
               <Btn onClick={() => controller.abort()}>Detener objetivo</Btn>
             </div>
           ))}
-          <Rows items={due} />
+          {reports.length > 0 && (
+            <>
+              <b>Entregas del agente</b>
+              <Rows
+                items={reports}
+                onSelect={(d) => {
+                  show(false);
+                  inspect("doc", d.id);
+                }}
+              />
+            </>
+          )}
+          {due.length > 0 && <Rows items={due} />}
           {deliveries.map((d) => (
             <A key={d.id} to={"/cases/" + d.matter + "/shared"}>
               {d.name} · entrega

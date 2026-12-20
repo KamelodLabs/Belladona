@@ -217,7 +217,7 @@ export function runBatch(apply: (db: DB) => boolean) {
   if (!raw) return;
   const db: DB = JSON.parse(raw);
   if (db.prefs.role !== "Lector" && apply(db) && commit(db))
-    toast("Informe disponible en Biblioteca");
+    toast("Programación ejecutada");
 }
 
 export function trackGoal(name: string, controller: AbortController) {

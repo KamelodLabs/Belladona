@@ -1182,3 +1182,83 @@ dialog::backdrop {
 .agentDock:hover {
   background: var(--blush);
 }
+.actionBox {
+  border-radius: 18px;
+  border: 1px solid var(--rule);
+  padding: 18px;
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.response {
+  gap: 12px;
+  min-width: 0;
+}
+.response .actionBox.start {
+  white-space: normal;
+  text-align: left;
+  justify-content: flex-start;
+  padding: 16px;
+}
+.response .actionBox.start svg:first-child {
+  color: var(--accent);
+  flex: none;
+}
+.response .actionBox.start svg:last-child {
+  margin-left: auto;
+}
+.response .trail {
+  align-self: flex-start;
+  font-size: 13px;
+  color: var(--muted);
+  padding: 0;
+}
+.answerTable {
+  overflow: auto;
+  max-width: 100%;
+}
+.answerTable :is(td, th) {
+  white-space: normal;
+  min-width: 126px;
+  vertical-align: top;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.answerTimeline {
+  padding-left: 20px;
+  border-left: 2px solid var(--blush);
+  list-style: none;
+}
+.answerTimeline li {
+  position: relative;
+  margin-bottom: 14px;
+}
+.answerTimeline li:before {
+  content: "";
+  width: 10px;
+  height: 10px;
+  position: absolute;
+  left: -26px;
+  top: 5px;
+  border-radius: 50%;
+  background: var(--wine);
+}
+.actionBox .start span {
+  white-space: normal;
+  text-align: left;
+}
+.actionBox .start small {
+  display: block;
+}
+.composer dialog .actionBox button {
+  white-space: normal;
+}
+@media (max-width: 650px) {
+  .actionBox {
+    padding: 12px;
+  }
+  .answerTable td {
+    min-width: 0;
+  }
+}

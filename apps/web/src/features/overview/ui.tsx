@@ -403,9 +403,16 @@ export function Results({ mode }: { mode: string }) {
         : mode === "history"
           ? ["review", "chat"].includes(d.kind)
           : true) &&
-      fold([d.name, d.text, d.folio, d.tag, d.email].join(" ")).includes(
-        fold(q),
-      ),
+      fold(
+        [
+          d.name,
+          d.text,
+          d.folio,
+          d.tag,
+          d.email,
+          ...(d.messages || []).flatMap((m) => [m.q, m.a]),
+        ].join(" "),
+      ).includes(fold(q)),
   );
   return (
     <div className="stack">
