@@ -460,6 +460,17 @@ blockquote {
   }
 }
 @media print {
+  .canvas[data-incomplete="true"] .sheet {
+    display: none;
+  }
+  .canvas[data-incomplete="true"]::before {
+    content: "Completa los campos pendientes antes de imprimir.";
+  }
+  .sheet [data-field] {
+    background: transparent;
+    padding: 0;
+    color: inherit;
+  }
   .shell
     :is(
       .sidebar,

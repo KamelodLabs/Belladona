@@ -1,4 +1,5 @@
 import { askText } from "./store";
+import { pendingFields } from "./legal-fields";
 import { useState } from "react";
 import { Copy, Link2, ExternalLink, Download } from "lucide-react";
 import {
@@ -72,7 +73,10 @@ export function ShareForm() {
             return toast("Elige hoy o una fecha posterior");
           if (share.upload && !share.text)
             return toast("Indica qué archivo necesitas");
-          share.copies = publish(list("doc"), share);
+          share.copies = publish(
+            list("doc").filter((d) => !pendingFields(d)),
+            share,
+          );
           if (existing?.status === "Revocado")
             return toast("Este enlace fue revocado. Crea uno nuevo.");
           if (share.copies.length !== selected.length) {
@@ -113,7 +117,10 @@ export function ShareForm() {
         <Multi
           items={list("doc").filter(
             (d) =>
-              d.matter === matter.id && !!d.text && d.tag !== "Seguimiento",
+              d.matter === matter.id &&
+              !!d.text &&
+              d.tag !== "Seguimiento" &&
+              !pendingFields(d),
           )}
           selected={selected}
           set={set}

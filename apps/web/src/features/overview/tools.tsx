@@ -1,6 +1,16 @@
 import { useView } from "./view";
 import { useState } from "react";
 import { Plus } from "lucide-react";
+import { FieldValue } from "./field-picker";
+import { plain } from "./files";
+import {
+  fieldsOf,
+  templateSource,
+  replaceFields,
+  formatField,
+  prefill,
+  documentText,
+} from "./legal-fields";
 import {
   open,
   useApp,
@@ -51,9 +61,18 @@ export function Tools() {
         {current ? (
           <>
             <Favorite d={current} />
-            <Edit d={current} />
+            {!(current.kind === "template" && current.json) && (
+              <Edit d={current} />
+            )}
             <Btn
-              onClick={() => download(current.name + ".md", current.text || "")}
+              onClick={() =>
+                current.kind === "template" && current.json
+                  ? download(
+                      current.name + ".json",
+                      JSON.stringify(current.json),
+                    )
+                  : download(current.name + ".md", current.text || "")
+              }
             >
               Exportar
             </Btn>
@@ -161,14 +180,27 @@ export function Tools() {
   );
 }
 function Tool({ d }: { d: Item }) {
-  const { list, get } = useApp();
+  const { list, get, p } = useApp();
   const [matter, set] = useState(d.matter || ""),
     [step, next] = useState(Number(d.status) || 0);
+  const [drafts, remember] = useState<Record<string, Record<string, string>>>(
+    {},
+  );
+  const source =
+    d.kind === "template"
+      ? templateSource(d.json || plain(d.text || ""))
+      : undefined;
   const m = get(matter),
     text = d.text || "",
-    fields = Array.from(
-      new Set(Array.from(text.matchAll(/\{\{([^}]+)\}\}/g), (v) => v[1])),
-    );
+    fields = source
+      ? fieldsOf(source).map((f) => ({
+          ...f,
+          value:
+            drafts[matter]?.["field:" + f.name] ??
+            prefill(f.name, m, get(m?.client)),
+        }))
+      : [];
+  const filled = source && replaceFields(source, fields);
   const type = d.kind;
   const entries = lines(text);
   const tool = list("tool").find((t) => t.name === entries[step]);
@@ -194,7 +226,13 @@ function Tool({ d }: { d: Item }) {
           <Picker
             kind="case"
             value={matter}
-            onChange={set}
+            onChange={(id) => {
+              if (source && !matter && id && drafts[""] && !drafts[id]) {
+                const { "": unassigned, ...others } = drafts;
+                remember({ ...others, [id]: unassigned });
+              }
+              set(id);
+            }}
             empty="Seleccionar expediente"
           />
         </div>
@@ -216,7 +254,9 @@ function Tool({ d }: { d: Item }) {
             </article>
           ))
         ) : (
-          <article className="pre">{text}</article>
+          <article className="pre">
+            {filled ? documentText(filled) : text}
+          </article>
         )}
         {type === "flow" ? (
           <div className="stack">
@@ -253,52 +293,49 @@ function Tool({ d }: { d: Item }) {
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
-              const value =
-                type === "form"
-                  ? entries
-                      .map((q, i) => q + "\n" + f.get("x" + i))
-                      .join("\n\n")
-                  : text.replace(/\{\{([^}]+)\}\}/g, (_, k) =>
-                      String(f.get("x" + fields.indexOf(k))),
-                    );
+              if (filled && fields.some((field) => !formatField(field)))
+                return toast(
+                  "Revisa los campos pendientes antes de preparar el borrador",
+                );
+              const value = filled
+                ? documentText(filled)
+                : entries.map((q, i) => q + "\n" + f.get("x" + i)).join("\n\n");
               const doc = row("doc", d.name + " · Borrador", {
                 text: value,
+                json: filled,
                 matter,
               });
               save(doc, "Documento preparado");
               visit(doc);
             }}
           >
-            {(type === "form" ? entries : fields).map((key, i) => (
-              <Field
-                key={
-                  type === "template" &&
-                  ["cliente", "folio", "jurisdicción", "lugar"].includes(key)
-                    ? key + matter
-                    : i
-                }
-                title={key}
-                name={"x" + i}
-                area={type === "form"}
-                required
-                value={
-                  key === "fecha"
-                    ? new Date().toLocaleDateString("es-MX", {
-                        dateStyle: "long",
-                      })
-                    : key === "lugar"
-                      ? m?.place
-                      : key === "cliente"
-                        ? get(m?.client)?.name
-                        : key === "folio"
-                          ? m?.folio
-                          : key === "jurisdicción"
-                            ? m?.place
-                            : ""
-                }
-              />
-            ))}
-            <button className="primary">Preparar borrador</button>
+            {filled
+              ? fields.map((field) => (
+                  <div key={field.name}>
+                    <FieldValue
+                      title={field.name}
+                      field={field}
+                      change={(value) =>
+                        remember({
+                          ...drafts,
+                          [matter]: {
+                            ...drafts[matter],
+                            ["field:" + field.name]: value,
+                          },
+                        })
+                      }
+                    />
+                    {field.value && !formatField(field) && (
+                      <small role="alert">Valor no válido.</small>
+                    )}
+                  </div>
+                ))
+              : entries.map((key, i) => (
+                  <Field key={i} title={key} name={"x" + i} area required />
+                ))}
+            <button className="primary" disabled={p.role === "Lector"}>
+              Preparar borrador
+            </button>
             {type === "form" && (
               <Btn
                 onClick={() =>

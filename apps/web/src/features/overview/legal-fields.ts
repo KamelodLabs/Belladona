@@ -156,3 +156,59 @@ export function replaceFields(
   }
   return visit(doc);
 }
+
+export function templateSource(doc: JSONContent): JSONContent {
+  if (doc.type === "templateVariable") {
+    return {
+      ...doc,
+      ...fieldNode({ ...fieldFrom(doc.attrs || {}), value: "" }),
+    };
+  }
+  if (!doc.content) return doc;
+  return {
+    ...doc,
+    content: doc.content.flatMap((child) => {
+      if (child.type !== "text" || !child.text || doc.type === "codeBlock")
+        return [templateSource(child)];
+      return child.text
+        .split(/(\{\{[^{}]+\}\})/g)
+        .filter(Boolean)
+        .map((text) =>
+          text.startsWith("{{") && text.endsWith("}}")
+            ? { ...fieldNode(fieldFrom({ label: text })), marks: child.marks }
+            : { ...child, text },
+        );
+    }),
+  };
+}
+
+export function documentText(node: JSONContent): string {
+  if (node.type === "hardBreak") return "\n";
+  if (node.content)
+    return node.content
+      .map(documentText)
+      .join(
+        ["paragraph", "heading", "codeBlock"].includes(node.type || "")
+          ? ""
+          : node.type === "tableRow"
+            ? "\t"
+            : "\n",
+      );
+  return node.text || node.attrs?.label || node.attrs?.latex || "";
+}
+
+export function pendingFields(d: Item): boolean {
+  if (!d.json) return false;
+  const values = new Map<string, string>();
+  function invalid(node: JSONContent): boolean {
+    if (node.type === "templateVariable") {
+      const field = fieldFrom(node.attrs || {});
+      const key = fieldKey(field.name);
+      const label = formatField(field);
+      if (!label || (values.has(key) && label !== values.get(key))) return true;
+      values.set(key, label);
+    }
+    return !!node.content?.some(invalid);
+  }
+  return invalid(d.json);
+}

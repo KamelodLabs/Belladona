@@ -1,6 +1,7 @@
 import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
 import { row, type Item } from "./model";
+import { pendingFields } from "./legal-fields";
 import { acceptsDelivery, download, save, toast } from "./store";
 
 function fileStore() {
@@ -39,6 +40,8 @@ const xml = (t: string) =>
   t.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const wordNS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
 function toWord(n: JSONContent): string {
+  if (n.type === "templateVariable")
+    return toWord({ type: "text", text: n.attrs?.label, marks: n.marks });
   if (n.attrs?.label && n.type !== "mention")
     return "<w:r><w:t>" + xml(String(n.attrs.label)) + "</w:t></w:r>";
   if (n.type === "orderedList" || n.type === "bulletList")
@@ -218,6 +221,10 @@ export async function importFiles(
   return ids;
 }
 export async function getFile(d: Item, raw = false) {
+  if (!raw && pendingFields(d))
+    return toast(
+      "Completa los campos pendientes en Estudio antes de descargar.",
+    );
   if (d.file && (raw || !d.json)) {
     try {
       download(d.name, await original(d.file));

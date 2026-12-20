@@ -1,5 +1,5 @@
 import { useView } from "./view";
-import { inspect, askText } from "./store";
+import { inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
@@ -17,13 +17,19 @@ import {
   Check,
 } from "lucide-react";
 import { useApp, go, open, update, visit, toast, download } from "./store";
-import { dateLabel, fold, snapshot, type Note, type Item } from "./model";
+import { dateLabel, fold, snapshot, row, type Note, type Item } from "./model";
 import { plain, getFile, original, word, importFiles } from "./files";
 import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format } from "./toolbar";
 import { FieldPicker } from "./field-picker";
-import { fieldFrom, type LegalField } from "./legal-fields";
+import {
+  fieldFrom,
+  type LegalField,
+  pendingFields,
+  templateSource,
+  documentText,
+} from "./legal-fields";
 import { Chat } from "./assistant";
 import "katex/dist/katex.min.css";
 function Viewer({ d }: { d: Item }) {
@@ -81,6 +87,7 @@ export default function Studio() {
     return (
       <>
         <Header title="Estudio">
+          <A to="/templates">Usar plantilla</A>
           <Btn
             className="primary"
             onClick={() => open("edit", { kind: "doc" })}
@@ -359,6 +366,7 @@ function Desk({ d }: { d: Item }) {
   }
   const newDoc = () => open("edit", { kind: "doc", matter: d.matter });
   const active = get(source);
+  const pending = pendingFields(d);
   return (
     <>
       <Header
@@ -374,6 +382,22 @@ function Desk({ d }: { d: Item }) {
         </Btn>
         {!binary && (
           <>
+            <Btn
+              disabled={historyMode || p.role === "Lector" || !ed}
+              onClick={async () => {
+                const name = await askText(
+                  "Nombre de la plantilla. Se vaciarán los campos, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
+                );
+                if (!name || !ed) return;
+                const json = templateSource(ed.getJSON());
+                save(
+                  row("template", name, { json, text: documentText(json) }),
+                  "Plantilla guardada",
+                );
+              }}
+            >
+              Guardar como plantilla
+            </Btn>
             <Btn className="outline" onClick={version}>
               Guardar versión
             </Btn>
@@ -394,7 +418,7 @@ function Desk({ d }: { d: Item }) {
         {matter && (
           <Btn
             label="Compartir"
-            disabled={historyMode}
+            disabled={historyMode || pending || p.role === "Lector"}
             onClick={() => open("share", { matter: d.matter, parent: d.id })}
           >
             <Share2 />
@@ -569,7 +593,7 @@ function Desk({ d }: { d: Item }) {
                     )}
                   </>
                 )}
-                <div className="canvas">
+                <div className="canvas" data-incomplete={pending}>
                   <div
                     className="sheet"
                     style={{
@@ -730,12 +754,20 @@ function Desk({ d }: { d: Item }) {
                 )}
                 {right === "Exportar" && (
                   <>
+                    {pending && (
+                      <p role="alert">
+                        Completa los campos pendientes en el documento antes de
+                        exportar, imprimir o compartir. Puedes guardar el JSON
+                        editable.
+                      </p>
+                    )}
                     <small>
                       DOCX básico conserva texto, tablas y marcas simples. Usa
                       JSON para conservar la estructura de edición.
                     </small>
                     <Btn
                       className="outline"
+                      disabled={pending}
                       onClick={() =>
                         download(
                           d.name.replace(/\.docx$/i, "") + ".docx",
@@ -756,11 +788,14 @@ function Desk({ d }: { d: Item }) {
                       JSON Tiptap
                     </Btn>
                     <Btn
+                      disabled={pending}
                       onClick={() => download(d.name + ".txt", d.text || "")}
                     >
                       Texto
                     </Btn>
-                    <Btn onClick={() => window.print()}>Imprimir / PDF</Btn>
+                    <Btn disabled={pending} onClick={() => window.print()}>
+                      Imprimir / PDF
+                    </Btn>
                     {d.file && (
                       <Btn onClick={() => getFile(d, true)}>Original</Btn>
                     )}

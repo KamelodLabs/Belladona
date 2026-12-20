@@ -6,8 +6,36 @@ import {
   formatField,
   prefill,
   replaceFields,
+  templateSource,
+  pendingFields,
+  documentText,
   type LegalField,
 } from "./legal-fields";
+
+test("templates strip values, preserve marks and reject inconsistent copies", () => {
+  const first = { ...fieldNode(amount), marks: [{ type: "bold" }] };
+  const source = {
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [first, { type: "text", text: " y {{Honorarios}}" }],
+      },
+    ],
+  };
+  const clean = templateSource(source);
+  expect(JSON.stringify(clean)).not.toContain("1234");
+  expect(pendingFields(row("doc", "Draft", { json: clean }))).toBe(true);
+  const copy = replaceFields(clean, [amount]);
+  expect(documentText(copy)).toBe("$1,234.50 y $1,234.50");
+  expect(copy.content?.[0].content?.[0].marks).toEqual(first.marks);
+  expect(pendingFields(row("doc", "Draft", { json: copy }))).toBe(false);
+  const mismatch = {
+    ...copy,
+    content: [first, fieldNode({ ...amount, value: "99" })],
+  };
+  expect(pendingFields(row("doc", "Draft", { json: mismatch }))).toBe(true);
+});
 
 const amount: LegalField = {
   name: "Honorarios",
