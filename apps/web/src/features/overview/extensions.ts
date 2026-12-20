@@ -1,3 +1,4 @@
+import { paragraphStyle, textStyle } from "./typography";
 import { Node, Extension, Mark } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import Paragraph from "@tiptap/extension-paragraph";
@@ -121,19 +122,26 @@ const typography = Mark.create({
   name: "legalStyle",
   addAttributes() {
     return Object.fromEntries(
-      ["fontFamily", "fontSize", "color"].map((name) => [
+      (["fontFamily", "fontSize", "color"] as const).map((name) => [
         name,
         {
           default: null,
-          renderHTML: (attrs: Record<string, string>) =>
-            attrs[name]
+          parseHTML: (element: HTMLElement) =>
+            textStyle({
+              [name]: element.getAttribute("data-" + name.toLowerCase()),
+            })[name] ?? null,
+          renderHTML: (attrs: Record<string, string>) => {
+            const value = textStyle(attrs)[name];
+            return value
               ? {
+                  ["data-" + name.toLowerCase()]: value,
                   style:
                     name.replace(/[A-Z]/g, (s) => "-" + s.toLowerCase()) +
                     ":" +
-                    attrs[name],
+                    value,
                 }
-              : {},
+              : {};
+          },
         },
       ]),
     );
@@ -154,13 +162,24 @@ const paragraphSpacing = Extension.create({
         attributes: {
           spacing: {
             default: null,
-            renderHTML: (a) =>
-              a.spacing ? { style: "line-height:" + a.spacing } : {},
+            parseHTML: (el) =>
+              paragraphStyle({ spacing: el.style.lineHeight }).lineHeight ??
+              null,
+            renderHTML: (a) => {
+              const { lineHeight } = paragraphStyle(a);
+              return lineHeight ? { style: "line-height:" + lineHeight } : {};
+            },
           },
           indent: {
             default: null,
-            renderHTML: (a) =>
-              a.indent ? { style: "margin-left:" + a.indent + "em" } : {},
+            parseHTML: (el) => {
+              const indent = Number(el.style.marginLeft.replace(/em$/, ""));
+              return paragraphStyle({ indent }).marginLeft ? indent : null;
+            },
+            renderHTML: (a) => {
+              const { marginLeft } = paragraphStyle(a);
+              return marginLeft ? { style: "margin-left:" + marginLeft } : {};
+            },
           },
         },
       },

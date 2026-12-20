@@ -1,3 +1,4 @@
+import { paragraphStyle, textStyle } from "./typography";
 import { useState, useEffect, useRef, Fragment, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/core";
 import { Expand, Minus, Plus } from "lucide-react";
@@ -60,10 +61,14 @@ export function rich(node: JSONContent): ReactNode {
         (["h1", "h2", "h3", "h4", "h5", "h6"] as const)[
           Number(attrs.level || 1) - 1
         ] || "h2";
-      return <Title>{body}</Title>;
+      return <Title style={paragraphStyle(attrs)}>{body}</Title>;
     }
     case "paragraph":
-      return <p>{children?.length ? children : <br />}</p>;
+      return (
+        <p style={paragraphStyle(attrs)}>
+          {children?.length ? children : <br />}
+        </p>
+      );
     case "hardBreak":
       return <br />;
     case "horizontalRule":
@@ -122,6 +127,9 @@ export function rich(node: JSONContent): ReactNode {
   }
   for (const mark of node.marks || []) {
     switch (mark.type) {
+      case "legalStyle":
+        body = <span style={textStyle(mark.attrs)}>{body}</span>;
+        break;
       case "bold":
         body = <strong>{body}</strong>;
         break;

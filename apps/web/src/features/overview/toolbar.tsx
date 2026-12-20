@@ -1,3 +1,10 @@
+import {
+  StyleGallery,
+  FontProperties,
+  Alignment,
+  ParagraphProperties,
+  selectionProperties,
+} from "./selection-properties";
 import { askText } from "./store";
 import type { Editor } from "@tiptap/react";
 import { redo, undo } from "@tiptap/pm/history";
@@ -11,10 +18,6 @@ import {
   Redo2,
   List,
   ListOrdered,
-  AlignLeft,
-  AlignCenter,
-  AlignRight,
-  AlignJustify,
   Highlighter,
   Type,
   Table2,
@@ -35,7 +38,6 @@ import {
   Subscript,
   Superscript,
   Code,
-  Quote,
   CodeXml,
   Eraser,
   EyeOff,
@@ -180,27 +182,6 @@ export function Format({
     </>
   );
 }
-function ParagraphStyle({ ed }: { ed: Editor }) {
-  const run = () => ed.chain().focus();
-  return (
-    <select
-      aria-label="Estilo de párrafo"
-      value={ed.getAttributes("heading").level || 0}
-      onChange={(e) => {
-        const level = +e.target.value as 1 | 2 | 3;
-        if (level) run().setHeading({ level }).run();
-        else run().setParagraph().run();
-      }}
-    >
-      <option value="0">Normal</option>
-      {[1, 2, 3, 4].map((i) => (
-        <option value={i} key={i}>
-          Título {i}
-        </option>
-      ))}
-    </select>
-  );
-}
 export function Toolbar({
   ed,
   insertField,
@@ -211,6 +192,7 @@ export function Toolbar({
   const run = () => ed.chain().focus();
   const [sizing, setSizing] = useState(false);
   const inTable = ed.isActive("table");
+  const selected = selectionProperties(ed);
   const legal = [
     ["Cita jurídica", Scale, "legalCitation"],
     ["Cláusula", ScrollText, "clause"],
@@ -239,7 +221,6 @@ export function Toolbar({
       },
       "Salto de página": () => run().insertContent({ type: "pageBreak" }).run(),
       Línea: () => run().setHorizontalRule().run(),
-      "Cita en bloque": () => run().toggleBlockquote().run(),
       Subíndice: () => run().toggleSubscript().run(),
       Superíndice: () => run().toggleSuperscript().run(),
       Código: () => run().toggleCode().run(),
@@ -297,7 +278,17 @@ export function Toolbar({
         </div>
       ) : (
         <div className="toolbarGroup quickStyle">
-          <ParagraphStyle ed={ed} />
+          <EditorMenu
+            title="Estilo de párrafo"
+            icon={
+              <>
+                {selected.caption}
+                <ChevronDown />
+              </>
+            }
+          >
+            <StyleGallery ed={ed} selected={selected} />
+          </EditorMenu>
         </div>
       )}
       <div className="toolbarGroup quickMarks">
@@ -315,47 +306,7 @@ export function Toolbar({
         >
           <div className="textTools">
             <strong>Texto</strong>
-            <div className="flex">
-              <span className={inTable ? "" : "moreStyle"}>
-                <ParagraphStyle ed={ed} />
-              </span>
-              <select
-                aria-label="Fuente"
-                value={ed.getAttributes("legalStyle").fontFamily || ""}
-                onChange={(e) =>
-                  run()
-                    .setMark("legalStyle", { fontFamily: e.target.value })
-                    .run()
-                }
-              >
-                <option value="">Fuente</option>
-                {[
-                  "Georgia",
-                  "Arial",
-                  "Times New Roman",
-                  "Instrument Sans",
-                  "Courier New",
-                ].map((x) => (
-                  <option key={x}>{x}</option>
-                ))}
-              </select>
-              <select
-                aria-label="Tamaño"
-                value={ed.getAttributes("legalStyle").fontSize || ""}
-                onChange={(e) =>
-                  run()
-                    .setMark("legalStyle", { fontSize: e.target.value })
-                    .run()
-                }
-              >
-                <option value="">Pt</option>
-                {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 32, 40].map((n) => (
-                  <option value={n + "pt"} key={n}>
-                    {n}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <FontProperties ed={ed} selected={selected} />
             <div className="flex">
               <Format ed={ed} extra />
               <input
@@ -379,21 +330,7 @@ export function Toolbar({
             </div>
             <strong>Párrafo</strong>
             <div className="flex">
-              {[AlignLeft, AlignCenter, AlignRight, AlignJustify].map(
-                (I, i) => (
-                  <Btn
-                    key={i}
-                    label={["Izquierda", "Centrar", "Derecha", "Justificar"][i]}
-                    onClick={() =>
-                      run()
-                        .setTextAlign(["left", "center", "right", "justify"][i])
-                        .run()
-                    }
-                  >
-                    <I />
-                  </Btn>
-                ),
-              )}
+              <Alignment ed={ed} selected={selected} />
               <Btn
                 label="Viñetas"
                 onClick={() => run().toggleList("bulletList", "listItem").run()}
@@ -408,59 +345,10 @@ export function Toolbar({
               >
                 <ListOrdered />
               </Btn>
-              <Btn
-                label="Cita en bloque"
-                onClick={() => insert("Cita en bloque")}
-              >
-                <Quote />
-              </Btn>
             </div>
-            <div className="flex">
-              <select
-                aria-label="Interlineado"
-                value={
-                  ed.getAttributes(
-                    ed.isActive("heading") ? "heading" : "paragraph",
-                  ).spacing || ""
-                }
-                onChange={(e) =>
-                  run()
-                    .updateAttributes(
-                      ed.isActive("heading") ? "heading" : "paragraph",
-                      { spacing: e.target.value },
-                    )
-                    .run()
-                }
-              >
-                <option value="">Espacio</option>
-                {[1, 1.15, 1.5, 2].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-              <select
-                aria-label="Sangría"
-                value={
-                  ed.getAttributes(
-                    ed.isActive("heading") ? "heading" : "paragraph",
-                  ).indent || 0
-                }
-                onChange={(e) =>
-                  run()
-                    .updateAttributes(
-                      ed.isActive("heading") ? "heading" : "paragraph",
-                      {
-                        indent: Number(e.target.value),
-                      },
-                    )
-                    .run()
-                }
-              >
-                {[0, 1, 2, 3, 4].map((n) => (
-                  <option value={n} key={n}>
-                    Sangría {n}
-                  </option>
-                ))}
-              </select>
+            <ParagraphProperties ed={ed} selected={selected} />
+            <div className={inTable ? "" : "moreStyle"}>
+              <StyleGallery ed={ed} selected={selected} />
             </div>
             <strong>Avanzado</strong>
             <div className="flex">

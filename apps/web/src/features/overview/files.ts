@@ -1,3 +1,4 @@
+import { paragraphStyle, textStyle } from "./typography";
 import { dimensions, outputPaper } from "./paper";
 import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
@@ -40,7 +41,30 @@ export function plain(text: string): JSONContent {
 const xml = (t: string) =>
   t.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const wordNS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
-function toWord(n: JSONContent): string {
+function wordStyle(marks: JSONContent["marks"] = []) {
+  const { fontFamily, fontSize, color } = textStyle(
+    marks.find((m) => m.type === "legalStyle")?.attrs,
+  );
+  const has = (type: string) => marks.some((m) => m.type === type);
+  return [
+    fontFamily
+      ? `<w:rFonts w:ascii="${fontFamily}" w:hAnsi="${fontFamily}"/>`
+      : "",
+    has("bold") ? "<w:b/>" : "",
+    has("italic") ? "<w:i/>" : "",
+    has("strike") ? "<w:strike/>" : "",
+    color ? `<w:color w:val="${color.slice(1)}"/>` : "",
+    fontSize ? `<w:sz w:val="${parseInt(fontSize, 10) * 2}"/>` : "",
+    has("highlight") ? '<w:highlight w:val="yellow"/>' : "",
+    has("underline") ? '<w:u w:val="single"/>' : "",
+    has("superscript")
+      ? '<w:vertAlign w:val="superscript"/>'
+      : has("subscript")
+        ? '<w:vertAlign w:val="subscript"/>'
+        : "",
+  ].join("");
+}
+function toWord(n: JSONContent, quote = false): string {
   if (n.type === "templateVariable")
     return toWord({ type: "text", text: n.attrs?.label, marks: n.marks });
   if (n.attrs?.label && n.type !== "mention")
@@ -67,19 +91,11 @@ function toWord(n: JSONContent): string {
         }),
       )
       .join("");
-  const children = (n.content || []).map(toWord).join("");
+  const children = (n.content || [])
+    .map((c) => toWord(c, quote || n.type === "blockquote"))
+    .join("");
   if (n.type === "text" || n.type === "mention" || n.type === "inlineMath") {
-    const marks = (n.marks || [])
-      .map(
-        (m) =>
-          ({
-            bold: "<w:b/>",
-            italic: "<w:i/>",
-            strike: "<w:strike/>",
-            underline: '<w:u w:val="single"/>',
-          })[m.type] || "",
-      )
-      .join("");
+    const marks = wordStyle(n.marks);
     return (
       "<w:r><w:rPr>" +
       marks +
@@ -95,17 +111,32 @@ function toWord(n: JSONContent): string {
     return "<w:tbl><w:tblPr/><w:tblGrid/>" + children + "</w:tbl>";
   if (n.type === "tableRow") return "<w:tr>" + children + "</w:tr>";
   if (n.type === "tableCell") return "<w:tc>" + children + "</w:tc>";
-  if (["heading", "paragraph", "codeBlock"].includes(n.type || ""))
+  if (["heading", "paragraph", "codeBlock"].includes(n.type || "")) {
+    const { textAlign, lineHeight, marginLeft } = paragraphStyle(n.attrs);
+    const indent =
+      (marginLeft ? parseInt(marginLeft, 10) * 240 : 0) + (quote ? 360 : 0);
+    const heading =
+      n.type === "heading"
+        ? ([1, 2, 3, 4, 5, 6].find((i) => i === n.attrs?.level) ?? 1)
+        : 0;
+    const properties = [
+      heading ? `<w:pStyle w:val="Heading${heading}"/>` : "",
+      lineHeight
+        ? `<w:spacing w:line="${Math.round(Number(lineHeight) * 240)}" w:lineRule="auto"/>`
+        : "",
+      indent ? `<w:ind w:left="${indent}"/>` : "",
+      textAlign
+        ? `<w:jc w:val="${textAlign === "justify" ? "both" : textAlign}"/>`
+        : "",
+      heading ? `<w:outlineLvl w:val="${heading - 1}"/>` : "",
+    ].join("");
     return (
       "<w:p>" +
-      (n.type === "heading"
-        ? '<w:pPr><w:pStyle w:val="Heading' +
-          Number(n.attrs?.level || 1) +
-          '"/></w:pPr>'
-        : "") +
+      (properties ? "<w:pPr>" + properties + "</w:pPr>" : "") +
       children +
       "</w:p>"
     );
+  }
   return children;
 }
 const relationNS =

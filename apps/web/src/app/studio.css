@@ -1948,3 +1948,89 @@ dialog.pageDialog[open] {
     padding-inline: 6px;
   }
 }
+
+.styleGallery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  padding: 3px;
+  width: 100%;
+}
+.styleGallery button {
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  justify-content: center;
+  gap: 3px;
+  padding: 10px;
+  font-family: Georgia, serif;
+  font-size: 15px;
+  min-height: 60px;
+  background: var(--soft);
+}
+.styleGallery button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 1px var(--wine);
+  background: var(--blush);
+  color: var(--wine);
+}
+.styleGallery [data-style^="h"] {
+  font-weight: 700;
+}
+.styleGallery [data-style="h1"] {
+  font-size: 22px;
+}
+.styleGallery [data-style="h2"] {
+  font-size: 19px;
+}
+.styleGallery [data-style="h3"] {
+  font-size: 17px;
+}
+.styleGallery [data-style="quote"] {
+  grid-column: 1/-1;
+  order: 1;
+  min-height: 44px;
+  padding-inline: 16px;
+  box-shadow: inset 3px 0 var(--wine);
+}
+.styleGallery small {
+  font:
+    12px/1.4 system-ui,
+    sans-serif;
+}
+.editorMenu .textTools :is(.fontProperties, .paragraphProperties) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 98px;
+  gap: 8px;
+  padding-inline: 5px;
+}
+.editorMenu .textTools .paragraphProperties {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.editorMenu .textTools label {
+  font-size: 12px;
+  color: var(--muted);
+}
+.editorMenu .textTools label select {
+  width: 100%;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ink);
+  padding-inline: 5px;
+}
+.editorMenu button[aria-pressed="mixed"] {
+  border-bottom: 2px dashed var(--wine);
+}
+.quickStyle > button {
+  min-width: 94px;
+  justify-content: space-between;
+}
+.quickStyle > button svg {
+  width: 13px;
+}
+@media (max-width: 620px) {
+  .editorMenu .textTools label select {
+    font-size: 16px;
+    min-height: 42px;
+  }
+}
