@@ -416,16 +416,22 @@ ins {
 .find {
   display: flex;
   align-items: center;
-  padding-left: 11px;
   border: 1px solid var(--rule);
   border-radius: var(--round);
   background: var(--paper);
   color: var(--muted);
   min-width: 0;
+  max-width: 100%;
 }
-.find input {
+.find > svg {
+  flex: none;
+  margin-inline-start: 11px;
+}
+.find > input {
   border: 0;
   flex: 1;
+  min-height: 40px;
+  background: transparent;
   color: var(--ink);
 }
 .tabs {
@@ -829,14 +835,9 @@ dialog::backdrop {
   border-radius: 21px;
   box-shadow: var(--shadow);
 }
-.composer:focus-within {
-  border-color: var(--wine);
-  box-shadow: 0 0 0 3px var(--blush);
-}
-.composer textarea {
+.composer > textarea {
   width: 100%;
   padding: 5px 7px;
-  outline: none;
   resize: none;
   font-size: 16px;
   border: 0;
@@ -1113,7 +1114,7 @@ dialog::backdrop {
   display: block;
   padding: 5px;
 }
-.composer textarea {
+.composer > textarea {
   field-sizing: content;
   max-height: 24vh;
 }
@@ -1131,11 +1132,6 @@ dialog::backdrop {
 }
 .composer .send {
   border-radius: 50%;
-}
-.composer:focus-within {
-  box-shadow:
-    0 0 0 3px var(--blush),
-    var(--shadow);
 }
 @media (max-width: 900px) {
   .agentDock {
@@ -1262,17 +1258,34 @@ dialog::backdrop {
     min-width: 0;
   }
 }
-.find:focus-within,
-.quickTask:focus-within {
-  border-color: var(--wine);
+/* Transfer the ring only for a single text entry, never for sibling actions. */
+@supports selector(:has(> input:focus-visible)) {
+  .find:has(> input:focus-visible),
+  .composer:has(> textarea:focus-visible) {
+    outline: 2px solid var(--focus);
+    outline-offset: -1px;
+  }
+  .find > input:focus-visible,
+  .composer > textarea:focus-visible {
+    outline: none;
+  }
 }
-.find input,
-.quickTask input {
-  min-width: 0;
+.find > button {
+  flex: none;
+  min-width: 40px;
+  min-height: 40px;
+  margin: 0;
 }
-.find button {
-  padding: 5px;
-  margin-right: 3px;
+.find > button:focus-visible {
+  outline-offset: -3px;
+}
+@media (forced-colors: active) {
+  .find:has(> input:focus-visible),
+  .composer:has(> textarea:focus-visible),
+  .find > button:focus-visible,
+  .quickTask > :focus-visible {
+    outline-color: Highlight;
+  }
 }
 .rowDate {
   margin-left: auto;

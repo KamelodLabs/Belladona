@@ -1,0 +1,17 @@
+# Studio writing redesign
+
+Location: odd/tasks/studio-writing.md. From a74b0df via codex/studio-writing. Feature-branch-chain locally only. No publishing, merging, API changes, dependency upgrades or real client data. Retain KDL and Mexican Spanish. Preserve existing Next-generated apps/web/AGENTS.md and user sessions.
+
+## Evidence and journey checks
+
+Shared .find border and offset input focus reproduced in Edge at 1440 and 390 px. Prior implementation interrupts @ with a modal. Public [DOCX](https://template.tiptap.dev/docx) and [Agent](https://template.tiptap.dev/page-ai-toolkit) demos inspected in Edge: compact grouped controls over a centered page and one contextual assistant. Use [GitHub comparison](https://docs.github.com/en/pull-requests/how-tos/commit-changes/comparing-commits) as a reference for explicit older/newer selection, not Git terminology in the UI.
+
+- [x] E1 Shared controls: one visible focus indicator, no inset misalignment. Audit similar compound inputs, clipping and keyboard focus across frontend. Check desktop, mobile, keyboard, clear buttons and contrast.
+- [ ] E2 Inline fields: keep cursor in prose while typing @, filter and accept by key or touch, cancel safely. Remove standalone field button and modal interruptions. Keep typed fields, undo and paste safety.
+- [ ] E3 Agent: one conversational entry point with selection context, review and cancellation. Remove redundant drafting surfaces. Preserve stale checks, matter isolation and honest offline behavior.
+- [ ] E4 Versions: named history with author and time, compare two revisions including current, meaningful additions/deletions, preview and restore as a new version. Verify cancellation and prior drafts.
+- [ ] E5 Writing layout: centered document, grouped toolbar, selection formatting, distraction-free mode, keyboard and mobile. Check visuals and regressions.
+
+Delegated direct for every unit (multi-file implementation and real browser validation). Strict TDD not explicitly configured; regression first, pnpm --filter @belladona/web test, check-types, focused Edge tests, lint and git diff --check. Final verify, build, full Playwright and smoke. RDD disabled globally. Forecast 1,500–2,400 authored changes; use local slices and review sizing before any future PR. Next: E2.
+
+E1 | studio-focus. Replaced conflicting wrapper and input rings with a single visible outline, kept independent sibling actions. Edge input-focus 4/4 (1440 and 390, forced colors, keyboard and six additional mobile routes), web tests 18/18, build, types, targeted lint, format and diff pass. Medium risk.
