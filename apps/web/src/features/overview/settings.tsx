@@ -1,5 +1,14 @@
 import { useState } from "react";
-import { prefs, useApp, go, download, open, toast, save } from "./store";
+import {
+  prefs,
+  useApp,
+  go,
+  download,
+  open,
+  toast,
+  save,
+  askText,
+} from "./store";
 import { row, fold } from "./model";
 import { A, Btn, Field, Header, Edit, Find } from "./ui";
 import { Activity } from "./records";
@@ -54,6 +63,7 @@ const sections: Record<string, [string, ...[string, string, string?][]]> = {
 };
 export function Settings() {
   const { id = "account", p, list, db } = useApp();
+  const reader = p.role === "Lector";
   const [q, set] = useState("");
   const [title, ...fields] = sections[id] || sections.account;
   const matches = Object.entries(sections).filter(([, v]) =>
@@ -87,6 +97,24 @@ export function Settings() {
             Preferencias locales de demostración. Los servicios externos,
             identidad y permisos están simulados.
           </small>
+          {reader && (
+            <small>
+              Solo lectura. Puedes cambiar el rol simulado en{" "}
+              <A to="/settings/firm">Despacho</A>.
+            </small>
+          )}
+          {id === "notifications" && (
+            <small>
+              Las alertas aparecen en el espacio de trabajo. No se envían
+              correos.
+            </small>
+          )}
+          {id === "support" && (
+            <small>
+              El asunto se verá en Actividad. La solicitud no se envía a
+              soporte.
+            </small>
+          )}
           {fields.length > 0 && (
             <form
               className="stack"
@@ -103,10 +131,12 @@ export function Settings() {
                   new FormData(e.currentTarget),
                 ) as Record<string, string>;
                 if (id === "support") {
+                  if (reader) return;
                   save(
                     row("event", values.subject, { text: values.message }),
                     "Solicitud registrada localmente",
                   );
+                  e.currentTarget.reset();
                   return;
                 }
                 prefs(values);
@@ -142,7 +172,10 @@ export function Settings() {
                 />
               ))}
               {id !== "style" && id !== "notifications" && (
-                <button className="primary">
+                <button
+                  className="primary"
+                  disabled={reader && id === "support"}
+                >
                   {id === "support"
                     ? "Registrar solicitud"
                     : "Guardar preferencias"}
@@ -154,6 +187,7 @@ export function Settings() {
             <>
               <Btn
                 className="primary"
+                disabled={reader}
                 onClick={() => open("edit", { kind: "member" })}
               >
                 Añadir integrante
@@ -186,12 +220,21 @@ export function Settings() {
               "Investigación jurídica",
             ].map((n) => (
               <div className="between line" key={n}>
-                {n}
+                <span>
+                  {n}
+                  <small>{p[n] ? "Simulación activa" : "Sin conexión"}</small>
+                </span>
                 <Btn
+                  label={
+                    (p[n]
+                      ? "Detener simulación de "
+                      : "Simular conexión con ") + n
+                  }
+                  aria-pressed={!!p[n]}
                   className="outline"
                   onClick={() => prefs({ [n]: p[n] ? "" : "on" })}
                 >
-                  {p[n] ? "Desconectar" : "Conectar"}
+                  {p[n] ? "Detener simulación" : "Simular conexión"}
                 </Btn>
               </div>
             ))}
@@ -205,6 +248,10 @@ export function Settings() {
                 consultas simuladas · {list("review").length} revisiones · $0
                 MXN
               </article>
+              <small>
+                Proveedor simulado. Esta selección no cambia el motor ni las
+                conexiones locales del agente.
+              </small>
               {["Local", "OpenAI", "Anthropic", "Google"].map((n) => (
                 <Btn
                   key={n}
@@ -220,11 +267,25 @@ export function Settings() {
             <>
               <Btn
                 className="outline"
-                onClick={() => download("galeeuz.json", JSON.stringify(db))}
+                disabled={reader}
+                onClick={async () => {
+                  if (
+                    await askText(
+                      "¿Descargar todos los registros, incluidas conversaciones, datos de clientes y preferencias, sin archivos originales?",
+                      "",
+                      true,
+                    )
+                  )
+                    download("galeeuz.json", JSON.stringify(db));
+                }}
               >
                 Exportar registros sin originales binarios
               </Btn>
-              <Btn className="danger" onClick={() => open("reset")}>
+              <Btn
+                className="danger"
+                disabled={reader}
+                onClick={() => open("reset")}
+              >
                 Restablecer demostración
               </Btn>
             </>
@@ -236,7 +297,9 @@ export function Settings() {
   );
 }
 export function Access() {
-  const { page, p } = useApp();
+  const { page, p: saved } = useApp();
+  const [draft, setDraft] = useState<Record<string, string>>({});
+  const p = { ...saved, ...draft };
   const [step, set] = useState(0);
   const onboarding = page === "onboarding";
   const titles: Record<string, string> = {
@@ -267,12 +330,16 @@ export function Access() {
           onSubmit={(e) => {
             e.preventDefault();
             if (onboarding) {
-              prefs(
-                Object.fromEntries(new FormData(e.currentTarget)) as Record<
+              if (step === 2) return;
+              const values = {
+                ...draft,
+                ...(Object.fromEntries(new FormData(e.currentTarget)) as Record<
                   string,
                   string
-                >,
-              );
+                >),
+              };
+              setDraft(values);
+              if (step === 1) prefs(values);
               set(step + 1);
               return;
             }
@@ -304,7 +371,12 @@ export function Access() {
               </>
             ) : step === 1 ? (
               <>
-                <Field title="Nombre del despacho" name="firm" value={p.firm} />
+                <Field
+                  title="Nombre del despacho"
+                  name="firm"
+                  value={p.firm}
+                  required
+                />
                 <Field
                   title="Tipo"
                   name="practice"
@@ -322,6 +394,7 @@ export function Access() {
               <>
                 <Btn
                   className="primary"
+                  disabled={p.role === "Lector"}
                   onClick={() => open("edit", { kind: "case" })}
                 >
                   Crear expediente
@@ -362,10 +435,28 @@ export function Access() {
               )}
             </>
           )}
+          {onboarding && step === 1 && (
+            <small>
+              Al continuar se guardarán el perfil y el despacho en este
+              navegador.
+            </small>
+          )}
           {step < 2 && <button className="primary">Continuar</button>}
           {onboarding && (
             <div className="between">
-              {step > 0 && <Btn onClick={() => set(step - 1)}>Anterior</Btn>}
+              {step > 0 && (
+                <Btn
+                  onClick={(e) => {
+                    const fields = Object.fromEntries(
+                      new FormData(e.currentTarget.form!),
+                    ) as Record<string, string>;
+                    setDraft({ ...draft, ...fields });
+                    set(step - 1);
+                  }}
+                >
+                  Anterior
+                </Btn>
+              )}
               <A to="/">
                 {step === 2 ? "Ir al despacho" : "Configurar después"}
               </A>
