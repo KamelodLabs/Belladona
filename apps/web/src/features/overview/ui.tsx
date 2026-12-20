@@ -34,7 +34,7 @@ import {
   visit,
   open,
 } from "./store";
-import { dateLabel, fold, type Item, type Kind } from "./model";
+import { dateLabel, fold, matchesRecord, type Item, type Kind } from "./model";
 export const names: Record<Kind, string> = {
   case: "Expediente",
   client: "Cliente",
@@ -143,11 +143,13 @@ export function Modal({
   title,
   children,
   drawer = false,
+  returnLabel,
   exit = close,
 }: {
   title: string;
   children: ReactNode;
   drawer?: boolean;
+  returnLabel?: string;
   exit?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -183,8 +185,8 @@ export function Modal({
       <div className="stack pad">
         <div className="between">
           <h2>{title}</h2>
-          <Btn label="Cerrar" onClick={exit}>
-            <X />
+          <Btn label={returnLabel || "Cerrar"} onClick={exit}>
+            {returnLabel} <X />
           </Btn>
         </div>
         {children}
@@ -337,8 +339,10 @@ export function Icon({ kind }: { kind: Kind }) {
   );
 }
 export function Favorite({ d }: { d: Item }) {
+  const { p } = useApp();
   return (
     <Btn
+      disabled={p.role === "Lector"}
       label={d.star ? "Quitar de favoritos" : "Añadir a favoritos"}
       onClick={() => update(d.id, { star: !d.star })}
     >
@@ -472,20 +476,11 @@ export function Results({ mode }: { mode: string }) {
         : mode === "history"
           ? ["review", "chat"].includes(d.kind)
           : true) &&
-      fold(
-        [
-          d.name,
-          d.text,
-          d.folio,
-          d.tag,
-          d.email,
-          d.phone,
-          d.owner,
-          get(d.matter)?.name,
-          get(d.client)?.name,
-          ...(d.messages || []).flatMap((m) => [m.q, m.a]),
-        ].join(" "),
-      ).includes(fold(q)),
+      matchesRecord(q, d, get(d.client), [
+        d.text,
+        get(d.matter)?.name,
+        ...(d.messages || []).flatMap((m) => [m.q, m.a]),
+      ]),
   );
   return (
     <div className="stack">
@@ -501,8 +496,13 @@ export function Results({ mode }: { mode: string }) {
   );
 }
 export function Edit({ d }: { d: Item }) {
+  const { p } = useApp();
   return (
-    <Btn className="outline" onClick={() => open("edit", { id: d.id })}>
+    <Btn
+      className="outline"
+      disabled={p.role === "Lector"}
+      onClick={() => open("edit", { id: d.id })}
+    >
       Editar
     </Btn>
   );
@@ -524,6 +524,9 @@ export function Question() {
           );
         }}
       >
+        {q.confirmOnly && q.value && (
+          <p className="confirmationDetails">{q.value}</p>
+        )}
         {!q.confirmOnly && (
           <Field
             area

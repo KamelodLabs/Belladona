@@ -1,3 +1,4 @@
+import { paragraphStyle, textStyle } from "./typography";
 import { Node, Extension, Mark } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import Paragraph from "@tiptap/extension-paragraph";
@@ -28,6 +29,14 @@ import { gapCursor } from "@tiptap/pm/gapcursor";
 import { dropCursor } from "@tiptap/pm/dropcursor";
 import { tableEditing } from "@tiptap/pm/tables";
 import { Plugin } from "@tiptap/pm/state";
+import { Fragment, Slice, type Node as DocumentNode } from "@tiptap/pm/model";
+import {
+  fieldFrom,
+  formatField,
+  fieldKey,
+  fieldNode,
+  type LegalField,
+} from "./legal-fields";
 const historyKeys = Extension.create({
   name: "localHistory",
   addProseMirrorPlugins: () => [history(), dropCursor(), gapCursor()],
@@ -113,19 +122,26 @@ const typography = Mark.create({
   name: "legalStyle",
   addAttributes() {
     return Object.fromEntries(
-      ["fontFamily", "fontSize", "color"].map((name) => [
+      (["fontFamily", "fontSize", "color"] as const).map((name) => [
         name,
         {
           default: null,
-          renderHTML: (attrs: Record<string, string>) =>
-            attrs[name]
+          parseHTML: (element: HTMLElement) =>
+            textStyle({
+              [name]: element.getAttribute("data-" + name.toLowerCase()),
+            })[name] ?? null,
+          renderHTML: (attrs: Record<string, string>) => {
+            const value = textStyle(attrs)[name];
+            return value
               ? {
+                  ["data-" + name.toLowerCase()]: value,
                   style:
                     name.replace(/[A-Z]/g, (s) => "-" + s.toLowerCase()) +
                     ":" +
-                    attrs[name],
+                    value,
                 }
-              : {},
+              : {};
+          },
         },
       ]),
     );
@@ -146,13 +162,24 @@ const paragraphSpacing = Extension.create({
         attributes: {
           spacing: {
             default: null,
-            renderHTML: (a) =>
-              a.spacing ? { style: "line-height:" + a.spacing } : {},
+            parseHTML: (el) =>
+              paragraphStyle({ spacing: el.style.lineHeight }).lineHeight ??
+              null,
+            renderHTML: (a) => {
+              const { lineHeight } = paragraphStyle(a);
+              return lineHeight ? { style: "line-height:" + lineHeight } : {};
+            },
           },
           indent: {
             default: null,
-            renderHTML: (a) =>
-              a.indent ? { style: "margin-left:" + a.indent + "em" } : {},
+            parseHTML: (el) => {
+              const indent = Number(el.style.marginLeft.replace(/em$/, ""));
+              return paragraphStyle({ indent }).marginLeft ? indent : null;
+            },
+            renderHTML: (a) => {
+              const { marginLeft } = paragraphStyle(a);
+              return marginLeft ? { style: "margin-left:" + marginLeft } : {};
+            },
           },
         },
       },
@@ -170,21 +197,102 @@ export const referenceTypes = [
   "crossReference",
 ];
 function reference(name: string) {
+  const variable = name === "templateVariable";
+  function label(attrs: Record<string, unknown>) {
+    if (!variable) return String(attrs.label || "");
+    const field = fieldFrom(attrs);
+    return formatField(field) || "{{" + field.name + "}}";
+  }
   return Node.create({
     name,
     inline: true,
     group: "inline",
     atom: true,
-    addAttributes: () => ({ label: { default: "" }, ref: { default: "" } }),
+    addAttributes: () => ({
+      label: { default: "", parseHTML: (el: HTMLElement) => el.textContent },
+      ref: {
+        default: "",
+        parseHTML: (el: HTMLElement) => el.dataset.ref || "",
+      },
+      ...(variable
+        ? {
+            field: {
+              default: null,
+              parseHTML: (el: HTMLElement) => {
+                try {
+                  return fieldFrom({
+                    field: JSON.parse(el.dataset.field || "null"),
+                    label: el.textContent,
+                  });
+                } catch {
+                  return null;
+                }
+              },
+            },
+          }
+        : {}),
+    }),
     parseHTML: () => [{ tag: 'span[data-reference="' + name + '"]' }],
     renderHTML: ({ node }) => [
       "span",
-      { "data-reference": name, "data-ref": node.attrs.ref },
-      node.attrs.label,
+      {
+        "data-reference": name,
+        "data-ref": node.attrs.ref,
+        ...(variable
+          ? {
+              "data-field": JSON.stringify({
+                ...fieldFrom(node.attrs),
+                value: "",
+              }),
+              "data-pending": String(!formatField(fieldFrom(node.attrs))),
+            }
+          : {}),
+      },
+      label(node.attrs),
     ],
-    renderText: ({ node }) => node.attrs.label,
+    renderText: ({ node }) => label(node.attrs),
   });
 }
+// Typed values belong to a document, not to the clipboard. Reuse only
+// destination fields; anything else must be completed before publication.
+function portableFields(slice: Slice, destination?: DocumentNode) {
+  const fields = new Map<string, LegalField>();
+  destination?.descendants((node) => {
+    if (node.type.name === "templateVariable") {
+      const existing = fieldFrom(node.attrs);
+      fields.set(fieldKey(existing.name), existing);
+    }
+  });
+  function rewrite(fragment: Fragment): Fragment {
+    const nodes: DocumentNode[] = [];
+    fragment.forEach((node) => {
+      if (node.type.name === "templateVariable") {
+        const source = fieldFrom(node.attrs);
+        const field = fields.get(fieldKey(source.name)) || {
+          ...source,
+          value: "",
+        };
+        nodes.push(node.type.create(fieldNode(field).attrs, null, node.marks));
+      } else nodes.push(node.isLeaf ? node : node.copy(rewrite(node.content)));
+    });
+    return Fragment.fromArray(nodes);
+  }
+  return new Slice(rewrite(slice.content), slice.openStart, slice.openEnd);
+}
+const fieldClipboard = Extension.create({
+  name: "fieldClipboard",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          transformCopied: (slice) => portableFields(slice),
+          transformPasted: (slice, view) =>
+            portableFields(slice, view.state.doc),
+        },
+      }),
+    ];
+  },
+});
 // Keep the local demo from fetching third-party pixels embedded in pasted documents.
 const localMedia = Extension.create({
   name: "localMedia",
@@ -246,5 +354,6 @@ export const extensions = [
   typography,
   paragraphSpacing,
   ...referenceTypes.map(reference),
+  fieldClipboard,
   localMedia,
 ];

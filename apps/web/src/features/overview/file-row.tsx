@@ -27,7 +27,10 @@ export function FileRow({
       ref={folder ? drop.setNodeRef : drag.setNodeRef}
       {...drag.listeners}
       onClick={(e) => {
-        if (!item.trash && !(e.target as Element).closest("button,input,a"))
+        if (
+          !item.trash &&
+          !(e.target as Element).closest("button,input,a,[popover]")
+        )
           open();
       }}
       onDragOver={(e) => {
