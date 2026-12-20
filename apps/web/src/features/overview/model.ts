@@ -1,3 +1,4 @@
+import type { Paper } from "./paper";
 import type { JSONContent } from "@tiptap/core";
 
 export type Kind =
@@ -18,6 +19,9 @@ export type Kind =
   | "member"
   | "event";
 export type Version = {
+  paper?: Paper;
+  author?: string;
+  label?: string;
   name: string;
   text: string;
   json?: JSONContent;
@@ -40,16 +44,18 @@ export type Message = {
   revision?: number;
   sourceText?: string;
 };
-export type Note = {
+export type Reply = { body: string; author?: string; at?: number };
+export type Note = Reply & {
   from: number;
   to: number;
   quote: string;
-  body: string;
+  detached?: boolean;
   change?: boolean;
   done?: string;
-  replies?: string[];
+  replies?: (Reply | string)[];
 };
 export type Item = {
+  paper?: Paper;
   id: string;
   kind: Kind;
   name: string;
@@ -125,16 +131,56 @@ export const fold = (s = "") =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
+export function matchesRecord(
+  query: string,
+  item: Item,
+  linked?: Item,
+  extra: (string | undefined)[] = [],
+) {
+  const client =
+    item.kind === "case" &&
+    linked?.kind === "client" &&
+    !linked.trash &&
+    linked.id === item.client
+      ? linked
+      : undefined;
+  const key = fold(query.trim());
+  const fields = [
+    item.name,
+    item.folio,
+    item.tag,
+    item.owner,
+    item.place,
+    item.email,
+    item.phone,
+    client?.name,
+    client?.email,
+    client?.phone,
+    ...extra,
+  ];
+  if (fold(fields.join(" ")).includes(key)) return true;
+  const digits = key.replace(/\D/g, "");
+  return (
+    !!digits &&
+    /^[+\d\s().-]+$/.test(key) &&
+    [item.phone, client?.phone].some((phone) =>
+      phone?.replace(/\D/g, "").includes(digits),
+    )
+  );
+}
 export const lines = (text = "") =>
   text
     .split("\n")
     .map((x) => x.trim())
     .filter(Boolean);
-export const snapshot = (d: Item): Version => ({
+export const snapshot = (d: Item, author: string, label?: string): Version => ({
+  author,
+  label: label?.trim() || undefined,
   name: d.name,
   text: d.text || "",
   json: d.json,
-  at: d.at,
+  paper: d.paper,
+  at: Date.now(),
 });
 export const linkStatus = (d?: Item) =>
   !d

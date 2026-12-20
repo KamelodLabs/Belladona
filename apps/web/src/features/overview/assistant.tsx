@@ -1,10 +1,13 @@
+import { DocumentReader } from "./reader";
 import { context, objective, parseSchedule, visualize } from "./planner";
 import { jobs, persist, Response } from "./actions";
 import { Controls, notes, Orb } from "./agent";
+import type { Revision } from "./drafting";
 import { infer, report } from "./engine";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  ChevronUp,
   Paperclip,
   Plus,
   Copy,
@@ -13,7 +16,6 @@ import {
   Square,
   BookOpen,
   Clock3,
-  Scissors,
   X,
 } from "lucide-react";
 import {
@@ -188,36 +190,42 @@ export function Chat({
   chat,
   prompt = "",
   document,
-  selection = "",
   onQuote,
-  onSuggest,
   inline = false,
   initialIds,
-  secondary,
+  studio,
 }: {
   initial?: string;
   chat?: Item;
   prompt?: string;
   document?: Item;
-  selection?: string;
   onQuote?: (q: string) => void;
-  onSuggest?: (t: string) => void;
   inline?: boolean;
   initialIds?: string[];
-  secondary?: boolean;
+  studio?: { revision?: Revision; begin?: () => void };
 }) {
   const { list, get, p } = useApp();
   const embedded = inline || !!onQuote;
-  const [draftKey] = useState(
+  const [expanded, expand] = useState(false);
+  const revision = studio?.revision;
+  const editing = !!revision;
+  const threads = studio
+    ? list("chat").filter(
+        (c) =>
+          c.parent === document?.id &&
+          (c.matter || "") === (document?.matter || ""),
+      )
+    : [];
+  const [draftKey, setDraftKey] = useState(
     "draft:" +
       (chat?.id ||
         document?.id ||
         initialIds?.join("-") ||
         initial ||
-        "general") +
-      (secondary ? "2" : ""),
+        "general"),
   );
-  const [matter, setMatter] = useState(initial || ""),
+  const [activeMatter, setMatter] = useState(initial || ""),
+    matter = studio ? document?.matter || "" : activeMatter,
     [ids, choose] = useState(
       chat?.ids || initialIds || (document ? [document.id] : []),
     ),
@@ -229,14 +237,40 @@ export function Chat({
     [source, view] = useState<Message>(),
     [chatId, identify] = useState(chat?.id),
     [choices, clarify] = useState<string[]>([]);
-  const current = get(chatId),
-    messages = current?.messages || [];
-  const all = list("doc").filter((d) => !matter || d.matter === matter);
+  const current = studio ? threads.find((c) => c.id === chatId) : get(chatId),
+    messages = (current?.messages || []).filter(
+      (m) =>
+        !studio ||
+        ((m.scope === undefined || m.scope === matter) &&
+          (!m.source || (get(m.source)?.matter || "") === matter)),
+    );
+  // In Studio an empty matter means unassigned, never the entire firm.
+  const unassigned = studio && !matter;
+  const all = list("doc").filter((d) =>
+    studio ? (d.matter || "") === matter : !matter || d.matter === matter,
+  );
   const selected = all.filter((d) => ids.includes(d.id));
   const timer = useRef<AbortController | null>(null);
   const [error, fail] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (editing && !revision?.parked)
+      area.current?.focus({ preventScroll: true });
+  }, [editing, revision?.reviewing, revision?.parked]);
+  function switchThread(id: string) {
+    if (!document) return;
+    const thread = threads.find((t) => t.id === id);
+    const key = "draft:" + (thread?.id || document.id);
+    setDraftKey(key);
+    write(sessionStorage.getItem(key) || "");
+    identify(thread?.id);
+    choose(thread?.ids || [document.id]);
+    clarify([]);
+    fail("");
+    view(undefined);
+    area.current?.focus();
+  }
   const mounted = useRef(true),
     background = useRef(false);
   useEffect(() => {
@@ -255,7 +289,7 @@ export function Chat({
             ? "start"
             : "nearest",
       });
-  }, [pending, messages.length]);
+  }, [pending, messages.length, expanded, editing, chatId]);
   const fresh = !messages.length && !pending;
   async function ask(question: string, forced?: string) {
     if (!question.trim() || pending) return;
@@ -265,32 +299,50 @@ export function Chat({
     }
     fail("");
     const key = fold(question);
-    const prior = messages.at(-1);
+    if (ids.length !== selected.length) {
+      choose(selected.map((d) => d.id));
+      fail(
+        "Se quitaron archivos no disponibles en este expediente. Revisa la selección antes de enviar.",
+      );
+      return;
+    }
     const inferred = context(
       question,
       [...list("case"), ...list("client"), ...list("doc")],
       matter,
       ids,
     );
-    if (!forced && inferred.choices.length) {
+    if (!studio && !forced && inferred.choices.length) {
       clarify(inferred.choices);
       write(question);
       return;
     }
     clarify([]);
     const scope = forced ?? inferred.id;
+    if (
+      ((studio || (embedded && matter)) && scope !== matter) ||
+      (studio && inferred.choices.length)
+    ) {
+      fail(
+        "Para consultar otro expediente, abre una conversación desde ese asunto.",
+      );
+      return;
+    }
     const remembered = notes(p, scope);
     const docs = ids.length
       ? selected
-      : list("doc").filter(
-          (d) => (!scope || d.matter === scope) && d.type !== "agent-report",
-        );
+      : unassigned
+        ? []
+        : list("doc").filter(
+            (d) => (!scope || d.matter === scope) && d.type !== "agent-report",
+          );
     const tasks = list("task")
-      .filter((t) => (scope ? t.matter === scope : !ids.length))
+      .filter((t) => !unassigned && (scope ? t.matter === scope : !ids.length))
       .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
     const history = messages.filter(
       (m) => m.scope === scope || (m.scope === undefined && matter === scope),
     );
+    const prior = history.at(-1);
     const learned = list("tool").find(
       (t) =>
         (t.parent?.startsWith("reply-") || t.type === "skill") &&
@@ -308,7 +360,7 @@ export function Chat({
     const controller = new AbortController();
     timer.current = controller;
     const item =
-      current ||
+      (current && (current.matter || "") === scope ? current : undefined) ||
       row("chat", question.slice(0, 52), {
         matter: scope,
         ids,
@@ -322,7 +374,7 @@ export function Chat({
       );
     const plan = jobs(p);
     const last = plan.find(
-      (j) => j.id === messages.findLast((m) => m.job)?.job,
+      (j) => j.matter === scope && j.id === history.findLast((m) => m.job)?.job,
     );
     const operation =
       /^(cancela (?:la )?(?:programacion|tarea|automatizacion)|pausa|deten|suspende|reactiva|reanuda|ejecuta ahora|ejecutala ahora|ejecutalo ahora|cambial[ao]|muevel[ao]|reprograma)/.test(
@@ -414,6 +466,10 @@ export function Chat({
       persist(plan.map((j) => (j.id === last.id ? { ...j, ...patch } : j)));
       message = { q: question, a: "Programación actualizada", job: last.id };
     } else if (schedule && !remember) {
+      if (unassigned && !ids.length) {
+        fail("Adjunta un documento para programar el informe.");
+        return;
+      }
       if (!schedule.next) {
         fail(
           "¿Cuándo? Añade una hora y una fecha futura, por ejemplo «mañana a las 9».",
@@ -478,7 +534,7 @@ export function Chat({
               w,
             ),
         );
-      const matches = list("chat")
+      const matches = (studio ? threads : list("chat"))
         .filter(
           (c) =>
             c.id !== chatId &&
@@ -638,9 +694,9 @@ export function Chat({
         ...(message.steps || []),
         "Aplicar skill · " + learned.name,
       ];
-    if (!scope && !ids.length && message.source)
+    if (!studio && !current && !scope && !ids.length && message.source)
       message.scope = get(message.source)?.matter || scope;
-    if (mounted.current) setMatter(message.scope || "");
+    if (!studio && mounted.current) setMatter(message.scope || "");
     if (
       goal &&
       !message.job &&
@@ -660,34 +716,29 @@ export function Chat({
       save(doc, "Informe preparado", mounted.current);
       message.artifact = doc.id;
     }
-    if (selection && question.includes(selection)) {
-      message.quote = selection;
-      message.source = document?.id;
-      message.a =
-        "Propuesta de redacción\n\n" +
-        selection
-          .replace(/\s+/g, " ")
-          .replace(/deberá de/gi, "deberá")
-          .replace(/por medio del presente/gi, "por este escrito") +
-        "\n\nValida esta propuesta antes de incorporarla.";
-    }
     if (mounted.current || sessionStorage.getItem(draftKey) === question)
       sessionStorage.removeItem(draftKey);
     write("");
     save(
       {
         ...item,
-        messages: [...messages, message],
-        matter: message.scope,
+        messages: [...(item === current ? item.messages || [] : []), message],
+        matter: studio ? matter : message.scope,
         ids,
-        tag: secondary ? "Secundario" : goal ? "Objetivo" : "Consulta",
+        tag:
+          current?.tag === "Secundario"
+            ? "Secundario"
+            : goal
+              ? "Objetivo"
+              : "Consulta",
       },
       "Consulta guardada",
       true,
     );
     if (!mounted.current) return;
     identify(item.id);
-    if (!embedded && !current) visit(item);
+    if (studio) setDraftKey("draft:" + item.id);
+    if (!embedded && item !== current) visit(item);
   }
   function applyTool(d: Item) {
     show("");
@@ -706,20 +757,76 @@ export function Chat({
     sessionStorage.setItem(draftKey, next);
     area.current?.focus();
   }
-  const cited = get(source?.source);
+  const cited = all.find((doc) => doc.id === source?.source);
   const quote = source?.quote || "";
   const citedText =
-    source?.sourceText ||
+    source?.sourceText ??
     (source?.revision !== undefined &&
     source.revision !== (cited?.versions?.length || 0)
       ? cited?.versions?.[source.revision]?.text
-      : cited?.text) ||
+      : cited?.text) ??
     "";
-  const at = citedText.indexOf(quote);
+
   return (
-    <div className={"chatwrap " + (embedded ? "embedded" : "")}>
-      <div className={"conversation " + (fresh ? "fresh" : "")}>
-        {fresh ? (
+    <div
+      className={
+        "chatwrap " +
+        (embedded ? "embedded" : "") +
+        (studio ? " studioAgent" : "")
+      }
+      data-open={editing || expanded}
+      ref={revision?.panel}
+      data-command={editing && !revision?.parked}
+      data-reviewing={revision?.reviewing}
+      role={studio ? "region" : undefined}
+      aria-label={studio ? "Agente del documento" : undefined}
+      onKeyDown={(e) => {
+        if (
+          !studio ||
+          e.key !== "Escape" ||
+          e.nativeEvent.isComposing ||
+          pick ||
+          source
+        )
+          return;
+        e.stopPropagation();
+        if (revision) revision.escape();
+        else {
+          expand(false);
+          area.current?.blur();
+        }
+      }}
+    >
+      {revision?.parked ? (
+        <Btn className="outline" onClick={revision.resume}>
+          Retomar propuesta
+        </Btn>
+      ) : null}
+      <div
+        hidden={revision?.parked}
+        className={"conversation " + (fresh ? "fresh" : "")}
+      >
+        {studio && !editing && expanded && (
+          <div className="between threadBar">
+            <select
+              aria-label="Conversaciones del documento"
+              disabled={!!pending}
+              value={current?.id || ""}
+              onChange={(e) => switchThread(e.target.value)}
+            >
+              <option value="">Nueva conversación</option>
+              {threads.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+            <Btn label="Minimizar agente" onClick={() => expand(false)}>
+              <X />
+            </Btn>
+          </div>
+        )}
+        {studio && (editing || !expanded || fresh) ? null : fresh ? (
           <div className="greet">
             <Orb />
             <h2>
@@ -767,7 +874,14 @@ export function Chat({
                           onClick={() => {
                             if (get(msg.source)?.kind === "task")
                               visit(get(msg.source)!);
-                            else if (onQuote && msg.source === document?.id)
+                            else if (
+                              onQuote &&
+                              document &&
+                              msg.source === document.id &&
+                              msg.sourceText !== undefined &&
+                              msg.sourceText === document.text &&
+                              msg.revision === (document.versions?.length || 0)
+                            )
                               onQuote(msg.quote || "");
                             else view(msg);
                           }}
@@ -807,15 +921,6 @@ export function Chat({
                             Crear borrador
                           </Btn>
                         )}
-                        {onSuggest && (
-                          <Btn
-                            onClick={() =>
-                              onSuggest(msg.a.split("\n\n")[1] || msg.a)
-                            }
-                          >
-                            Proponer cambio
-                          </Btn>
-                        )}
                       </div>
                     )}
                   </>
@@ -826,16 +931,7 @@ export function Chat({
           </div>
         )}
         <div className="composeArea">
-          {selection && (
-            <Btn
-              className="source"
-              onClick={() => write("Mejora esta redacción · " + selection)}
-            >
-              <Scissors />
-              Usar selección
-            </Btn>
-          )}
-          {choices.length > 0 && (
+          {!editing && (!studio || expanded) && choices.length > 0 && (
             <div className="actionBox stack">
               <b>¿A qué asunto te refieres?</b>
               {choices.map((id) => (
@@ -845,12 +941,15 @@ export function Chat({
               ))}
             </div>
           )}
-          {error && <p role="alert">{error}</p>}{" "}
+          {!editing && (!studio || expanded) && error && (
+            <p role="alert">{error}</p>
+          )}
           <div
             className="composer"
             onDragOver={(e) => e.preventDefault()}
             onDrop={async (e) => {
               e.preventDefault();
+              if (editing) return;
               const id = e.dataTransfer.getData("doc");
               choose([
                 ...new Set([
@@ -865,7 +964,9 @@ export function Chat({
               ]);
             }}
           >
-            {selected.length > 0 && (
+            {studio && !editing && !expanded && <Brand />}
+            {revision?.header}
+            {!editing && (!studio || expanded) && selected.length > 0 && (
               <div className="flex">
                 {selected.map((d) => (
                   <Btn
@@ -880,13 +981,26 @@ export function Chat({
               </div>
             )}
             <textarea
-              readOnly={!!pending}
+              readOnly={revision ? revision.busy : !!pending}
               ref={area}
-              rows={2}
-              placeholder="¿Qué necesitas?"
-              aria-label="Consulta"
-              value={q}
+              rows={revision?.reviewing ? 3 : studio ? 1 : 2}
+              placeholder={
+                revision?.placeholder ||
+                (studio ? "Pregunta al agente…" : "¿Qué necesitas?")
+              }
+              aria-label={
+                revision
+                  ? revision.reviewing
+                    ? "Propuesta"
+                    : "Instrucción de redacción"
+                  : "Consulta"
+              }
+              onFocus={() => {
+                if (studio && !editing) expand(true);
+              }}
+              value={revision?.value ?? q}
               onChange={(e) => {
+                if (revision) return revision.change(e.target.value);
                 clarify([]);
                 fail("");
                 write(e.target.value);
@@ -895,58 +1009,84 @@ export function Chat({
               onKeyDown={(e) => {
                 if (
                   e.key === "Enter" &&
+                  (!revision?.reviewing || e.ctrlKey || e.metaKey) &&
                   !e.shiftKey &&
                   !e.nativeEvent.isComposing
                 ) {
                   e.preventDefault();
-                  ask(q);
+                  if (revision) {
+                    if (!revision.reviewing) void revision.propose();
+                  } else ask(q);
                 }
               }}
             />
-            <div className="between">
-              <div className="flex">
-                <Btn
-                  label="Adjuntar documentos"
-                  onClick={() => show("Documentos")}
-                >
-                  <Paperclip />
-                </Btn>
-                <Controls
-                  matter={matter}
-                  ids={ids}
-                  goal={q}
-                  insert={(v) => {
-                    const next = q ? q + "\n" + v : v;
-                    write(next);
-                    sessionStorage.setItem(draftKey, next);
-                    area.current?.focus();
-                  }}
-                  skill={applyTool}
-                  attach={(v) => choose([...new Set([...ids, ...v])])}
-                />{" "}
+            {revision ? (
+              revision.footer
+            ) : studio && !expanded ? (
+              <Btn
+                label="Abrir agente"
+                className="openStudioAgent"
+                onClick={() => area.current?.focus()}
+              >
+                <ChevronUp />
+              </Btn>
+            ) : (
+              <div className="between">
+                <div className="flex">
+                  {studio?.begin && (
+                    <Btn
+                      className="outline"
+                      aria-keyshortcuts="Control+j Meta+j"
+                      onClick={studio.begin}
+                    >
+                      Editar texto
+                    </Btn>
+                  )}
+                  <Btn
+                    label="Adjuntar documentos"
+                    onClick={() => show("Documentos")}
+                  >
+                    <Paperclip />
+                  </Btn>
+                  <Controls
+                    matter={matter}
+                    ids={ids}
+                    goal={q}
+                    insert={(v) => {
+                      const next = q ? q + "\n" + v : v;
+                      write(next);
+                      sessionStorage.setItem(draftKey, next);
+                      area.current?.focus();
+                    }}
+                    skill={applyTool}
+                    attach={(v) => choose([...new Set([...ids, ...v])])}
+                  />{" "}
+                </div>
+                <div className="flex">
+                  <Btn
+                    label={pending ? "Detener" : "Enviar"}
+                    className="send primary"
+                    disabled={!pending && !q.trim()}
+                    onClick={() => {
+                      if (pending) {
+                        timer.current?.abort();
+                        write(pending.q);
+                        wait(undefined);
+                      } else ask(q);
+                    }}
+                  >
+                    {pending ? <Square /> : <ArrowUp />}
+                  </Btn>
+                </div>
               </div>
-              <div className="flex">
-                <Btn
-                  label={pending ? "Detener" : "Enviar"}
-                  className="send primary"
-                  disabled={!pending && !q.trim()}
-                  onClick={() => {
-                    if (pending) {
-                      timer.current?.abort();
-                      write(pending.q);
-                      wait(undefined);
-                    } else ask(q);
-                  }}
-                >
-                  {pending ? <Square /> : <ArrowUp />}
-                </Btn>
-              </div>
-            </div>
+            )}
           </div>
-          <small className="center">
-            {p.ollama ? "Ollama · " + p.ollama : "Extracción local"} · Verifica
-            las fuentes{" "}
-          </small>
+          {!editing && (!studio || expanded) && (
+            <small className="center">
+              {p.ollama ? "Ollama · " + p.ollama : "Extracción local"} ·
+              Verifica las fuentes{" "}
+            </small>
+          )}
         </div>
       </div>
 
@@ -974,27 +1114,16 @@ export function Chat({
         </Modal>
       )}
       {source && cited && (
-        <aside className="sourcePanel stack">
+        <Modal drawer title={cited.name} exit={() => view(undefined)}>
           <div className="between">
-            <h3>{cited.name}</h3>
-            <Btn label="Cerrar fuente" onClick={() => view(undefined)}>
-              <X />
-            </Btn>
+            <small>Versión citada · {(source.revision || 0) + 1}</small>
+            <A to={"/studio/" + cited.id}>Abrir documento actual</A>
           </div>
-          <small>Versión {(source.revision || 0) + 1}</small>
-          <p className="pre">
-            {at >= 0 ? (
-              <>
-                {citedText.slice(0, at)}
-                <mark>{quote}</mark>
-                {citedText.slice(at + quote.length)}
-              </>
-            ) : (
-              quote
-            )}
-          </p>
-          <A to={"/studio/" + cited.id}>Abrir documento actual</A>
-        </aside>
+          <DocumentReader
+            doc={{ name: cited.name, text: citedText }}
+            quote={quote}
+          />
+        </Modal>
       )}
     </div>
   );

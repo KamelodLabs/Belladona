@@ -1,3 +1,4 @@
+import { defaultPaper } from "./paper";
 import { renderToStaticMarkup } from "react-dom/server";
 import { test, expect } from "vitest";
 import { Overview } from "./index";
@@ -5,6 +6,7 @@ import {
   seed,
   row,
   publish,
+  snapshot,
   linkStatus,
   evaluate,
   extract,
@@ -22,8 +24,14 @@ test("published snapshots exclude internal records, notes and other matters", ()
   const d = row("doc", "Visible", {
     matter: "1",
     text: "Contenido",
+    paper: {
+      ...defaultPaper,
+      header: "Encabezado interno",
+      footer: "Pie interno",
+    },
     notes: [{ from: 0, to: 1, quote: "a", body: "Confidencial" }],
   });
+  d.versions = [snapshot(d, "Autor interno")];
   const other = row("doc", "Otro", { matter: "2" });
   const share = row("share", "Entrega", { matter: "1", ids: [d.id, other.id] });
   const copy = publish([d, other], share);
@@ -31,6 +39,11 @@ test("published snapshots exclude internal records, notes and other matters", ()
   expect(copy).toHaveLength(1);
   expect(copy[0].text).toBe("Contenido");
   expect(copy[0].notes).toBeUndefined();
+  expect(copy[0].paper).toBeUndefined();
+  expect(copy[0].versions).toBeUndefined();
+  expect(JSON.stringify(copy)).not.toMatch(
+    /Encabezado interno|Pie interno|Autor interno/,
+  );
 });
 test("links expire at the end of the local calendar day", () => {
   const d = row("share", "Prueba", { expires: day() });
