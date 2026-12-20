@@ -10,19 +10,20 @@ import {
   Keyboard,
   MessageSquarePlus,
   PanelLeft,
-  PanelRight,
+  Ellipsis,
   Plus,
-  Download,
+  Upload,
   Share2,
   X,
   History,
   BookOpen,
   Check,
 } from "lucide-react";
-import { useApp, go, open, update, visit, toast, download } from "./store";
+import { useApp, go, open, update, visit, toast } from "./store";
+import { DeliveryMenu, isBinary } from "./delivery";
 import { VersionHistory } from "./version-history";
 import { fold, snapshot, row, type Note, type Item } from "./model";
-import { plain, getFile, original, word, importFiles } from "./files";
+import { plain, original, importFiles } from "./files";
 import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format, EditorMenu } from "./toolbar";
@@ -196,7 +197,7 @@ function Desk({ d }: { d: Item }) {
   useEffect(() => {
     sessionStorage.setItem("open:" + d.matter, JSON.stringify(tabs));
   }, [tabs, d.matter]);
-  const binary = !!d.file && /\.(pdf|png|jpg|jpeg)$/i.test(d.name);
+  const binary = isBinary(d);
   const ref = useRef<HTMLDivElement>(null);
   const editWithAgent = useRef<() => void>(() => {});
   const ed = useEditor(
@@ -424,7 +425,23 @@ function Desk({ d }: { d: Item }) {
     window.addEventListener("pointerup", stop, { once: true });
   }
   const newDoc = () => open("edit", { kind: "doc", matter: d.matter });
-  const active = get(source);
+  const others = files.filter((f) => f.id !== d.id);
+  const active = others.find((f) => f.id === source);
+  const headings: { text: string; at: number; level: number }[] = [];
+  if (left && !binary)
+    ed?.state.doc.descendants((node, pos) => {
+      if (node.type.name !== "heading") return;
+      const text = node.textContent.trim();
+      if (
+        text &&
+        (pos !== 0 || fold(text) !== fold(d.name.replace(/\.[^.]+$/, "")))
+      )
+        headings.push({ text, at: pos + 1, level: Number(node.attrs.level) });
+    });
+  function togglePanel(name: string) {
+    explore(false);
+    panel(right === name ? "" : name);
+  }
   const pending = pendingFields(d);
   function concentrate(active: boolean) {
     focusMode(active);
@@ -432,117 +449,126 @@ function Desk({ d }: { d: Item }) {
   }
   return (
     <>
-      <Header
-        title={d.name}
-        back={
-          matter
-            ? ["/cases/" + matter.id, matter.folio || "Expediente"]
-            : ["/library", "Biblioteca"]
-        }
-      >
-        <Btn
-          label="Explorador"
-          aria-pressed={left}
-          onClick={() => explore(!left)}
-        >
-          <PanelLeft />
-        </Btn>
-        {!binary && (
-          <EditorMenu title="Archivo">
-            <Btn
-              disabled={historyMode || p.role === "Lector" || !ed}
-              onClick={async () => {
-                const name = await askText(
-                  "Nombre de la plantilla. Se vaciarán los campos, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
-                );
-                if (!name || !ed) return;
-                const json = templateSource(ed.getJSON());
-                save(
-                  row("template", name, { json, text: documentText(json) }),
-                  "Plantilla guardada",
-                );
-              }}
-            >
-              Guardar como plantilla
-            </Btn>
-            <Btn
-              disabled={historyMode || p.role === "Lector" || !ed?.isEditable}
-              onClick={() => version()}
-            >
-              Guardar versión
-            </Btn>
+      <header className="studioHeader">
+        <div className="documentStart">
+          <Btn
+            label="Explorador"
+            aria-pressed={left}
+            onClick={() => {
+              panel("");
+              explore(!left);
+            }}
+          >
+            <PanelLeft />
+          </Btn>
+          <div className="documentTitle">
+            <A to={matter ? "/cases/" + matter.id : "/library"}>
+              {matter ? matter.folio || "Expediente" : "Biblioteca"}
+            </A>
+            <h1 title={d.name}>{d.name}</h1>
+          </div>
+          {!binary && ed && (
+            <EditorMenu title="Archivo" icon={<Ellipsis />}>
+              <Btn
+                disabled={historyMode || p.role === "Lector" || !ed}
+                onClick={async () => {
+                  const name = await askText(
+                    "Nombre de la plantilla. Se vaciarán los campos, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
+                  );
+                  if (!name || !ed) return;
+                  const json = templateSource(ed.getJSON());
+                  save(
+                    row("template", name, { json, text: documentText(json) }),
+                    "Plantilla guardada",
+                  );
+                }}
+              >
+                Guardar como plantilla
+              </Btn>
+              <A to="/templates">Usar plantilla</A>
+              <select
+                aria-label="Modo de edición"
+                value={mode}
+                disabled={p.role === "Lector"}
+                onChange={(e) => {
+                  revision?.close();
+                  setMode(e.target.value);
+                  ed.setEditable(e.target.value === "Edición", false);
+                  if (e.target.value === "Revisión") panel("Revisión");
+                }}
+              >
+                <option>Lectura</option>
+                <option>Edición</option>
+                <option>Revisión</option>
+              </select>
+              <Btn
+                disabled={p.role === "Lector"}
+                aria-pressed={historyMode}
+                onClick={tracking}
+              >
+                Control de cambios
+              </Btn>
+              <Btn
+                disabled={p.role === "Lector"}
+                onClick={() => annotate(true)}
+              >
+                Proponer cambio
+              </Btn>
+              <Btn onClick={() => inspect("compare", undefined, [d.id])}>
+                Comparar con otro documento
+              </Btn>
+            </EditorMenu>
+          )}
+        </div>
+        {!binary && ed && (
+          <div className="writingBar">
+            {mode !== "Edición" && <small>{mode}</small>}
+            {mode === "Edición" && p.role !== "Lector" && (
+              <Toolbar
+                ed={ed}
+                insertField={() => {
+                  ed.view.focus();
+                  pickField({ at: ed.state.selection.from });
+                }}
+              />
+            )}
+          </div>
+        )}
+        <div className="flex">
+          <Btn
+            label="Comentarios"
+            aria-pressed={right === "Revisión"}
+            onClick={() => togglePanel("Revisión")}
+          >
+            <MessageSquarePlus />
+          </Btn>
+          {!binary && (
             <Btn
               label="Historial de versiones"
-              onClick={() => panel("Versiones")}
+              aria-pressed={right === "Versiones"}
+              onClick={() => togglePanel("Versiones")}
             >
-              <History /> Historial de versiones
+              <History />
             </Btn>
-            <A to="/templates">Usar plantilla</A>
-          </EditorMenu>
-        )}
-        {ed && !binary && (
-          <EditorMenu title="Revisar">
-            <select
-              aria-label="Modo de edición"
-              value={mode}
-              disabled={p.role === "Lector"}
-              onChange={(e) => {
-                revision?.close();
-                setMode(e.target.value);
-                ed.setEditable(e.target.value === "Edición", false);
-                if (e.target.value === "Revisión") panel("Revisión");
-              }}
-            >
-              <option>Lectura</option>
-              <option>Edición</option>
-              <option>Revisión</option>
-            </select>
+          )}
+          <DeliveryMenu d={d} studio />
+          {matter && (
             <Btn
-              disabled={p.role === "Lector"}
-              aria-pressed={historyMode}
-              onClick={tracking}
+              label="Compartir"
+              disabled={historyMode || pending || p.role === "Lector"}
+              onClick={() => open("share", { matter: d.matter, parent: d.id })}
             >
-              Control de cambios
+              <Share2 />
             </Btn>
-            <Btn disabled={p.role === "Lector"} onClick={() => annotate(true)}>
-              Proponer cambio
+          )}
+
+          {!binary && (
+            <Btn label="Concentración" onClick={() => concentrate(true)}>
+              <Maximize2 />
             </Btn>
-            <Btn onClick={() => inspect("compare", undefined, [d.id])}>
-              Comparar
-            </Btn>
-            <Btn onClick={() => panel("Revisión")}>
-              Comentarios ({notes.filter((n) => !n.done).length})
-            </Btn>
-          </EditorMenu>
-        )}
-        <Btn
-          label="Descargar"
-          onClick={() => (binary ? getFile(d, true) : panel("Exportar"))}
-        >
-          <Download />
-        </Btn>
-        {matter && (
-          <Btn
-            label="Compartir"
-            disabled={historyMode || pending || p.role === "Lector"}
-            onClick={() => open("share", { matter: d.matter, parent: d.id })}
-          >
-            <Share2 />
-          </Btn>
-        )}
-        <Btn
-          label="Panel lateral"
-          aria-pressed={!!right}
-          onClick={() => panel(right ? "" : "Revisión")}
-        >
-          <PanelRight />
-        </Btn>
-        {!binary && (
-          <Btn label="Concentración" onClick={() => concentrate(true)}>
-            <Maximize2 />
-          </Btn>
-        )}
-      </Header>
+          )}
+        </div>
+      </header>
       <div
         className="desk"
         ref={ref}
@@ -563,7 +589,7 @@ function Desk({ d }: { d: Item }) {
             const bubble = ref.current?.querySelector<HTMLElement>(".bubble");
             const group = bubble?.checkVisibility({ visibilityProperty: true })
               ? bubble
-              : ref.current?.querySelector(".toolbar");
+              : document.querySelector(".studioHeader .toolbar");
             group?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
           }
         }}
@@ -571,74 +597,91 @@ function Desk({ d }: { d: Item }) {
         {left && (
           <aside className="explorer stack">
             <div className="between">
-              <b>Explorador</b>
-              <Btn
-                disabled={p.role === "Lector"}
-                label="Nuevo documento"
-                onClick={newDoc}
-              >
-                <Plus />
-              </Btn>
+              <b>Documentos</b>
               <Btn label="Ocultar explorador" onClick={() => explore(false)}>
                 <X />
               </Btn>
             </div>
-            <small>{matter?.name || "Biblioteca"}</small>
-            {files.map((f) => (
-              <div key={f.id} className="between">
+            {p.role !== "Lector" && (
+              <>
+                <Btn className="start" onClick={newDoc}>
+                  <Plus /> Nuevo documento
+                </Btn>
+                <label className="outline upload">
+                  <Upload />
+                  Importar documentos
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
+                    onChange={(e) => {
+                      void importFiles(
+                        Array.from(e.target.files || []),
+                        d.matter,
+                      );
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <small>
+                  PDF, Word (.docx), texto, Markdown o imágenes JPG y PNG · 20
+                  MB por archivo
+                </small>
+              </>
+            )}
+            <strong>
+              {matter ? "Otros documentos del expediente" : "Sin expediente"}
+            </strong>
+            {!others.length && <small>No hay otros documentos.</small>}
+            {others.map((f) => (
+              <div className="explorerRow" key={f.id}>
                 <button
-                  className="clip"
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData("doc", f.id)}
-                  aria-pressed={f.id === d.id}
                   onClick={() => visit(f)}
                 >
                   {f.name}
                 </button>
-                {f.id !== d.id && (
-                  <Btn
-                    label="Consultar en paralelo"
-                    onClick={() => {
-                      show(f.id);
-                      panel("Fuente");
-                    }}
-                  >
-                    <BookOpen />
-                  </Btn>
-                )}
+                <Btn
+                  label={"Consultar documento: " + f.name}
+                  onClick={() => {
+                    show(f.id);
+                    panel("Consultar documento");
+                    explore(false);
+                  }}
+                >
+                  <BookOpen />
+                </Btn>
               </div>
             ))}
-            <label className="outline upload">
-              Importar
-              <input
-                type="file"
-                multiple
-                disabled={p.role === "Lector"}
-                onChange={(e) =>
-                  void importFiles(Array.from(e.target.files || []), d.matter)
-                }
-              />
-            </label>
-            <small>Índice del documento</small>
-            {!binary &&
-              ed
-                ?.getJSON()
-                .content?.filter((x) => x.type === "heading")
-                .map((h, i) => {
-                  const t =
-                    h.content
-                      ?.map((x) => ("text" in x ? x.text : ""))
-                      .join("") || "";
-                  return (
-                    <Btn
-                      className="start"
-                      key={i}
-                      onClick={() => locate(ed, t)}
-                    >
-                      {t}
-                    </Btn>
-                  );
-                })}
+            {!binary && (
+              <>
+                <strong>Índice del documento</strong>
+                {!headings.length && (
+                  <small>
+                    Aplica un estilo de título a cada sección para verla aquí.
+                  </small>
+                )}
+                {headings.map((h) => (
+                  <Btn
+                    key={h.at}
+                    className="outlineTarget"
+                    style={{ paddingLeft: 8 + 8 * (h.level - 1) }}
+                    onClick={() => {
+                      if (window.matchMedia("(max-width:1150px)").matches)
+                        explore(false);
+                      ed?.chain()
+                        .focus()
+                        .setTextSelection(h.at)
+                        .scrollIntoView()
+                        .run();
+                    }}
+                  >
+                    {h.text}
+                  </Btn>
+                ))}
+              </>
+            )}
             <div
               className="handle"
               onPointerDown={(e) =>
@@ -703,19 +746,6 @@ function Desk({ d }: { d: Item }) {
           ) : (
             ed && (
               <>
-                <div className="writingBar">
-                  {historyMode && <small>Seguimiento activo</small>}
-                  {mode !== "Edición" && <small>{mode}</small>}
-                  {mode === "Edición" && p.role !== "Lector" && (
-                    <Toolbar
-                      ed={ed}
-                      insertField={() => {
-                        ed.view.focus();
-                        pickField({ at: ed.state.selection.from });
-                      }}
-                    />
-                  )}
-                </div>
                 {mode === "Edición" && p.role !== "Lector" && (
                   <>
                     {field && (
@@ -821,8 +851,9 @@ function Desk({ d }: { d: Item }) {
                 </div>
               </EditorMenu>
               <small>
-                ≈ {pages} pág. · {ed.getText().trim().split(/\s+/).length}{" "}
-                palabras · v{(d.versions?.length || 0) + 1}
+                {historyMode ? "Seguimiento activo" : "≈ " + pages + " pág."} ·{" "}
+                {ed.getText().trim().split(/\s+/).length} palabras · v
+                {(d.versions?.length || 0) + 1}
               </small>
               <label>
                 <span>Zoom</span>
@@ -852,90 +883,25 @@ function Desk({ d }: { d: Item }) {
               }
             />
             <div className="between modes">
-              <select
-                aria-label="Panel"
-                value={right}
-                onChange={(e) => panel(e.target.value)}
-              >
-                {["Revisión", "Versiones", "Fuente", "Exportar"].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
+              <b>{right === "Revisión" ? "Comentarios" : right}</b>
               <Btn label="Cerrar panel" onClick={() => panel("")}>
                 <X />
               </Btn>
             </div>
             <div className="stack pad scroll">
-              {right === "Fuente" && (
-                <>
-                  <select
-                    aria-label="Documento fuente"
-                    value={source}
-                    onChange={(e) => show(e.target.value)}
-                  >
-                    <option value="">Selecciona documento</option>
-                    {files.map((f) => (
-                      <option value={f.id} key={f.id}>
-                        {f.name}
-                      </option>
-                    ))}
-                  </select>
-                  {active?.file && !active.text ? (
-                    <Viewer d={active} />
-                  ) : (
-                    <p className="pre">{active?.text}</p>
-                  )}
-                </>
-              )}
-              {right === "Exportar" && (
-                <>
-                  {pending && (
-                    <p role="alert">
-                      Completa los campos pendientes en el documento antes de
-                      exportar, imprimir o compartir. Puedes guardar el JSON
-                      editable.
-                    </p>
-                  )}
-                  <small>
-                    DOCX básico conserva texto, tablas y marcas simples. Usa
-                    JSON para conservar la estructura de edición.
-                  </small>
-                  <Btn
-                    className="outline"
-                    disabled={pending}
-                    onClick={() =>
-                      download(
-                        d.name.replace(/\.docx$/i, "") + ".docx",
-                        word(d),
-                      )
-                    }
-                  >
-                    Word básico
-                  </Btn>
-                  <Btn
-                    onClick={() =>
-                      download(
-                        d.name + ".json",
-                        JSON.stringify(d.json || ed?.getJSON()),
-                      )
-                    }
-                  >
-                    JSON Tiptap
-                  </Btn>
-                  <Btn
-                    disabled={pending}
-                    onClick={() => download(d.name + ".txt", d.text || "")}
-                  >
-                    Texto
-                  </Btn>
-                  <Btn disabled={pending} onClick={() => window.print()}>
-                    Imprimir / PDF
-                  </Btn>
-                  {d.file && (
-                    <Btn onClick={() => getFile(d, true)}>Original</Btn>
-                  )}
-                </>
-              )}
+              {right === "Consultar documento" &&
+                (active ? (
+                  <>
+                    <b>{active.name}</b>
+                    {isBinary(active) ? (
+                      <Viewer key={active.id} d={active} />
+                    ) : (
+                      <p className="pre">{active.text}</p>
+                    )}
+                  </>
+                ) : (
+                  <p>El documento ya no está disponible.</p>
+                ))}
               {right === "Versiones" && ed && !binary && (
                 <VersionHistory
                   ed={ed}

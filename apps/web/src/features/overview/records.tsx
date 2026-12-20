@@ -1,3 +1,4 @@
+import { DeliveryMenu } from "./delivery";
 import { useView } from "./view";
 import {
   DndContext,
@@ -55,7 +56,7 @@ import {
   Rows,
   Picker,
 } from "./ui";
-import { getFile, importFiles, csv } from "./files";
+import { importFiles, csv } from "./files";
 import { Shared } from "./sharing";
 import { Calendar } from "./tasks";
 
@@ -1171,11 +1172,7 @@ export function Files({ matter }: { matter?: string }) {
                 ) : (
                   <>
                     <Favorite d={d} />
-                    {d.kind === "doc" && (
-                      <Btn label="Descargar" onClick={() => getFile(d)}>
-                        <Download />
-                      </Btn>
-                    )}
+                    {d.kind === "doc" && <DeliveryMenu d={d} />}
                     <Edit d={d} />
                   </>
                 )}

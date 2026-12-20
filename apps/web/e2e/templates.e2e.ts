@@ -26,6 +26,16 @@ test("plantilla reutilizable, borradores separados y exportación con valores fi
   await page.goto("/templates");
   await page.getByRole("link", { name: "Convenio base" }).click();
   const template = page.url();
+  await page.getByRole("button", { name: "Exportar", exact: true }).click();
+  const advanced = page.locator(".editorMenu:popover-open");
+  await expect(advanced.getByRole("button", { name: /json/i })).toHaveCount(0);
+  await advanced.locator("summary").click();
+  const exported = page.waitForEvent("download");
+  await advanced.getByText("Copia editable (.json)").click();
+  expect(await readFile(await (await exported).path(), "utf8")).not.toContain(
+    '"value":"111"',
+  );
+
   const scope = page.locator("section select").first();
   const amount = page.getByLabel("Honorarios", { exact: true });
   await scope.selectOption("exp0");
@@ -47,8 +57,10 @@ test("plantilla reutilizable, borradores separados y exportación con valores fi
   await expect(editor).toContainText("Elena Morales");
   await expect(editor).not.toContainText("Constructora");
   await expect(editor).toContainText("$444.00");
-  await page.getByRole("button", { name: "Descargar", exact: true }).click();
-  for (const format of ["Texto", "Word básico"]) {
+  for (const format of ["Texto", "Word (.docx)"]) {
+    await page.getByRole("button", { name: "Descargar", exact: true }).click();
+    if (format === "Texto")
+      await page.locator(".editorMenu:popover-open summary").click();
     const downloaded = page.waitForEvent("download");
     await page.getByRole("button", { name: format, exact: true }).click();
     const data = await readFile(await (await downloaded).path());
@@ -73,11 +85,20 @@ test("los campos pendientes permiten guardar JSON pero no emitir el documento", 
   await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /RFC del cliente/ }).click();
   await page.getByRole("button", { name: "Descargar", exact: true }).click();
-  for (const name of ["Texto", "Word básico", "Imprimir / PDF", "Compartir"])
+  await expect(page.getByRole("button", { name: /JSON/ })).toHaveCount(0);
+  await page.locator(".editorMenu:popover-open summary").click();
+  for (const name of [
+    "Texto",
+    "Word (.docx)",
+    "Imprimir o guardar PDF",
+    "Compartir",
+  ])
     await expect(
       page.getByRole("button", { name, exact: true }),
     ).toBeDisabled();
-  await expect(page.getByRole("button", { name: "JSON Tiptap" })).toBeEnabled();
+  await expect(
+    page.getByRole("button", { name: "Copia editable (.json)" }),
+  ).toBeEnabled();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".tiptap")).not.toBeVisible();
 });

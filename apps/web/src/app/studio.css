@@ -4,7 +4,7 @@
   align-items: stretch;
   gap: 0;
   position: relative;
-  --explorer: 196px;
+  --explorer: clamp(250px, 23vw, 340px);
   --inspector: clamp(290px, 25vw, 430px);
 }
 .explorer,
@@ -20,13 +20,43 @@
   padding: 14px;
   gap: 6px;
 }
+
 .explorer small {
-  margin: 10px 0;
+  line-height: 1.55;
 }
-.explorer .clip {
-  display: block;
+.explorer strong {
+  border-top: 1px solid var(--rule);
+  padding: 14px 6px 6px;
+  margin-top: 6px;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.explorerRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 4px;
+}
+.explorerRow button:first-child,
+.explorer .outlineTarget {
+  justify-content: flex-start;
   text-align: left;
-  padding-left: 5px;
+  overflow-wrap: anywhere;
+  white-space: normal;
+  padding-inline: 6px;
+  font-size: 14px;
+}
+.advancedDelivery {
+  border-top: 1px solid var(--rule);
+  padding-top: 6px;
+}
+.advancedDelivery summary {
+  color: var(--muted);
+  padding: 10px;
+}
+.advancedDelivery button {
+  width: 100%;
+  justify-content: flex-start;
 }
 .inspector {
   width: var(--inspector);
@@ -96,11 +126,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  flex-wrap: wrap;
-  padding: 6px 10px;
-  gap: 6px;
+  container-type: inline-size;
+  flex: 1;
+  min-width: 0;
   font-size: 13px;
-  border-bottom: 1px solid var(--rule);
 }
 .writingBar .toolbar {
   padding: 0;
@@ -287,16 +316,57 @@
     }
   }
 }
-header:has(+ .desk) {
-  padding: 8px 16px;
-  min-height: 54px;
+
+.studioHeader {
+  padding: 8px 12px;
+  min-height: 56px;
   font-size: 13px;
+  gap: 8px;
+  justify-content: space-between;
 }
-header:has(+ .desk) .flex {
-  gap: 3px;
+.documentStart {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  width: clamp(170px, 20vw, 310px);
 }
-header:has(+ .desk) h1 {
-  font-size: 15px;
+.documentTitle {
+  min-width: 0;
+}
+.documentTitle :is(a, h1) {
+  display: block;
+  text-overflow: ellipsis;
+  overflow: hidden;
+  white-space: nowrap;
+}
+.documentTitle a {
+  font-size: 12px;
+  color: var(--muted);
+}
+.documentTitle h1 {
+  font-size: 14px;
+}
+.studioHeader > .flex {
+  gap: 2px;
+}
+.studioHeader > :is(.flex, .documentStart) > button {
+  padding: 6px;
+  min-width: 34px;
+}
+@media (min-width: 901px) and (max-width: 1080px) {
+  .studioHeader {
+    padding-inline: 4px;
+    gap: 2px;
+  }
+  .studioHeader > :is(.flex, .documentStart) > button {
+    padding: 4px;
+    min-width: 28px;
+  }
+  .toolbarGroup:not(:first-child) {
+    margin-left: 3px;
+    padding-left: 5px;
+  }
 }
 .status {
   border: 0;
@@ -842,22 +912,45 @@ blockquote {
   .files .file b {
     white-space: normal;
   }
-  header:has(+ .desk) {
-    padding: 4px 10px;
-    gap: 2px;
+
+  main:has(.studioHeader) {
+    position: relative;
   }
-  header:has(+ .desk) .crumb {
-    width: 100%;
-    font-size: 12px;
+  .mobile:has(+ .studioHeader) {
+    position: absolute;
+    top: 5px;
+    left: 2px;
+    padding: 0;
+    border: 0;
   }
-  header:has(+ .desk) .flex {
+  .mobile:has(+ .studioHeader) > :not(button) {
+    display: none;
+  }
+  .studioHeader {
+    padding: 4px;
+    gap: 0;
+  }
+  .documentStart {
     flex: 1;
-    justify-content: space-between;
+    padding-left: 38px;
+    gap: 0;
+  }
+  .studioHeader > .flex {
+    flex: none;
+    gap: 0;
+  }
+  .studioHeader > :is(.flex, .documentStart) > button {
+    min-width: clamp(28px, 8.5vw, 40px);
+    padding-inline: 3px;
+    min-height: 40px;
   }
   .writingBar {
-    padding: 2px;
-    gap: 0;
+    order: 3;
+    flex: 0 0 100%;
     font-size: 12px;
+    border-top: 1px solid var(--rule);
+    margin-top: 4px;
+    padding-top: 4px;
   }
   .writingBar .toolbar {
     gap: 0;
@@ -879,10 +972,7 @@ blockquote {
     min-height: 40px;
     padding-inline: 5px;
   }
-  header:has(+ .desk) .flex button {
-    padding-inline: 5px;
-    min-height: 40px;
-  }
+
   .editorMenu button {
     min-height: 44px;
   }
@@ -932,21 +1022,6 @@ blockquote {
   input,
   textarea {
     font-size: 16px;
-  }
-}
-@media (max-width: 365px) {
-  header:has(+ .desk) .flex > button[popovertarget] svg {
-    display: none;
-  }
-  header:has(+ .desk) .flex > button {
-    padding-inline: 4px;
-  }
-  header:has(+ .desk) .flex {
-    gap: 0;
-  }
-  header:has(+ .desk) .crumb a {
-    flex: none;
-    max-width: 40%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

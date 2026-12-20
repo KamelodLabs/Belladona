@@ -67,16 +67,16 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await editor.click();
   await p.keyboard.press("Control+End");
   await p.keyboard.type(" Aprobado");
-  await click(p, "Archivo");
-  await click(p, "Guardar versión");
+  await click(p, "Historial de versiones");
+  await click(p, "Guardar instantánea");
+  await click(p, "Cerrar panel");
   await p.reload();
   await expect(editor).toContainText("Aprobado");
   await click(p, "Insertar");
   await click(p, "Tabla");
   await click(p, "3 filas, 3 columnas");
   await expect(editor.locator("td")).toHaveCount(9);
-  await click(p, "Revisar");
-  await click(p, "Comentarios (0)");
+  await click(p, "Comentarios");
   await click(p, "Añadir comentario");
   await p.locator("dialog textarea").fill("Verificar nombres");
   await click(p, "Guardar");
@@ -84,7 +84,7 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await click(p, "Resolver");
   await click(p, "Descargar");
   const file = p.waitForEvent("download");
-  await click(p, "Word básico");
+  await click(p, "Word (.docx)");
   const path = await (await file).path();
   await p.goto("/library");
   await p.locator("input[type=file]").setInputFiles({
@@ -134,7 +134,7 @@ test("seguimiento, restauración y comparación con decisión individual", async
   page: p,
 }) => {
   await p.goto("/studio/doc0");
-  await click(p, "Revisar");
+  await click(p, "Archivo");
   await click(p, "Control de cambios");
   const editor = p.locator(".tiptap");
   await editor.click();

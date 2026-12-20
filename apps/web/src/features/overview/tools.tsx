@@ -1,3 +1,4 @@
+import { DeliveryMenu } from "./delivery";
 import { useView } from "./view";
 import { useState } from "react";
 import { Plus } from "lucide-react";
@@ -64,18 +65,17 @@ export function Tools() {
             {!(current.kind === "template" && current.json) && (
               <Edit d={current} />
             )}
-            <Btn
-              onClick={() =>
-                current.kind === "template" && current.json
-                  ? download(
-                      current.name + ".json",
-                      JSON.stringify(current.json),
-                    )
-                  : download(current.name + ".md", current.text || "")
-              }
-            >
-              Exportar
-            </Btn>
+            {current.kind === "template" && current.json ? (
+              <DeliveryMenu d={current} />
+            ) : (
+              <Btn
+                onClick={() =>
+                  download(current.name + ".md", current.text || "")
+                }
+              >
+                Exportar
+              </Btn>
+            )}
           </>
         ) : (
           <Btn className="primary" onClick={() => open("edit", { kind })}>

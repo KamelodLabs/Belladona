@@ -104,12 +104,17 @@ export function EditorMenu({
             popup.scrollTop = 0;
             Array.from(
               popup.querySelectorAll<HTMLElement>(
-                "button:not(:disabled),input,select:not(:disabled)",
+                "button:not(:disabled),input,select:not(:disabled),summary",
               ),
             )
               .find((node) => node.checkVisibility())
               ?.focus({ preventScroll: true });
-          } else onClose?.();
+          } else {
+            popup.querySelectorAll("details").forEach((details) => {
+              details.open = false;
+            });
+            onClose?.();
+          }
         }}
         onClick={(e) => {
           if (
