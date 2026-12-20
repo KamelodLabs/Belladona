@@ -2,10 +2,9 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: { default: "Overview · Belladona", template: "%s · Belladona" },
-  description:
-    "A static KDL-based SaaS workspace overview for the Belladona design-system mock.",
-  applicationName: "Belladona",
+  title: { default: "Galeeuz · Estudio jurídico", template: "%s · Galeeuz" },
+  description: "Asistente, expedientes y edición jurídica.",
+  applicationName: "Galeeuz",
 };
 
 export const viewport: Viewport = {
@@ -13,12 +12,16 @@ export const viewport: Viewport = {
   themeColor: "#F1F3F4",
 };
 
-export default function RootLayout({ children }: LayoutProps<"/">) {
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
   return (
-    <html lang="en" data-theme="light" data-density="standard">
+    <html lang="es-MX" data-theme="light" data-density="standard">
       <body>
         <a className="skip-link" href="#main-content">
-          Skip to content
+          Saltar al contenido
         </a>
         {children}
       </body>
