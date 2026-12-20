@@ -1,6 +1,7 @@
 import { context, objective, parseSchedule, visualize } from "./planner";
 import { jobs, persist, Response } from "./actions";
 import { Controls, notes, Orb } from "./agent";
+import type { Revision } from "./drafting";
 import { infer, report } from "./engine";
 import { useEffect, useRef, useState } from "react";
 import {
@@ -190,7 +191,7 @@ export function Chat({
   onQuote,
   inline = false,
   initialIds,
-  secondary,
+  studio,
 }: {
   initial?: string;
   chat?: Item;
@@ -199,18 +200,27 @@ export function Chat({
   onQuote?: (q: string) => void;
   inline?: boolean;
   initialIds?: string[];
-  secondary?: boolean;
+  studio?: { revision?: Revision; begin?: () => void };
 }) {
   const { list, get, p } = useApp();
   const embedded = inline || !!onQuote;
-  const [draftKey] = useState(
+  const [expanded, expand] = useState(false);
+  const revision = studio?.revision;
+  const editing = !!revision;
+  const threads = studio
+    ? list("chat").filter(
+        (c) =>
+          c.parent === document?.id &&
+          (c.matter || "") === (document?.matter || ""),
+      )
+    : [];
+  const [draftKey, setDraftKey] = useState(
     "draft:" +
       (chat?.id ||
         document?.id ||
         initialIds?.join("-") ||
         initial ||
-        "general") +
-      (secondary ? "2" : ""),
+        "general"),
   );
   const [matter, setMatter] = useState(initial || ""),
     [ids, choose] = useState(
@@ -224,7 +234,7 @@ export function Chat({
     [source, view] = useState<Message>(),
     [chatId, identify] = useState(chat?.id),
     [choices, clarify] = useState<string[]>([]);
-  const current = get(chatId),
+  const current = studio ? threads.find((c) => c.id === chatId) : get(chatId),
     messages = current?.messages || [];
   const all = list("doc").filter((d) => !matter || d.matter === matter);
   const selected = all.filter((d) => ids.includes(d.id));
@@ -232,6 +242,22 @@ export function Chat({
   const [error, fail] = useState("");
   const end = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
+  useEffect(() => {
+    if (editing) area.current?.focus();
+  }, [editing, revision?.reviewing]);
+  function switchThread(id: string) {
+    if (!document) return;
+    const thread = threads.find((t) => t.id === id);
+    const key = "draft:" + (thread?.id || document.id);
+    setDraftKey(key);
+    write(sessionStorage.getItem(key) || "");
+    identify(thread?.id);
+    choose(thread?.ids || [document.id]);
+    clarify([]);
+    fail("");
+    view(undefined);
+    area.current?.focus();
+  }
   const mounted = useRef(true),
     background = useRef(false);
   useEffect(() => {
@@ -250,7 +276,7 @@ export function Chat({
             ? "start"
             : "nearest",
       });
-  }, [pending, messages.length]);
+  }, [pending, messages.length, expanded, editing, chatId]);
   const fresh = !messages.length && !pending;
   async function ask(question: string, forced?: string) {
     if (!question.trim() || pending) return;
@@ -677,13 +703,19 @@ export function Chat({
         messages: [...(item === current ? messages : []), message],
         matter: message.scope,
         ids,
-        tag: secondary ? "Secundario" : goal ? "Objetivo" : "Consulta",
+        tag:
+          current?.tag === "Secundario"
+            ? "Secundario"
+            : goal
+              ? "Objetivo"
+              : "Consulta",
       },
       "Consulta guardada",
       true,
     );
     if (!mounted.current) return;
     identify(item.id);
+    if (studio) setDraftKey("draft:" + item.id);
     if (!embedded && item !== current) visit(item);
   }
   function applyTool(d: Item) {
@@ -714,9 +746,54 @@ export function Chat({
     "";
   const at = citedText.indexOf(quote);
   return (
-    <div className={"chatwrap " + (embedded ? "embedded" : "")}>
+    <div
+      className={
+        "chatwrap " +
+        (embedded ? "embedded" : "") +
+        (studio ? " studioAgent" : "")
+      }
+      data-open={editing || expanded}
+      role={studio ? "region" : undefined}
+      aria-label={studio ? "Agente del documento" : undefined}
+      onKeyDown={(e) => {
+        if (
+          !studio ||
+          e.key !== "Escape" ||
+          e.nativeEvent.isComposing ||
+          pick ||
+          source
+        )
+          return;
+        e.stopPropagation();
+        if (revision) revision.close();
+        else {
+          expand(false);
+          area.current?.blur();
+        }
+      }}
+    >
       <div className={"conversation " + (fresh ? "fresh" : "")}>
-        {fresh ? (
+        {studio && !editing && expanded && (
+          <div className="between threadBar">
+            <select
+              aria-label="Conversaciones del documento"
+              disabled={!!pending}
+              value={current?.id || ""}
+              onChange={(e) => switchThread(e.target.value)}
+            >
+              <option value="">Nueva conversación</option>
+              {threads.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
+                </option>
+              ))}
+            </select>
+            <Btn label="Minimizar agente" onClick={() => expand(false)}>
+              <X />
+            </Btn>
+          </div>
+        )}
+        {studio && (editing || !expanded || fresh) ? null : fresh ? (
           <div className="greet">
             <Orb />
             <h2>
@@ -814,7 +891,7 @@ export function Chat({
           </div>
         )}
         <div className="composeArea">
-          {choices.length > 0 && (
+          {!editing && choices.length > 0 && (
             <div className="actionBox stack">
               <b>¿A qué asunto te refieres?</b>
               {choices.map((id) => (
@@ -824,12 +901,13 @@ export function Chat({
               ))}
             </div>
           )}
-          {error && <p role="alert">{error}</p>}{" "}
+          {!editing && error && <p role="alert">{error}</p>}
           <div
             className="composer"
             onDragOver={(e) => e.preventDefault()}
             onDrop={async (e) => {
               e.preventDefault();
+              if (editing) return;
               const id = e.dataTransfer.getData("doc");
               choose([
                 ...new Set([
@@ -844,7 +922,8 @@ export function Chat({
               ]);
             }}
           >
-            {selected.length > 0 && (
+            {revision?.header}
+            {!editing && (!studio || expanded) && selected.length > 0 && (
               <div className="flex">
                 {selected.map((d) => (
                   <Btn
@@ -859,13 +938,28 @@ export function Chat({
               </div>
             )}
             <textarea
-              readOnly={!!pending}
+              readOnly={revision ? revision.busy : !!pending}
               ref={area}
-              rows={2}
-              placeholder="¿Qué necesitas?"
-              aria-label="Consulta"
-              value={q}
+              rows={revision?.reviewing ? 3 : studio ? 1 : 2}
+              placeholder={
+                revision?.placeholder ||
+                (studio
+                  ? "Pregunta al agente sobre este documento…"
+                  : "¿Qué necesitas?")
+              }
+              aria-label={
+                revision
+                  ? revision.reviewing
+                    ? "Propuesta"
+                    : "Instrucción de redacción"
+                  : "Consulta"
+              }
+              onFocus={() => {
+                if (studio && !editing) expand(true);
+              }}
+              value={revision?.value ?? q}
               onChange={(e) => {
+                if (revision) return revision.change(e.target.value);
                 clarify([]);
                 fail("");
                 write(e.target.value);
@@ -874,58 +968,76 @@ export function Chat({
               onKeyDown={(e) => {
                 if (
                   e.key === "Enter" &&
+                  (!revision?.reviewing || e.ctrlKey || e.metaKey) &&
                   !e.shiftKey &&
                   !e.nativeEvent.isComposing
                 ) {
                   e.preventDefault();
-                  ask(q);
+                  if (revision) {
+                    if (!revision.reviewing) void revision.propose();
+                  } else ask(q);
                 }
               }}
             />
-            <div className="between">
-              <div className="flex">
-                <Btn
-                  label="Adjuntar documentos"
-                  onClick={() => show("Documentos")}
-                >
-                  <Paperclip />
-                </Btn>
-                <Controls
-                  matter={matter}
-                  ids={ids}
-                  goal={q}
-                  insert={(v) => {
-                    const next = q ? q + "\n" + v : v;
-                    write(next);
-                    sessionStorage.setItem(draftKey, next);
-                    area.current?.focus();
-                  }}
-                  skill={applyTool}
-                  attach={(v) => choose([...new Set([...ids, ...v])])}
-                />{" "}
+            {revision ? (
+              revision.footer
+            ) : studio && !expanded ? null : (
+              <div className="between">
+                <div className="flex">
+                  {studio?.begin && (
+                    <Btn
+                      className="outline"
+                      aria-keyshortcuts="Control+j Meta+j"
+                      onClick={studio.begin}
+                    >
+                      Editar texto
+                    </Btn>
+                  )}
+                  <Btn
+                    label="Adjuntar documentos"
+                    onClick={() => show("Documentos")}
+                  >
+                    <Paperclip />
+                  </Btn>
+                  <Controls
+                    matter={matter}
+                    ids={ids}
+                    goal={q}
+                    insert={(v) => {
+                      const next = q ? q + "\n" + v : v;
+                      write(next);
+                      sessionStorage.setItem(draftKey, next);
+                      area.current?.focus();
+                    }}
+                    skill={applyTool}
+                    attach={(v) => choose([...new Set([...ids, ...v])])}
+                  />{" "}
+                </div>
+                <div className="flex">
+                  <Btn
+                    label={pending ? "Detener" : "Enviar"}
+                    className="send primary"
+                    disabled={!pending && !q.trim()}
+                    onClick={() => {
+                      if (pending) {
+                        timer.current?.abort();
+                        write(pending.q);
+                        wait(undefined);
+                      } else ask(q);
+                    }}
+                  >
+                    {pending ? <Square /> : <ArrowUp />}
+                  </Btn>
+                </div>
               </div>
-              <div className="flex">
-                <Btn
-                  label={pending ? "Detener" : "Enviar"}
-                  className="send primary"
-                  disabled={!pending && !q.trim()}
-                  onClick={() => {
-                    if (pending) {
-                      timer.current?.abort();
-                      write(pending.q);
-                      wait(undefined);
-                    } else ask(q);
-                  }}
-                >
-                  {pending ? <Square /> : <ArrowUp />}
-                </Btn>
-              </div>
-            </div>
+            )}
           </div>
-          <small className="center">
-            {p.ollama ? "Ollama · " + p.ollama : "Extracción local"} · Verifica
-            las fuentes{" "}
-          </small>
+          {!editing && (!studio || expanded) && (
+            <small className="center">
+              {p.ollama ? "Ollama · " + p.ollama : "Extracción local"} ·
+              Verifica las fuentes{" "}
+            </small>
+          )}
         </div>
       </div>
 

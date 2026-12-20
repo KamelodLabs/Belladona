@@ -75,7 +75,7 @@ test("el cambio de rol en otra pestaña cierra la propuesta y desactiva el edito
   page,
 }) => {
   await page.goto("/studio/doc0");
-  await page.getByRole("button", { name: "Redactar", exact: true }).click();
+  await page.locator(".tiptap").press("Control+j");
   const input = page.getByLabel("Instrucción de redacción");
   await input.fill("Escribe: Cambio no autorizado");
   await input.press("Control+Enter");

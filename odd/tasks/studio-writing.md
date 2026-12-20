@@ -8,12 +8,14 @@ Shared .find border and offset input focus reproduced in Edge at 1440 and 390 px
 
 - [x] E1 Shared controls: one visible focus indicator, no inset misalignment. Audit similar compound inputs, clipping and keyboard focus across frontend. Check desktop, mobile, keyboard, clear buttons and contrast.
 - [x] E2 Inline fields: keep cursor in prose while typing @, filter and accept by key or touch, cancel safely. Remove standalone field button and modal interruptions. Keep typed fields, undo and paste safety.
-- [ ] E3 Agent: one conversational entry point with selection context, review and cancellation. Remove redundant drafting surfaces. Preserve stale checks, matter isolation and honest offline behavior.
+- [x] E3 Agent: one conversational entry point with selection context, review and cancellation. Remove redundant drafting surfaces. Preserve stale checks, matter isolation and honest offline behavior.
 - [ ] E4 Versions: named history with author and time, compare two revisions including current, meaningful additions/deletions, preview and restore as a new version. Verify cancellation and prior drafts.
 - [ ] E5 Writing layout: centered document, grouped toolbar, selection formatting, distraction-free mode, keyboard and mobile. Check visuals and regressions.
 
-Delegated direct for every unit (multi-file implementation and real browser validation). Strict TDD not explicitly configured; regression first, pnpm --filter @belladona/web test, check-types, focused Edge tests, lint and git diff --check. Final verify, build, full Playwright and smoke. RDD disabled globally. Forecast 1,500–2,400 authored changes; use local slices and review sizing before any future PR. Next: E3.
+Delegated direct for every unit (multi-file implementation and real browser validation). Strict TDD not explicitly configured; regression first, pnpm --filter @belladona/web test, check-types, focused Edge tests, lint and git diff --check. Final verify, build, full Playwright and smoke. RDD disabled globally. Forecast 1,500–2,400 authored changes; use local slices and review sizing before any future PR. Next: E4.
 
 E1 | studio-focus. Replaced conflicting wrapper and input rings with a single visible outline, kept independent sibling actions. Edge input-focus 4/4 (1440 and 390, forced colors, keyboard and six additional mobile routes), web tests 18/18, build, types, targeted lint, format and diff pass. Medium risk.
 
 E1 1bead03 (167 changes). E2 | studio-mentions. Replaced modal with caret suggestions and nonmodal field forms. Corrected focus, Escape and composition regressions. Edge fields, editor-safety, templates, input-focus, drafting and workspace-writing 18/18, web unit 18/18, types, build, lint, format and diff pass. Medium risk. Keep cohesive locally; split picker logic from surface for any future PR.
+
+E2 328f8df (657). E3 | studio-agent. One composer and thread selector. Separate edit requests, explicit review, abort and pending question recovery tested. Edge drafting, workspace, editor-safety, agent, isolation, fields and input-focus 48/48; web unit 18/18, build, types, targeted lint, format and diff pass. Medium risk. Mock transport only. Separate chat state, integration and layout before any PR; component reindentation included.

@@ -104,10 +104,7 @@
   font-size: inherit;
   justify-content: center;
 }
-.writingBar .toolbar > button:first-child {
-  background: var(--blush);
-  color: var(--wine);
-}
+
 .fieldPanel,
 .editorMenu {
   position: fixed;
@@ -191,18 +188,66 @@ header:has(+ .desk) h1 {
   overflow: auto;
   padding: 22px;
 }
-.drafting {
-  max-height: 44dvh;
+
+.studioAgent.chatwrap {
+  width: 100%;
+  justify-content: center;
+  background: var(--soft);
+  flex: none;
+  max-height: min(46dvh, 52%);
+  padding: 4px 10px 8px;
+}
+.studioAgent.embedded .conversation {
+  max-width: 700px;
+  padding: 3px;
+  gap: 6px;
+  background: none;
+  align-items: stretch;
+  justify-content: flex-start;
+  overscroll-behavior: contain;
+}
+.studioAgent .threadBar select {
+  border: none;
+  font-size: 13px;
+  max-width: calc(100% - 48px);
+}
+.studioAgent .messages {
+  min-height: 100px;
+}
+.studioAgent .composer {
+  border-radius: 16px;
+}
+.studioAgent.embedded .composer > textarea {
+  min-height: 36px;
+  max-height: 16dvh;
+  display: block;
+  font-size: 16px;
+}
+.studioAgent[data-open="false"] .composer {
+  padding: 4px 10px;
+}
+.studioAgent .revision .pre small {
+  display: block;
+}
+.studioAgent .revision .pre {
+  max-height: 10dvh;
   overflow: auto;
-  background: var(--paper);
-  border-bottom: 1px solid var(--rule);
-  padding: 12px 16px;
+}
+.studioAgent .composer .end {
+  flex-wrap: wrap;
+}
+.studioAgent .composer .between > button {
   flex: none;
 }
-.drafting .pre {
-  max-height: 7em;
-  overflow: auto;
+.studioAgent .composer .pill {
+  max-width: 100%;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
+.studioAgent .composeArea > small {
+  margin-top: 4px;
+}
+
 .sheet {
   width: min(100%, 848px);
   min-height: 1050px;
@@ -631,14 +676,14 @@ blockquote {
   }
 }
 @media print {
+  .studioAgent.chatwrap {
+    display: none;
+  }
   .fieldPanel {
     display: none;
   }
   .writingBar,
   .editorMenu:popover-open {
-    display: none !important;
-  }
-  .drafting {
     display: none !important;
   }
   .canvas[data-incomplete="true"] .sheet {

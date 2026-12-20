@@ -1,7 +1,7 @@
 import { useView } from "./view";
 import { inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
@@ -12,7 +12,6 @@ import {
   Share2,
   X,
   History,
-  MessagesSquare,
   BookOpen,
   Check,
 } from "lucide-react";
@@ -23,7 +22,7 @@ import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format, EditorMenu } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
-import { Drafting } from "./drafting";
+import { useDrafting } from "./drafting";
 import {
   fieldFrom,
   pendingFields,
@@ -162,8 +161,6 @@ function Desk({ d }: { d: Item }) {
     [right, panel] = useState(""),
     [mode, setMode] = useState(p.role === "Lector" ? "Lectura" : "Edición"),
     [zoom, scale] = useView<number>("zoom", 100),
-    [drafting, draft] = useState(false),
-    [dual, split] = useState(false),
     [source, show] = useState("");
   const [historyMode, track] = useState(d.tag === "Seguimiento");
   const dismissedField = useRef<number | undefined>(undefined);
@@ -188,6 +185,7 @@ function Desk({ d }: { d: Item }) {
   }, [tabs, d.matter]);
   const binary = !!d.file && /\.(pdf|png|jpg|jpeg)$/i.test(d.name);
   const ref = useRef<HTMLDivElement>(null);
+  const editWithAgent = useRef<() => void>(() => {});
   const ed = useEditor(
     {
       extensions,
@@ -203,7 +201,7 @@ function Desk({ d }: { d: Item }) {
             view.editable &&
             view.state.selection.$from.parent.content.size === 0
           ) {
-            draft(true);
+            editWithAgent.current();
             return true;
           }
           return false;
@@ -220,7 +218,7 @@ function Desk({ d }: { d: Item }) {
             (e.ctrlKey || e.metaKey) &&
             e.key.toLowerCase() === "j"
           ) {
-            draft(true);
+            editWithAgent.current();
             return true;
           }
           const { selection } = view.state;
@@ -272,6 +270,18 @@ function Desk({ d }: { d: Item }) {
     },
     [d.id],
   );
+  const { begin, revision } = useDrafting(ed, d);
+  useLayoutEffect(() => {
+    editWithAgent.current = () => {
+      if (revision)
+        ref.current
+          ?.querySelector<HTMLTextAreaElement>(
+            ".studioAgent .composer > textarea",
+          )
+          ?.focus();
+      else begin();
+    };
+  }, [begin, revision]);
   useEffect(() => {
     if (!ed || binary) return;
     const measure = () =>
@@ -441,6 +451,7 @@ function Desk({ d }: { d: Item }) {
               value={mode}
               disabled={p.role === "Lector"}
               onChange={(e) => {
+                revision?.close();
                 setMode(e.target.value);
                 ed.setEditable(e.target.value === "Edición", false);
                 if (e.target.value === "Revisión") panel("Revisión");
@@ -486,7 +497,7 @@ function Desk({ d }: { d: Item }) {
         <Btn
           label="Panel lateral"
           aria-pressed={!!right}
-          onClick={() => panel(right ? "" : "Asistente")}
+          onClick={() => panel(right ? "" : "Revisión")}
         >
           <PanelRight />
         </Btn>
@@ -621,7 +632,6 @@ function Desk({ d }: { d: Item }) {
                   {mode === "Edición" && p.role !== "Lector" && (
                     <Toolbar
                       ed={ed}
-                      draft={() => draft(true)}
                       annotate={annotate}
                       insertField={() => {
                         ed.view.focus();
@@ -649,9 +659,6 @@ function Desk({ d }: { d: Item }) {
                         }}
                       />
                     )}
-                    {drafting && (
-                      <Drafting ed={ed} doc={d} exit={() => draft(false)} />
-                    )}
                   </>
                 )}
                 <div className="canvas" data-incomplete={pending}>
@@ -672,35 +679,59 @@ function Desk({ d }: { d: Item }) {
                         Comentar
                       </Btn>
                       {mode === "Edición" && (
-                        <Btn onClick={() => draft(true)}>Reescribir</Btn>
+                        <Btn onClick={begin}>Editar con el agente</Btn>
                       )}
                     </BubbleMenu>
                   </div>
                 </div>
-                <div className="between status">
-                  {mode === "Edición" && (
-                    <small className="keyHints">
-                      @ Campos · / Redactar en una línea vacía · Ctrl/⌘ J
-                    </small>
-                  )}
-                  <small>
-                    ≈ {pages} pág. · {ed.getText().trim().split(/\s+/).length}{" "}
-                    palabras · v{(d.versions?.length || 0) + 1} · Local
-                  </small>
-                  <label>
-                    Zoom
-                    <input
-                      type="range"
-                      min="70"
-                      max="160"
-                      value={zoom}
-                      onChange={(e) => scale(+e.target.value)}
-                    />
-                    {zoom}%
-                  </label>
-                </div>
               </>
             )
+          )}
+
+          <Chat
+            studio={{
+              revision,
+              begin:
+                !binary && mode === "Edición" && p.role !== "Lector"
+                  ? begin
+                  : undefined,
+            }}
+            initial={d.matter}
+            document={d}
+            chat={list("chat").find(
+              (c) =>
+                c.parent === d.id &&
+                (c.matter || "") === (d.matter || "") &&
+                c.tag !== "Secundario",
+            )}
+            onQuote={(q) => {
+              if (binary) toast(q);
+              else if (ed) locate(ed, q);
+            }}
+          />
+          {ed && !binary && (
+            <div className="between status">
+              {mode === "Edición" && (
+                <small className="keyHints">
+                  @ Campos · / Agente en una línea vacía · Ctrl/⌘ J
+                </small>
+              )}
+              <small>
+                ≈ {pages} pág. · {ed.getText().trim().split(/\s+/).length}{" "}
+                palabras · v{(d.versions?.length || 0) + 1} · Local
+              </small>
+              <label>
+                Zoom
+                <input
+                  type="range"
+                  min="70"
+                  max="160"
+                  value={zoom}
+                  onChange={(e) => scale(+e.target.value)}
+                />
+                {zoom}%
+              </label>
+            </div>
           )}
         </div>
         {right && (
@@ -721,279 +752,233 @@ function Desk({ d }: { d: Item }) {
                 value={right}
                 onChange={(e) => panel(e.target.value)}
               >
-                {[
-                  "Asistente",
-                  "Revisión",
-                  "Versiones",
-                  "Fuente",
-                  "Exportar",
-                ].map((n) => (
+                {["Revisión", "Versiones", "Fuente", "Exportar"].map((n) => (
                   <option key={n}>{n}</option>
                 ))}
               </select>
-              <Btn label="Segunda conversación" onClick={() => split(!dual)}>
-                <MessagesSquare />
-              </Btn>
               <Btn label="Cerrar panel" onClick={() => panel("")}>
                 <X />
               </Btn>
             </div>
-            {right === "Asistente" ? (
-              <Chat
-                chat={list("chat").find(
-                  (c) => c.parent === d.id && c.tag !== "Secundario",
-                )}
-                initial={d.matter}
-                document={d}
-                onQuote={(q) => {
-                  if (binary) toast(q);
-                  else if (ed) {
-                    locate(ed, q);
-                    if (window.innerWidth <= 900) panel("");
-                  }
-                }}
-              />
-            ) : (
-              <div className="stack pad scroll">
-                {right === "Fuente" && (
-                  <>
-                    <select
-                      aria-label="Documento fuente"
-                      value={source}
-                      onChange={(e) => show(e.target.value)}
-                    >
-                      <option value="">Selecciona documento</option>
-                      {files.map((f) => (
-                        <option value={f.id} key={f.id}>
-                          {f.name}
-                        </option>
-                      ))}
-                    </select>
-                    {active?.file && !active.text ? (
-                      <Viewer d={active} />
-                    ) : (
-                      <p className="pre">{active?.text}</p>
-                    )}
-                  </>
-                )}
-                {right === "Exportar" && (
-                  <>
-                    {pending && (
-                      <p role="alert">
-                        Completa los campos pendientes en el documento antes de
-                        exportar, imprimir o compartir. Puedes guardar el JSON
-                        editable.
-                      </p>
-                    )}
-                    <small>
-                      DOCX básico conserva texto, tablas y marcas simples. Usa
-                      JSON para conservar la estructura de edición.
-                    </small>
-                    <Btn
-                      className="outline"
-                      disabled={pending}
-                      onClick={() =>
-                        download(
-                          d.name.replace(/\.docx$/i, "") + ".docx",
-                          word(d),
-                        )
-                      }
-                    >
-                      Word básico
-                    </Btn>
-                    <Btn
-                      onClick={() =>
-                        download(
-                          d.name + ".json",
-                          JSON.stringify(d.json || ed?.getJSON()),
-                        )
-                      }
-                    >
-                      JSON Tiptap
-                    </Btn>
-                    <Btn
-                      disabled={pending}
-                      onClick={() => download(d.name + ".txt", d.text || "")}
-                    >
-                      Texto
-                    </Btn>
-                    <Btn disabled={pending} onClick={() => window.print()}>
-                      Imprimir / PDF
-                    </Btn>
-                    {d.file && (
-                      <Btn onClick={() => getFile(d, true)}>Original</Btn>
-                    )}
-                  </>
-                )}
-                {right === "Versiones" && (
-                  <>
-                    <Btn
-                      disabled={p.role === "Lector"}
-                      className="outline"
-                      onClick={version}
-                    >
-                      Guardar instantánea
-                    </Btn>
-                    {d.versions?.map((v, i) => (
-                      <article key={i}>
-                        <b>
-                          v{i + 1} · {dateLabel(v.at)}
-                        </b>
-                        <p className="cut">{v.text}</p>
-                        <Btn
-                          disabled={historyMode || p.role === "Lector" || !ed}
-                          onClick={async () => {
-                            if (
-                              !(await askText(
-                                "¿Restaurar la versión " +
-                                  (i + 1) +
-                                  " de " +
-                                  d.name +
-                                  "? Se guardará una copia del contenido actual.",
-                                "",
-                                true,
-                              ))
-                            )
-                              return;
-                            version();
-                            ed?.commands.setContent(v.json || plain(v.text));
-                            toast("Versión restaurada");
-                          }}
-                        >
-                          Restaurar
-                        </Btn>
-                      </article>
+            <div className="stack pad scroll">
+              {right === "Fuente" && (
+                <>
+                  <select
+                    aria-label="Documento fuente"
+                    value={source}
+                    onChange={(e) => show(e.target.value)}
+                  >
+                    <option value="">Selecciona documento</option>
+                    {files.map((f) => (
+                      <option value={f.id} key={f.id}>
+                        {f.name}
+                      </option>
                     ))}
-                  </>
-                )}
-                {right === "Revisión" && (
-                  <>
-                    {historyMode && (
-                      <article className="stack">
-                        <b>Seguimiento de texto</b>
-                        <p className="pre">
-                          {tracked?.map((x, i) =>
-                            x.added ? (
-                              <ins key={i}>{x.value}</ins>
-                            ) : x.removed ? (
-                              <del key={i}>{x.value}</del>
-                            ) : (
-                              x.value
-                            ),
-                          ) || "Abre el comparador para revisar el documento."}
-                        </p>
-                        <Btn
-                          className="outline"
-                          disabled={p.role === "Lector"}
-                          onClick={() => endTracking(true)}
-                        >
-                          Aceptar todos
-                        </Btn>
-                        <Btn
-                          disabled={p.role === "Lector"}
-                          onClick={() => endTracking(false)}
-                        >
-                          Rechazar todos
-                        </Btn>
-                        <Btn
-                          onClick={() =>
-                            inspect("compare", undefined, [
-                              d.id,
-                              d.id,
-                              String((d.versions?.length || 1) - 1),
-                            ])
-                          }
-                        >
-                          Revisar uno a uno
-                        </Btn>
-                      </article>
-                    )}
-                    <Btn
-                      disabled={p.role === "Lector"}
-                      className="outline"
-                      onClick={() => annotate(false)}
-                    >
-                      Añadir comentario
-                    </Btn>
-                    {notes.map((n, i) => (
-                      <article key={i} className="stack">
-                        <small>
-                          {n.change ? "Sugerencia" : "Comentario"} ·{" "}
-                          {n.done || "Pendiente"}
-                        </small>
-                        {n.quote && (
-                          <Btn
-                            className="start"
-                            onClick={() => ed && locate(ed, n.quote)}
-                          >
-                            {n.quote}
-                          </Btn>
-                        )}
-                        <p>{n.body}</p>
-                        {n.replies?.map((r, j) => (
-                          <blockquote key={j}>{r}</blockquote>
-                        ))}
-                        {!n.done && p.role !== "Lector" && (
-                          <div className="flex">
-                            <Btn
-                              onClick={async () => {
-                                const r = await askText("Respuesta");
-                                if (r)
-                                  update(d.id, {
-                                    notes: notes.map((x) =>
-                                      x === n
-                                        ? {
-                                            ...x,
-                                            replies: [...(x.replies || []), r],
-                                          }
-                                        : x,
-                                    ),
-                                  });
-                              }}
-                            >
-                              Responder
-                            </Btn>
-                            <Btn
-                              onClick={() =>
-                                resolve(n, n.change ? "Aceptado" : "Resuelto")
-                              }
-                            >
-                              <Check />
-                              {n.change ? "Aceptar" : "Resolver"}
-                            </Btn>
-                            {n.change && (
-                              <Btn onClick={() => resolve(n, "Rechazado")}>
-                                Rechazar
-                              </Btn>
-                            )}
-                          </div>
-                        )}
-                      </article>
-                    ))}
-                  </>
-                )}
-              </div>
-            )}
-          </aside>
-        )}
-        {dual && (
-          <aside className="inspector">
-            <Btn onClick={() => split(false)}>Cerrar segunda conversación</Btn>
-            <Chat
-              secondary
-              chat={list("chat").find(
-                (c) => c.parent === d.id && c.tag === "Secundario",
+                  </select>
+                  {active?.file && !active.text ? (
+                    <Viewer d={active} />
+                  ) : (
+                    <p className="pre">{active?.text}</p>
+                  )}
+                </>
               )}
-              initial={d.matter}
-              document={d}
-              onQuote={(q) => {
-                if (binary) toast(q);
-                else if (ed) {
-                  locate(ed, q);
-                  if (window.innerWidth <= 900) panel("");
-                }
-              }}
-            />
+              {right === "Exportar" && (
+                <>
+                  {pending && (
+                    <p role="alert">
+                      Completa los campos pendientes en el documento antes de
+                      exportar, imprimir o compartir. Puedes guardar el JSON
+                      editable.
+                    </p>
+                  )}
+                  <small>
+                    DOCX básico conserva texto, tablas y marcas simples. Usa
+                    JSON para conservar la estructura de edición.
+                  </small>
+                  <Btn
+                    className="outline"
+                    disabled={pending}
+                    onClick={() =>
+                      download(
+                        d.name.replace(/\.docx$/i, "") + ".docx",
+                        word(d),
+                      )
+                    }
+                  >
+                    Word básico
+                  </Btn>
+                  <Btn
+                    onClick={() =>
+                      download(
+                        d.name + ".json",
+                        JSON.stringify(d.json || ed?.getJSON()),
+                      )
+                    }
+                  >
+                    JSON Tiptap
+                  </Btn>
+                  <Btn
+                    disabled={pending}
+                    onClick={() => download(d.name + ".txt", d.text || "")}
+                  >
+                    Texto
+                  </Btn>
+                  <Btn disabled={pending} onClick={() => window.print()}>
+                    Imprimir / PDF
+                  </Btn>
+                  {d.file && (
+                    <Btn onClick={() => getFile(d, true)}>Original</Btn>
+                  )}
+                </>
+              )}
+              {right === "Versiones" && (
+                <>
+                  <Btn
+                    disabled={p.role === "Lector"}
+                    className="outline"
+                    onClick={version}
+                  >
+                    Guardar instantánea
+                  </Btn>
+                  {d.versions?.map((v, i) => (
+                    <article key={i}>
+                      <b>
+                        v{i + 1} · {dateLabel(v.at)}
+                      </b>
+                      <p className="cut">{v.text}</p>
+                      <Btn
+                        disabled={historyMode || p.role === "Lector" || !ed}
+                        onClick={async () => {
+                          if (
+                            !(await askText(
+                              "¿Restaurar la versión " +
+                                (i + 1) +
+                                " de " +
+                                d.name +
+                                "? Se guardará una copia del contenido actual.",
+                              "",
+                              true,
+                            ))
+                          )
+                            return;
+                          version();
+                          ed?.commands.setContent(v.json || plain(v.text));
+                          toast("Versión restaurada");
+                        }}
+                      >
+                        Restaurar
+                      </Btn>
+                    </article>
+                  ))}
+                </>
+              )}
+              {right === "Revisión" && (
+                <>
+                  {historyMode && (
+                    <article className="stack">
+                      <b>Seguimiento de texto</b>
+                      <p className="pre">
+                        {tracked?.map((x, i) =>
+                          x.added ? (
+                            <ins key={i}>{x.value}</ins>
+                          ) : x.removed ? (
+                            <del key={i}>{x.value}</del>
+                          ) : (
+                            x.value
+                          ),
+                        ) || "Abre el comparador para revisar el documento."}
+                      </p>
+                      <Btn
+                        className="outline"
+                        disabled={p.role === "Lector"}
+                        onClick={() => endTracking(true)}
+                      >
+                        Aceptar todos
+                      </Btn>
+                      <Btn
+                        disabled={p.role === "Lector"}
+                        onClick={() => endTracking(false)}
+                      >
+                        Rechazar todos
+                      </Btn>
+                      <Btn
+                        onClick={() =>
+                          inspect("compare", undefined, [
+                            d.id,
+                            d.id,
+                            String((d.versions?.length || 1) - 1),
+                          ])
+                        }
+                      >
+                        Revisar uno a uno
+                      </Btn>
+                    </article>
+                  )}
+                  <Btn
+                    disabled={p.role === "Lector"}
+                    className="outline"
+                    onClick={() => annotate(false)}
+                  >
+                    Añadir comentario
+                  </Btn>
+                  {notes.map((n, i) => (
+                    <article key={i} className="stack">
+                      <small>
+                        {n.change ? "Sugerencia" : "Comentario"} ·{" "}
+                        {n.done || "Pendiente"}
+                      </small>
+                      {n.quote && (
+                        <Btn
+                          className="start"
+                          onClick={() => ed && locate(ed, n.quote)}
+                        >
+                          {n.quote}
+                        </Btn>
+                      )}
+                      <p>{n.body}</p>
+                      {n.replies?.map((r, j) => (
+                        <blockquote key={j}>{r}</blockquote>
+                      ))}
+                      {!n.done && p.role !== "Lector" && (
+                        <div className="flex">
+                          <Btn
+                            onClick={async () => {
+                              const r = await askText("Respuesta");
+                              if (r)
+                                update(d.id, {
+                                  notes: notes.map((x) =>
+                                    x === n
+                                      ? {
+                                          ...x,
+                                          replies: [...(x.replies || []), r],
+                                        }
+                                      : x,
+                                  ),
+                                });
+                            }}
+                          >
+                            Responder
+                          </Btn>
+                          <Btn
+                            onClick={() =>
+                              resolve(n, n.change ? "Aceptado" : "Resuelto")
+                            }
+                          >
+                            <Check />
+                            {n.change ? "Aceptar" : "Resolver"}
+                          </Btn>
+                          {n.change && (
+                            <Btn onClick={() => resolve(n, "Rechazado")}>
+                              Rechazar
+                            </Btn>
+                          )}
+                        </div>
+                      )}
+                    </article>
+                  ))}
+                </>
+              )}
+            </div>
           </aside>
         )}
       </div>

@@ -125,12 +125,10 @@ export function Toolbar({
   ed,
   annotate,
   insertField,
-  draft,
 }: {
   ed: Editor;
   annotate: (change: boolean) => void;
   insertField: () => void;
-  draft: () => void;
 }) {
   const run = () => ed.chain().focus();
   const choices = [
@@ -221,9 +219,6 @@ export function Toolbar({
           e.preventDefault();
       }}
     >
-      <Btn aria-keyshortcuts="Control+j Meta+j" onClick={draft}>
-        Redactar
-      </Btn>
       <Btn label="Deshacer" onClick={() => undo(ed.state, ed.view.dispatch)}>
         <Undo2 />
       </Btn>
