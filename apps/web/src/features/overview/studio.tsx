@@ -177,7 +177,7 @@ function Desk({ d }: { d: Item }) {
   }, [tabs, d.matter]);
   const binary = isBinary(d);
   const ref = useRef<HTMLDivElement>(null);
-  const editWithAgent = useRef<() => void>(() => {});
+  const editWithAgent = useRef<(slash?: boolean) => boolean>(() => false);
   const ed = useEditor(
     {
       extensions: [...extensions, commentAnchors],
@@ -191,10 +191,12 @@ function Desk({ d }: { d: Item }) {
             text === "/" &&
             from === to &&
             view.editable &&
+            !view.composing &&
+            view.state.selection.empty &&
+            view.state.selection.$from.parent.type.name === "paragraph" &&
             view.state.selection.$from.parent.content.size === 0
           ) {
-            editWithAgent.current();
-            return true;
+            return editWithAgent.current(true);
           }
           return false;
         },
@@ -205,6 +207,7 @@ function Desk({ d }: { d: Item }) {
           return true;
         },
         handleKeyDown(view, e) {
+          if (view.composing || e.isComposing) return false;
           if (
             view.editable &&
             (e.ctrlKey || e.metaKey) &&
@@ -256,14 +259,10 @@ function Desk({ d }: { d: Item }) {
   );
   const { begin, revision } = useDrafting(ed, d);
   useLayoutEffect(() => {
-    editWithAgent.current = () => {
-      if (revision)
-        ref.current
-          ?.querySelector<HTMLTextAreaElement>(
-            ".studioAgent .composer > textarea",
-          )
-          ?.focus();
-      else begin();
+    editWithAgent.current = (slash = false) => {
+      if (slash && revision) return false;
+      begin(slash);
+      return true;
     };
   }, [begin, revision]);
   useEffect(() => {
@@ -758,7 +757,7 @@ function Desk({ d }: { d: Item }) {
                         <Btn
                           label="Editar con el agente"
                           className="selectionAgent"
-                          onClick={begin}
+                          onClick={() => begin()}
                         >
                           Agente
                         </Btn>
@@ -775,7 +774,7 @@ function Desk({ d }: { d: Item }) {
               revision,
               begin:
                 !binary && mode === "Edición" && p.role !== "Lector"
-                  ? begin
+                  ? () => begin()
                   : undefined,
             }}
             initial={d.matter}

@@ -255,8 +255,9 @@ export function Chat({
   const end = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
-    if (editing) area.current?.focus();
-  }, [editing, revision?.reviewing]);
+    if (editing && !revision?.parked)
+      area.current?.focus({ preventScroll: true });
+  }, [editing, revision?.reviewing, revision?.parked]);
   function switchThread(id: string) {
     if (!document) return;
     const thread = threads.find((t) => t.id === id);
@@ -774,6 +775,9 @@ export function Chat({
         (studio ? " studioAgent" : "")
       }
       data-open={editing || expanded}
+      ref={revision?.panel}
+      data-command={editing && !revision?.parked}
+      data-reviewing={revision?.reviewing}
       role={studio ? "region" : undefined}
       aria-label={studio ? "Agente del documento" : undefined}
       onKeyDown={(e) => {
@@ -786,14 +790,22 @@ export function Chat({
         )
           return;
         e.stopPropagation();
-        if (revision) revision.close();
+        if (revision) revision.escape();
         else {
           expand(false);
           area.current?.blur();
         }
       }}
     >
-      <div className={"conversation " + (fresh ? "fresh" : "")}>
+      {revision?.parked ? (
+        <Btn className="outline" onClick={revision.resume}>
+          Retomar propuesta
+        </Btn>
+      ) : null}
+      <div
+        hidden={revision?.parked}
+        className={"conversation " + (fresh ? "fresh" : "")}
+      >
         {studio && !editing && expanded && (
           <div className="between threadBar">
             <select

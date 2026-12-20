@@ -13,9 +13,9 @@ Ten user screenshots show crowded commands, a native insertion list, duplicate p
 - [x] E3 Comment in context. Word-like anchors, drafts, posting, replies, resolve/reopen and selection navigation, protect identical and changed excerpts. Remove redundant review switches.
 - [x] E4 Read documents. Shared readable rich previews in all applicable surfaces. Preserve permission, scope, historical snapshots and original binaries. Verify mobile and long documents.
 - [x] E5 Explore versions. History first; open full-sized revisions and comparison with change navigation, no nested text boxes. Preserve safe restore and version identity.
-- [ ] E6 Ask the agent. Improve slash and selection, one input, explicit review and cancellation; preserve literal input and context. Final responsive and regression checks.
+- [x] E6 Ask the agent. Improve slash and selection, one input, explicit review and cancellation; preserve literal input and context. Final responsive and regression checks.
 
-Each unit delegated direct (multi-file behavior and browser proof). Strict TDD not configured, regression first. Run pnpm --filter @belladona/web test, check-types, targeted lint, git diff --check and Edge scenarios per unit. Final clean pnpm verify, smoke and full Edge suite. RDD globally off. Forecast 2,500–4,500 authored changes; re-slice units over 400 before any future PR. Next: E6.
+Each unit delegated direct (multi-file behavior and browser proof). Strict TDD not configured, regression first. Run pnpm --filter @belladona/web test, check-types, targeted lint, git diff --check and Edge scenarios per unit. Final clean pnpm verify, smoke and full Edge suite. RDD globally off. Forecast 2,500–4,500 authored changes; re-slice units over 400 before any future PR. Next: local evaluation.
 
 E1 | legal-toolbar. Grouped content, legal references and advanced tools. Choose table dimensions before insertion and show editing commands in cells. Edge 26/26 plus 3/3 repeats, web 18/18, build, types, lint, format and diff pass. Medium risk; separate table tools and formatting before a future PR.
 
@@ -26,3 +26,5 @@ E2 cb731a0 (1,013). E3 | legal-comments. Threaded comments anchored to exact ran
 E3 404343c (1,006). E4 | legal-reader. Passive rich reader, zoom, historical snapshots, PDF original preserved. Edge 41/41 including seven preview scenarios; web 18/18, build, types, lint, format and diff pass. Public copies stay plain text and external media are omitted. Medium risk; split reader, consumers and snapshot tests before PR.
 
 E4 105328e (957). E5 | legal-history. Timeline opens a wide reader or comparison against current with optional revision switch, previous/next replacement navigation and recoverable restoration. Edge 27/27 after correcting inconsistent fixture, web 18/18, build, types, lint, format and diff pass. Medium risk; split timeline and comparison navigation before PR.
+
+E5 5a69db6 (748). E6 | legal-commands. One anchored composer for slash or selection, literal slash, explicit review and reject, Escape preserves pending changes. Edge 55/55, unit 18/18, build, types, lint, format and diff pass. Model calls mocked. Medium risk; split positioning from suggestion workflow for PR. Independent full checks pending.

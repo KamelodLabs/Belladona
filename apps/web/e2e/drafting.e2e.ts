@@ -169,3 +169,117 @@ test("el agente de selección descarta una respuesta tardía al cancelar", async
   await expect(page.getByText("Aplicar propuesta")).toHaveCount(0);
   await expect(editor.locator("h1")).toContainText("Contrato");
 });
+
+for (const width of [1440, 390]) {
+  test(
+    "la barra ancla el agente sin duplicar el chat y deja escribir rutas a " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/studio/doc0");
+      const editor = page.locator(".sheet .tiptap");
+      await editor.press("Control+End");
+      await page.keyboard.type(" 12/09/2026 https://ejemplo.test/a/b");
+      await expect(editor).toContainText("12/09/2026 https://ejemplo.test/a/b");
+      await editor.press("Enter");
+      await page.keyboard.type("/");
+      const instruction = page.getByLabel("Instrucción de redacción");
+      await expect(instruction).toBeFocused();
+      const agent = page.locator(".studioAgent");
+      await expect(agent.locator("textarea")).toHaveCount(1);
+      await expect(agent).toHaveCSS("position", "absolute");
+      const line = editor.locator("p:last-child");
+      const checkAnchor = async () => {
+        await expect(agent).toBeInViewport({ ratio: 1 });
+        const a = (await agent.boundingBox())!,
+          b = (await line.boundingBox())!;
+        const distance = Math.max(b.y - a.y - a.height, a.y - b.y - b.height);
+        expect(distance).toBeGreaterThanOrEqual(-4);
+        expect(distance).toBeLessThan(30);
+      };
+      await checkAnchor();
+      if (process.env.STUDIO_SCREENSHOTS === "1")
+        await page.screenshot({
+          animations: "disabled",
+          path: ".cache/legal-slash-" + width + ".png",
+        });
+      if (width === 390)
+        await page.getByRole("button", { name: "Escribir /" }).click();
+      else await instruction.press("Escape");
+      await expect(editor).toBeFocused();
+      await expect(line).toHaveText("/");
+      await page.keyboard.type("expedientes/2026");
+      await expect(line).toHaveText("/expedientes/2026");
+      await editor.press("Enter");
+      await page.keyboard.type("/");
+      await page
+        .getByRole("button", { name: "Antecedentes", exact: true })
+        .click();
+      await expect(instruction).toBeFocused();
+      await expect(instruction).toHaveValue(/Antecedentes/i);
+      await page.keyboard.type("Acuerdo del 12 de septiembre");
+      await instruction.press("Enter");
+      const proposal = page.getByRole("textbox", {
+        name: "Propuesta",
+        exact: true,
+      });
+      await expect(proposal).toHaveValue(/Acuerdo del 12 de septiembre/);
+      await checkAnchor();
+      await proposal.press("Escape");
+      await expect(editor).toBeFocused();
+      await expect(editor).not.toContainText("Acuerdo del 12");
+      await page.getByRole("button", { name: "Retomar propuesta" }).click();
+      await expect(proposal).toHaveValue(/Acuerdo del 12/);
+      await page.getByRole("button", { name: "Ajustar instrucción" }).click();
+      await instruction.press("Escape");
+      await expect(proposal).toHaveValue(/Acuerdo del 12/);
+      await page.getByRole("button", { name: "Aplicar propuesta" }).click();
+      await expect(editor).toContainText("Acuerdo del 12");
+      await editor.press("Control+z");
+      await expect(editor).not.toContainText("Acuerdo del 12");
+    },
+  );
+}
+test("el agente presenta el reemplazo junto a la selección y respeta el formato", async ({
+  page,
+}) => {
+  await page.goto("/studio/doc0");
+  const editor = page.locator(".sheet .tiptap");
+  await editor.locator("h1").dblclick({ position: { x: 36, y: 16 } });
+  await page.keyboard.press("Control+b");
+  await page.keyboard.press("Control+j");
+  const input = page.getByLabel("Instrucción de redacción");
+  await input.fill("Escribe: Convenio ");
+  await input.press("Enter");
+  const proposal = page.getByRole("textbox", {
+    name: "Propuesta",
+    exact: true,
+  });
+  await expect(proposal).toBeFocused();
+  await expect(page.locator(".revision del")).toContainText("Contrato");
+  await expect(editor.locator("h1 strong")).toContainText("Contrato");
+  if (process.env.STUDIO_SCREENSHOTS === "1")
+    await page.screenshot({
+      animations: "disabled",
+      path: ".cache/legal-proposal.png",
+    });
+  await page.getByRole("button", { name: "Aplicar propuesta" }).click();
+  await expect(editor.locator("h1 strong")).toContainText("Convenio");
+  await expect(editor.locator("h1")).toHaveText("Convenio de suministro");
+  await editor.press("Control+z");
+  await expect(editor.locator("h1 strong")).toContainText("Contrato");
+});
+test("la composición de texto en una orden no solicita una propuesta", async ({
+  page,
+}) => {
+  await page.goto("/studio/doc0");
+  const ed = page.locator(".sheet .tiptap");
+  await ed.press("Control+End");
+  await ed.press("Enter");
+  await page.keyboard.type("/");
+  const input = page.getByLabel("Instrucción de redacción");
+  await input.fill("Escribe: Sin enviar");
+  await input.dispatchEvent("keydown", { key: "Enter", isComposing: true });
+  await expect(input).toHaveValue("Escribe: Sin enviar");
+  await expect(page.getByText("Aplicar propuesta")).toHaveCount(0);
+});
