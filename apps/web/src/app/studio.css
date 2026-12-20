@@ -120,6 +120,18 @@
   overflow: auto;
   padding: 22px;
 }
+.drafting {
+  max-height: 44dvh;
+  overflow: auto;
+  background: var(--paper);
+  border-bottom: 1px solid var(--rule);
+  padding: 12px 16px;
+  flex: none;
+}
+.drafting .pre {
+  max-height: 7em;
+  overflow: auto;
+}
 .sheet {
   width: min(100%, 810px);
   min-height: 1050px;
@@ -460,6 +472,9 @@ blockquote {
   }
 }
 @media print {
+  .drafting {
+    display: none !important;
+  }
   .canvas[data-incomplete="true"] .sheet {
     display: none;
   }

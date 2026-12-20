@@ -23,6 +23,7 @@ import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format } from "./toolbar";
 import { FieldPicker } from "./field-picker";
+import { Drafting } from "./drafting";
 import {
   fieldFrom,
   type LegalField,
@@ -159,10 +160,9 @@ function Desk({ d }: { d: Item }) {
     ),
     [mode, setMode] = useState(p.role === "Lector" ? "Lectura" : "Edición"),
     [zoom, scale] = useView<number>("zoom", 100),
-    [selection, select] = useState(""),
+    [drafting, draft] = useState(false),
     [dual, split] = useState(false),
-    [source, show] = useState(""),
-    [prompt, ask] = useState("");
+    [source, show] = useState("");
   const [historyMode, track] = useState(d.tag === "Seguimiento");
   const [field, pickField] = useState<LegalField | "insert">();
   const [pages, count] = useState(1);
@@ -194,6 +194,15 @@ function Desk({ d }: { d: Item }) {
       shouldRerenderOnTransaction: true,
       editorProps: {
         handleTextInput(view, from, to, text) {
+          if (
+            text === "/" &&
+            from === to &&
+            view.editable &&
+            view.state.selection.$from.parent.content.size === 0
+          ) {
+            draft(true);
+            return true;
+          }
           if (text !== "@" || from !== to || !view.editable) return false;
           const pos = view.state.doc.resolve(from);
           if (
@@ -211,6 +220,14 @@ function Desk({ d }: { d: Item }) {
           return true;
         },
         handleKeyDown(view, e) {
+          if (
+            view.editable &&
+            (e.ctrlKey || e.metaKey) &&
+            e.key.toLowerCase() === "j"
+          ) {
+            draft(true);
+            return true;
+          }
           const { selection } = view.state;
           const node = selection.$from.nodeAfter;
           if (
@@ -224,10 +241,6 @@ function Desk({ d }: { d: Item }) {
           return true;
         },
         attributes: { "aria-label": "Documento editable", spellcheck: "true" },
-      },
-      onSelectionUpdate: ({ editor }) => {
-        const { from, to } = editor.state.selection;
-        select(editor.state.doc.textBetween(from, to, "\n"));
       },
       onUpdate: ({ editor, transaction }) => {
         if (binary) return;
@@ -580,6 +593,7 @@ function Desk({ d }: { d: Item }) {
                   <>
                     <Toolbar
                       ed={ed}
+                      draft={() => draft(true)}
                       annotate={annotate}
                       insertField={() => pickField("insert")}
                     />
@@ -590,6 +604,9 @@ function Desk({ d }: { d: Item }) {
                         edit={field === "insert" ? undefined : field}
                         exit={() => pickField(undefined)}
                       />
+                    )}
+                    {drafting && (
+                      <Drafting ed={ed} doc={d} exit={() => draft(false)} />
                     )}
                   </>
                 )}
@@ -605,30 +622,9 @@ function Desk({ d }: { d: Item }) {
                     <BubbleMenu editor={ed} className="bubble">
                       {mode === "Edición" && <Format ed={ed} />}
                       <Btn onClick={() => annotate(false)}>Comentar</Btn>
-                      <select
-                        aria-label="Acción IA"
-                        value=""
-                        onChange={(e) => {
-                          panel("Asistente");
-                          ask(e.target.value + " · " + selection);
-                        }}
-                      >
-                        <option value="">IA</option>
-                        {[
-                          "Mejorar redacción",
-                          "Corregir ortografía",
-                          "Explicar",
-                          "Reformular",
-                          "Simplificar",
-                          "Ampliar",
-                          "Traducir",
-                          "Identificar riesgos",
-                          "Buscar fundamento",
-                          "Contrastar con guía",
-                        ].map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
+                      {mode === "Edición" && (
+                        <Btn onClick={() => draft(true)}>Reescribir</Btn>
+                      )}
                     </BubbleMenu>
                     {mode === "Edición" && (
                       <FloatingMenu editor={ed} className="bubble">
@@ -712,14 +708,11 @@ function Desk({ d }: { d: Item }) {
             </div>
             {right === "Asistente" ? (
               <Chat
-                key={prompt}
                 chat={list("chat").find(
                   (c) => c.parent === d.id && c.tag !== "Secundario",
                 )}
-                prompt={prompt}
                 initial={d.matter}
                 document={d}
-                selection={selection}
                 onQuote={(q) => {
                   if (binary) toast(q);
                   else if (ed) {
@@ -727,7 +720,6 @@ function Desk({ d }: { d: Item }) {
                     if (window.innerWidth <= 900) panel("");
                   }
                 }}
-                onSuggest={(t) => annotate(true, t)}
               />
             ) : (
               <div className="stack pad scroll">

@@ -13,7 +13,6 @@ import {
   Square,
   BookOpen,
   Clock3,
-  Scissors,
   X,
 } from "lucide-react";
 import {
@@ -188,9 +187,7 @@ export function Chat({
   chat,
   prompt = "",
   document,
-  selection = "",
   onQuote,
-  onSuggest,
   inline = false,
   initialIds,
   secondary,
@@ -199,9 +196,7 @@ export function Chat({
   chat?: Item;
   prompt?: string;
   document?: Item;
-  selection?: string;
   onQuote?: (q: string) => void;
-  onSuggest?: (t: string) => void;
   inline?: boolean;
   initialIds?: string[];
   secondary?: boolean;
@@ -673,17 +668,6 @@ export function Chat({
       save(doc, "Informe preparado", mounted.current);
       message.artifact = doc.id;
     }
-    if (selection && question.includes(selection)) {
-      message.quote = selection;
-      message.source = document?.id;
-      message.a =
-        "Propuesta de redacción\n\n" +
-        selection
-          .replace(/\s+/g, " ")
-          .replace(/deberá de/gi, "deberá")
-          .replace(/por medio del presente/gi, "por este escrito") +
-        "\n\nValida esta propuesta antes de incorporarla.";
-    }
     if (mounted.current || sessionStorage.getItem(draftKey) === question)
       sessionStorage.removeItem(draftKey);
     write("");
@@ -820,15 +804,6 @@ export function Chat({
                             Crear borrador
                           </Btn>
                         )}
-                        {onSuggest && (
-                          <Btn
-                            onClick={() =>
-                              onSuggest(msg.a.split("\n\n")[1] || msg.a)
-                            }
-                          >
-                            Proponer cambio
-                          </Btn>
-                        )}
                       </div>
                     )}
                   </>
@@ -839,15 +814,6 @@ export function Chat({
           </div>
         )}
         <div className="composeArea">
-          {selection && (
-            <Btn
-              className="source"
-              onClick={() => write("Mejora esta redacción · " + selection)}
-            >
-              <Scissors />
-              Usar selección
-            </Btn>
-          )}
           {choices.length > 0 && (
             <div className="actionBox stack">
               <b>¿A qué asunto te refieres?</b>

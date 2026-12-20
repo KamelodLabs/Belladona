@@ -62,10 +62,12 @@ export function Toolbar({
   ed,
   annotate,
   insertField,
+  draft,
 }: {
   ed: Editor;
   annotate: (change: boolean) => void;
   insertField: () => void;
+  draft: () => void;
 }) {
   const [find, set] = useState(false);
   const run = () => ed.chain().focus();
@@ -156,6 +158,9 @@ export function Toolbar({
         if ((e.target as Element).closest("button")) e.preventDefault();
       }}
     >
+      <Btn aria-keyshortcuts="Control+j Meta+j" onClick={draft}>
+        Redactar
+      </Btn>
       <Btn label="Insertar campo" onClick={insertField}>
         @ Campo
       </Btn>
