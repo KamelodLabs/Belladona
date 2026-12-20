@@ -1,3 +1,4 @@
+import { DocumentReader, Viewer, isBinary } from "./reader";
 import { commentAnchors, mapNote } from "./comment-anchors";
 import { useComments } from "./comments";
 import { useView } from "./view";
@@ -21,11 +22,11 @@ import {
   BookOpen,
 } from "lucide-react";
 import { useApp, go, open, update, visit, toast } from "./store";
-import { DeliveryMenu, isBinary } from "./delivery";
+import { DeliveryMenu } from "./delivery";
 import { VersionHistory } from "./version-history";
 import { fold, snapshot, row, type Item } from "./model";
-import { plain, original, importFiles } from "./files";
-import { A, Btn, Header, Rows, Empty, Find } from "./ui";
+import { plain, importFiles } from "./files";
+import { A, Btn, Header, Rows, Find } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format, EditorMenu } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
@@ -38,30 +39,6 @@ import {
 } from "./legal-fields";
 import { Chat } from "./assistant";
 import "katex/dist/katex.min.css";
-function Viewer({ d }: { d: Item }) {
-  const [url, set] = useState("");
-  useEffect(() => {
-    let link = "",
-      live = true;
-    original(d.file!)
-      .then((file) => {
-        if (live) {
-          link = URL.createObjectURL(file);
-          set(link);
-        }
-      })
-      .catch(() => toast("No se pudo abrir el archivo"));
-    return () => {
-      live = false;
-      URL.revokeObjectURL(link);
-    };
-  }, [d.file]);
-  return url ? (
-    <iframe className="viewer" src={url} title={d.name} />
-  ) : (
-    <Empty>No se pudo cargar la vista previa. Descarga el original.</Empty>
-  );
-}
 function locate(ed: Editor, quote: string) {
   let found = -1;
   ed.state.doc.descendants((node, pos) => {
@@ -857,7 +834,11 @@ function Desk({ d }: { d: Item }) {
           )}
         </div>
         {right && (
-          <aside className="inspector" data-comments={right === "Comentarios"}>
+          <aside
+            className="inspector"
+            data-comments={right === "Comentarios"}
+            data-reference-panel={right === "Consultar documento"}
+          >
             <div
               className="handle"
               onPointerDown={(e) =>
@@ -879,11 +860,7 @@ function Desk({ d }: { d: Item }) {
                 (active ? (
                   <>
                     <b>{active.name}</b>
-                    {isBinary(active) ? (
-                      <Viewer key={active.id} d={active} />
-                    ) : (
-                      <p className="pre">{active.text}</p>
-                    )}
+                    <DocumentReader key={active.id} doc={active} expand />
                   </>
                 ) : (
                   <p>El documento ya no está disponible.</p>

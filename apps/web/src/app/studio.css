@@ -737,11 +737,7 @@
 .embedded .question {
   max-width: 100%;
 }
-.embedded .sourcePanel {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-}
+
 .side .chatwrap {
   height: 60vh;
 }
@@ -824,8 +820,7 @@ blockquote {
   .fresh {
     padding-top: 7vh;
   }
-  .inspector,
-  .sourcePanel {
+  .inspector {
     position: absolute;
     inset: 0 0 0 auto;
     z-index: 5;
@@ -1146,8 +1141,7 @@ blockquote {
   width: 100%;
   min-width: 0;
 }
-.revisionDiff .pre,
-.revisionPreview {
+.revisionDiff .pre {
   background: var(--soft);
   max-height: 28dvh;
   overflow: auto;
@@ -1155,12 +1149,7 @@ blockquote {
   border-radius: var(--round);
   line-height: 1.65;
 }
-.revisionPreview img {
-  max-width: 100%;
-}
-.revisionPreview h1 {
-  font-size: 18px;
-}
+
 .revisionDiff span:first-child {
   color: var(--green);
 }

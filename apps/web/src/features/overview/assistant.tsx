@@ -1,3 +1,4 @@
+import { DocumentReader } from "./reader";
 import { context, objective, parseSchedule, visualize } from "./planner";
 import { jobs, persist, Response } from "./actions";
 import { Controls, notes, Orb } from "./agent";
@@ -755,16 +756,16 @@ export function Chat({
     sessionStorage.setItem(draftKey, next);
     area.current?.focus();
   }
-  const cited = get(source?.source);
+  const cited = all.find((doc) => doc.id === source?.source);
   const quote = source?.quote || "";
   const citedText =
-    source?.sourceText ||
+    source?.sourceText ??
     (source?.revision !== undefined &&
     source.revision !== (cited?.versions?.length || 0)
       ? cited?.versions?.[source.revision]?.text
-      : cited?.text) ||
+      : cited?.text) ??
     "";
-  const at = citedText.indexOf(quote);
+
   return (
     <div
       className={
@@ -861,7 +862,14 @@ export function Chat({
                           onClick={() => {
                             if (get(msg.source)?.kind === "task")
                               visit(get(msg.source)!);
-                            else if (onQuote && msg.source === document?.id)
+                            else if (
+                              onQuote &&
+                              document &&
+                              msg.source === document.id &&
+                              msg.sourceText !== undefined &&
+                              msg.sourceText === document.text &&
+                              msg.revision === (document.versions?.length || 0)
+                            )
                               onQuote(msg.quote || "");
                             else view(msg);
                           }}
@@ -1094,27 +1102,16 @@ export function Chat({
         </Modal>
       )}
       {source && cited && (
-        <aside className="sourcePanel stack">
+        <Modal drawer title={cited.name} exit={() => view(undefined)}>
           <div className="between">
-            <h3>{cited.name}</h3>
-            <Btn label="Cerrar fuente" onClick={() => view(undefined)}>
-              <X />
-            </Btn>
+            <small>Versión citada · {(source.revision || 0) + 1}</small>
+            <A to={"/studio/" + cited.id}>Abrir documento actual</A>
           </div>
-          <small>Versión {(source.revision || 0) + 1}</small>
-          <p className="pre">
-            {at >= 0 ? (
-              <>
-                {citedText.slice(0, at)}
-                <mark>{quote}</mark>
-                {citedText.slice(at + quote.length)}
-              </>
-            ) : (
-              quote
-            )}
-          </p>
-          <A to={"/studio/" + cited.id}>Abrir documento actual</A>
-        </aside>
+          <DocumentReader
+            doc={{ name: cited.name, text: citedText }}
+            quote={quote}
+          />
+        </Modal>
       )}
     </div>
   );

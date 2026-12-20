@@ -1,3 +1,4 @@
+import { DocumentReader } from "./reader";
 import { DeliveryMenu } from "./delivery";
 import { useView } from "./view";
 import { useState } from "react";
@@ -253,10 +254,10 @@ function Tool({ d }: { d: Item }) {
                 ))}
             </article>
           ))
+        ) : filled ? (
+          <DocumentReader doc={{ name: d.name, json: filled }} expand />
         ) : (
-          <article className="pre">
-            {filled ? documentText(filled) : text}
-          </article>
+          <article className="pre">{text}</article>
         )}
         {type === "flow" ? (
           <div className="stack">

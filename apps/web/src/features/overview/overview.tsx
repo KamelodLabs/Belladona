@@ -1,4 +1,5 @@
 "use client";
+import { DocumentReader, isBinary } from "./reader";
 import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -195,7 +196,7 @@ function Route() {
 }
 function ContextPanel() {
   const { panel } = useStateDB()!;
-  const { get, list } = useApp();
+  const { get, list, p } = useApp();
   if (!panel) return null;
   const { kind, id, ids } = panel;
   const d = get(id);
@@ -235,7 +236,9 @@ function ContextPanel() {
               <Favorite d={d} />
               <Btn className="primary" onClick={() => visit(d)}>
                 {kind === "doc"
-                  ? "Editar en Estudio"
+                  ? isBinary(d) || p.role === "Lector"
+                    ? "Abrir en Estudio"
+                    : "Editar en Estudio"
                   : kind === "case"
                     ? "Abrir expediente"
                     : "Abrir cliente"}
@@ -251,22 +254,34 @@ function ContextPanel() {
                 </Btn>
               )}
             </div>
-            <small>
-              {[
-                d.folio,
-                d.tag,
-                d.status,
-                d.email,
-                d.phone,
-                get(d.client)?.name,
-                get(d.matter)?.name,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </small>
-            <article className="excerpt">
-              {d.text || "Sin texto disponible"}
-            </article>
+            {kind === "doc" ? (
+              <DocumentReader
+                doc={d}
+                caption={[d.status, get(d.matter)?.name]
+                  .filter(Boolean)
+                  .join(" · ")}
+              />
+            ) : (
+              <>
+                {" "}
+                <small>
+                  {[
+                    d.folio,
+                    d.tag,
+                    d.status,
+                    d.email,
+                    d.phone,
+                    get(d.client)?.name,
+                    get(d.matter)?.name,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+                <article className="excerpt">
+                  {d.text || "Sin texto disponible"}
+                </article>
+              </>
+            )}{" "}
             {kind === "case" && (
               <>
                 <h3>Próximas tareas</h3>

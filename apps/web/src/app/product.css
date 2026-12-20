@@ -876,13 +876,7 @@ dialog::backdrop {
   margin-top: 12px;
   font-size: 12px;
 }
-.sourcePanel {
-  width: min(420px, 100%);
-  border-left: 1px solid var(--rule);
-  padding: 22px;
-  overflow: auto;
-  background: var(--paper);
-}
+
 .sidebar nav > button {
   width: 100%;
   justify-content: flex-start;

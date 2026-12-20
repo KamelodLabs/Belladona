@@ -1,3 +1,4 @@
+import { isBinary } from "./reader";
 import { Download, FileText, Printer } from "lucide-react";
 import { type Item } from "./model";
 import { download } from "./store";
@@ -5,10 +6,6 @@ import { getFile, plain, word } from "./files";
 import { pendingFields } from "./legal-fields";
 import { EditorMenu } from "./toolbar";
 import { A, Btn } from "./ui";
-
-export function isBinary(d: Item) {
-  return !!d.file && /\.(pdf|png|jpg|jpeg)$/i.test(d.name);
-}
 
 export function DeliveryMenu({
   d,

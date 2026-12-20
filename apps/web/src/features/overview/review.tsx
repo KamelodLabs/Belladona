@@ -1,3 +1,4 @@
+import { ReadButton } from "./reader";
 import { useView } from "./view";
 import { askText } from "./store";
 import { useState } from "react";
@@ -54,7 +55,7 @@ export function Compare({ selection }: { selection?: string[] }) {
           <A to="/library">Biblioteca</A>
         </Header>
       )}
-      <section className="stack">
+      <section className="stack comparison">
         <div className="pair">
           <label>
             Original
@@ -137,7 +138,7 @@ export function Compare({ selection }: { selection?: string[] }) {
           </div>
           <Btn
             className="primary"
-            disabled={!diff || !changes.length}
+            disabled={app.p.role === "Lector" || !diff || !changes.length}
             onClick={() => {
               const d = row("doc", "Conciliado · " + b!.name, {
                 matter: b?.matter,
@@ -167,9 +168,13 @@ export function Compare({ selection }: { selection?: string[] }) {
               {changes.length} fragmentos modificados ·{" "}
               {Object.keys(decisions).length} revisados
             </small>
-            <div className={mode === "Paralela" ? "pair" : ""}>
+            <div
+              className={
+                mode === "Paralela" ? "comparisonPages pair" : "comparisonPages"
+              }
+            >
               {(mode === "Paralela" ? ["old", "new"] : ["both"]).map((s) => (
-                <article key={s} className="pre paper">
+                <article key={s} className="pre paper readerPaper">
                   {diff.map((x, i) =>
                     x.added
                       ? s !== "old" &&
@@ -736,10 +741,14 @@ function Matrix({ d }: { d: Item }) {
               <blockquote>
                 {extract(active.text || "", columns[idx])}
               </blockquote>
-              <details>
-                <summary>Ver fuente completa</summary>
-                <p className="pre">{active.text}</p>
-              </details>
+              <ReadButton
+                label="Ver fuente completa"
+                doc={
+                  d.type === "Carpeta"
+                    ? { name: active.name, text: active.text }
+                    : active
+                }
+              />
               <Btn
                 onClick={async () => {
                   const v = await askText(

@@ -1,3 +1,4 @@
+import { DocumentReader, ReadButton } from "./reader";
 import { askText } from "./store";
 import { pendingFields } from "./legal-fields";
 import { useState } from "react";
@@ -281,7 +282,11 @@ export function Shared({ matter }: { matter: string }) {
           <small>
             {get(d.parent)?.recipient} · {dateLabel(d.at)}
           </small>
-          <p className="pre">{d.text}</p>
+          {d.file ? (
+            <ReadButton label="Ver entrega" doc={d} />
+          ) : (
+            <p className="pre">{d.text}</p>
+          )}
           <div className="flex">
             {d.file && (
               <Btn onClick={() => getFile(d, true)}>Descargar original</Btn>
@@ -456,7 +461,7 @@ export function Portal() {
             <article key={d.id}>
               <details>
                 <summary>{d.name}</summary>
-                <p className="pre">{d.text}</p>
+                <DocumentReader doc={{ name: d.name, text: d.text }} />
               </details>
               {s.download && (
                 <Btn onClick={() => download(d.name + ".txt", d.text || "")}>

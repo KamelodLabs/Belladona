@@ -220,20 +220,20 @@ export async function importFiles(
   }
   return ids;
 }
+export async function downloadOriginal(d: Pick<Item, "name" | "file">) {
+  if (!d.file) return;
+  try {
+    download(d.name, await original(d.file));
+  } catch {
+    toast("Original no disponible");
+  }
+}
 export async function getFile(d: Item, raw = false) {
   if (!raw && pendingFields(d))
     return toast(
       "Completa los campos pendientes en Estudio antes de descargar.",
     );
-  if (d.file && (raw || !d.json)) {
-    try {
-      download(d.name, await original(d.file));
-      return;
-    } catch {
-      toast("Original no disponible");
-      return;
-    }
-  }
+  if (d.file && (raw || !d.json)) return downloadOriginal(d);
   download(d.name.replace(/\.docx$/i, "") + ".docx", word(d));
 }
 export function csv(name: string, rows: string[][]) {

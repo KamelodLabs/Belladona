@@ -1,28 +1,22 @@
 import { mapNote } from "./comment-anchors";
-import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { type Editor } from "@tiptap/react";
 import { closeHistory } from "@tiptap/pm/history";
 import { useState } from "react";
 import { diffWordsWithSpace } from "diff";
 import { snapshot, type Version, type Item } from "./model";
 import { canRestore, askText, toast, update, useApp } from "./store";
-import { extensions } from "./extensions";
+import { DocumentReader } from "./reader";
 import { plain } from "./files";
 import { Btn } from "./ui";
 
 function Preview({ version, index }: { version: Version; index: number }) {
-  const preview = useEditor({
-    content: version.json || plain(version.text),
-    editable: false,
-    immediatelyRender: false,
-    extensions,
-  });
   return (
     <div
       className="revisionPreview"
       role="region"
       aria-label={"Vista previa de v" + (index + 1)}
     >
-      <EditorContent editor={preview} />
+      <DocumentReader doc={version} expand />
     </div>
   );
 }
