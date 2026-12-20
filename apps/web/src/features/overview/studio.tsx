@@ -77,7 +77,7 @@ function locate(ed: Editor, quote: string) {
   return true;
 }
 export default function Studio() {
-  const { current, list, get } = useApp();
+  const { current, list, get, editorRevision, p } = useApp();
   const [q, set] = useView<string>("search", "");
   const matches = (d: Item) =>
     fold([d.name, d.folio, get(d.matter)?.name, d.text].join(" ")).includes(
@@ -148,7 +148,12 @@ export default function Studio() {
         </section>
       </>
     );
-  return <Desk d={current} />;
+  return (
+    <Desk
+      key={JSON.stringify([current.id, editorRevision, p.role])}
+      d={current}
+    />
+  );
 }
 function Desk({ d }: { d: Item }) {
   const { p, list, get } = useApp();
@@ -487,7 +492,11 @@ function Desk({ d }: { d: Item }) {
           <aside className="explorer stack">
             <div className="between">
               <b>Explorador</b>
-              <Btn label="Nuevo documento" onClick={newDoc}>
+              <Btn
+                disabled={p.role === "Lector"}
+                label="Nuevo documento"
+                onClick={newDoc}
+              >
                 <Plus />
               </Btn>
               <Btn label="Ocultar explorador" onClick={() => explore(false)}>
@@ -524,6 +533,7 @@ function Desk({ d }: { d: Item }) {
               <input
                 type="file"
                 multiple
+                disabled={p.role === "Lector"}
                 onChange={(e) =>
                   void importFiles(Array.from(e.target.files || []), d.matter)
                 }
@@ -639,7 +649,12 @@ function Desk({ d }: { d: Item }) {
                     <EditorContent editor={ed} />
                     <BubbleMenu editor={ed} className="bubble">
                       {mode === "Edición" && <Format ed={ed} />}
-                      <Btn onClick={() => annotate(false)}>Comentar</Btn>
+                      <Btn
+                        disabled={p.role === "Lector"}
+                        onClick={() => annotate(false)}
+                      >
+                        Comentar
+                      </Btn>
                       {mode === "Edición" && (
                         <Btn onClick={() => draft(true)}>Reescribir</Btn>
                       )}
@@ -796,7 +811,11 @@ function Desk({ d }: { d: Item }) {
                 )}
                 {right === "Versiones" && (
                   <>
-                    <Btn className="outline" onClick={version}>
+                    <Btn
+                      disabled={p.role === "Lector"}
+                      className="outline"
+                      onClick={version}
+                    >
                       Guardar instantánea
                     </Btn>
                     {d.versions?.map((v, i) => (
@@ -849,11 +868,15 @@ function Desk({ d }: { d: Item }) {
                         </p>
                         <Btn
                           className="outline"
+                          disabled={p.role === "Lector"}
                           onClick={() => endTracking(true)}
                         >
                           Aceptar todos
                         </Btn>
-                        <Btn onClick={() => endTracking(false)}>
+                        <Btn
+                          disabled={p.role === "Lector"}
+                          onClick={() => endTracking(false)}
+                        >
                           Rechazar todos
                         </Btn>
                         <Btn
@@ -869,7 +892,11 @@ function Desk({ d }: { d: Item }) {
                         </Btn>
                       </article>
                     )}
-                    <Btn className="outline" onClick={() => annotate(false)}>
+                    <Btn
+                      disabled={p.role === "Lector"}
+                      className="outline"
+                      onClick={() => annotate(false)}
+                    >
                       Añadir comentario
                     </Btn>
                     {notes.map((n, i) => (
@@ -890,7 +917,7 @@ function Desk({ d }: { d: Item }) {
                         {n.replies?.map((r, j) => (
                           <blockquote key={j}>{r}</blockquote>
                         ))}
-                        {!n.done && (
+                        {!n.done && p.role !== "Lector" && (
                           <div className="flex">
                             <Btn
                               onClick={async () => {

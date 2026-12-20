@@ -18,6 +18,7 @@ type DialogState = {
   parent?: string;
 };
 type State = {
+  editorRevision?: number;
   running?: { name: string; controller: AbortController }[];
   question?: {
     title: string;
@@ -44,7 +45,28 @@ function load() {
     const db: DB = saved ? JSON.parse(saved) : seed();
     if (!Array.isArray(db.items) || !db.prefs) throw Error();
     if (!saved) localStorage.setItem(dataKey, JSON.stringify(db));
-    emit({ db, path: location.pathname, error: "" });
+    const previous = state;
+    const [page, id] = location.pathname.split("/").slice(1);
+    // A remote edit replaces the ProseMirror state, including its undo history.
+    const refresh =
+      previous &&
+      page === "studio" &&
+      id &&
+      (previous.db.prefs.role !== db.prefs.role ||
+        JSON.stringify(previous.db.items.find((d) => d.id === id)) !==
+          JSON.stringify(db.items.find((d) => d.id === id)));
+    if (refresh) {
+      previous.question?.resolve("");
+      emit({
+        db,
+        path: location.pathname,
+        error: "",
+        editorRevision: (previous.editorRevision || 0) + 1,
+        question: undefined,
+        modal: undefined,
+      });
+      toast("Se actualizó el editor por cambios en otra pestaña.");
+    } else emit({ db, path: location.pathname, error: "" });
   } catch {
     emit({
       db: state?.db || seed(),
@@ -89,12 +111,13 @@ export const useStateDB = () =>
     () => undefined,
   );
 export function useApp() {
-  const { db, path, modal } = useStateDB()!;
+  const { db, path, modal, editorRevision } = useStateDB()!;
   const [page = "assistant", id, tab, sub] = path.split("/").filter(Boolean);
   const get = (key?: string) => db.items.find((d) => d.id === key);
   const list = (k: Kind) => db.items.filter((d) => d.kind === k && !d.trash);
   return {
     db,
+    editorRevision,
     path,
     modal,
     page,

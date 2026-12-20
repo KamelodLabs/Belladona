@@ -69,6 +69,7 @@ export function FieldPicker({
   const [draft, set] = useState(edit);
   const [options, define] = useState("");
   const [error, fail] = useState("");
+  const [original] = useState(ed.state.doc);
   const [existing] = useState(() => fieldsOf(ed.getJSON()));
   const available = [
     ...existing,
@@ -87,7 +88,9 @@ export function FieldPicker({
   );
 
   function apply(field: LegalField) {
-    if (!ed.isEditable || p.role === "Lector") return;
+    if (ed.isDestroyed || !ed.isEditable || p.role === "Lector") return;
+    if (ed.state.doc !== original)
+      return fail("El documento cambió. Vuelve a abrir el campo.");
     const { state, view } = ed;
     const tr = closeHistory(state.tr);
     if (edit) {

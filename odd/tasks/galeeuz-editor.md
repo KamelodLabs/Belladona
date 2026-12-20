@@ -16,7 +16,9 @@ Public references (not private product tests): [Docs](https://support.google.com
 - [x] E4 Contextual drafting. Replace canned AI actions with inline instructions via keyboard and touch, review and reject before applying, protect stale ranges and structure, distinguish local demo and connected model. Test cancellation and errors.
 - [x] E5 Writing workspace. Reduce permanent controls and sidebars; keep advanced actions reachable. Test editor compatibility, measurements and mobile. Run full checks.
 
-All units delegated direct (coordinated changes and browser work). No strict TDD setting found; regression first, pnpm --filter @belladona/web test, check-types, focused Playwright Edge and diff check. Final pnpm verify and pnpm smoke. RDD off globally. Forecast 1,400–2,200 authored lines; one local child per cohesive slice, review size tracked, no PRs. Next: E6.
+- [x] E6 Protect pasted fields, concurrent edits and live reader transitions; exercise clipboard and multiple tabs, then repeat production checks.
+
+All units delegated direct (coordinated changes and browser work). No strict TDD setting found; regression first, pnpm --filter @belladona/web test, check-types, focused Playwright Edge and diff check. Final pnpm verify and pnpm smoke. RDD off globally. Forecast 1,400–2,200 authored lines; one local child per cohesive slice, review size tracked, no PRs. Next: local evaluation.
 
 E1 | editor-fields. Typed data separate from the display string; retain marks and leading zeros. RED missing module → 17/17 web tests, types, package lint and diff pass. Risk medium (generated AGENTS excluded).
 
@@ -27,3 +29,5 @@ E2 519d668 (428). E3 | editor-templates. Edge template/pending tests initially f
 E3 0bfde14 (375). E4 | editor-drafting. Edge drafting initially failed → 3/3 including simulated transport boundaries; 18/18 unit tests, types, lint and diff pass. Medium risk. Single uniform text range only; no live model test. Local rules identified separately. Before PR split transport refactor or request size approval.
 
 E4 6df0d77 (474). E5 | editor-workspace. Edge production 75/75, smoke 4/4, web build, 18 unit tests, types and lint passed. Toolbar 23 → 7, width 468 → 673, desktop y=177, phone y=186, no page overflow. Medium risk. Before PR separate toolbar and layout changes (>400). Initial verify blocked by untracked Next-generated AGENTS. Follow-up E6 required for concurrent changes, field paste and role transitions.
+
+E5 b222c13 (714). E6 | editor-safety. Reproduced all three failures. Paste uses destination values or pending; external revisions and role changes reset stale editor state. Edge safety + fields 5/5; unit 18/18, types, focused lint and diff clean. Medium risk. Local tabs are not transactional collaboration.

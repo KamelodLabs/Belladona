@@ -28,7 +28,14 @@ import { gapCursor } from "@tiptap/pm/gapcursor";
 import { dropCursor } from "@tiptap/pm/dropcursor";
 import { tableEditing } from "@tiptap/pm/tables";
 import { Plugin } from "@tiptap/pm/state";
-import { fieldFrom, formatField } from "./legal-fields";
+import { Fragment, Slice, type Node as DocumentNode } from "@tiptap/pm/model";
+import {
+  fieldFrom,
+  formatField,
+  fieldKey,
+  fieldNode,
+  type LegalField,
+} from "./legal-fields";
 const historyKeys = Extension.create({
   name: "localHistory",
   addProseMirrorPlugins: () => [history(), dropCursor(), gapCursor()],
@@ -214,7 +221,10 @@ function reference(name: string) {
         "data-ref": node.attrs.ref,
         ...(variable
           ? {
-              "data-field": JSON.stringify(fieldFrom(node.attrs)),
+              "data-field": JSON.stringify({
+                ...fieldFrom(node.attrs),
+                value: "",
+              }),
               "data-pending": String(!formatField(fieldFrom(node.attrs))),
             }
           : {}),
@@ -224,6 +234,46 @@ function reference(name: string) {
     renderText: ({ node }) => label(node.attrs),
   });
 }
+// Typed values belong to a document, not to the clipboard. Reuse only
+// destination fields; anything else must be completed before publication.
+function portableFields(slice: Slice, destination?: DocumentNode) {
+  const fields = new Map<string, LegalField>();
+  destination?.descendants((node) => {
+    if (node.type.name === "templateVariable") {
+      const existing = fieldFrom(node.attrs);
+      fields.set(fieldKey(existing.name), existing);
+    }
+  });
+  function rewrite(fragment: Fragment): Fragment {
+    const nodes: DocumentNode[] = [];
+    fragment.forEach((node) => {
+      if (node.type.name === "templateVariable") {
+        const source = fieldFrom(node.attrs);
+        const field = fields.get(fieldKey(source.name)) || {
+          ...source,
+          value: "",
+        };
+        nodes.push(node.type.create(fieldNode(field).attrs, null, node.marks));
+      } else nodes.push(node.isLeaf ? node : node.copy(rewrite(node.content)));
+    });
+    return Fragment.fromArray(nodes);
+  }
+  return new Slice(rewrite(slice.content), slice.openStart, slice.openEnd);
+}
+const fieldClipboard = Extension.create({
+  name: "fieldClipboard",
+  addProseMirrorPlugins() {
+    return [
+      new Plugin({
+        props: {
+          transformCopied: (slice) => portableFields(slice),
+          transformPasted: (slice, view) =>
+            portableFields(slice, view.state.doc),
+        },
+      }),
+    ];
+  },
+});
 // Keep the local demo from fetching third-party pixels embedded in pasted documents.
 const localMedia = Extension.create({
   name: "localMedia",
@@ -285,5 +335,6 @@ export const extensions = [
   typography,
   paragraphSpacing,
   ...referenceTypes.map(reference),
+  fieldClipboard,
   localMedia,
 ];
