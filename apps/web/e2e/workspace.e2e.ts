@@ -288,10 +288,10 @@ test("compara desde Biblioteca y conserva la selección", async ({
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto("/library");
   await p
-    .getByLabel("Seleccionar Contrato de suministro", { exact: true })
+    .getByLabel("Seleccionar Contrato de suministro.docx", { exact: true })
     .check();
   await p
-    .getByLabel("Seleccionar Inventario de bienes", { exact: true })
+    .getByLabel("Seleccionar Inventario de bienes.docx", { exact: true })
     .check();
   await click(p, "Comparar");
   await expect(p.locator("dialog .pair")).toBeVisible();
