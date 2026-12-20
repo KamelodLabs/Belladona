@@ -27,10 +27,29 @@ import {
   Bell,
   ArrowRight,
 } from "lucide-react";
-import { useStateDB, useApp, open, go, prefs, retry } from "./store";
+import {
+  inspect,
+  dismiss,
+  visit,
+  useStateDB,
+  useApp,
+  open,
+  prefs,
+  retry,
+} from "./store";
 import { day } from "./model";
-import { A, Btn, Header, Results, Field, Rows, Question } from "./ui";
-import { Assistant, Brand } from "./assistant";
+import {
+  Modal,
+  Favorite,
+  A,
+  Btn,
+  Header,
+  Results,
+  Field,
+  Rows,
+  Question,
+} from "./ui";
+import { Assistant, Brand, Chat } from "./assistant";
 import { Records, Library } from "./records";
 import { Tools } from "./tools";
 import { Portal } from "./sharing";
@@ -174,10 +193,107 @@ function Route() {
       );
   }
 }
+function ContextPanel() {
+  const { panel } = useStateDB()!;
+  const { get, list } = useApp();
+  if (!panel) return null;
+  const { kind, id, ids } = panel;
+  const d = get(id);
+  const matter = d?.kind === "case" ? d.id : d?.matter;
+  const heading =
+    kind === "ask"
+      ? "Consulta · " + (d?.name || "Documentos seleccionados")
+      : d?.name ||
+        {
+          history: "Historial",
+          favorites: "Favoritos",
+          recent: "Recientes",
+          compare: "Comparar versiones",
+        }[kind] ||
+        "Detalle";
+  return (
+    <Modal key={kind + id} title={heading} exit={dismiss} drawer>
+      {kind === "compare" ? (
+        <Compare selection={ids || []} />
+      ) : ["history", "favorites", "recent"].includes(kind) ? (
+        <Results mode={kind} />
+      ) : kind === "ask" || kind === "chat" ? (
+        <Chat
+          inline
+          initial={matter}
+          chat={d?.kind === "chat" ? d : undefined}
+          initialIds={ids}
+        />
+      ) : (
+        d && (
+          <>
+            <div className="flex">
+              <Favorite d={d} />
+              <Btn className="primary" onClick={() => visit(d)}>
+                {kind === "doc"
+                  ? "Editar en Estudio"
+                  : kind === "case"
+                    ? "Abrir expediente"
+                    : "Abrir cliente"}
+              </Btn>
+              {kind !== "client" && (
+                <Btn
+                  className="outline"
+                  onClick={() =>
+                    inspect("ask", id, kind === "doc" ? [d.id] : undefined)
+                  }
+                >
+                  Consultar al asistente
+                </Btn>
+              )}
+            </div>
+            <small>
+              {[
+                d.folio,
+                d.tag,
+                d.status,
+                d.email,
+                d.phone,
+                get(d.client)?.name,
+                get(d.matter)?.name,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
+            </small>
+            <article className="excerpt">
+              {d.text || "Sin texto disponible"}
+            </article>
+            {kind === "case" && (
+              <>
+                <h3>Próximas tareas</h3>
+                <Rows
+                  items={list("task")
+                    .filter((t) => t.matter === id && t.status !== "Hecha")
+                    .sort((a, b) => a.date!.localeCompare(b.date!))}
+                />
+              </>
+            )}
+            {kind === "client" && (
+              <>
+                <h3>Expedientes</h3>
+                <Rows items={list("case").filter((t) => t.client === id)} />
+              </>
+            )}
+          </>
+        )
+      )}
+    </Modal>
+  );
+}
 function Workspace() {
-  const { page, p, list, path } = useApp();
+  const { page, p, list, path, current } = useApp();
   const [mobile, set] = useState(false),
     [alerts, show] = useState(false);
+  const group = ["reviews", "compare"].includes(page)
+    ? "library"
+    : ["templates", "flows", "forms", "guides"].includes(page)
+      ? "tools"
+      : page;
   const portal = page === "p";
   const tiny = p.sidebar === "mini";
   useEffect(() => {
@@ -258,14 +374,17 @@ function Workspace() {
         <div className="navtop">
           <Btn
             className="primary"
-            label="Nueva consulta"
+            label="Crear nuevo"
             onClick={() => {
               set(false);
-              go("/assistant/new/" + crypto.randomUUID());
+              open("create", {
+                matter: current?.kind === "case" ? current.id : current?.matter,
+                parent: current?.kind === "client" ? current.id : undefined,
+              });
             }}
           >
             <Plus />
-            <span>Nueva consulta</span>
+            <span>Crear nuevo</span>
           </Btn>
           <Btn
             label="Buscar ⌘ K"
@@ -280,27 +399,44 @@ function Workspace() {
           </Btn>
         </div>
         <nav>
-          {links.map(([key, label, I], i) => (
-            <div key={key}>
-              {[6, 9, 13].includes(i) && (
-                <small className="group">
-                  {i === 6 ? "Revisión" : i === 9 ? "Recursos" : "Personal"}
-                </small>
-              )}
-              <A to={"/" + key} className={page === key ? "active" : ""}>
+          {links
+            .filter(([key], i) => i < 6 || key === "tools")
+            .map(([key, label, I]) => (
+              <A
+                key={key}
+                to={"/" + key}
+                className={group === key ? "active" : ""}
+              >
                 <I aria-label={label} />
                 <span>{label}</span>
                 {key === "calendar" && due.length > 0 && (
                   <small className="count">{due.length}</small>
                 )}
               </A>
-            </div>
-          ))}
-          <A to="/recent">
+            ))}
+          <small className="group">Accesos rápidos</small>
+          <Btn
+            label="Favoritos"
+            onClick={() => {
+              set(false);
+              inspect("favorites");
+            }}
+          >
+            <Star />
+            <span>Favoritos</span>
+          </Btn>
+          <Btn
+            label="Recientes"
+            onClick={() => {
+              set(false);
+              inspect("recent");
+            }}
+          >
             <Clock3 />
             <span>Recientes</span>
-          </A>
+          </Btn>
           {list("case")
+            .filter((d) => d.star)
             .slice(0, 3)
             .map((d) => (
               <A key={d.id} to={"/cases/" + d.id} className="recent">
@@ -356,12 +492,13 @@ function Workspace() {
           </Btn>
         </div>
         <Route key={path} />
+        <ContextPanel />
         <div className="bottom">
           {links
             .slice(0, 6)
             .filter((_, i) => i !== 3)
             .map(([k, n, I]) => (
-              <A key={k} to={"/" + k} className={page === k ? "active" : ""}>
+              <A key={k} to={"/" + k} className={group === k ? "active" : ""}>
                 <I />
                 {n}
               </A>

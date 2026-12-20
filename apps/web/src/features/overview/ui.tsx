@@ -1,5 +1,5 @@
 import {
-  useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type ReactNode,
@@ -23,6 +23,7 @@ import {
   Link2,
 } from "lucide-react";
 import {
+  inspect,
   useStateDB,
   finishQuestion,
   go,
@@ -78,7 +79,20 @@ export function A({
       onClick={(e) => {
         if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
           e.preventDefault();
-          go(to);
+          const anchor = e.currentTarget;
+          if (
+            document.startViewTransition &&
+            !matchMedia("(prefers-reduced-motion: reduce)").matches &&
+            anchor.closest("aside nav, td, .tabs, .bottom") &&
+            !document.querySelector("dialog[open]")
+          ) {
+            const record = anchor.closest("td")?.querySelector("b");
+            if (record) record.style.viewTransitionName = "record-title";
+            document.startViewTransition(() => {
+              go(to);
+              if (record) record.style.viewTransitionName = "";
+            });
+          } else go(to);
         }
       }}
     >
@@ -113,20 +127,28 @@ export function Header({
 export function Modal({
   title,
   children,
+  drawer = false,
   exit = close,
 }: {
   title: string;
   children: ReactNode;
+  drawer?: boolean;
   exit?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
+  useLayoutEffect(() => {
     const d = ref.current!;
+    const trigger = document.activeElement;
     d.showModal();
-    return () => d.close();
+    return () => {
+      d.close();
+      if (trigger instanceof HTMLElement && trigger.isConnected)
+        trigger.focus({ preventScroll: true });
+    };
   }, []);
   return (
     <dialog
+      className={drawer ? "drawer" : undefined}
       ref={ref}
       aria-label={title}
       onCancel={exit}
@@ -306,7 +328,13 @@ export function Rows({
         <div key={d.id} className="between line">
           <button
             className="grow start"
-            onClick={() => (onSelect ? onSelect(d) : visit(d))}
+            onClick={() =>
+              onSelect
+                ? onSelect(d)
+                : ["doc", "chat", "case", "client"].includes(d.kind)
+                  ? inspect(d.kind, d.id)
+                  : visit(d)
+            }
           >
             <Icon kind={d.kind} />
             <span className="clip">

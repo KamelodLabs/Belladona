@@ -19,7 +19,7 @@ import {
   CalendarDays,
   ChevronRight,
 } from "lucide-react";
-import { useApp, go, save, visit, update, copy } from "./store";
+import { inspect, useApp, go, save, visit, update, copy } from "./store";
 import { row, fold, lines, dateLabel, type Item, type Message } from "./model";
 import { A, Btn, Header, Modal, Multi, Picker, Rows } from "./ui";
 import { importFiles } from "./files";
@@ -141,10 +141,10 @@ export function Assistant() {
   return (
     <>
       <Header title={chat?.name || "Asistente"}>
-        <A className="outline" to="/history">
+        <Btn className="outline" onClick={() => inspect("history")}>
           <Clock3 />
           Historial
-        </A>
+        </Btn>
         <Btn
           label="Nueva conversación"
           onClick={() => go("/assistant/new/" + crypto.randomUUID())}
@@ -174,6 +174,8 @@ export function Chat({
   selection = "",
   onQuote,
   onSuggest,
+  inline = false,
+  initialIds,
   secondary,
 }: {
   initial?: string;
@@ -183,17 +185,25 @@ export function Chat({
   selection?: string;
   onQuote?: (q: string) => void;
   onSuggest?: (t: string) => void;
+  inline?: boolean;
+  initialIds?: string[];
   secondary?: boolean;
 }) {
   const { list, get, p } = useApp();
-  const embedded = !!onQuote;
+  const embedded = inline || !!onQuote;
   const [draftKey] = useState(
     "draft:" +
-      (chat?.id || document?.id || initial || "general") +
+      (chat?.id ||
+        document?.id ||
+        initialIds?.join("-") ||
+        initial ||
+        "general") +
       (secondary ? "2" : ""),
   );
   const [matter, setMatter] = useState(initial || ""),
-    [ids, choose] = useState(chat?.ids || (document ? [document.id] : [])),
+    [ids, choose] = useState(
+      chat?.ids || initialIds || (document ? [document.id] : []),
+    ),
     [q, write] = useState(
       () => prompt || sessionStorage.getItem(draftKey) || "",
     ),
@@ -219,17 +229,23 @@ export function Chat({
     end.current?.scrollIntoView({ block: "nearest" });
   }, [pending, messages.length]);
   const fresh = !messages.length && !pending;
-  function ask(question: string) {
+  function ask(question: string, scope = matter) {
     if (!question.trim() || pending) return;
-    if (!matter && !ids.length) {
+    if (!scope && !ids.length) {
       show("Documentos");
       return;
     }
-    const docs = ids.length ? selected : matter ? all : [];
+    const docs = ids.length
+      ? selected
+      : list("doc").filter((d) => d.matter === scope);
     const item =
       current ||
-      row("chat", question.slice(0, 52), { matter, ids, parent: document?.id });
-    const message = answer(question, docs, list("task"), get(matter));
+      row("chat", question.slice(0, 52), {
+        matter: scope,
+        ids,
+        parent: document?.id,
+      });
+    const message = answer(question, docs, list("task"), get(scope));
     if (p.tone === "Conciso" || model === "Rápido")
       message.a = message.a.split("\n\n").slice(0, 2).join("\n\n");
     if (model === "Detallado")
@@ -262,7 +278,7 @@ export function Chat({
         {
           ...item,
           messages: [...messages, message],
-          matter,
+          matter: scope,
           ids,
           tag: secondary ? "Secundario" : model,
         },
@@ -312,6 +328,21 @@ export function Chat({
                 : "Hola, " + p.name.split(" ")[0]}
             </h2>
             {!embedded && <p>¿En qué vamos a trabajar hoy?</p>}
+            {!q &&
+              !ids.length &&
+              !matter &&
+              get("exp0") &&
+              !get("exp0")?.trash && (
+                <Btn
+                  className="example"
+                  onClick={() => {
+                    setMatter("exp0");
+                    ask("¿Cómo se renueva el contrato?", "exp0");
+                  }}
+                >
+                  Probar con {get("exp0")?.name} <ArrowUp />
+                </Btn>
+              )}
           </div>
         ) : (
           <div className="messages">
@@ -532,10 +563,13 @@ export function Chat({
                     </Btn>
                   );
                 })}
-              <A to="/compare" className="outline">
+              <Btn
+                onClick={() => inspect("compare", undefined, ids.slice(0, 2))}
+                className="outline"
+              >
                 <Columns2 />
                 Comparar
-              </A>
+              </Btn>
               <Btn
                 label="Configurar accesos"
                 onClick={() => show("Acciones rápidas")}

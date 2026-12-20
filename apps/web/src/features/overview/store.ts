@@ -18,6 +18,7 @@ type State = {
   db: DB;
   path: string;
   modal?: DialogState;
+  panel?: { kind: string; id?: string; ids?: string[] };
   notice?: string;
   error?: string;
 };
@@ -58,8 +59,14 @@ function subscribe(cb: () => void) {
     }
   };
 }
+export function inspect(kind: string, id?: string, ids?: string[]) {
+  emit({ panel: { kind, id, ids }, modal: undefined });
+}
+export function dismiss() {
+  emit({ panel: undefined });
+}
 function back() {
-  emit({ path: location.pathname, modal: undefined });
+  emit({ path: location.pathname, modal: undefined, panel: undefined });
 }
 function sync(e: StorageEvent) {
   if (e.key === dataKey && !state?.error) load();

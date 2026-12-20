@@ -1,4 +1,4 @@
-import { askText } from "./store";
+import { inspect, askText } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
@@ -81,7 +81,7 @@ export default function Studio() {
         </Header>
         <section className="stack">
           <h2>Continuar con un documento</h2>
-          <Rows items={list("doc")} />
+          <Rows onSelect={visit} items={list("doc")} />
           <h2>Abrir expediente</h2>
           <Rows items={list("case")} />
         </section>
@@ -102,9 +102,25 @@ export default function Studio() {
           </Btn>
         </Header>
         <section className="stack">
-          <Rows items={list("doc").filter((d) => d.matter === current.id)} />
-          <A to={"/cases/" + current.id + "/docs"}>Subir documentos</A>
-          <A to={"/assistant/" + current.id}>Consultar al asistente</A>
+          <Rows
+            onSelect={visit}
+            items={list("doc").filter((d) => d.matter === current.id)}
+          />
+          <label className="outline">
+            Subir documentos
+            <input
+              type="file"
+              multiple
+              accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
+              onChange={(e) => {
+                void importFiles(Array.from(e.target.files || []), current.id);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          <Btn onClick={() => inspect("ask", current.id)}>
+            Consultar al asistente
+          </Btn>
         </section>
       </>
     );
@@ -480,7 +496,9 @@ function Desk({ d }: { d: Item }) {
                     Control de cambios
                   </Btn>
                   <Btn onClick={() => annotate(true)}>Proponer cambio</Btn>
-                  <A to={"/compare/" + d.id}>Comparar</A>
+                  <Btn onClick={() => inspect("compare", undefined, [d.id])}>
+                    Comparar
+                  </Btn>
                   <Btn onClick={() => panel("Revisión")}>
                     Comentarios ({notes.filter((n) => !n.done).length})
                   </Btn>
@@ -732,18 +750,17 @@ function Desk({ d }: { d: Item }) {
                         <Btn onClick={() => endTracking(false)}>
                           Rechazar todos
                         </Btn>
-                        <A
-                          to={
-                            "/compare/" +
-                            d.id +
-                            "/" +
-                            d.id +
-                            "/" +
-                            ((d.versions?.length || 1) - 1)
+                        <Btn
+                          onClick={() =>
+                            inspect("compare", undefined, [
+                              d.id,
+                              d.id,
+                              String((d.versions?.length || 1) - 1),
+                            ])
                           }
                         >
                           Revisar uno a uno
-                        </A>
+                        </Btn>
                       </article>
                     )}
                     <Btn className="outline" onClick={() => annotate(false)}>

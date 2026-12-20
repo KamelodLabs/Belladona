@@ -31,3 +31,17 @@ Desde la raíz de Belladona, con Node 24.22.2 y pnpm 10.33.4, ejecuta `pnpm inst
 ## Verificación local
 
 Desde la raíz usa `pnpm --filter @belladona/web test`, `pnpm --filter @belladona/web lint`, `pnpm --filter @belladona/web check-types` y `pnpm --filter @belladona/web build`. Para las pruebas de navegador configura CHROMIUM_PATH con la ruta del ejecutable o instala el Chromium de Playwright. Ejecuta `pnpm --filter @belladona/web test:e2e`. El servidor de pruebas usa el puerto 3840. Las comprobaciones axe cubren los estados iniciales de ocho rutas y no sustituyen la revisión manual de accesibilidad.
+
+## Navegación y trabajo en contexto
+
+Los siete destinos principales son Asistente, Estudio, Expedientes, Clientes, Biblioteca, Agenda y Herramientas. La acción Crear conserva el expediente para tareas y documentos. Biblioteca reúne la revisión en tabla y la comparación. Herramientas reúne guías, plantillas, cuestionarios y flujos. Los enlaces directos anteriores siguen disponibles.
+
+Prueba el contrato de ejemplo desde la pantalla inicial para obtener una respuesta con fuente en una acción. Es una medida del recorrido de demostración. Medir el tiempo real hasta el primer resultado útil requiere observar a usuarios representativos. Esta versión no envía telemetría.
+
+En Expedientes abre la consulta o una referencia sin abandonar la ficha. En Biblioteca pulsa un documento para leerlo y elige Editar en Estudio para cambiarlo. En Agenda cambia entre Lista, Semana y Kanban conservando los filtros. En Kanban usa el asa con ratón, toque o teclado (espacio, flechas, espacio). Escape cancela. El selector de estado ofrece la misma acción sin arrastrar.
+
+### Referencias de diseño
+
+- [Divulgación progresiva de Nielsen Norman Group](https://www.nngroup.com/articles/progressive-disclosure/) para situar acciones secundarias dentro de su contexto.
+- [WCAG 2.2, movimientos de arrastre](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) para ofrecer alternativas sin arrastre.
+- [View Transition API de MDN](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) para conectar visualmente la navegación y el título de la ficha. Las transiciones se omiten cuando el navegador carece de soporte o el usuario prefiere menos movimiento.

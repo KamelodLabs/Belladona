@@ -7,8 +7,10 @@ import { dateLabel, extract, evaluate, lines, row, type Item } from "./model";
 import { A, Header, Picker, Rows, Btn, Field, Multi, Find, Modal } from "./ui";
 import { csv, importFiles } from "./files";
 import { Chat } from "./assistant";
-export function Compare() {
-  const { list, id, tab, sub, get } = useApp();
+export function Compare({ selection }: { selection?: string[] }) {
+  const app = useApp();
+  const { list, get } = app;
+  const [id, tab, sub] = selection || [app.id, app.tab, app.sub];
   const docs = list("doc").filter((d) => d.text);
   const [left, l] = useState(
     id || docs.find((d) => d.versions?.length)?.id || docs[0]?.id,
@@ -17,7 +19,13 @@ export function Compare() {
   const a = get(left),
     b = get(right);
   const [idx, index] = useState(
-      sub !== undefined ? Number(sub) : a?.versions?.length ? 0 : -1,
+      sub !== undefined
+        ? Number(sub)
+        : tab && tab !== id
+          ? -1
+          : a?.versions?.length
+            ? 0
+            : -1,
     ),
     [mode, view] = useState("Unificada"),
     [decisions, set] = useState<Record<number, boolean>>({}),
@@ -31,9 +39,11 @@ export function Compare() {
   const changes = diff?.filter((x) => x.added || x.removed) || [];
   return (
     <>
-      <Header title="Comparar versiones">
-        <A to="/library">Biblioteca</A>
-      </Header>
+      {!selection && (
+        <Header title="Comparar versiones">
+          <A to="/library">Biblioteca</A>
+        </Header>
+      )}
       <section className="stack">
         <div className="pair">
           <label>

@@ -916,3 +916,143 @@ dialog::backdrop {
   overflow: auto;
   background: var(--paper);
 }
+.sidebar nav > button {
+  width: 100%;
+  justify-content: flex-start;
+  padding: 9px 12px;
+  gap: 12px;
+  border-radius: 9px;
+}
+.drawer {
+  margin: 0 0 0 auto;
+  height: 100dvh;
+  max-height: 100dvh;
+  width: min(630px, 100vw);
+  max-width: 100vw;
+  border-radius: 18px 0 0 18px;
+}
+.drawer:has(.pair) {
+  width: min(1050px, 100vw);
+}
+.drawer > .stack {
+  min-height: 100%;
+  padding: clamp(16px, 3vw, 32px);
+}
+.drawer > .stack:has(.chatwrap) {
+  height: 100%;
+}
+.drawer > .stack > .between:first-child {
+  flex-wrap: nowrap;
+  border-bottom: 1px solid var(--rule);
+  padding-bottom: 14px;
+}
+.drawer h2 {
+  overflow-wrap: anywhere;
+}
+.drawer .excerpt {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.8;
+}
+.greet .example {
+  margin: 14px auto 0;
+  color: var(--wine);
+  background: var(--blush);
+  font-size: 13px;
+}
+.board {
+  align-items: stretch;
+}
+.board .lane {
+  background: var(--soft);
+  padding: 14px;
+  border-radius: 14px;
+  justify-content: flex-start;
+  min-height: 265px;
+}
+.board .over {
+  background: var(--blush);
+  outline: 1px dashed var(--accent);
+}
+.board .task {
+  background: var(--paper);
+  position: relative;
+}
+.task .caseRef {
+  display: block;
+  color: var(--wine);
+  font-size: 13px;
+  text-align: left;
+  white-space: normal;
+}
+.task .grip {
+  position: absolute;
+  right: 6px;
+  top: 8px;
+  cursor: grab;
+  touch-action: none;
+  color: var(--muted);
+  padding: 4px;
+}
+.grip + div {
+  padding-right: 22px;
+}
+.task.dragging {
+  z-index: 3;
+  box-shadow: 0 12px 35px #28141f33;
+  opacity: 0.93;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sidebar nav a.active {
+    view-transition-name: nav-current;
+  }
+  main > header .crumb:has(a) h1 {
+    view-transition-name: record-title;
+  }
+  main > section > .tabs a.active {
+    view-transition-name: local-tab;
+  }
+  ::view-transition-group(*) {
+    animation-duration: 210ms;
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 130ms;
+  }
+  .drawer[open] {
+    animation: reveal 210ms ease-out;
+  }
+  dialog[open]::backdrop,
+  .messages > .stack:last-child,
+  .toast {
+    animation: appear 155ms ease-out;
+  }
+  button,
+  a,
+  .lane,
+  .panel {
+    transition:
+      background-color 0.16s,
+      color 0.16s,
+      box-shadow 0.16s;
+  }
+  button:active:not(.grip) {
+    scale: 0.98;
+  }
+  .recents a:hover,
+  .task:focus-within {
+    box-shadow: var(--shadow);
+  }
+  @keyframes reveal {
+    from {
+      opacity: 0.35;
+      transform: translateX(32px);
+    }
+  }
+  @keyframes appear {
+    from {
+      opacity: 0;
+    }
+  }
+}

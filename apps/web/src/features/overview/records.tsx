@@ -11,7 +11,17 @@ import {
   Download,
   ArrowUpDown,
 } from "lucide-react";
-import { useApp, visit, go, save, open, update, prefs, toast } from "./store";
+import {
+  inspect,
+  useApp,
+  visit,
+  go,
+  save,
+  open,
+  update,
+  prefs,
+  toast,
+} from "./store";
 import { day, fold, row, dateLabel, type Item } from "./model";
 import {
   A,
@@ -356,9 +366,12 @@ function Detail({ d }: { d: Item }) {
                     <p>
                       {d.text || "Añade los antecedentes al editar el asunto."}
                     </p>
-                    <A to={"/assistant/" + d.id} className="outline">
+                    <Btn
+                      onClick={() => inspect("ask", d.id)}
+                      className="outline"
+                    >
                       Consultar al asistente <ChevronRight />
-                    </A>
+                    </Btn>
                   </article>
                   <h2>Documentos recientes</h2>
                   <Rows items={docs} limit={4} />
@@ -393,7 +406,9 @@ function Detail({ d }: { d: Item }) {
                   <article className="stack">
                     <small>Cliente</small>
                     {d.client ? (
-                      <A to={"/clients/" + d.client}>{get(d.client)?.name}</A>
+                      <Btn onClick={() => inspect("client", d.client)}>
+                        {get(d.client)?.name}
+                      </Btn>
                     ) : (
                       "Sin asignar"
                     )}
@@ -421,9 +436,9 @@ function Detail({ d }: { d: Item }) {
             {tab === "docs" && <Files matter={d.id} />}
             {tab === "chats" && (
               <>
-                <A to={"/assistant/" + d.id} className="primary">
+                <Btn onClick={() => inspect("ask", d.id)} className="primary">
                   Nueva conversación
-                </A>
+                </Btn>
                 <Rows items={list("chat").filter((x) => x.matter === d.id)} />
               </>
             )}
@@ -466,8 +481,10 @@ export function Library() {
   return (
     <>
       <Header title="Biblioteca">
-        <A to="/templates">Plantillas</A>
-        <A to="/forms">Cuestionarios</A>
+        <A to="/reviews">Revisión en tabla</A>
+        <Btn className="outline" onClick={() => inspect("compare")}>
+          Comparar versiones
+        </Btn>
       </Header>
       <section>
         <Files />
@@ -511,7 +528,7 @@ export function Files({ matter }: { matter?: string }) {
       ids.some((i) => db.items.some((d) => d.parent === i && !d.trash))
     )
       return toast("Vacía la carpeta antes de eliminarla");
-    if (command === "compare") go("/compare/" + docs.join("/"));
+    if (command === "compare") return inspect("compare", undefined, docs);
     if (command === "review") {
       const review = row("review", "Nueva revisión", {
         ids: docs,
@@ -521,14 +538,7 @@ export function Files({ matter }: { matter?: string }) {
       save(review);
       visit(review);
     }
-    if (command === "chat") {
-      const chat = row("chat", "Consulta documental", {
-        ids: docs,
-        matter: scope,
-      });
-      save(chat);
-      visit(chat);
-    }
+    if (command === "chat") return inspect("ask", scope || undefined, docs);
     if (command === "trash" || command === "star")
       ids.forEach((i) =>
         update(
@@ -687,7 +697,9 @@ export function Files({ matter }: { matter?: string }) {
               className="grow start"
               disabled={d.trash}
               onClick={() =>
-                d.kind === "folder" ? go(base + "/" + d.id) : visit(d)
+                d.kind === "folder"
+                  ? go(base + "/" + d.id)
+                  : inspect("doc", d.id)
               }
             >
               <Icon kind={d.kind} />

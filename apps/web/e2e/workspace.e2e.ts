@@ -97,6 +97,8 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
     .getByRole("button", { name: /^prueba[.]docx/ })
     .first()
     .click();
+  await expect(p.locator("dialog article")).toContainText("Aprobado");
+  await click(p, "Editar en Estudio");
   await expect(editor).toContainText("Aprobado");
 });
 test("revisión en tabla y corrección", async ({ page: p }) => {
@@ -162,7 +164,7 @@ test("plantilla vinculada al expediente, tarea y recarga", async ({
   const tasks = p.locator(".task select");
   await tasks.first().selectOption("Hecha");
   await p.reload();
-  await click(p, "Hechas");
+  await p.getByLabel("Plazo y estado").selectOption("Hechas");
   await expect(p.locator(".task")).toHaveCount(1);
 });
 test("PDF local con capa de texto", async ({ page: p }) => {
@@ -203,4 +205,106 @@ test("configurar cuestionario, completar y convertir en borrador", async ({
   await click(p, "Cerrar");
   await click(p, "Preparar borrador");
   await expect(p.locator(".tiptap")).toContainText("Datos de prueba");
+});
+test("una acción devuelve una respuesta con fuente", async ({ page: p }) => {
+  await p.goto("/");
+  await p.locator(".example").click();
+  await expect(p.locator(".messages")).toContainText("30 días");
+  await expect(p.locator(".source").first()).toBeVisible();
+});
+test("consulta contextual, retorno al foco y navegación consolidada", async ({
+  page: p,
+}) => {
+  await p.goto("/cases/exp0");
+  await expect(p.locator("aside nav a[href='/templates']")).toHaveCount(0);
+  await click(p, "Consultar al asistente");
+  await p
+    .locator("dialog textarea")
+    .first()
+    .fill("¿Cómo se renueva el contrato?");
+  await click(p, "Enviar");
+  await expect(p.locator("dialog .messages")).toContainText("30 días");
+  await p.keyboard.press("Escape");
+  await expect(p).toHaveURL(/cases\/exp0$/);
+  await expect(
+    p.getByRole("button", { name: "Consultar al asistente" }),
+  ).toBeFocused();
+  await p.locator("aside nav a[href='/tools']").click();
+  await expect(p.locator("main a[href='/templates']")).toBeVisible();
+});
+test("conserva filtros entre vistas y permite mover con teclado", async ({
+  page: p,
+}) => {
+  await p.goto("/calendar");
+  await p.getByLabel("Plazo y estado").selectOption("Próximas");
+  await click(p, "Kanban");
+  await expect(p.getByLabel("Plazo y estado")).toHaveValue("Próximas");
+  await click(p, "Limpiar filtros");
+  const grip = p.locator(".lane").first().locator(".grip").first();
+  const name = await grip.getAttribute("aria-label");
+  await grip.press("Space");
+  await p.waitForTimeout(150);
+  await p.keyboard.press("ArrowRight");
+  await p.waitForTimeout(150);
+  await p.keyboard.press("Space");
+  await expect(p.locator(".lane").nth(1).getByLabel(name!)).toBeVisible();
+  await click(p, "Deshacer");
+  await expect(p.locator(".lane").first().getByLabel(name!)).toBeVisible();
+});
+test("vista previa de documento móvil conserva la biblioteca", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("/library");
+  await p
+    .locator(".files .start")
+    .filter({ hasText: "Contrato de suministro" })
+    .first()
+    .click();
+  await expect(p.locator("dialog article")).toContainText("Renovación");
+  await expect(p).toHaveURL(/library$/);
+  await click(p, "Cerrar");
+  await expect(p.locator("dialog")).toHaveCount(0);
+});
+test("arrastra una tarea y conserva el destino", async ({ page: p }) => {
+  await p.goto("/calendar");
+  await click(p, "Kanban");
+  const grip = p.locator(".lane").first().locator(".grip").first();
+  const name = await grip.getAttribute("aria-label");
+  const start = (await grip.boundingBox())!;
+  const end = (await p.locator(".lane").last().boundingBox())!;
+  await p.mouse.move(start.x + 5, start.y + 5);
+  await p.mouse.down();
+  await p.mouse.move(start.x + 25, start.y + 5, { steps: 4 });
+  await p.mouse.move(end.x + 50, end.y + 80, { steps: 12 });
+  await p.mouse.up();
+  await p.reload();
+  await click(p, "Kanban");
+  await expect(p.locator(".lane").last().getByLabel(name!)).toBeVisible();
+});
+test("compara desde Biblioteca y conserva la selección", async ({
+  page: p,
+}) => {
+  await p.emulateMedia({ reducedMotion: "reduce" });
+  await p.goto("/library");
+  await p
+    .getByLabel("Seleccionar Contrato de suministro", { exact: true })
+    .check();
+  await p
+    .getByLabel("Seleccionar Inventario de bienes", { exact: true })
+    .check();
+  await click(p, "Comparar");
+  await expect(p.locator("dialog .pair")).toBeVisible();
+  await click(p, "Cerrar");
+  await expect(p.locator(".files input:checked")).toHaveCount(2);
+});
+test("crear desde el expediente hereda el asunto", async ({ page: p }) => {
+  await p.goto("/cases/exp0");
+  await click(p, "Crear nuevo");
+  await p.locator("dialog").getByRole("button", { name: "Tarea" }).click();
+  await p.locator("dialog input[name=name]").fill("Revisar anexos");
+  await click(p, "Crear");
+  await expect(p).toHaveURL(/cases\/exp0$/);
+  await p.locator("main a[href='/cases/exp0/tasks']").click();
+  await expect(p.locator("main")).toContainText("Revisar anexos");
 });

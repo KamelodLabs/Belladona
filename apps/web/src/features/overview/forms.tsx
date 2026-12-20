@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { row, day, type Kind } from "./model";
-import { useApp, save, close, visit, reset, toast } from "./store";
+import { open, useApp, save, close, visit, reset, toast } from "./store";
 import {
   Btn,
   Modal,
@@ -16,6 +16,30 @@ import { ShareForm } from "./sharing";
 export function Dialog() {
   const { modal } = useApp();
   if (!modal) return null;
+  if (modal.action === "create")
+    return (
+      <Modal title="Crear">
+        <div className="stack">
+          {(["task", "doc", "case", "client"] as const).map((kind) => (
+            <Btn
+              key={kind}
+              className="outline"
+              onClick={() =>
+                open("edit", {
+                  kind,
+                  matter: ["doc", "task"].includes(kind)
+                    ? modal.matter
+                    : undefined,
+                  parent: kind === "case" ? modal.parent : undefined,
+                })
+              }
+            >
+              {names[kind]}
+            </Btn>
+          ))}
+        </div>
+      </Modal>
+    );
   if (modal.action === "search")
     return (
       <Modal title="Buscar en el despacho">
