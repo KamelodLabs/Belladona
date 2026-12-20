@@ -17,6 +17,7 @@ test("plantilla reutilizable, borradores separados y exportación con valores fi
   await page.getByLabel("Tipo de campo").selectOption("currency");
   await page.getByLabel("Valor del campo").fill("111");
   await page.getByRole("dialog").getByText("Insertar", { exact: true }).click();
+  await page.getByRole("button", { name: "Archivo", exact: true }).click();
   await page.getByText("Guardar como plantilla", { exact: true }).click();
   await page.getByRole("dialog").getByRole("textbox").fill("Convenio base");
   await page.getByRole("dialog").getByText("Guardar", { exact: true }).click();

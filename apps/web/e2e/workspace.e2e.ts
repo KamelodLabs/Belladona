@@ -67,6 +67,7 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await editor.click();
   await p.keyboard.press("Control+End");
   await p.keyboard.type(" Aprobado");
+  await click(p, "Archivo");
   await click(p, "Guardar versión");
   await p.reload();
   await expect(editor).toContainText("Aprobado");
@@ -74,6 +75,7 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
     .locator("select[aria-label=Insertar]")
     .selectOption({ label: "Tabla 3 × 3" });
   await expect(editor.locator("td")).toHaveCount(9);
+  await click(p, "Revisar");
   await click(p, "Comentarios (0)");
   await click(p, "Añadir comentario");
   await p.locator("dialog textarea").fill("Verificar nombres");
@@ -132,6 +134,7 @@ test("seguimiento, restauración y comparación con decisión individual", async
   page: p,
 }) => {
   await p.goto("/studio/doc0");
+  await click(p, "Revisar");
   await click(p, "Control de cambios");
   const editor = p.locator(".tiptap");
   await editor.click();

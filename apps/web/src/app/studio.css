@@ -85,21 +85,91 @@
 .modes select {
   max-width: 150px;
 }
-.toolbar {
-  max-height: 132px;
+.editing .tabs:has(> :only-child) {
+  display: none;
+}
+.writingBar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  padding: 5px 10px;
+  gap: 6px;
+  font-size: 13px;
+  border-bottom: 1px solid var(--rule);
+}
+.writingBar .toolbar {
+  padding: 0;
+  border: none;
+  font-size: inherit;
+  justify-content: center;
+}
+.writingBar .toolbar > button:first-child {
+  background: var(--blush);
+  color: var(--wine);
+}
+.editorMenu {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  width: min(320px, calc(100vw - 16px));
+  max-height: 55dvh;
   overflow: auto;
-  flex: none;
+  padding: 10px;
+  border-radius: 12px;
+  border: 1px solid var(--rule);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow:
+    var(--shadow),
+    0 8px 24px #1b0d1e14;
+  font-size: 14px;
 }
-.toolbar button,
-.toolbar button:has(> svg:only-child) {
-  padding: 5px;
-  min-height: 28px;
+.editorMenu:popover-open {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
 }
-.toolbar .upload {
-  padding: 4px;
+.editorMenu:not([aria-label="Formato"]) > * {
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
 }
-.toolbar .flex input {
-  width: 120px;
+.editorMenu a {
+  padding: 8px 10px;
+}
+.editorMenu select {
+  flex: auto;
+}
+.editorMenu .upload {
+  padding: 7px;
+}
+.editorMenu button {
+  min-height: 38px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .editorMenu:popover-open {
+    animation: editorReveal 120ms ease-out;
+    transform-origin: top center;
+  }
+  @keyframes editorReveal {
+    from {
+      opacity: 0;
+      transform: translateY(-3px) scale(0.99);
+    }
+  }
+}
+header:has(+ .desk) {
+  padding: 8px 16px;
+  min-height: 54px;
+  font-size: 13px;
+}
+header:has(+ .desk) .flex {
+  gap: 3px;
+}
+header:has(+ .desk) h1 {
+  font-size: 15px;
 }
 .status {
   border: 0;
@@ -133,10 +203,10 @@
   overflow: auto;
 }
 .sheet {
-  width: min(100%, 810px);
+  width: min(100%, 848px);
   min-height: 1050px;
   margin: auto;
-  padding: clamp(22px, 4vw, 72px);
+  padding: clamp(20px, 3vw, 48px) clamp(24px, 6vw, 92px);
   background: white;
   color: #26242a;
   box-shadow: 0 1px 6px #0001;
@@ -155,7 +225,11 @@
   letter-spacing: normal;
 }
 .sheet h1 {
-  font-size: 1.6em;
+  font-size: 1.65em;
+  letter-spacing: -0.022em;
+}
+.sheet .tiptap > :first-child {
+  margin-top: 0;
 }
 .sheet p {
   margin-bottom: 0.7em;
@@ -445,8 +519,68 @@ blockquote {
   .files .file b {
     white-space: normal;
   }
-  .toolbar {
-    max-height: 85px;
+  header:has(+ .desk) {
+    padding: 4px 10px;
+    gap: 2px;
+  }
+  header:has(+ .desk) .crumb {
+    width: 100%;
+    font-size: 12px;
+  }
+  header:has(+ .desk) .flex {
+    flex: 1;
+    justify-content: space-between;
+  }
+  .writingBar {
+    padding: 2px;
+    gap: 0;
+    font-size: 12px;
+  }
+  .writingBar button:not(.editorMenu button),
+  .writingBar .toolbar > select {
+    min-height: 40px;
+    padding: 5px;
+    gap: 2px;
+  }
+  .writingBar .toolbar {
+    gap: 0;
+  }
+  .writingBar .toolbar > select {
+    width: 78px;
+  }
+  .writingBar .toolbar > button svg {
+    width: 16px;
+  }
+  header:has(+ .desk) .flex button {
+    padding-inline: 5px;
+    min-height: 40px;
+  }
+  .writingBar .toolbar > button:has(> svg:only-child) {
+    min-width: 33px;
+  }
+  .writingBar .toolbar > button[popovertarget] svg:not(:only-child) {
+    display: none;
+  }
+  .keyHints {
+    display: none;
+  }
+  .editorMenu button {
+    min-height: 44px;
+  }
+  .desk .explorer {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 5;
+    width: min(95%, 320px);
+  }
+  .status label {
+    font-size: 11px;
+  }
+  .status input[type="range"] {
+    width: 65px;
+  }
+  .sheet h1 {
+    font-size: 1.4em;
   }
   .canvas {
     padding: 7px;
@@ -472,6 +606,10 @@ blockquote {
   }
 }
 @media print {
+  .writingBar,
+  .editorMenu:popover-open {
+    display: none !important;
+  }
   .drafting {
     display: none !important;
   }

@@ -3,7 +3,7 @@ import { inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
-import { BubbleMenu, FloatingMenu } from "@tiptap/react/menus";
+import { BubbleMenu } from "@tiptap/react/menus";
 import {
   PanelLeft,
   PanelRight,
@@ -21,7 +21,7 @@ import { dateLabel, fold, snapshot, row, type Note, type Item } from "./model";
 import { plain, getFile, original, word, importFiles } from "./files";
 import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
-import { Toolbar, Format } from "./toolbar";
+import { Toolbar, Format, EditorMenu } from "./toolbar";
 import { FieldPicker } from "./field-picker";
 import { Drafting } from "./drafting";
 import {
@@ -154,10 +154,8 @@ function Desk({ d }: { d: Item }) {
   const { p, list, get } = useApp();
   const matter = get(d.matter),
     files = list("doc").filter((x) => x.matter === d.matter);
-  const [left, explore] = useState(() => window.innerWidth > 1150),
-    [right, panel] = useState(() =>
-      window.innerWidth > 900 ? "Asistente" : "",
-    ),
+  const [left, explore] = useState(false),
+    [right, panel] = useState(""),
     [mode, setMode] = useState(p.role === "Lector" ? "Lectura" : "Edición"),
     [zoom, scale] = useView<number>("zoom", 100),
     [drafting, draft] = useState(false),
@@ -390,11 +388,15 @@ function Desk({ d }: { d: Item }) {
             : ["/library", "Biblioteca"]
         }
       >
-        <Btn label="Explorador" onClick={() => explore(!left)}>
+        <Btn
+          label="Explorador"
+          aria-pressed={left}
+          onClick={() => explore(!left)}
+        >
           <PanelLeft />
         </Btn>
         {!binary && (
-          <>
+          <EditorMenu title="Archivo">
             <Btn
               disabled={historyMode || p.role === "Lector" || !ed}
               onClick={async () => {
@@ -411,16 +413,51 @@ function Desk({ d }: { d: Item }) {
             >
               Guardar como plantilla
             </Btn>
-            <Btn className="outline" onClick={version}>
+            <Btn disabled={p.role === "Lector"} onClick={version}>
               Guardar versión
             </Btn>
             <Btn
               label="Historial de versiones"
               onClick={() => panel("Versiones")}
             >
-              <History />
+              <History /> Historial de versiones
             </Btn>
-          </>
+            <A to="/templates">Usar plantilla</A>
+          </EditorMenu>
+        )}
+        {ed && !binary && (
+          <EditorMenu title="Revisar">
+            <select
+              aria-label="Modo de edición"
+              value={mode}
+              disabled={p.role === "Lector"}
+              onChange={(e) => {
+                setMode(e.target.value);
+                ed.setEditable(e.target.value === "Edición", false);
+                if (e.target.value === "Revisión") panel("Revisión");
+              }}
+            >
+              <option>Lectura</option>
+              <option>Edición</option>
+              <option>Revisión</option>
+            </select>
+            <Btn
+              disabled={p.role === "Lector"}
+              aria-pressed={historyMode}
+              onClick={tracking}
+            >
+              Control de cambios
+            </Btn>
+            <Btn disabled={p.role === "Lector"} onClick={() => annotate(true)}>
+              Proponer cambio
+            </Btn>
+            <Btn onClick={() => inspect("compare", undefined, [d.id])}>
+              Comparar
+            </Btn>
+            <Btn onClick={() => panel("Revisión")}>
+              Comentarios ({notes.filter((n) => !n.done).length})
+            </Btn>
+          </EditorMenu>
         )}
         <Btn
           label="Descargar"
@@ -439,6 +476,7 @@ function Desk({ d }: { d: Item }) {
         )}
         <Btn
           label="Panel lateral"
+          aria-pressed={!!right}
           onClick={() => panel(right ? "" : "Asistente")}
         >
           <PanelRight />
@@ -563,40 +601,20 @@ function Desk({ d }: { d: Item }) {
           ) : (
             ed && (
               <>
-                <div className="between modes">
-                  <select
-                    aria-label="Modo de edición"
-                    value={mode}
-                    disabled={p.role === "Lector"}
-                    onChange={(e) => {
-                      setMode(e.target.value);
-                      ed.setEditable(e.target.value === "Edición", false);
-                      if (e.target.value === "Revisión") panel("Revisión");
-                    }}
-                  >
-                    <option>Lectura</option>
-                    <option>Edición</option>
-                    <option>Revisión</option>
-                  </select>
-                  <Btn aria-pressed={historyMode} onClick={tracking}>
-                    Control de cambios
-                  </Btn>
-                  <Btn onClick={() => annotate(true)}>Proponer cambio</Btn>
-                  <Btn onClick={() => inspect("compare", undefined, [d.id])}>
-                    Comparar
-                  </Btn>
-                  <Btn onClick={() => panel("Revisión")}>
-                    Comentarios ({notes.filter((n) => !n.done).length})
-                  </Btn>
-                </div>
-                {mode === "Edición" && p.role !== "Lector" && (
-                  <>
+                <div className="writingBar">
+                  {historyMode && <small>Seguimiento activo</small>}
+                  {mode !== "Edición" && <small>{mode}</small>}
+                  {mode === "Edición" && p.role !== "Lector" && (
                     <Toolbar
                       ed={ed}
                       draft={() => draft(true)}
                       annotate={annotate}
                       insertField={() => pickField("insert")}
                     />
+                  )}
+                </div>
+                {mode === "Edición" && p.role !== "Lector" && (
+                  <>
                     {field && (
                       <FieldPicker
                         ed={ed}
@@ -626,31 +644,14 @@ function Desk({ d }: { d: Item }) {
                         <Btn onClick={() => draft(true)}>Reescribir</Btn>
                       )}
                     </BubbleMenu>
-                    {mode === "Edición" && (
-                      <FloatingMenu editor={ed} className="bubble">
-                        <Btn
-                          onClick={() =>
-                            ed.chain().focus().toggleHeading({ level: 2 }).run()
-                          }
-                        >
-                          Título
-                        </Btn>
-                        <Btn
-                          onClick={() =>
-                            ed
-                              .chain()
-                              .focus()
-                              .toggleList("orderedList", "listItem")
-                              .run()
-                          }
-                        >
-                          Lista
-                        </Btn>
-                      </FloatingMenu>
-                    )}
                   </div>
                 </div>
                 <div className="between status">
+                  {mode === "Edición" && (
+                    <small className="keyHints">
+                      @ Campos · / Redactar en una línea vacía · Ctrl/⌘ J
+                    </small>
+                  )}
                   <small>
                     ≈ {pages} pág. · {ed.getText().trim().split(/\s+/).length}{" "}
                     palabras · v{(d.versions?.length || 0) + 1} · Local

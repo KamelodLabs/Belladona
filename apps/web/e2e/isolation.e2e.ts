@@ -43,6 +43,7 @@ test("cancelar restauración mantiene el borrador del editor", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
+  await page.getByRole("button", { name: "Archivo", exact: true }).click();
   await page.getByLabel("Historial de versiones").click();
   await page
     .getByRole("button", { name: "Restaurar", exact: true })

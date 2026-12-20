@@ -49,6 +49,7 @@ test("móvil: editar moneda valida y actualiza todas las apariciones en una oper
   await page.getByRole("button", { name: "Deshacer", exact: true }).click();
   await expect(chips).toHaveText(["$1,234.00", "$1,234.00"]);
   await page.reload();
+  await page.getByRole("button", { name: "Revisar", exact: true }).click();
   await page.getByLabel("Modo de edición").selectOption("Lectura");
   await chips.first().click();
   await expect(page.getByRole("dialog")).toHaveCount(0);

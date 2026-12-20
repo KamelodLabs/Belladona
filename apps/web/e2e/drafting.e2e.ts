@@ -42,13 +42,11 @@ test("modelo simulado recibe solo la selección y nunca sobrescribe un cambio po
   });
   await page.reload();
   const editor = page.locator(".tiptap");
-  await editor.locator("h1").click();
-  await page.keyboard.press("Home");
-  await page.keyboard.press("Shift+End");
+  await editor.locator("h1").dblclick({ position: { x: 36, y: 16 } });
   const selection = await page.evaluate(() =>
     window.getSelection()?.toString(),
   );
-  expect(selection).toBeTruthy();
+  expect(selection?.trim()).toBe("Contrato");
   await page.keyboard.press("Control+j");
   const prompt = page.getByLabel("Instrucción de redacción");
   await prompt.fill("Simplifica el título");
