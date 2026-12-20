@@ -22,6 +22,8 @@ import { plain, getFile, original, word, importFiles } from "./files";
 import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format } from "./toolbar";
+import { FieldPicker } from "./field-picker";
+import { fieldFrom, type LegalField } from "./legal-fields";
 import { Chat } from "./assistant";
 import "katex/dist/katex.min.css";
 function Viewer({ d }: { d: Item }) {
@@ -155,6 +157,7 @@ function Desk({ d }: { d: Item }) {
     [source, show] = useState(""),
     [prompt, ask] = useState("");
   const [historyMode, track] = useState(d.tag === "Seguimiento");
+  const [field, pickField] = useState<LegalField | "insert">();
   const [pages, count] = useState(1);
   const [tabs, setTabs] = useState<string[]>(() => {
     try {
@@ -183,6 +186,36 @@ function Desk({ d }: { d: Item }) {
       immediatelyRender: false,
       shouldRerenderOnTransaction: true,
       editorProps: {
+        handleTextInput(view, from, to, text) {
+          if (text !== "@" || from !== to || !view.editable) return false;
+          const pos = view.state.doc.resolve(from);
+          if (
+            pos.parent.type.spec.code ||
+            /[\p{L}\p{N}._+-]$/u.test(pos.nodeBefore?.text || "")
+          )
+            return false;
+          pickField("insert");
+          return true;
+        },
+        handleClickOn(view, _pos, node) {
+          if (!view.editable || node.type.name !== "templateVariable")
+            return false;
+          pickField(fieldFrom(node.attrs));
+          return true;
+        },
+        handleKeyDown(view, e) {
+          const { selection } = view.state;
+          const node = selection.$from.nodeAfter;
+          if (
+            !view.editable ||
+            e.key !== "Enter" ||
+            node?.type.name !== "templateVariable" ||
+            selection.to !== selection.from + 1
+          )
+            return false;
+          pickField(fieldFrom(node.attrs));
+          return true;
+        },
         attributes: { "aria-label": "Documento editable", spellcheck: "true" },
       },
       onSelectionUpdate: ({ editor }) => {
@@ -519,7 +552,23 @@ function Desk({ d }: { d: Item }) {
                     Comentarios ({notes.filter((n) => !n.done).length})
                   </Btn>
                 </div>
-                {mode === "Edición" && <Toolbar ed={ed} annotate={annotate} />}
+                {mode === "Edición" && p.role !== "Lector" && (
+                  <>
+                    <Toolbar
+                      ed={ed}
+                      annotate={annotate}
+                      insertField={() => pickField("insert")}
+                    />
+                    {field && (
+                      <FieldPicker
+                        ed={ed}
+                        matter={matter}
+                        edit={field === "insert" ? undefined : field}
+                        exit={() => pickField(undefined)}
+                      />
+                    )}
+                  </>
+                )}
                 <div className="canvas">
                   <div
                     className="sheet"

@@ -61,9 +61,11 @@ export function Format({ ed }: { ed: Editor }) {
 export function Toolbar({
   ed,
   annotate,
+  insertField,
 }: {
   ed: Editor;
   annotate: (change: boolean) => void;
+  insertField: () => void;
 }) {
   const [find, set] = useState(false);
   const run = () => ed.chain().focus();
@@ -78,13 +80,14 @@ export function Toolbar({
     "Referencia cruzada",
   ];
   async function insert(v: string) {
+    if (v === "Variable") return insertField();
     if (choices.includes(v)) {
       const label = await askText(v);
       if (label)
         run()
           .insertContent({
             type: referenceTypes[choices.indexOf(v)],
-            attrs: { label: v === "Variable" ? "{{" + label + "}}" : label },
+            attrs: { label },
           })
           .run();
       return;
@@ -153,6 +156,9 @@ export function Toolbar({
         if ((e.target as Element).closest("button")) e.preventDefault();
       }}
     >
+      <Btn label="Insertar campo" onClick={insertField}>
+        @ Campo
+      </Btn>
       <Btn label="Deshacer" onClick={() => undo(ed.state, ed.view.dispatch)}>
         <Undo2 />
       </Btn>

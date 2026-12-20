@@ -11,11 +11,13 @@ Public references (not private product tests): [Docs](https://support.google.com
 ## Journey matrix
 
 - [x] E1 Typed legal fields. Reuse repeated variables; validate text, date, number, MXN and choices. Preserve legacy nodes and marks. Test invalid inputs and missing matter data.
-- [ ] E2 Insert and fill. Use @ and accessible alternative, edit once across occurrences, correct missing values, preserve drafts and undo. Test keyboard, touch and reload.
+- [x] E2 Insert and fill. Use @ and accessible alternative, edit once across occurrences, correct missing values, preserve drafts and undo. Test keyboard, touch and reload.
 - [ ] E3 Templates and output. Save reusable rich templates and generate independent copies with selected matter data. No prior values leaking between matters. Check two datasets, originals, pending fields and export.
 - [ ] E4 Contextual drafting. Replace canned AI actions with inline instructions via keyboard and touch, review and reject before applying, protect stale ranges and structure, distinguish local demo and connected model. Test cancellation and errors.
 - [ ] E5 Writing workspace. Reduce permanent controls and sidebars; keep advanced actions reachable. Test editor compatibility, measurements and mobile. Run full checks.
 
-All units delegated direct (coordinated changes and browser work). No strict TDD setting found; regression first, pnpm --filter @belladona/web test, check-types, focused Playwright Edge and diff check. Final pnpm verify and pnpm smoke. RDD off globally. Forecast 1,400–2,200 authored lines; one local child per cohesive slice, review size tracked, no PRs. Next: E2.
+All units delegated direct (coordinated changes and browser work). No strict TDD setting found; regression first, pnpm --filter @belladona/web test, check-types, focused Playwright Edge and diff check. Final pnpm verify and pnpm smoke. RDD off globally. Forecast 1,400–2,200 authored lines; one local child per cohesive slice, review size tracked, no PRs. Next: E3.
 
 E1 | editor-fields. Typed data separate from the display string; retain marks and leading zeros. RED missing module → 17/17 web tests, types, package lint and diff pass. Risk medium (generated AGENTS excluded).
+
+E1 2f7c958 (337). E2 | editor-insert. Edge fields RED → 2/2 (keyboard, mobile, undo, repeated fields, email boundary, reload, reader); 17/17 unit tests, types, targeted lint and diff clean. Medium risk. Keep picker with tests locally; before a PR split reusable value control or seek size approval (>400).

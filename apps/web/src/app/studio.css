@@ -184,6 +184,29 @@
   vertical-align: super;
   font-size: 0.75em;
 }
+.sheet [data-field] {
+  cursor: pointer;
+  background: #f6ebee;
+  text-decoration: none;
+  padding: 1px 3px;
+  border-radius: 4px;
+}
+.sheet [data-pending="true"] {
+  border-bottom: 1px dashed currentColor;
+}
+.fieldChoices {
+  max-height: 40dvh;
+  overflow: auto;
+}
+.fieldChoices button {
+  min-height: 42px;
+  width: 100%;
+  text-align: left;
+}
+.fieldChoices [aria-selected="true"] {
+  background: var(--blush);
+  color: var(--wine);
+}
 .sheet [data-page] {
   break-after: page;
   border: 0;
