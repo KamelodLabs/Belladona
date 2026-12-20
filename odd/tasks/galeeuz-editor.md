@@ -31,3 +31,13 @@ E3 0bfde14 (375). E4 | editor-drafting. Edge drafting initially failed → 3/3 i
 E4 6df0d77 (474). E5 | editor-workspace. Edge production 75/75, smoke 4/4, web build, 18 unit tests, types and lint passed. Toolbar 23 → 7, width 468 → 673, desktop y=177, phone y=186, no page overflow. Medium risk. Before PR separate toolbar and layout changes (>400). Initial verify blocked by untracked Next-generated AGENTS. Follow-up E6 required for concurrent changes, field paste and role transitions.
 
 E5 b222c13 (714). E6 | editor-safety. Reproduced all three failures. Paste uses destination values or pending; external revisions and role changes reset stale editor state. Edge safety + fields 5/5; unit 18/18, types, focused lint and diff clean. Medium risk. Local tabs are not transactional collaboration.
+
+## Evaluation at 8fe1d7b
+
+Implementation totals 2,560 authored additions and deletions across six local units (E6: 232). No delivery operations. Generated apps/web/AGENTS.md remains untracked and unchanged.
+
+1. Open /studio/doc0. Type @ at a word boundary, choose a linked field or create a custom field. Insert it again and edit one occurrence. Undo and reload.
+2. Save via Archivo → Guardar como plantilla. Review static content. Open the template and prepare drafts for two different matters. Confirm correct names and MXN values. Pending fields prevent final output, not editable JSON.
+3. Select uniform text and use Ctrl/⌘ J, or type / on an empty line. Without a model try “Simplifica” on redundant text or “Escribe: texto”. Reject, revise or apply and undo. Model transport was mocked; no live model exercised.
+
+Final checks: pnpm --filter @belladona/web build passed; pnpm smoke 4/4; pnpm --filter @belladona/web test:e2e --reporter=list 78/78 in Edge without retries. pnpm verify passed in a detached clean checkout with cached Go 1.26.11 explicitly selected after offline toolchain discovery failed. The primary checkout still has the generated docs guard conflict. No physical phone or hosted CI tested.
