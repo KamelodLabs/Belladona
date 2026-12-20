@@ -22,11 +22,10 @@ import { plain, getFile, original, word, importFiles } from "./files";
 import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format, EditorMenu } from "./toolbar";
-import { FieldPicker } from "./field-picker";
+import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
 import { Drafting } from "./drafting";
 import {
   fieldFrom,
-  type LegalField,
   pendingFields,
   templateSource,
   documentText,
@@ -167,7 +166,8 @@ function Desk({ d }: { d: Item }) {
     [dual, split] = useState(false),
     [source, show] = useState("");
   const [historyMode, track] = useState(d.tag === "Seguimiento");
-  const [field, pickField] = useState<LegalField | "insert">();
+  const dismissedField = useRef<number | undefined>(undefined);
+  const [field, pickField] = useState<FieldTarget>();
   const [pages, count] = useState(1);
   const [tabs, setTabs] = useState<string[]>(() => {
     try {
@@ -206,20 +206,12 @@ function Desk({ d }: { d: Item }) {
             draft(true);
             return true;
           }
-          if (text !== "@" || from !== to || !view.editable) return false;
-          const pos = view.state.doc.resolve(from);
-          if (
-            pos.parent.type.spec.code ||
-            /[\p{L}\p{N}._+-]$/u.test(pos.nodeBefore?.text || "")
-          )
-            return false;
-          pickField("insert");
-          return true;
+          return false;
         },
-        handleClickOn(view, _pos, node) {
+        handleClickOn(view, _pos, node, at) {
           if (!view.editable || node.type.name !== "templateVariable")
             return false;
-          pickField(fieldFrom(node.attrs));
+          pickField({ at, edit: fieldFrom(node.attrs) });
           return true;
         },
         handleKeyDown(view, e) {
@@ -240,10 +232,22 @@ function Desk({ d }: { d: Item }) {
             selection.to !== selection.from + 1
           )
             return false;
-          pickField(fieldFrom(node.attrs));
+          pickField({ at: selection.from, edit: fieldFrom(node.attrs) });
           return true;
         },
-        attributes: { "aria-label": "Documento editable", spellcheck: "true" },
+        attributes: {
+          role: "textbox",
+          "aria-multiline": "true",
+          "aria-label": "Documento editable",
+          spellcheck: "true",
+        },
+      },
+      onTransaction: ({ editor, transaction }) => {
+        if (!transaction.docChanged && !transaction.selectionSet) return;
+        const next = mentionAtCaret(editor, transaction);
+        if (next && next.at === dismissedField.current) return;
+        dismissedField.current = undefined;
+        pickField(next);
       },
       onUpdate: ({ editor, transaction }) => {
         if (binary) return;
@@ -619,7 +623,10 @@ function Desk({ d }: { d: Item }) {
                       ed={ed}
                       draft={() => draft(true)}
                       annotate={annotate}
-                      insertField={() => pickField("insert")}
+                      insertField={() => {
+                        ed.view.focus();
+                        pickField({ at: ed.state.selection.from });
+                      }}
                     />
                   )}
                 </div>
@@ -629,8 +636,17 @@ function Desk({ d }: { d: Item }) {
                       <FieldPicker
                         ed={ed}
                         matter={matter}
-                        edit={field === "insert" ? undefined : field}
-                        exit={() => pickField(undefined)}
+                        key={
+                          field.at +
+                          ":" +
+                          (field.query ?? field.edit?.name ?? "menu")
+                        }
+                        target={field}
+                        exit={() => {
+                          dismissedField.current =
+                            field.query === undefined ? undefined : field.at;
+                          pickField(undefined);
+                        }}
                       />
                     )}
                     {drafting && (

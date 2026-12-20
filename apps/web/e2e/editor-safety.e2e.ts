@@ -1,8 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function insertClient(page: Page) {
-  await page.getByRole("button", { name: "Insertar campo" }).click();
-  await page.getByLabel("Buscar campo").press("Enter");
+  await page.getByLabel("Insertar", { exact: true }).selectOption("Campo @");
+  await page.locator(".tiptap").press("Enter");
   await expect(page.locator(".tiptap [data-field]")).toHaveCount(1);
 }
 async function paste(page: Page, html: string) {

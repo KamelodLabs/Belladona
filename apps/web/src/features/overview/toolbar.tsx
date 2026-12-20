@@ -138,13 +138,13 @@ export function Toolbar({
     "Expediente",
     "Documento",
     "Cláusula",
-    "Variable",
+    "Campo @",
     "Firma",
     "Nota al pie",
     "Referencia cruzada",
   ];
   async function insert(v: string) {
-    if (v === "Variable") return insertField();
+    if (v === "Campo @") return insertField();
     if (choices.includes(v)) {
       const label = await askText(v);
       if (label)
@@ -223,9 +223,6 @@ export function Toolbar({
     >
       <Btn aria-keyshortcuts="Control+j Meta+j" onClick={draft}>
         Redactar
-      </Btn>
-      <Btn label="Insertar campo" onClick={insertField}>
-        @ Campo
       </Btn>
       <Btn label="Deshacer" onClick={() => undo(ed.state, ed.view.dispatch)}>
         <Undo2 />

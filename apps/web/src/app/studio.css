@@ -108,6 +108,7 @@
   background: var(--blush);
   color: var(--wine);
 }
+.fieldPanel,
 .editorMenu {
   position: fixed;
   inset: auto;
@@ -280,6 +281,24 @@ header:has(+ .desk) h1 {
 .sheet [data-pending="true"] {
   border-bottom: 1px dashed currentColor;
 }
+.fieldPanel {
+  z-index: 50;
+  overflow-wrap: anywhere;
+  overscroll-behavior: contain;
+}
+.fieldPanel .end {
+  flex-wrap: wrap;
+}
+.fieldPanel button {
+  white-space: normal;
+}
+.fieldChoices span,
+.fieldChoices small {
+  min-width: 0;
+}
+.fieldChoices small {
+  text-align: right;
+}
 .fieldChoices {
   max-height: 40dvh;
   overflow: auto;
@@ -292,6 +311,12 @@ header:has(+ .desk) h1 {
 .fieldChoices [aria-selected="true"] {
   background: var(--blush);
   color: var(--wine);
+}
+@media (forced-colors: active) {
+  .fieldChoices [aria-selected="true"] {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 .sheet [data-page] {
   break-after: page;
@@ -606,6 +631,9 @@ blockquote {
   }
 }
 @media print {
+  .fieldPanel {
+    display: none;
+  }
   .writingBar,
   .editorMenu:popover-open {
     display: none !important;

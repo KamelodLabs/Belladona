@@ -80,8 +80,8 @@ test("una instrucción no compatible conserva el texto; no se reemplazan variabl
   );
   await expect(prompt).toHaveValue("Inventa hechos");
   await prompt.press("Escape");
-  await page.getByLabel("Insertar campo").click();
-  await page.getByLabel("Buscar campo").press("Enter");
+  await page.getByLabel("Insertar", { exact: true }).selectOption("Campo @");
+  await page.locator(".tiptap").press("Enter");
   await page.locator(".tiptap").press("Control+a");
   await page.keyboard.press("Control+j");
   await expect(page.locator(".drafting [role=alert]")).toContainText(
