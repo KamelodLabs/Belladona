@@ -1,0 +1,206 @@
+import { test, expect, type Page } from "@playwright/test";
+const click = (p: Page, name: string) =>
+  p.getByRole("button", { name, exact: true }).first().click();
+test.beforeEach(async ({ page }) => {
+  page.on("pageerror", (error) => {
+    throw error;
+  });
+});
+test("expediente, plazo y consulta con cita", async ({ page: p }) => {
+  await p.goto("/cases");
+  await click(p, "Nuevo expediente");
+  await p.getByLabel("Asunto", { exact: true }).fill("Recurso Norte");
+  await p.locator('select[name="client"]').selectOption("cli0");
+  await click(p, "Continuar");
+  await click(p, "Continuar");
+  await click(p, "Crear");
+  await expect(p.locator("h1")).toHaveText("Recurso Norte");
+  await click(p, "Añadir tarea");
+  await p.locator("input[name=name]").fill("Revisar autos");
+  await click(p, "Crear");
+  await expect(p.getByRole("button", { name: /Revisar autos/ })).toBeVisible();
+  await p.goto("/assistant/exp0");
+  await p
+    .getByLabel("Consulta", { exact: true })
+    .fill("¿Cómo funciona la renovación?");
+  await click(p, "Enviar");
+  await expect(p.locator(".messages")).toContainText("30 días");
+  await p.locator(".messages .source").click();
+  await expect(p.locator("mark")).toContainText("renovación");
+  await p.reload();
+  await expect(p.locator(".messages")).toContainText("30 días");
+});
+test("enlace limitado, entrega, aceptación y revocación", async ({
+  page: p,
+}) => {
+  await p.goto("/cases/exp0/shared");
+  await click(p, "Crear enlace");
+  await p.locator(".checklist button").first().click();
+  await p.locator('[name="upload"]').check();
+  await p.locator('[name="request"]').fill("Constancia");
+  await p.locator("dialog .primary").click();
+  const link = await p
+    .getByLabel("Enlace", { exact: true })
+    .first()
+    .inputValue();
+  const portal = await p.context().newPage();
+  await portal.goto(link);
+  await expect(portal.locator("summary")).toHaveCount(1);
+  await expect(portal.locator("body")).not.toContainText("Sucesión");
+  await portal.locator("input[type=file]").setInputFiles({
+    name: "constancia.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Constancia de prueba"),
+  });
+  await click(portal, "Enviar al despacho");
+  await expect(portal.getByText(/Gracias/)).toBeVisible();
+  await click(p, "Cerrar");
+  await click(p, "Aceptar y archivar");
+  await expect(p.locator("main")).toContainText("Aceptado");
+  await click(p, "Revocar");
+  await click(p, "Confirmar");
+  await expect(portal.locator("h1")).toContainText("revocado");
+});
+test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
+  page: p,
+}) => {
+  await p.goto("/studio/doc0");
+  const editor = p.locator(".tiptap");
+  await editor.click();
+  await p.keyboard.press("Control+End");
+  await p.keyboard.type(" Aprobado");
+  await click(p, "Guardar versión");
+  await p.reload();
+  await expect(editor).toContainText("Aprobado");
+  await p
+    .locator("select[aria-label=Insertar]")
+    .selectOption({ label: "Tabla 3 × 3" });
+  await expect(editor.locator("td")).toHaveCount(9);
+  await click(p, "Comentarios (0)");
+  await click(p, "Añadir comentario");
+  await p.locator("dialog textarea").fill("Verificar nombres");
+  await click(p, "Guardar");
+  await expect(p.locator(".inspector")).toContainText("Verificar nombres");
+  await click(p, "Resolver");
+  await click(p, "Descargar");
+  const file = p.waitForEvent("download");
+  await click(p, "Word básico");
+  const path = await (await file).path();
+  await p.goto("/library");
+  await p.locator("input[type=file]").setInputFiles({
+    name: "prueba.docx",
+    mimeType:
+      "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    buffer: await (await import("node:fs/promises")).readFile(path),
+  });
+  await p
+    .getByRole("button", { name: /^prueba[.]docx/ })
+    .first()
+    .click();
+  await expect(editor).toContainText("Aprobado");
+});
+test("revisión en tabla y corrección", async ({ page: p }) => {
+  await p.goto("/reviews/new");
+  await p.locator("input[name=name]").fill("Riesgos");
+  await p.locator(".checklist button").first().click();
+  await click(p, "Crear revisión");
+  await click(p, "Ejecutar");
+  await expect(p.locator(".cell").first()).toContainText("doce meses");
+  await p.locator(".cell").first().click();
+  await click(p, "Corregir");
+  await p.locator("dialog textarea").fill("Doce meses");
+  await click(p, "Guardar");
+  await click(p, "Marcar verificada");
+  await expect(p.locator(".cell").first()).toContainText("Verificado");
+});
+test("navegación móvil, tema y filtros", async ({ page: p }) => {
+  await p.setViewportSize({ width: 390, height: 844 });
+  await p.goto("/");
+  await click(p, "Abrir navegación");
+  await p.locator(".account a").click();
+  await p.locator('main a[href="/settings/style"]').click();
+  await p.locator("[name=theme]").selectOption("dark");
+  await click(p, "Guardar preferencias");
+  await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
+  await p.locator('.bottom a[href="/cases"]').click();
+  await p.getByPlaceholder("Buscar expediente").fill("Amparo");
+  await expect(p.locator("tbody tr")).toHaveCount(1);
+  await p.goBack();
+  await expect(p.locator("h1")).toHaveText("Configuración");
+});
+
+test("seguimiento, restauración y comparación con decisión individual", async ({
+  page: p,
+}) => {
+  await p.goto("/studio/doc0");
+  await click(p, "Control de cambios");
+  const editor = p.locator(".tiptap");
+  await editor.click();
+  await p.keyboard.press("Control+End");
+  await p.keyboard.type(" NUEVO");
+  await expect(p.locator(".inspector ins")).toContainText("NUEVO");
+  await click(p, "Rechazar todos");
+  await expect(editor).not.toContainText("NUEVO");
+  await p.goto("/compare/doc0/doc0");
+  await expect(p.locator("del").first()).toBeVisible();
+  await click(p, "Rechazar");
+  await click(p, "Crear copia con cambios aceptados y pendientes");
+  await expect(p.locator("header h1")).toContainText("Conciliado");
+});
+test("plantilla vinculada al expediente, tarea y recarga", async ({
+  page: p,
+}) => {
+  await p.goto("/templates");
+  await p.getByRole("link", { name: "Abrir", exact: true }).first().click();
+  await p.locator("section select").first().selectOption("exp0");
+  await p.getByLabel("hechos", { exact: true }).fill("Se recibió el contrato");
+  await click(p, "Preparar borrador");
+  await expect(p.locator(".tiptap")).toContainText("Constructora del Norte");
+  await expect(p.locator(".tiptap")).toContainText("Se recibió el contrato");
+  await p.goto("/calendar");
+  await click(p, "Kanban");
+  const tasks = p.locator(".task select");
+  await tasks.first().selectOption("Hecha");
+  await p.reload();
+  await click(p, "Hechas");
+  await expect(p.locator(".task")).toHaveCount(1);
+});
+test("PDF local con capa de texto", async ({ page: p }) => {
+  await p.goto("/library");
+  const printer = await p.context().newPage();
+  await printer.setContent("<p>Penalización del 8 %</p>");
+  const buffer = await printer.pdf();
+  await printer.close();
+  await p
+    .locator("input[type=file]")
+    .setInputFiles({ name: "prueba.pdf", mimeType: "application/pdf", buffer });
+  await expect(p.locator(".files")).toContainText("PDF con texto", {
+    timeout: 12000,
+  });
+  await p.getByRole("checkbox", { name: "Seleccionar prueba.pdf" }).check();
+  await click(p, "Consultar");
+  await p.getByLabel("Consulta", { exact: true }).fill("Penalización");
+  await click(p, "Enviar");
+  await expect(p.locator(".messages")).toContainText("8 %");
+});
+test("configurar cuestionario, completar y convertir en borrador", async ({
+  page: p,
+}) => {
+  await p.goto("/cases/exp0/shared");
+  await click(p, "Crear enlace");
+  await p.locator("select[name=form]").selectOption({ index: 1 });
+  await p.locator("dialog .primary").click();
+  const url = await p
+    .getByLabel("Enlace", { exact: true })
+    .first()
+    .inputValue();
+  const portal = await p.context().newPage();
+  await portal.goto(url);
+  await portal.locator("textarea").first().waitFor();
+  for (const field of await portal.locator("textarea").all())
+    await field.fill("Datos de prueba");
+  await click(portal, "Enviar al despacho");
+  await click(p, "Cerrar");
+  await click(p, "Preparar borrador");
+  await expect(p.locator(".tiptap")).toContainText("Datos de prueba");
+});

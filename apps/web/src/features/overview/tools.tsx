@@ -1,0 +1,321 @@
+import { useState } from "react";
+import { Plus, Play } from "lucide-react";
+import {
+  open,
+  useApp,
+  visit,
+  save,
+  go,
+  download,
+  update,
+  toast,
+} from "./store";
+import { lines, row, fold, type Kind, type Item } from "./model";
+import {
+  Header,
+  A,
+  Btn,
+  Edit,
+  Rows,
+  Field,
+  Favorite,
+  Find,
+  Picker,
+} from "./ui";
+const kinds: Record<string, [Kind, string]> = {
+  tools: ["tool", "Herramientas"],
+  forms: ["form", "Cuestionarios"],
+  guides: ["guide", "Guías de revisión"],
+  templates: ["template", "Plantillas"],
+  flows: ["flow", "Flujos de trabajo"],
+};
+export function Tools() {
+  const { list, page, current } = useApp();
+  const [kind, title] = kinds[page];
+  const [q, set] = useState(""),
+    [type, filter] = useState("");
+  return (
+    <>
+      <Header
+        title={current?.name || title}
+        back={current ? ["/" + page, title] : undefined}
+      >
+        {current ? (
+          <>
+            <Favorite d={current} />
+            <Edit d={current} />
+            <Btn
+              onClick={() => download(current.name + ".md", current.text || "")}
+            >
+              Exportar
+            </Btn>
+          </>
+        ) : (
+          <Btn className="primary" onClick={() => open("edit", { kind })}>
+            <Plus />
+            Crear
+          </Btn>
+        )}
+      </Header>
+      <section className="stack">
+        {current ? (
+          <Tool d={current} />
+        ) : (
+          <>
+            <nav className="tabs">
+              {Object.entries(kinds).map(([key, [, label]]) => (
+                <A
+                  key={key}
+                  className={page === key ? "active" : ""}
+                  to={"/" + key}
+                >
+                  {label}
+                </A>
+              ))}
+            </nav>
+            <div className="flex">
+              <Find value={q} set={set} />
+              {kind === "tool" && (
+                <select
+                  value={type}
+                  onChange={(e) => filter(e.target.value)}
+                  aria-label="Tipo"
+                >
+                  <option value="">Todas</option>
+                  <option>Asistente</option>
+                  <option>Redacción</option>
+                  <option>Tabular</option>
+                </select>
+              )}
+            </div>
+            <div className="cards">
+              {list(kind)
+                .filter(
+                  (t) =>
+                    (!type || t.tag === type) &&
+                    fold(t.name + " " + t.text).includes(fold(q)),
+                )
+                .map((t) => (
+                  <article className="stack" key={t.id}>
+                    <div className="between">
+                      <small>
+                        {t.tag || title} · {t.place || "Despacho"}
+                      </small>
+                      <Favorite d={t} />
+                    </div>
+                    <h2>{t.name}</h2>
+                    <p className="cut">{t.text}</p>
+                    <A className="outline" to={"/" + page + "/" + t.id}>
+                      <Play />
+                      Abrir
+                    </A>
+                  </article>
+                ))}
+            </div>
+            {kind === "template" && (
+              <>
+                <h2>Modelos jurídicos</h2>
+                {[
+                  "Convenio de confidencialidad",
+                  "Contrato de arrendamiento",
+                  "Carta poder",
+                ].map((n) => (
+                  <Btn
+                    className="start line"
+                    key={n}
+                    onClick={() =>
+                      open("edit", {
+                        kind,
+                        text:
+                          n +
+                          "\n{{lugar}}, {{fecha}}\nComparece {{cliente}} para declarar\n{{declaraciones}}\nCláusulas\n{{cláusulas}}\nFirma · {{cliente}}",
+                      })
+                    }
+                  >
+                    + {n}
+                  </Btn>
+                ))}
+              </>
+            )}
+          </>
+        )}
+      </section>
+    </>
+  );
+}
+function Tool({ d }: { d: Item }) {
+  const { list, get } = useApp();
+  const [matter, set] = useState(d.matter || ""),
+    [step, next] = useState(Number(d.status) || 0);
+  const m = get(matter),
+    text = d.text || "",
+    fields = Array.from(
+      new Set(Array.from(text.matchAll(/\{\{([^}]+)\}\}/g), (v) => v[1])),
+    );
+  const type = d.kind;
+  const entries = lines(text);
+  const tool = list("tool").find((t) => t.name === entries[step]);
+  function use(t: Item) {
+    if (t.tag === "Tabular" || type === "guide") {
+      go("/reviews/new/" + t.id);
+      return;
+    }
+    const chat = row("chat", t.name, {
+      matter,
+      ids: (t.ids || []).filter((i) => !matter || get(i)?.matter === matter),
+    });
+    save(chat);
+    go("/assistant/" + chat.id + "/" + t.id);
+  }
+  return (
+    <div className="columns">
+      <div className="stack">
+        <div className="between">
+          <small>
+            {d.tag} {d.format} {d.place} {d.owner}
+          </small>
+          <Picker
+            kind="case"
+            value={matter}
+            onChange={set}
+            empty="Seleccionar expediente"
+          />
+        </div>
+        {type === "guide" ? (
+          entries.map((line, i) => (
+            <article key={i} className="stack">
+              <h3>
+                {i + 1}. {line.split("|")[0]}
+              </h3>
+              {line
+                .split("|")
+                .slice(1)
+                .map((x, j) => (
+                  <p key={j}>
+                    <b>{["Preferida", "Alternativa", "Escalamiento"][j]}</b> ·{" "}
+                    {x}
+                  </p>
+                ))}
+            </article>
+          ))
+        ) : (
+          <article className="pre">{text}</article>
+        )}
+        {type === "flow" ? (
+          <div className="stack">
+            <progress value={step} max={entries.length} />
+            <b>{entries[step] || "Flujo completado"}</b>
+            {tool && (
+              <Btn
+                className="outline"
+                onClick={() => {
+                  update(d.id, { status: String(step), matter });
+                  use(tool);
+                }}
+              >
+                Abrir herramienta
+              </Btn>
+            )}
+            <Btn
+              onClick={() => {
+                const i = step === entries.length ? 0 : step + 1;
+                next(i);
+                update(
+                  d.id,
+                  { status: String(i), matter },
+                  "Progreso guardado",
+                );
+              }}
+            >
+              {step === entries.length ? "Reiniciar" : "Completar paso"}
+            </Btn>
+          </div>
+        ) : type === "form" || type === "template" ? (
+          <form
+            className="stack"
+            key={matter}
+            onSubmit={(e) => {
+              e.preventDefault();
+              const f = new FormData(e.currentTarget);
+              const value =
+                type === "form"
+                  ? entries
+                      .map((q, i) => q + "\n" + f.get("x" + i))
+                      .join("\n\n")
+                  : text.replace(/\{\{([^}]+)\}\}/g, (_, k) =>
+                      String(f.get("x" + fields.indexOf(k))),
+                    );
+              const doc = row("doc", d.name + " · Borrador", {
+                text: value,
+                matter,
+              });
+              save(doc, "Documento preparado");
+              visit(doc);
+            }}
+          >
+            {(type === "form" ? entries : fields).map((key, i) => (
+              <Field
+                key={i}
+                title={key}
+                name={"x" + i}
+                area={type === "form"}
+                required
+                value={
+                  key === "cliente"
+                    ? get(m?.client)?.name
+                    : key === "folio"
+                      ? m?.folio
+                      : key === "jurisdicción"
+                        ? m?.place
+                        : ""
+                }
+              />
+            ))}
+            <button className="primary">Preparar borrador</button>
+            {type === "form" && (
+              <Btn
+                onClick={() =>
+                  matter
+                    ? open("share", { matter, id: undefined, text: d.id })
+                    : toast("Selecciona un expediente")
+                }
+              >
+                Compartir con cliente
+              </Btn>
+            )}
+          </form>
+        ) : (
+          <Btn className="primary" onClick={() => use(d)}>
+            Ejecutar
+          </Btn>
+        )}
+      </div>
+      <div className="stack">
+        <article>
+          <h3>Referencias</h3>
+          <Rows items={list("doc").filter((x) => d.ids?.includes(x.id))} />
+        </article>
+        {type === "guide" && (
+          <>
+            <h3>Ejecuciones</h3>
+            <Rows items={list("review").filter((x) => x.parent === d.id)} />
+          </>
+        )}
+        <Btn
+          className="outline"
+          onClick={() => {
+            const copy = {
+              ...d,
+              id: crypto.randomUUID(),
+              name: d.name + " · copia",
+            };
+            save(copy);
+            visit(copy);
+          }}
+        >
+          Duplicar
+        </Btn>
+      </div>
+    </div>
+  );
+}
