@@ -1,5 +1,7 @@
 @import "../../../../design-system/kamelod/native.css";
 @import "../../../../design-system/kamelod/components.css";
+@import "./product.css";
+@import "./studio.css";
 
 :root {
   --space-2xs: calc(var(--kdl-semantic-spacing-stack-related) / 2);
@@ -78,7 +80,7 @@ p {
 }
 
 a {
-  color: var(--focus);
+  color: var(--ink);
   text-underline-offset: 0.2em;
 }
 
