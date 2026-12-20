@@ -265,7 +265,13 @@ export function Chat({
     }
     fail("");
     const key = fold(question);
-    const prior = messages.at(-1);
+    if (ids.length !== selected.length) {
+      choose(selected.map((d) => d.id));
+      fail(
+        "Se quitaron archivos no disponibles en este expediente. Revisa la selección antes de enviar.",
+      );
+      return;
+    }
     const inferred = context(
       question,
       [...list("case"), ...list("client"), ...list("doc")],
@@ -279,6 +285,12 @@ export function Chat({
     }
     clarify([]);
     const scope = forced ?? inferred.id;
+    if (embedded && matter && scope !== matter) {
+      fail(
+        "Para consultar otro expediente, abre una conversación desde ese asunto.",
+      );
+      return;
+    }
     const remembered = notes(p, scope);
     const docs = ids.length
       ? selected
@@ -291,6 +303,7 @@ export function Chat({
     const history = messages.filter(
       (m) => m.scope === scope || (m.scope === undefined && matter === scope),
     );
+    const prior = history.at(-1);
     const learned = list("tool").find(
       (t) =>
         (t.parent?.startsWith("reply-") || t.type === "skill") &&
@@ -308,7 +321,7 @@ export function Chat({
     const controller = new AbortController();
     timer.current = controller;
     const item =
-      current ||
+      (current && (current.matter || "") === scope ? current : undefined) ||
       row("chat", question.slice(0, 52), {
         matter: scope,
         ids,
@@ -322,7 +335,7 @@ export function Chat({
       );
     const plan = jobs(p);
     const last = plan.find(
-      (j) => j.id === messages.findLast((m) => m.job)?.job,
+      (j) => j.matter === scope && j.id === history.findLast((m) => m.job)?.job,
     );
     const operation =
       /^(cancela (?:la )?(?:programacion|tarea|automatizacion)|pausa|deten|suspende|reactiva|reanuda|ejecuta ahora|ejecutala ahora|ejecutalo ahora|cambial[ao]|muevel[ao]|reprograma)/.test(
@@ -638,7 +651,7 @@ export function Chat({
         ...(message.steps || []),
         "Aplicar skill · " + learned.name,
       ];
-    if (!scope && !ids.length && message.source)
+    if (!current && !scope && !ids.length && message.source)
       message.scope = get(message.source)?.matter || scope;
     if (mounted.current) setMatter(message.scope || "");
     if (
@@ -677,7 +690,7 @@ export function Chat({
     save(
       {
         ...item,
-        messages: [...messages, message],
+        messages: [...(item === current ? messages : []), message],
         matter: message.scope,
         ids,
         tag: secondary ? "Secundario" : goal ? "Objetivo" : "Consulta",
@@ -687,7 +700,7 @@ export function Chat({
     );
     if (!mounted.current) return;
     identify(item.id);
-    if (!embedded && !current) visit(item);
+    if (!embedded && item !== current) visit(item);
   }
   function applyTool(d: Item) {
     show("");

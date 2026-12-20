@@ -1,19 +1,31 @@
 import { askText } from "./store";
 import { useState } from "react";
 import { Copy, Link2, ExternalLink, Download } from "lucide-react";
-import { useApp, open, go, copy, save, update, toast, download } from "./store";
+import {
+  acceptsDelivery,
+  useApp,
+  open,
+  go,
+  copy,
+  save,
+  update,
+  toast,
+  download,
+} from "./store";
 import { publish, day, dateLabel, lines, row, linkStatus } from "./model";
 import { getFile, importFiles } from "./files";
 import { Btn, Field, Multi, DialogActions, Modal, opts, Empty } from "./ui";
 export function ShareForm() {
-  const { list, get, modal } = useApp();
+  const { list, get, modal, p } = useApp();
   const existing = get(modal?.id);
   const matter = get(modal?.matter || existing?.matter)!;
   const [selected, set] = useState(
     existing?.ids || (modal?.parent ? [modal.parent] : []),
   );
   const [created, done] = useState("");
-  if (!matter)
+  if (p.role === "Lector")
+    return <Modal title="Compartir">Tu perfil es de solo lectura.</Modal>;
+  if (!matter || matter.kind !== "case" || matter.trash)
     return (
       <Modal title="Compartir">
         Asocia primero el documento a un expediente.
@@ -61,6 +73,14 @@ export function ShareForm() {
           if (share.upload && !share.text)
             return toast("Indica qué archivo necesitas");
           share.copies = publish(list("doc"), share);
+          if (existing?.status === "Revocado")
+            return toast("Este enlace fue revocado. Crea uno nuevo.");
+          if (share.copies.length !== selected.length) {
+            set(share.copies.map((d) => d.id));
+            return toast(
+              "Se quitaron documentos no disponibles. Revisa la selección.",
+            );
+          }
           save(share, "Enlace preparado");
           done(share.id);
         }}
@@ -143,10 +163,12 @@ export function ShareForm() {
           />
         </div>
         <small>
-          Los documentos con seguimiento pendiente no se pueden publicar.
+          {existing
+            ? "Se reemplazará el contenido del enlace existente."
+            : "Cualquier persona con el enlace y su código, si lo defines, podrá ver el contenido en este navegador."}
         </small>
         <DialogActions
-          label={existing ? "Actualizar y publicar" : "Crear enlace"}
+          label={existing ? "Actualizar y publicar" : "Publicar enlace local"}
         />
       </form>
     </Modal>
@@ -180,14 +202,18 @@ function LinkActions({ id }: { id: string }) {
   );
 }
 export function Shared({ matter }: { matter: string }) {
-  const { list, get } = useApp();
+  const { list, get, p } = useApp();
   const links = list("share").filter((d) => d.matter === matter);
   const deliveries = list("delivery").filter((d) => d.matter === matter);
   return (
     <div className="stack">
       <div className="between">
         <h2>Enlaces del cliente</h2>
-        <Btn className="primary" onClick={() => open("share", { matter })}>
+        <Btn
+          className="primary"
+          disabled={p.role === "Lector"}
+          onClick={() => open("share", { matter })}
+        >
           <Link2 />
           Crear enlace
         </Btn>
@@ -219,12 +245,14 @@ export function Shared({ matter }: { matter: string }) {
               <div className="flex">
                 <Btn
                   className="outline"
+                  disabled={p.role === "Lector"}
                   onClick={() => open("share", { id: d.id })}
                 >
                   Modificar
                 </Btn>
                 <Btn
                   className="danger"
+                  disabled={p.role === "Lector"}
                   onClick={async () => {
                     if (await askText("¿Revocar el enlace?", "", true))
                       update(d.id, { status: "Revocado" }, "Enlace revocado");
@@ -380,7 +408,7 @@ export function Portal() {
   const { current: s, p, list } = useApp();
   const [allowed, unlock] = useState(""),
     [busy, set] = useState(false);
-  const valid = s?.kind === "share" ? s : undefined,
+  const valid = s?.kind === "share" && !s.trash ? s : undefined,
     status = linkStatus(valid);
   const deliveries = list("delivery").filter((d) => d.parent === s?.id);
   return (
@@ -465,7 +493,7 @@ export function Portal() {
                       s.id,
                       s,
                     );
-                    if (!ids.length) {
+                    if (!ids.length || !acceptsDelivery(s)) {
                       set(false);
                       return;
                     }

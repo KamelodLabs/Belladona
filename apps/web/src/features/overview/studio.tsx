@@ -457,8 +457,7 @@ function Desk({ d }: { d: Item }) {
           <div className="tabs">
             {tabs.map(
               (t) =>
-                get(t) &&
-                !get(t)?.trash && (
+                files.some((file) => file.id === t) && (
                   <div key={t} className="start">
                     <A
                       className={t === d.id ? "active" : ""}
@@ -470,7 +469,7 @@ function Desk({ d }: { d: Item }) {
                       label="Cerrar pestaña"
                       onClick={() => {
                         const next = tabs.filter(
-                          (i) => i !== t && get(i) && !get(i)?.trash,
+                          (i) => i !== t && files.some((file) => file.id === i),
                         );
                         setTabs(next);
                         sessionStorage.setItem(
@@ -730,7 +729,20 @@ function Desk({ d }: { d: Item }) {
                         </b>
                         <p className="cut">{v.text}</p>
                         <Btn
-                          onClick={() => {
+                          disabled={historyMode || p.role === "Lector" || !ed}
+                          onClick={async () => {
+                            if (
+                              !(await askText(
+                                "¿Restaurar la versión " +
+                                  (i + 1) +
+                                  " de " +
+                                  d.name +
+                                  "? Se guardará una copia del contenido actual.",
+                                "",
+                                true,
+                              ))
+                            )
+                              return;
                             version();
                             ed?.commands.setContent(v.json || plain(v.text));
                             toast("Versión restaurada");

@@ -1,7 +1,7 @@
 import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
 import { row, type Item } from "./model";
-import { download, save, toast } from "./store";
+import { acceptsDelivery, download, save, toast } from "./store";
 
 function fileStore() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -202,7 +202,9 @@ export async function importFiles(
         status: delivery ? "Por revisar" : "Original",
       });
       d.file = d.id;
+      if (delivery && !acceptsDelivery(delivery)) break;
       await original(d.id, f);
+      if (delivery && !acceptsDelivery(delivery)) break;
       save(d, delivery ? "Archivo entregado" : "Archivo incorporado");
       ids.push(d.id);
     } catch (e) {

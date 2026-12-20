@@ -739,7 +739,13 @@ export function Library() {
 }
 export function Files({ matter }: { matter?: string }) {
   const { list, get, db, id, sub } = useApp();
-  const folder = get(matter ? sub : id);
+  const targetFolder = get(matter ? sub : id);
+  const folder =
+    targetFolder?.kind === "folder" &&
+    !targetFolder.trash &&
+    (!matter || targetFolder.matter === matter)
+      ? targetFolder
+      : undefined;
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, {
@@ -755,8 +761,9 @@ export function Files({ matter }: { matter?: string }) {
     [grid, toggle] = useView<boolean>("grid", false),
     [ids, select] = useState<string[]>([]),
     [filter, change] = useView<string>("filter", "Todos"),
-    [scope, limit] = useView<string>("scope", matter || folder?.matter || ""),
+    [requestedScope, limit] = useView<string>("scope", ""),
     [busy, loading] = useState(false);
+  const scope = matter || folder?.matter || requestedScope;
   const base = matter ? "/cases/" + matter + "/docs" : "/library";
   const ancestors: Item[] = [];
   for (let f = folder; f && !ancestors.includes(f); f = get(f.parent))
@@ -791,6 +798,8 @@ export function Files({ matter }: { matter?: string }) {
     return false;
   }
   if (filter === "Recientes") all.sort((a, b) => b.at - a.at);
+  const visible = ids.filter((id) => all.some((d) => d.id === id));
+  if (visible.length !== ids.length) select(visible);
   const upload = async (files: File[]) => {
     loading(true);
     await importFiles(files, scope, folder?.id);
@@ -982,7 +991,7 @@ export function Files({ matter }: { matter?: string }) {
               Limpiar filtros
             </Btn>
           )}
-          {!matter && (
+          {!matter && !folder?.matter && (
             <Picker
               kind="case"
               value={scope}

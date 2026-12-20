@@ -1,6 +1,14 @@
 import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
-import { dataKey, seed, row, type DB, type Item, type Kind } from "./model";
+import {
+  dataKey,
+  seed,
+  row,
+  linkStatus,
+  type DB,
+  type Item,
+  type Kind,
+} from "./model";
 type DialogState = {
   action: string;
   id?: string;
@@ -138,23 +146,44 @@ export const reset = () => {
 export function prefs(values: Record<string, string>) {
   commit({ ...state!.db, prefs: { ...state!.db.prefs, ...values } });
 }
+export function acceptsDelivery(share: Item) {
+  const latest = state?.db.items.find((d) => d.id === share.id);
+  return (
+    latest?.kind === "share" &&
+    !latest.trash &&
+    latest.at === share.at &&
+    latest.matter === share.matter &&
+    ["Activo", "Completado"].includes(linkStatus(latest))
+  );
+}
 export function save(item: Item, event = "", silent = false) {
+  saveTogether([{ item, event }], silent);
+}
+export function saveTogether(
+  changes: { item: Item; event: string }[],
+  silent = false,
+) {
   const { db } = state!;
   if (db.prefs.role === "Lector" && !state!.path.startsWith("/p/")) {
     toast("Tu perfil es de solo lectura");
     return;
   }
-  const items = db.items.filter((d) => d.id !== item.id);
-  items.unshift({ ...item, at: Date.now() });
-  if (event)
-    items.unshift(
-      row("event", event + " · " + item.name, {
-        matter: item.kind === "case" ? item.id : item.matter,
-        parent: item.id,
-        owner: state!.path.startsWith("/p/") ? "Cliente" : db.prefs.name,
-      }),
-    );
-  if (commit({ ...db, items }) && event && !silent) toast(event);
+  const items = db.items.filter(
+    (d) => !changes.some(({ item }) => d.id === item.id),
+  );
+  for (const { item, event } of changes) {
+    items.unshift({ ...item, at: Date.now() });
+    if (event)
+      items.unshift(
+        row("event", event + " · " + item.name, {
+          matter: item.kind === "case" ? item.id : item.matter,
+          parent: item.id,
+          owner: state!.path.startsWith("/p/") ? "Cliente" : db.prefs.name,
+        }),
+      );
+  }
+  const notice = changes.at(-1)?.event;
+  if (commit({ ...db, items }) && notice && !silent) toast(notice);
 }
 export function update(
   id: string,
