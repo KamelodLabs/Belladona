@@ -314,8 +314,18 @@ function Workspace() {
         show(false);
       }
     }
+    function outside(e: PointerEvent) {
+      if (
+        !(e.target as Element).closest(".notices,[aria-label='Notificaciones']")
+      )
+        show(false);
+    }
+    window.addEventListener("pointerdown", outside);
     window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
+    return () => {
+      window.removeEventListener("pointerdown", outside);
+      window.removeEventListener("keydown", key);
+    };
   }, [page, p.theme, p.density, portal]);
   if (portal) return <Portal />;
   if (
@@ -453,17 +463,29 @@ function Workspace() {
             </span>
             <Settings2 />
           </A>
-          <Btn label="Notificaciones" onClick={() => show(!alerts)}>
+          <Btn
+            label="Notificaciones"
+            aria-expanded={alerts}
+            onClick={() => {
+              set(false);
+              show(!alerts);
+            }}
+          >
             <Bell />
             {running.length > 0 && <small>{running.length}</small>}
           </Btn>
         </div>
       </aside>
       {alerts && (
-        <div className="notices panel stack">
+        <div
+          className="notices panel stack"
+          onClick={(e) => {
+            if ((e.target as Element).closest("a")) show(false);
+          }}
+        >
           <div className="between">
             <b>Notificaciones</b>
-            <Btn onClick={() => show(false)}>
+            <Btn label="Cerrar notificaciones" onClick={() => show(false)}>
               <X />
             </Btn>
           </div>
@@ -485,7 +507,19 @@ function Workspace() {
               />
             </>
           )}
-          {due.length > 0 && <Rows items={due} />}
+          {!running.length &&
+            !reports.length &&
+            !due.length &&
+            !deliveries.length && <small>Estás al día.</small>}
+          {due.length > 0 && (
+            <Rows
+              items={due}
+              onSelect={(d) => {
+                show(false);
+                visit(d);
+              }}
+            />
+          )}
           {deliveries.map((d) => (
             <A key={d.id} to={"/cases/" + d.matter + "/shared"}>
               {d.name} · entrega
@@ -499,16 +533,34 @@ function Workspace() {
             <Menu />
           </Btn>
           <b>Galeeuz</b>
-          <Btn
-            label="Crear"
-            onClick={() =>
-              open("create", {
-                matter: current?.kind === "case" ? current.id : current?.matter,
-              })
-            }
-          >
-            <Plus />
-          </Btn>
+          <div className="flex">
+            {!["assistant", "studio"].includes(page) && (
+              <Btn
+                label="Abrir agente"
+                className="mobileAgent"
+                onClick={() =>
+                  inspect(
+                    "ask",
+                    current?.kind === "case" ? current.id : current?.matter,
+                  )
+                }
+              >
+                <Orb />
+              </Btn>
+            )}
+            <Btn
+              label="Crear"
+              onClick={() =>
+                open("create", {
+                  matter:
+                    current?.kind === "case" ? current.id : current?.matter,
+                  parent: current?.kind === "client" ? current.id : undefined,
+                })
+              }
+            >
+              <Plus />
+            </Btn>
+          </div>
         </div>
         <Route key={path} />
         <Scheduler />

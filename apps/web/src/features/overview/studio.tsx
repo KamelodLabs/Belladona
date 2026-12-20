@@ -1,3 +1,4 @@
+import { useView } from "./view";
 import { inspect, askText } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useEffect, useRef } from "react";
@@ -16,9 +17,9 @@ import {
   Check,
 } from "lucide-react";
 import { useApp, go, open, update, visit, toast, download } from "./store";
-import { dateLabel, snapshot, type Note, type Item } from "./model";
+import { dateLabel, fold, snapshot, type Note, type Item } from "./model";
 import { plain, getFile, original, word, importFiles } from "./files";
-import { A, Btn, Header, Rows, Empty } from "./ui";
+import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format } from "./toolbar";
 import { Chat } from "./assistant";
@@ -67,7 +68,13 @@ function locate(ed: Editor, quote: string) {
   return true;
 }
 export default function Studio() {
-  const { current, list } = useApp();
+  const { current, list, get } = useApp();
+  const [q, set] = useView<string>("search", "");
+  const matches = (d: Item) =>
+    fold([d.name, d.folio, get(d.matter)?.name, d.text].join(" ")).includes(
+      fold(q.trim()),
+    );
+  const find = <Find hint="Buscar en Estudio" value={q} set={set} />;
   if (!current || current.trash)
     return (
       <>
@@ -80,10 +87,14 @@ export default function Studio() {
           </Btn>
         </Header>
         <section className="stack">
-          <h2>Continuar con un documento</h2>
-          <Rows onSelect={visit} items={list("doc")} />
+          {find}
+          <h2>Documentos</h2>
+          <Rows onSelect={visit} items={list("doc").filter(matches)} />
           <h2>Abrir expediente</h2>
-          <Rows items={list("case")} />
+          <Rows
+            items={list("case").filter(matches)}
+            onSelect={(d) => go("/studio/" + d.id)}
+          />
         </section>
       </>
     );
@@ -102,9 +113,12 @@ export default function Studio() {
           </Btn>
         </Header>
         <section className="stack">
+          {find}
           <Rows
             onSelect={visit}
-            items={list("doc").filter((d) => d.matter === current.id)}
+            items={list("doc").filter(
+              (d) => d.matter === current.id && matches(d),
+            )}
           />
           <label className="outline">
             Subir documentos
@@ -135,7 +149,7 @@ function Desk({ d }: { d: Item }) {
       window.innerWidth > 900 ? "Asistente" : "",
     ),
     [mode, setMode] = useState(p.role === "Lector" ? "Lectura" : "Edición"),
-    [zoom, scale] = useState(100),
+    [zoom, scale] = useView<number>("zoom", 100),
     [selection, select] = useState(""),
     [dual, split] = useState(false),
     [source, show] = useState(""),
@@ -443,7 +457,8 @@ function Desk({ d }: { d: Item }) {
           <div className="tabs">
             {tabs.map(
               (t) =>
-                get(t) && (
+                get(t) &&
+                !get(t)?.trash && (
                   <div key={t} className="start">
                     <A
                       className={t === d.id ? "active" : ""}
@@ -454,7 +469,9 @@ function Desk({ d }: { d: Item }) {
                     <Btn
                       label="Cerrar pestaña"
                       onClick={() => {
-                        const next = tabs.filter((i) => i !== t);
+                        const next = tabs.filter(
+                          (i) => i !== t && get(i) && !get(i)?.trash,
+                        );
                         setTabs(next);
                         sessionStorage.setItem(
                           "open:" + d.matter,

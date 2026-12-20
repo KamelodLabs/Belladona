@@ -1,3 +1,4 @@
+import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
 import { dataKey, seed, row, type DB, type Item, type Kind } from "./model";
 type DialogState = {
@@ -67,6 +68,7 @@ export function dismiss() {
   emit({ panel: undefined });
 }
 function back() {
+  if (/^\/(login|p)(\/|$)/.test(location.pathname)) clearViews();
   emit({ path: location.pathname, modal: undefined, panel: undefined });
 }
 function sync(e: StorageEvent) {
@@ -127,6 +129,7 @@ function commit(db: DB) {
 }
 export const retry = () => commit(state!.db);
 export const reset = () => {
+  clearViews();
   state?.running?.forEach((r) => r.controller.abort());
   emit({ running: [] });
   commit(seed());

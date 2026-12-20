@@ -1,3 +1,4 @@
+import { useView } from "./view";
 import { useState } from "react";
 import { Plus } from "lucide-react";
 import {
@@ -32,8 +33,15 @@ const kinds: Record<string, [Kind, string]> = {
 export function Tools() {
   const { list, page, current } = useApp();
   const [kind, title] = kinds[page];
-  const [q, set] = useState(""),
-    [type, filter] = useState("");
+  const [q, set] = useView<string>("q", ""),
+    [type, filter] = useView<string>("type", "");
+  const shown = list(kind).filter(
+    (t) =>
+      (!type || t.tag === type) &&
+      fold([t.name, t.text, t.tag, t.place, t.owner].join(" ")).includes(
+        fold(q.trim()),
+      ),
+  );
   return (
     <>
       <Header
@@ -89,26 +97,35 @@ export function Tools() {
               )}
             </div>
             <div className="cards">
-              {list(kind)
-                .filter(
-                  (t) =>
-                    (!type || t.tag === type) &&
-                    fold(t.name + " " + t.text).includes(fold(q)),
-                )
-                .map((t) => (
-                  <article className="stack directCard" key={t.id}>
-                    <div className="between">
-                      <small>
-                        {t.tag || title} · {t.place || "Despacho"}
-                      </small>
-                      <Favorite d={t} />
-                    </div>
-                    <h2>
-                      <A to={"/" + page + "/" + t.id}>{t.name}</A>
-                    </h2>
-                    <p className="cut">{t.text}</p>
-                  </article>
-                ))}
+              {!shown.length && (
+                <article>
+                  Sin resultados{" "}
+                  {(q || type) && (
+                    <Btn
+                      onClick={() => {
+                        set("");
+                        filter("");
+                      }}
+                    >
+                      Limpiar filtros
+                    </Btn>
+                  )}
+                </article>
+              )}
+              {shown.map((t) => (
+                <article className="stack directCard" key={t.id}>
+                  <div className="between">
+                    <small>
+                      {t.tag || title} · {t.place || "Despacho"}
+                    </small>
+                    <Favorite d={t} />
+                  </div>
+                  <h2>
+                    <A to={"/" + page + "/" + t.id}>{t.name}</A>
+                  </h2>
+                  <p className="cut">{t.text}</p>
+                </article>
+              ))}
             </div>
             {kind === "template" && (
               <>
@@ -117,22 +134,24 @@ export function Tools() {
                   "Convenio de confidencialidad",
                   "Contrato de arrendamiento",
                   "Carta poder",
-                ].map((n) => (
-                  <Btn
-                    className="start line"
-                    key={n}
-                    onClick={() =>
-                      open("edit", {
-                        kind,
-                        text:
-                          n +
-                          "\n{{lugar}}, {{fecha}}\nComparece {{cliente}} para declarar\n{{declaraciones}}\nCláusulas\n{{cláusulas}}\nFirma · {{cliente}}",
-                      })
-                    }
-                  >
-                    + {n}
-                  </Btn>
-                ))}
+                ]
+                  .filter((n) => fold(n).includes(fold(q.trim())))
+                  .map((n) => (
+                    <Btn
+                      className="start line"
+                      key={n}
+                      onClick={() =>
+                        open("edit", {
+                          kind,
+                          text:
+                            n +
+                            "\n{{lugar}}, {{fecha}}\nComparece {{cliente}} para declarar\n{{declaraciones}}\nCláusulas\n{{cláusulas}}\nFirma · {{cliente}}",
+                        })
+                      }
+                    >
+                      + {n}
+                    </Btn>
+                  ))}
               </>
             )}
           </>
@@ -231,7 +250,6 @@ function Tool({ d }: { d: Item }) {
         ) : type === "form" || type === "template" ? (
           <form
             className="stack"
-            key={matter}
             onSubmit={(e) => {
               e.preventDefault();
               const f = new FormData(e.currentTarget);
@@ -253,19 +271,30 @@ function Tool({ d }: { d: Item }) {
           >
             {(type === "form" ? entries : fields).map((key, i) => (
               <Field
-                key={i}
+                key={
+                  type === "template" &&
+                  ["cliente", "folio", "jurisdicción", "lugar"].includes(key)
+                    ? key + matter
+                    : i
+                }
                 title={key}
                 name={"x" + i}
                 area={type === "form"}
                 required
                 value={
-                  key === "cliente"
-                    ? get(m?.client)?.name
-                    : key === "folio"
-                      ? m?.folio
-                      : key === "jurisdicción"
-                        ? m?.place
-                        : ""
+                  key === "fecha"
+                    ? new Date().toLocaleDateString("es-MX", {
+                        dateStyle: "long",
+                      })
+                    : key === "lugar"
+                      ? m?.place
+                      : key === "cliente"
+                        ? get(m?.client)?.name
+                        : key === "folio"
+                          ? m?.folio
+                          : key === "jurisdicción"
+                            ? m?.place
+                            : ""
                 }
               />
             ))}

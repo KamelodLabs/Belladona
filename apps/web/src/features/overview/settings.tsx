@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { prefs, useApp, go, download, open, toast, save } from "./store";
-import { row } from "./model";
+import { row, fold } from "./model";
 import { A, Btn, Field, Header, Edit, Find } from "./ui";
 import { Activity } from "./records";
 const sections: Record<string, [string, ...[string, string, string?][]]> = {
@@ -56,6 +56,9 @@ export function Settings() {
   const { id = "account", p, list, db } = useApp();
   const [q, set] = useState("");
   const [title, ...fields] = sections[id] || sections.account;
+  const matches = Object.entries(sections).filter(([, v]) =>
+    fold(v.join(" ")).includes(fold(q.trim())),
+  );
   return (
     <>
       <Header title="Configuración">
@@ -64,18 +67,19 @@ export function Settings() {
       <section className="settings">
         <nav className="stack">
           <Find value={q} set={set} />
-          {Object.entries(sections)
-            .filter(([, v]) => v.join().toLowerCase().includes(q.toLowerCase()))
-            .map(([key, [title]]) => (
-              <A
-                key={key}
-                className={id === key ? "active" : ""}
-                to={"/settings/" + key}
-              >
-                {title}
-              </A>
-            ))}
-          <A to="/lab">Catálogo KDL</A>
+          {!matches.length && <small role="status">Sin coincidencias</small>}
+          {matches.map(([key, [title]]) => (
+            <A
+              key={key}
+              className={id === key ? "active" : ""}
+              to={"/settings/" + key}
+            >
+              {title}
+            </A>
+          ))}
+          {fold("Catálogo KDL").includes(fold(q)) && (
+            <A to="/lab">Catálogo KDL</A>
+          )}
         </nav>
         <div className="stack" key={id}>
           <h2>{title}</h2>
@@ -121,7 +125,18 @@ export function Settings() {
                   ].includes(name)}
                   name={name}
                   title={label}
-                  options={opt?.split("|")}
+                  type={name === "email" ? "email" : "text"}
+                  options={opt?.split("|").map((v): [string, string] => [
+                    v,
+                    (
+                      {
+                        light: "Claro",
+                        dark: "Oscuro",
+                        standard: "Normal",
+                        compact: "Compacta",
+                      } as Record<string, string>
+                    )[v] || v,
+                  ])}
                   value={p[name]}
                   area={["message", "instructions"].includes(name)}
                 />
@@ -293,6 +308,7 @@ export function Access() {
                 <Field
                   title="Tipo"
                   name="practice"
+                  value={p.practice}
                   options={[
                     "Independiente",
                     "Despacho",
@@ -300,7 +316,7 @@ export function Access() {
                     "Otro",
                   ]}
                 />
-                <Field title="Área de práctica" name="area" />
+                <Field title="Área de práctica" name="area" value={p.area} />
               </>
             ) : (
               <>
@@ -347,6 +363,14 @@ export function Access() {
             </>
           )}
           {step < 2 && <button className="primary">Continuar</button>}
+          {onboarding && (
+            <div className="between">
+              {step > 0 && <Btn onClick={() => set(step - 1)}>Anterior</Btn>}
+              <A to="/">
+                {step === 2 ? "Ir al despacho" : "Configurar después"}
+              </A>
+            </div>
+          )}
         </form>
         {page === "login" ? (
           <div className="between">
@@ -357,7 +381,7 @@ export function Access() {
         ) : (
           <A to="/login">Volver al acceso</A>
         )}
-        <A to="/">Explorar la demostración</A>
+        {!onboarding && <A to="/">Explorar la demostración</A>}
       </article>
     </main>
   );

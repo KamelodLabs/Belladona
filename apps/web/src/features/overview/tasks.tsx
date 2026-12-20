@@ -1,3 +1,4 @@
+import { useView } from "./view";
 import {
   DndContext,
   useDraggable,
@@ -66,19 +67,34 @@ function Card({
     </div>
   );
 }
-import { useState, useEffect } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { inspect, useApp, open, update, visit } from "./store";
-import { day, dateLabel } from "./model";
-import { Btn, Empty, Header } from "./ui";
+import { inspect, useApp, open, update, visit, save } from "./store";
+import { day, dateLabel, fold, row } from "./model";
+import { Btn, Empty, Header, Find } from "./ui";
 const phases = ["Pendiente", "En curso", "Hecha"];
 export function Calendar({ matter }: { matter?: string }) {
   const { get, list, p } = useApp();
-  const [last, remember] = useState<{ id: string; from: string; to: string }>();
-  function transition(id: string, to: string) {
-    const from = get(id)?.status;
-    if (from && from !== to && p.role !== "Lector") remember({ id, from, to });
-    update(id, { status: to }, "Estado actualizado", true);
+  const [last, remember] = useState<{
+    id: string;
+    from: string;
+    to: string;
+    field: "status" | "date";
+  }>();
+  function transition(
+    id: string,
+    to: string,
+    field: "status" | "date" = "status",
+  ) {
+    const from = get(id)?.[field];
+    if (from && from !== to && p.role !== "Lector")
+      remember({ id, from, to, field });
+    update(
+      id,
+      { [field]: to },
+      field === "date" ? "Tarea reprogramada" : "Estado actualizado",
+      true,
+    );
   }
   const [now, tick] = useState(() => Date.now());
   useEffect(() => {
@@ -89,9 +105,9 @@ export function Calendar({ matter }: { matter?: string }) {
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
     useSensor(KeyboardSensor, {
       coordinateGetter: (e, { currentCoordinates: c }) => {
-        const lanes = Array.from(document.querySelectorAll(".board .lane")).map(
-          (l) => l.getBoundingClientRect(),
-        );
+        const lanes = Array.from(
+          document.querySelectorAll(".board .lane, .week .lane"),
+        ).map((l) => l.getBoundingClientRect());
         if (lanes.length < 2) return;
         const vertical = lanes[0].left === lanes[1].left;
         const dir = ["ArrowRight", "ArrowDown"].includes(e.code)
@@ -112,16 +128,38 @@ export function Calendar({ matter }: { matter?: string }) {
       },
     }),
   );
-  const [period, periodSet] = useState("Todas");
-  const [mode, set] = useState("Lista"),
-    [week, move] = useState(0),
-    [tag, filter] = useState("Todas");
+  const [query, search] = useView<string>("search", "");
+  const [period, periodSet] = useView<string>("period", "Todas");
+  const [mode, set] = useView<string>("mode", "Lista"),
+    [week, move] = useView<number>("week", 0),
+    [tag, filter] = useView<string>("tag", "Todas");
+  const lanes = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const strip = lanes.current;
+    if (!strip || mode !== "Semana") return;
+    const current = strip.querySelector(".lane:has(.primary)");
+    strip.scrollLeft = current
+      ? current.getBoundingClientRect().left -
+        strip.getBoundingClientRect().left +
+        strip.scrollLeft -
+        (strip.clientWidth - current.clientWidth) / 2
+      : 0;
+  }, [mode, week]);
   const mon = week * 7 - ((new Date().getDay() + 6) % 7);
   const dates = Array.from({ length: 7 }, (_, i) => day(mon + i));
   const tasks = list("task")
     .filter(
       (t) =>
         (!matter || t.matter === matter) &&
+        fold(
+          [
+            t.name,
+            t.text,
+            t.owner,
+            get(t.matter)?.name,
+            get(t.matter)?.folio,
+          ].join(" "),
+        ).includes(fold(query.trim())) &&
         (period === "Todas" ||
           (period === "Hechas"
             ? t.status === "Hecha"
@@ -151,10 +189,14 @@ export function Calendar({ matter }: { matter?: string }) {
           ))}
         </div>
         <div className="flex">
+          <Find hint="Buscar en agenda" value={query} set={search} />
           <select
             aria-label="Plazo y estado"
             value={period}
-            onChange={(e) => periodSet(e.target.value)}
+            onChange={(e) => {
+              periodSet(e.target.value);
+              if (e.target.value === "Hoy") move(0);
+            }}
           >
             {["Todas", "Hoy", "Próximas", "Vencidas", "Hechas"].map((x) => (
               <option key={x} value={x}>
@@ -162,9 +204,10 @@ export function Calendar({ matter }: { matter?: string }) {
               </option>
             ))}
           </select>
-          {(tag !== "Todas" || period !== "Todas") && (
+          {(query || tag !== "Todas" || period !== "Todas") && (
             <Btn
               onClick={() => {
+                search("");
                 filter("Todas");
                 periodSet("Todas");
               }}
@@ -196,12 +239,64 @@ export function Calendar({ matter }: { matter?: string }) {
           </Btn>
         </div>
       </div>
+      {mode === "Lista" &&
+        p.role !== "Lector" &&
+        !query &&
+        tag === "Todas" &&
+        period === "Todas" && (
+          <form
+            className="quickTask"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const data = new FormData(form);
+              const name = String(data.get("task")).trim();
+              if (!name) return;
+              save(
+                row("task", name, {
+                  matter,
+                  date: String(data.get("due")),
+                  owner: p.name,
+                  tag: "Tarea",
+                  status: "Pendiente",
+                }),
+                "Tarea creada",
+              );
+              form.reset();
+              form.querySelector("input")?.focus();
+            }}
+          >
+            <input
+              aria-label="Título de tarea rápida"
+              name="task"
+              placeholder="+ Añadir tarea y pulsar Intro"
+              required
+            />
+            <input
+              aria-label="Vencimiento de tarea rápida"
+              name="due"
+              type="datetime-local"
+              defaultValue={day(1) + "T09:00"}
+              required
+            />
+            <Btn label="Añadir tarea rápida" type="submit">
+              <Plus />
+            </Btn>
+          </form>
+        )}
       {mode === "Semana" && (
         <div className="between">
           <Btn label="Semana anterior" onClick={() => move(week - 1)}>
             <ChevronLeft />
           </Btn>
-          <Btn onClick={() => move(0)}>
+          <Btn
+            onClick={() => {
+              move(0);
+              lanes.current
+                ?.querySelector(".lane:has(.primary)")
+                ?.scrollIntoView({ block: "nearest", inline: "center" });
+            }}
+          >
             {dateLabel(dates[0])} — {dateLabel(dates[6])} · Hoy
           </Btn>
           <Btn label="Semana siguiente" onClick={() => move(week + 1)}>
@@ -209,15 +304,18 @@ export function Calendar({ matter }: { matter?: string }) {
           </Btn>
         </div>
       )}
-      {last && get(last.id)?.status === last.to && (
+      {last && get(last.id)?.[last.field] === last.to && (
         <div className="panel between" role="status">
           <span>
-            {get(last.id)?.name} · {last.to}
+            {get(last.id)?.name} ·{" "}
+            {last.field === "date"
+              ? dateLabel(last.to) + " · " + last.to.slice(11)
+              : last.to}
           </span>
           <Btn
             className="outline"
             onClick={() => {
-              update(last.id, { status: last.from }, "Cambio deshecho");
+              update(last.id, { [last.field]: last.from }, "Cambio deshecho");
               remember(undefined);
             }}
           >
@@ -247,6 +345,9 @@ export function Calendar({ matter }: { matter?: string }) {
         onDragEnd={({ active, over }) => {
           const id = String(active.id),
             status = String(over?.id);
+          const date = get(id)?.date;
+          if (mode === "Semana" && date && dates.includes(status))
+            transition(id, status + date.slice(10), "date");
           if (
             mode === "Kanban" &&
             phases.includes(status) &&
@@ -256,6 +357,7 @@ export function Calendar({ matter }: { matter?: string }) {
         }}
       >
         <div
+          ref={lanes}
           className={
             mode === "Kanban" ? "board" : mode === "Semana" ? "week" : "stack"
           }
@@ -293,7 +395,7 @@ export function Calendar({ matter }: { matter?: string }) {
                     key={t.id}
                     id={t.id}
                     name={t.name}
-                    enabled={mode === "Kanban"}
+                    enabled={mode !== "Lista" && p.role !== "Lector"}
                   >
                     <div>
                       <Btn className="start" onClick={() => visit(t)}>
@@ -310,12 +412,14 @@ export function Calendar({ matter }: { matter?: string }) {
                     </div>
                     <span
                       className={
-                        day() >= t.date!.slice(0, 10) && t.status !== "Hecha"
+                        new Date(t.date!).getTime() < now &&
+                        t.status !== "Hecha"
                           ? "danger"
                           : ""
                       }
                     >
-                      {dateLabel(t.date)} · {t.date?.slice(11)}
+                      {mode !== "Semana" && dateLabel(t.date) + " · "}
+                      {t.date?.slice(11)}
                     </span>
                     <small>
                       {t.tag} · {t.owner}

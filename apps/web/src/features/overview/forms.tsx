@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { row, day, type Kind } from "./model";
+import { row, day, stages, type Kind } from "./model";
 import { open, useApp, save, close, visit, reset, toast } from "./store";
 import { Btn, Modal, Field, DialogActions, opts, names, Multi } from "./ui";
 import { importFiles } from "./files";
@@ -61,7 +61,13 @@ function RecordForm() {
   const [busy, setBusy] = useState(false);
   const [ids, select] = useState(d?.ids || []);
   const creatingCase = !d && kind === "case";
-  const members = list("member").map((x) => x.name);
+  const members = Array.from(
+    new Set(
+      [p.name, ...list("member").map((x) => x.name), d?.owner || ""].filter(
+        Boolean,
+      ),
+    ),
+  );
   const clients = opts(list("client"));
   const rich = ["guide", "tool", "flow", "form", "template"].includes(kind);
   return (
@@ -180,19 +186,16 @@ function RecordForm() {
                 />
               </div>
               <div className="pair">
-                <Field name="place" title="Jurisdicción" value={d?.place} />
+                <Field
+                  name="place"
+                  title="Jurisdicción"
+                  value={d?.place ?? p.jurisdiction}
+                />
                 <Field
                   name="status"
                   title="Etapa"
                   value={d?.status}
-                  options={[
-                    "En revisión",
-                    "Negociación",
-                    "Pruebas",
-                    "Audiencia",
-                    "Sentencia",
-                    "Cerrado",
-                  ]}
+                  options={stages}
                 />
               </div>
               <Field name="text" title="Resumen" area value={d?.text} />
@@ -260,7 +263,7 @@ function RecordForm() {
                 name="date"
                 title="Fecha y hora local"
                 type="datetime-local"
-                value={d?.date || m.text || day() + "T12:00"}
+                value={d?.date || m.text || day(1) + "T09:00"}
                 required
               />
               <div className="pair">
@@ -274,7 +277,7 @@ function RecordForm() {
                   name="owner"
                   title="Responsable"
                   options={members}
-                  value={d?.owner}
+                  value={d?.owner || p.name}
                 />
               </div>
               <Field
@@ -326,7 +329,7 @@ function RecordForm() {
                   <Field
                     name="owner"
                     title="Parte representada"
-                    value={d?.owner}
+                    value={d?.owner || p.name}
                   />
                   <Field name="tag" title="Materia" value={d?.tag} />
                 </>

@@ -1262,3 +1262,133 @@ dialog::backdrop {
     min-width: 0;
   }
 }
+.find:focus-within,
+.quickTask:focus-within {
+  border-color: var(--wine);
+}
+.find input,
+.quickTask input {
+  min-width: 0;
+}
+.find button {
+  padding: 5px;
+  margin-right: 3px;
+}
+.rowDate {
+  margin-left: auto;
+  flex-shrink: 0;
+}
+.line > .start {
+  white-space: normal;
+}
+.inlineLink {
+  color: var(--wine);
+  text-align: left;
+  white-space: normal;
+}
+.inlineLink:hover {
+  text-decoration: underline;
+}
+.quickTask,
+.uploadArea {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--rule);
+  border-radius: var(--round);
+  padding: 5px;
+  background: var(--paper);
+  flex-wrap: wrap;
+}
+.quickTask input {
+  border: none;
+}
+.quickTask input:first-child {
+  flex: 1 1 210px;
+}
+.uploadArea {
+  flex-direction: column;
+  align-items: stretch;
+  border-style: dashed;
+  padding: 18px;
+  cursor: pointer;
+}
+.week .lane {
+  min-height: 205px;
+  padding: 5px;
+  border-radius: 12px;
+  background: var(--soft);
+}
+.week .task {
+  background: var(--paper);
+  position: relative;
+  padding: 10px;
+  gap: 6px;
+}
+.week .task button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.week .lane.over,
+.uploadArea.over {
+  background: var(--blush);
+  outline: 1px dashed var(--accent);
+}
+.week {
+  grid-template-columns: repeat(7, minmax(164px, 1fr));
+  align-items: stretch;
+}
+@media (max-width: 600px) {
+  .line .rowDate {
+    display: none;
+  }
+  .quickTask input:first-child {
+    flex-basis: 100%;
+  }
+  .quickTask input[type="datetime-local"] {
+    flex: 1;
+  }
+}
+.stageControl {
+  color: var(--wine);
+  background: var(--blush);
+  border-color: transparent;
+  border-radius: 999px;
+  padding: 4px 8px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.stageControl:hover {
+  border-color: var(--wine);
+}
+.paper [data-accepted="true"] {
+  outline: 1px solid currentColor;
+}
+.paper [data-accepted="false"] {
+  text-decoration: line-through;
+  background: var(--soft);
+  color: var(--muted);
+}
+.week {
+  grid-template-columns: repeat(7, minmax(132px, 1fr));
+  gap: 6px;
+}
+.week .task select {
+  max-width: 100%;
+  padding: 4px;
+}
+@media (max-width: 900px) {
+  .agentDock {
+    display: none;
+  }
+  .mobileAgent .orb {
+    width: 28px;
+    margin: 0;
+  }
+  .mobile .mobileAgent {
+    padding: 1px;
+  }
+  .week {
+    grid-template-columns: repeat(7, minmax(168px, 1fr));
+  }
+}

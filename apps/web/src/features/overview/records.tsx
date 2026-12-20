@@ -1,3 +1,4 @@
+import { useView } from "./view";
 import {
   DndContext,
   MouseSensor,
@@ -32,7 +33,7 @@ import {
   prefs,
   toast,
 } from "./store";
-import { day, fold, row, dateLabel, type Item } from "./model";
+import { day, stages, fold, row, dateLabel, type Item } from "./model";
 import {
   A,
   Btn,
@@ -54,24 +55,38 @@ export function Records() {
   const clients = page === "clients",
     kind = clients ? "client" : "case",
     label = clients ? "cliente" : "expediente";
-  const [q, set] = useState(""),
-    [tag, filter] = useState(""),
-    [order, sort] = useState(""),
+  const [q, set] = useView<string>("query", ""),
+    [tag, filter] = useView<string>("type", ""),
+    [order, sort] = useView<string>("order", ""),
     [checked, check] = useState<string[]>([]),
-    [status, stage] = useState("");
+    [status, stage] = useView<string>("stage", "");
   if (id && current?.kind === kind) return <Detail d={current} />;
   const all = list(kind);
-  const deadline = (d: Item) =>
-    list("task")
-      .filter((t) => t.matter === d.id && t.status !== "Hecha")
-      .map((t) => t.date!)
-      .sort()[0];
+  const upcoming = new Map<string, Item>();
+  for (const task of list("task"))
+    if (
+      task.matter &&
+      task.date &&
+      task.status !== "Hecha" &&
+      task.date < (upcoming.get(task.matter)?.date || "z")
+    )
+      upcoming.set(task.matter, task);
+  const deadline = (d: Item) => upcoming.get(d.id)?.date || "";
   const arr = all.filter(
     (d) =>
       (!tag || d.tag === tag) &&
       (!status || status === d.status) &&
       fold(
-        [d.name, d.folio, d.email, d.owner, get(d.client)?.name].join(" "),
+        [
+          d.name,
+          d.folio,
+          d.email,
+          d.phone,
+          d.place,
+          d.tag,
+          d.owner,
+          get(d.client)?.name,
+        ].join(" "),
       ).includes(fold(q)),
   );
   if (order)
@@ -111,11 +126,21 @@ export function Records() {
       <section className="stack">
         <div className="between">
           <div className="flex">
-            <Find value={q} set={set} hint={"Buscar " + label} />
+            <Find
+              value={q}
+              set={(v) => {
+                check([]);
+                set(v);
+              }}
+              hint={"Buscar " + label}
+            />
             <select
               aria-label="Tipo"
               value={tag}
-              onChange={(e) => filter(e.target.value)}
+              onChange={(e) => {
+                check([]);
+                filter(e.target.value);
+              }}
             >
               <option value="">Todos los tipos</option>
               {Array.from(new Set(all.map((d) => d.tag).filter(Boolean))).map(
@@ -128,13 +153,30 @@ export function Records() {
               <select
                 aria-label="Etapa"
                 value={status}
-                onChange={(e) => stage(e.target.value)}
+                onChange={(e) => {
+                  check([]);
+                  stage(e.target.value);
+                }}
               >
                 <option value="">Todas las etapas</option>
                 {Array.from(new Set(all.map((d) => d.status))).map((t) => (
                   <option key={t}>{t}</option>
                 ))}
               </select>
+            )}
+            {(q || tag || status || order) && (
+              <Btn
+                className="outline"
+                onClick={() => {
+                  check([]);
+                  set("");
+                  filter("");
+                  stage("");
+                  sort("");
+                }}
+              >
+                Restablecer
+              </Btn>
             )}
             <Btn
               title="Ordenar"
@@ -187,6 +229,7 @@ export function Records() {
                 className="outline"
                 onClick={() => {
                   const [a, b, c, d] = JSON.parse(v);
+                  check([]);
                   set(a);
                   filter(b);
                   stage(c);
@@ -209,6 +252,7 @@ export function Records() {
             >
               Marcar favoritos
             </Btn>
+            <Btn onClick={() => check([])}>Cancelar</Btn>
           </div>
         )}
         <div className="scroll">
@@ -240,7 +284,9 @@ export function Records() {
                   key={d.id}
                   onClick={(e) => {
                     if (
-                      !(e.target as Element).closest("a,button,input,label") &&
+                      !(e.target as Element).closest(
+                        "a,button,input,label,select,option",
+                      ) &&
                       !window.getSelection()?.toString()
                     )
                       go("/" + page + "/" + d.id);
@@ -273,19 +319,62 @@ export function Records() {
                     .slice(1)
                     .map((x, i) => (
                       <td key={i} data-caption={columns[i + 1]}>
-                        <span
-                          className={
-                            !clients && i === 2
-                              ? "pill"
-                              : !clients &&
-                                  i === 3 &&
-                                  deadline(d)?.slice(0, 10) <= day()
+                        {clients && x && (i === 1 || i === 2) ? (
+                          <a
+                            className="inlineLink"
+                            href={i === 1 ? "mailto:" + x : "tel:" + x}
+                          >
+                            {x}
+                          </a>
+                        ) : !clients && i === 0 && d.client ? (
+                          <Btn
+                            className="inlineLink"
+                            onClick={() => inspect("client", d.client)}
+                          >
+                            {x}
+                          </Btn>
+                        ) : !clients && i === 3 ? (
+                          <Btn
+                            className={
+                              deadline(d) && deadline(d).slice(0, 10) <= day()
                                 ? "danger"
-                                : ""
-                          }
-                        >
-                          {x || "—"}
-                        </span>
+                                : "inlineLink"
+                            }
+                            onClick={() => {
+                              const t = list("task").find(
+                                (t) =>
+                                  t.matter === d.id &&
+                                  t.status !== "Hecha" &&
+                                  t.date === deadline(d),
+                              );
+                              if (t) visit(t);
+                              else open("edit", { kind: "task", matter: d.id });
+                            }}
+                          >
+                            {deadline(d) ? x : "+ Tarea"}
+                          </Btn>
+                        ) : !clients && i === 2 ? (
+                          <select
+                            className="stageControl"
+                            aria-label={"Etapa de " + d.name}
+                            disabled={p.role === "Lector"}
+                            value={d.status}
+                            onChange={(e) => {
+                              check([]);
+                              update(
+                                d.id,
+                                { status: e.target.value },
+                                "Etapa actualizada",
+                              );
+                            }}
+                          >
+                            {stages.map((t) => (
+                              <option key={t}>{t}</option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span>{x || "—"}</span>
+                        )}
                       </td>
                     ))}
                   <td>
@@ -349,7 +438,17 @@ function Detail({ d }: { d: Item }) {
       <section className="stack">
         <div className="flex">
           <span className="pill">{d.tag}</span>
-          {d.folio} · {d.place || d.email} {d.status} {d.phone}
+          {d.folio} {d.place} {d.status}{" "}
+          {client && d.email && (
+            <a className="inlineLink" href={"mailto:" + d.email}>
+              {d.email}
+            </a>
+          )}{" "}
+          {d.phone && (
+            <a className="inlineLink" href={"tel:" + d.phone}>
+              {d.phone}
+            </a>
+          )}
         </div>
         {client ? (
           <>
@@ -393,7 +492,17 @@ function Detail({ d }: { d: Item }) {
                       Consultar al asistente <ChevronRight />
                     </Btn>
                   </article>
-                  <h2>Documentos recientes</h2>
+                  <div className="between">
+                    <h2>Documentos recientes</h2>
+                    <Btn
+                      onClick={() =>
+                        open("edit", { kind: "doc", matter: d.id })
+                      }
+                    >
+                      <Plus />
+                      Nuevo documento
+                    </Btn>
+                  </div>
                   <Rows items={docs} limit={4} />
                   <h2>Últimos movimientos</h2>
                   <Activity id={d.id} />
@@ -480,21 +589,62 @@ function Detail({ d }: { d: Item }) {
   );
 }
 export function Activity({ id }: { id?: string }) {
-  const { list } = useApp();
-  const events = list("event").filter((d) => !id || d.matter === id);
-  return events.length ? (
-    <div>
-      {events.map((d) => (
-        <div key={d.id} className="line">
-          {d.name}
-          <small>
-            {d.owner} · {new Date(d.at).toLocaleString("es-MX")}
-          </small>
-        </div>
-      ))}
+  const { list, get, tab, page } = useApp();
+  const [q, set] = useView<string>("activity", "");
+  const preview = page === "cases" && (!tab || tab === "summary");
+  const events = list("event").filter(
+    (d) =>
+      (!id || d.matter === id) &&
+      fold([d.name, d.owner, get(d.matter)?.name].join(" ")).includes(
+        fold(q.trim()),
+      ),
+  );
+  return (
+    <div className="stack">
+      {!preview && <Find hint="Buscar en actividad" value={q} set={set} />}
+      {events.slice(0, preview ? 4 : events.length).map((d) => {
+        const target = get(d.parent);
+        const content = (
+          <span>
+            {d.name}
+            <small>
+              {d.owner} · {new Date(d.at).toLocaleString("es-MX")}
+            </small>
+          </span>
+        );
+        return !preview &&
+          target &&
+          !target.trash &&
+          ["doc", "case", "client", "chat", "task", "review", "share"].includes(
+            target.kind,
+          ) ? (
+          <Btn
+            key={d.id}
+            className="start line"
+            onClick={() =>
+              ["doc", "case", "client", "chat"].includes(target.kind)
+                ? inspect(target.kind, target.id)
+                : visit(target)
+            }
+          >
+            {content}
+            <ChevronRight />
+          </Btn>
+        ) : (
+          <div key={d.id} className="line">
+            {content}
+          </div>
+        );
+      })}
+      {!events.length && (
+        <Empty>
+          {q ? "Sin coincidencias" : "La actividad se registrará aquí."}
+        </Empty>
+      )}
+      {preview && events.length > 0 && (
+        <A to={"/cases/" + id + "/activity"}>Ver toda la actividad</A>
+      )}
     </div>
-  ) : (
-    <Empty>La actividad se registrará aquí.</Empty>
   );
 }
 export function Library() {
@@ -523,22 +673,30 @@ export function Files({ matter }: { matter?: string }) {
   );
   const released = useRef<string | undefined>(undefined);
   const [drag, start] = useState<string[]>([]),
-    [undo, remember] = useState<Item[]>([]);
+    [undo, remember] = useState<Item[]>([]),
+    [removed, restore] = useState<string[]>([]);
 
-  const [q, set] = useState(""),
-    [grid, toggle] = useState(false),
+  const [q, set] = useView<string>("query", ""),
+    [grid, toggle] = useView<boolean>("grid", false),
     [ids, select] = useState<string[]>([]),
-    [filter, change] = useState("Todos"),
-    [scope, limit] = useState(matter || folder?.matter || ""),
+    [filter, change] = useView<string>("filter", "Todos"),
+    [scope, limit] = useView<string>("scope", matter || folder?.matter || ""),
     [busy, loading] = useState(false);
   const base = matter ? "/cases/" + matter + "/docs" : "/library";
+  const ancestors: Item[] = [];
+  for (let f = folder; f && !ancestors.includes(f); f = get(f.parent))
+    ancestors.unshift(f);
   const all = db.items.filter(
     (d) =>
       ["doc", "folder"].includes(d.kind) &&
       (!scope || d.matter === scope) &&
-      (!folder || d.parent === folder.id || q) &&
+      (!folder ||
+        d.parent === folder.id ||
+        (q && ancestors.length && under(d))) &&
       (folder || !d.parent || q || filter !== "Todos") &&
-      fold(d.name + " " + d.text).includes(fold(q)) &&
+      fold(
+        [d.name, d.text, get(d.matter)?.name, get(d.parent)?.name].join(" "),
+      ).includes(fold(q)) &&
       (filter === "Papelera" ? d.trash : !d.trash) &&
       (filter !== "Favoritos" || d.star) &&
       (filter !== "Compartidos" ||
@@ -546,6 +704,18 @@ export function Files({ matter }: { matter?: string }) {
           (s) => s.ids?.includes(d.id) && s.status !== "Revocado",
         )),
   );
+  function under(d: Item) {
+    const seen = new Set<string>();
+    while (d.parent && !seen.has(d.parent)) {
+      if (d.parent === folder?.id) return true;
+      seen.add(d.parent);
+      const parent = get(d.parent);
+      if (!parent) break;
+      d = parent;
+    }
+    return false;
+  }
+  if (filter === "Recientes") all.sort((a, b) => b.at - a.at);
   const upload = async (files: File[]) => {
     loading(true);
     await importFiles(files, scope, folder?.id);
@@ -580,6 +750,7 @@ export function Files({ matter }: { matter?: string }) {
         true,
       ),
     );
+    restore([]);
     remember(moving);
     select([]);
   }
@@ -600,6 +771,10 @@ export function Files({ matter }: { matter?: string }) {
       visit(review);
     }
     if (command === "chat") return inspect("ask", scope || undefined, docs);
+    if (command === "trash" && db.prefs.role !== "Lector") {
+      remember([]);
+      restore(filter === "Papelera" ? [] : ids);
+    }
     if (command === "trash" || command === "star")
       ids.forEach((i) =>
         update(
@@ -661,13 +836,11 @@ export function Files({ matter }: { matter?: string }) {
             {folder && (
               <>
                 /{" "}
-                {folder.parent && (
-                  <UpTarget id={folder.parent}>
-                    <A to={base + "/" + folder.parent}>
-                      {get(folder.parent)?.name} /
-                    </A>
+                {ancestors.slice(0, -1).map((a) => (
+                  <UpTarget key={a.id} id={a.id}>
+                    <A to={base + "/" + a.id}>{a.name} /</A>
                   </UpTarget>
-                )}
+                ))}
                 {folder.name}
               </>
             )}
@@ -713,12 +886,35 @@ export function Files({ matter }: { matter?: string }) {
           </div>
         </div>
         <div className="flex">
-          <Find value={q} set={set} />
+          <Find
+            value={q}
+            set={(v) => {
+              select([]);
+              set(v);
+            }}
+          />
+          {(q ||
+            filter !== "Todos" ||
+            (!matter && scope !== (folder?.matter || ""))) && (
+            <Btn
+              onClick={() => {
+                select([]);
+                set("");
+                change("Todos");
+                limit(matter || folder?.matter || "");
+              }}
+            >
+              Limpiar filtros
+            </Btn>
+          )}
           {!matter && (
             <Picker
               kind="case"
               value={scope}
-              onChange={limit}
+              onChange={(v) => {
+                select([]);
+                limit(v);
+              }}
               empty="Todos los expedientes"
             />
           )}
@@ -740,6 +936,11 @@ export function Files({ matter }: { matter?: string }) {
         {ids.length > 0 && (
           <div className="flex panel">
             {ids.length} seleccionados
+            {ids.length < all.length && (
+              <Btn onClick={() => select(all.map((d) => d.id))}>
+                Seleccionar visibles
+              </Btn>
+            )}
             {filter !== "Papelera" && (
               <>
                 <Btn onClick={() => run("star")}>Favoritos</Btn>
@@ -757,10 +958,27 @@ export function Files({ matter }: { matter?: string }) {
                 </Btn>
                 <Picker
                   kind="folder"
-                  data={list("folder").filter((d) => !ids.includes(d.id))}
+                  data={[
+                    ...(folder
+                      ? [{ ...folder, id: "root", name: "Documentos · raíz" }]
+                      : []),
+                    ...list("folder").filter(
+                      (d) =>
+                        d.id !== folder?.id &&
+                        !ids.includes(d.id) &&
+                        (!d.matter ||
+                          docs.every(
+                            (i) =>
+                              !get(i)?.matter || get(i)?.matter === d.matter,
+                          )),
+                    ),
+                  ]}
                   empty="Mover archivos a…"
                   value=""
-                  onChange={(parent) => relocate(docs, parent || undefined)}
+                  onChange={(parent) =>
+                    parent &&
+                    relocate(docs, parent === "root" ? undefined : parent)
+                  }
                 />
               </>
             )}
@@ -768,6 +986,23 @@ export function Files({ matter }: { matter?: string }) {
               {filter === "Papelera" ? "Restaurar" : "Papelera"}
             </Btn>
             <Btn onClick={() => select([])}>Cancelar</Btn>
+          </div>
+        )}
+        {removed.some((i) => get(i)?.trash) && (
+          <div className="between panel" role="status">
+            En la papelera · {removed.length}
+            <Btn
+              onClick={() => {
+                removed.forEach((i) => {
+                  if (get(i)?.trash)
+                    update(i, { trash: false }, "Restaurado", true);
+                });
+                restore([]);
+                select([]);
+              }}
+            >
+              Deshacer
+            </Btn>
           </div>
         )}
         {undo.length > 0 && (
@@ -840,13 +1075,26 @@ export function Files({ matter }: { matter?: string }) {
                 · {dateLabel(d.at)}
               </small>
               <div className="flex">
-                <Favorite d={d} />
-                {d.kind === "doc" && (
-                  <Btn label="Descargar" onClick={() => getFile(d)}>
-                    <Download />
+                {d.trash ? (
+                  <Btn
+                    onClick={() => {
+                      update(d.id, { trash: false }, "Restaurado");
+                      select([]);
+                    }}
+                  >
+                    Restaurar
                   </Btn>
+                ) : (
+                  <>
+                    <Favorite d={d} />
+                    {d.kind === "doc" && (
+                      <Btn label="Descargar" onClick={() => getFile(d)}>
+                        <Download />
+                      </Btn>
+                    )}
+                    <Edit d={d} />
+                  </>
                 )}
-                <Edit d={d} />
               </div>
             </FileRow>
           ))}

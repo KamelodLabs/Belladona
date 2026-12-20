@@ -1,3 +1,4 @@
+import { useView } from "./view";
 import {
   useLayoutEffect,
   useRef,
@@ -72,8 +73,22 @@ export function A({
   children: ReactNode;
   className?: string;
 }) {
+  const link = useRef<HTMLAnchorElement>(null);
+  const active = className.split(" ").includes("active");
+  useLayoutEffect(() => {
+    const el = link.current;
+    const nav = el?.closest<HTMLElement>(".tabs,.settings nav");
+    if (!active || !el || !nav || nav.scrollWidth <= nav.clientWidth) return;
+    const bounds = el.getBoundingClientRect();
+    const strip = nav.getBoundingClientRect();
+    if (bounds.left < strip.left || bounds.right > strip.right)
+      nav.scrollLeft +=
+        bounds.left - strip.left - (strip.width - bounds.width) / 2;
+  }, [active, to]);
   return (
     <a
+      ref={link}
+      aria-current={active ? "page" : undefined}
       href={to}
       className={className}
       onClick={(e) => {
@@ -140,12 +155,21 @@ export function Modal({
     const d = ref.current!;
     const trigger = document.activeElement;
     d.showModal();
+    if (!drawer || d.querySelector(".find")) {
+      const first = d.querySelector<HTMLElement>(
+        drawer
+          ? ".find input"
+          : "form input:not([type=hidden],[type=file],[type=checkbox]), form textarea, .find input",
+      );
+      if (first && !first.closest("details:not([open])"))
+        first.focus({ preventScroll: true });
+    }
     return () => {
       d.close();
       if (trigger instanceof HTMLElement && trigger.isConnected)
         trigger.focus({ preventScroll: true });
     };
-  }, []);
+  }, [drawer]);
   return (
     <dialog
       className={drawer ? "drawer" : undefined}
@@ -269,7 +293,26 @@ export function Find({
         placeholder={hint}
         value={value}
         onChange={(e) => set(e.target.value)}
+        onKeyDown={(e) => {
+          if (e.key === "Escape" && value) {
+            e.preventDefault();
+            e.stopPropagation();
+            set("");
+          }
+          if (e.key === "Enter" && e.currentTarget.form) e.preventDefault();
+        }}
       />
+      {value && (
+        <Btn
+          label="Borrar búsqueda"
+          onClick={(e) => {
+            set("");
+            e.currentTarget.parentElement?.querySelector("input")?.focus();
+          }}
+        >
+          <X />
+        </Btn>
+      )}
     </div>
   );
 }
@@ -343,9 +386,11 @@ export function Rows({
                 {get(d.matter)?.name || get(d.client)?.name || names[d.kind]}
               </small>
             </span>
+            <small aria-hidden="true" className="rowDate">
+              {dateLabel(d.kind === "task" ? d.date : d.at)}
+            </small>
+            <ArrowUpRight aria-hidden="true" />
           </button>
-          <small>{dateLabel(d.at)}</small>
-          <ArrowUpRight />
         </div>
       ))}
       {max < items.length && (
@@ -367,33 +412,57 @@ export function Multi({
   selected: string[];
   set: (ids: string[]) => void;
 }) {
+  const [q, setQ] = useState("");
+  const { get } = useApp();
+  const visible = items.filter((d) =>
+    fold([d.name, get(d.matter)?.name, get(d.parent)?.name].join(" ")).includes(
+      fold(q.trim()),
+    ),
+  );
   return (
-    <div className="checklist">
-      {items.map((d) => (
-        <button
-          type="button"
-          key={d.id}
-          aria-pressed={selected.includes(d.id)}
-          onClick={() =>
-            set(
-              selected.includes(d.id)
-                ? selected.filter((x) => x !== d.id)
-                : [...selected, d.id],
-            )
-          }
-        >
-          <Icon kind={d.kind} />
-          {d.name}
-          {selected.includes(d.id) && <Check />}
-        </button>
-      ))}
-      {!items.length && "Sin elementos disponibles"}
-    </div>
+    <>
+      {(items.length > 5 || q) && (
+        <Find hint="Filtrar documentos" value={q} set={setQ} />
+      )}
+      {selected.length > 0 && (
+        <div className="between">
+          <small role="status">
+            {selected.length} de {items.length} seleccionados
+          </small>
+          <Btn onClick={() => set([])}>Quitar selección</Btn>
+        </div>
+      )}
+      <div className="checklist">
+        {visible.map((d) => (
+          <button
+            type="button"
+            key={d.id}
+            aria-pressed={selected.includes(d.id)}
+            onClick={() =>
+              set(
+                selected.includes(d.id)
+                  ? selected.filter((x) => x !== d.id)
+                  : [...selected, d.id],
+              )
+            }
+          >
+            <Icon kind={d.kind} />
+            <span>
+              {d.name}
+              <small>{get(d.matter)?.name}</small>
+            </span>
+            {selected.includes(d.id) && <Check />}
+          </button>
+        ))}
+        {!visible.length &&
+          (q ? "Sin coincidencias" : "Sin elementos disponibles")}
+      </div>
+    </>
   );
 }
 export function Results({ mode }: { mode: string }) {
-  const { db } = useApp();
-  const [q, set] = useState("");
+  const { db, get } = useApp();
+  const [q, set] = useView<string>("results-" + mode, "");
   const filtered = db.items.filter(
     (d) =>
       !d.trash &&
@@ -410,6 +479,10 @@ export function Results({ mode }: { mode: string }) {
           d.folio,
           d.tag,
           d.email,
+          d.phone,
+          d.owner,
+          get(d.matter)?.name,
+          get(d.client)?.name,
           ...(d.messages || []).flatMap((m) => [m.q, m.a]),
         ].join(" "),
       ).includes(fold(q)),

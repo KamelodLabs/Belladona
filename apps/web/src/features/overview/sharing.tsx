@@ -56,6 +56,8 @@ export function ShareForm() {
             !selected.length
           )
             return toast("Elige al menos un contenido");
+          if (share.expires < day())
+            return toast("Elige hoy o una fecha posterior");
           if (share.upload && !share.text)
             return toast("Indica qué archivo necesitas");
           share.copies = publish(list("doc"), share);
@@ -207,7 +209,13 @@ export function Shared({ matter }: { matter: string }) {
           </small>
           {d.status !== "Revocado" && (
             <>
-              <LinkActions id={d.id} />
+              {linkStatus(d) === "Caducado" ? (
+                <small>
+                  Modifica la fecha de vencimiento para volver a compartir.
+                </small>
+              ) : (
+                <LinkActions id={d.id} />
+              )}
               <div className="flex">
                 <Btn
                   className="outline"
@@ -295,6 +303,79 @@ export function Shared({ matter }: { matter: string }) {
     </div>
   );
 }
+function Attachments({ request }: { request?: string }) {
+  const [files, setFiles] = useState<File[]>([]);
+  const [over, highlight] = useState(false);
+  function change(input: HTMLInputElement, added: File[], remove?: number) {
+    const dt = new DataTransfer();
+    files.forEach((f, i) => {
+      if (i !== remove) dt.items.add(f);
+    });
+    for (const f of added)
+      if (
+        !Array.from(dt.files).some(
+          (a) =>
+            a.name === f.name &&
+            a.size === f.size &&
+            a.lastModified === f.lastModified,
+        )
+      )
+        dt.items.add(f);
+    input.files = dt.files;
+    setFiles(Array.from(dt.files));
+  }
+  return (
+    <div className="stack">
+      <label
+        className={"uploadArea" + (over ? " over" : "")}
+        onDragOver={(e) => {
+          e.preventDefault();
+          highlight(true);
+        }}
+        onDragLeave={() => highlight(false)}
+        onDrop={(e) => {
+          e.preventDefault();
+          highlight(false);
+          change(
+            e.currentTarget.querySelector("input")!,
+            Array.from(e.dataTransfer.files),
+          );
+        }}
+      >
+        <b>{request}</b>
+        Arrastra archivos aquí o selecciónalos
+        <input
+          type="file"
+          multiple
+          required
+          name="files"
+          accept=".pdf,.docx,.txt,.md,.jpg,.jpeg,.png"
+          onChange={(e) => change(e.target, Array.from(e.target.files || []))}
+        />
+        <small>PDF, Word, texto o imagen · Máximo 20 MB por archivo</small>
+      </label>
+      {files.map((f, i) => (
+        <div className="between" key={i}>
+          <span>
+            {f.name} · {Math.ceil(f.size / 1024)} KB
+          </span>
+          <Btn
+            label={"Quitar " + f.name}
+            onClick={(e) =>
+              change(
+                e.currentTarget.form!.querySelector("input[type=file]")!,
+                [],
+                i,
+              )
+            }
+          >
+            Quitar
+          </Btn>
+        </div>
+      ))}
+    </div>
+  );
+}
 export function Portal() {
   const { current: s, p, list } = useApp();
   const [allowed, unlock] = useState(""),
@@ -366,8 +447,17 @@ export function Portal() {
                 className="stack"
                 onSubmit={async (e) => {
                   e.preventDefault();
-                  set(true);
                   const f = new FormData(e.currentTarget);
+                  const invalid = (f.getAll("files") as File[]).find(
+                    (file) =>
+                      file.size > 20000000 ||
+                      !/[.](pdf|docx|txt|md|png|jpe?g)$/i.test(file.name),
+                  );
+                  if (invalid)
+                    return toast(
+                      invalid.name + " · Revisa el formato o tamaño",
+                    );
+                  set(true);
                   if (s.upload) {
                     const ids = await importFiles(
                       f.getAll("files") as File[],
@@ -399,26 +489,12 @@ export function Portal() {
                 }}
               >
                 <h2>Solicitudes pendientes</h2>
-                {s.upload && (
-                  <label>
-                    {s.text}
-                    <input
-                      type="file"
-                      multiple
-                      required
-                      name="files"
-                      accept=".pdf,.docx,.txt,.jpg,.png"
-                    />
-                    <small>
-                      PDF, Word, texto o imagen · Máximo 20 MB por archivo
-                    </small>
-                  </label>
-                )}
+                {s.upload && <Attachments request={s.text} />}
                 {lines(s.questions).map((q, i) => (
                   <Field key={i} title={q} name={"q" + i} required area />
                 ))}
                 <button className="primary" disabled={busy}>
-                  Enviar al despacho
+                  {busy ? "Enviando…" : "Enviar al despacho"}
                 </button>
               </form>
             )}

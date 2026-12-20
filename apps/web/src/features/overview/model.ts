@@ -352,3 +352,12 @@ export function evaluate(rule: string, quote: string) {
   return "Requiere revisión";
 }
 export const dataKey = "galeeuz-workspace-v1";
+
+export const stages = [
+  "En revisión",
+  "Negociación",
+  "Pruebas",
+  "Audiencia",
+  "Sentencia",
+  "Cerrado",
+];

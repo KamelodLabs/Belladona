@@ -61,3 +61,11 @@ Escribe directamente. Cada turno puede consultar, preparar una entrega o program
 - MCP admite descubrimiento y ejecución manual aprobada de herramientas por HTTP local con respuestas JSON o SSE. El servidor debe permitir el origen, los encabezados del protocolo y exponer Mcp-Session-Id cuando lo necesite. Usa servidores de confianza sin autenticación en la URL. Lee los argumentos antes de autorizar y revisa el resultado adjunto. El modelo no ejecuta herramientas externas por su cuenta.
 
 Usa exclusivamente datos ficticios. El almacenamiento local carece de aislamiento entre usuarios del mismo perfil. No hay telemetría de producto.
+
+## Navegación y acciones directas
+
+- La pestaña conserva las vistas de cada lista mientras navegas. Se restablecen al recargar, salir al acceso o restablecer la demo. Escape limpia primero la búsqueda activa.
+- En Expedientes puedes cambiar la etapa, consultar al cliente y abrir el vencimiento desde la fila. Biblioteca permite deshacer el envío a papelera y mover documentos a la raíz.
+- En la lista de Agenda, escribe y pulsa Intro para crear una tarea. La fecha sugerida es mañana a las 09:00 locales. En Semana o Kanban, arrastra el asa o pulsa espacio, flechas y espacio. Semana mantiene la hora. Deshacer revierte el último movimiento.
+- Estudio filtra por contenido, título y asunto. En comparación, pulsa de nuevo una decisión para retirarla. En revisión, los comentarios se guardan al salir del campo. Volver a ejecutar sustituye correcciones previa confirmación.
+- En el portal se pueden acumular adjuntos mediante selección y arrastre y quitarlos antes de enviar. El envío sigue siendo explícito.

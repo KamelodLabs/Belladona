@@ -1,9 +1,18 @@
+import { useView } from "./view";
 import { askText } from "./store";
 import { useState } from "react";
 import { diffWordsWithSpace } from "diff";
 import { Plus, Download, X, ArrowRight } from "lucide-react";
 import { useApp, visit, save, update, toast } from "./store";
-import { dateLabel, extract, evaluate, lines, row, type Item } from "./model";
+import {
+  fold,
+  dateLabel,
+  extract,
+  evaluate,
+  lines,
+  row,
+  type Item,
+} from "./model";
 import { A, Header, Picker, Rows, Btn, Field, Multi, Find, Modal } from "./ui";
 import { csv, importFiles } from "./files";
 import { Chat } from "./assistant";
@@ -29,7 +38,8 @@ export function Compare({ selection }: { selection?: string[] }) {
     ),
     [mode, view] = useState("Unificada"),
     [decisions, set] = useState<Record<number, boolean>>({}),
-    [filter, change] = useState("Todo");
+    [filter, change] = useState("Todo"),
+    [pending, onlyPending] = useState(false);
   const old = (idx < 0 ? a?.text : a?.versions?.[idx]?.text) || "",
     fresh = b?.text || "";
   const diff = diffWordsWithSpace(old, fresh, {
@@ -121,6 +131,9 @@ export function Compare({ selection }: { selection?: string[] }) {
               <option>Inserciones</option>
               <option>Eliminaciones</option>
             </select>
+            <Btn aria-pressed={pending} onClick={() => onlyPending(!pending)}>
+              Solo pendientes · {changes.length - Object.keys(decisions).length}
+            </Btn>
           </div>
           <Btn
             className="primary"
@@ -161,14 +174,22 @@ export function Compare({ selection }: { selection?: string[] }) {
                     x.added
                       ? s !== "old" &&
                         filter !== "Eliminaciones" && (
-                          <ins key={i} id={"change" + i}>
+                          <ins
+                            key={i}
+                            id={"change" + i}
+                            data-accepted={decisions[i]}
+                          >
                             {x.value}
                           </ins>
                         )
                       : x.removed
                         ? s !== "new" &&
                           filter !== "Inserciones" && (
-                            <del key={i} id={"change" + i}>
+                            <del
+                              key={i}
+                              id={"change" + i}
+                              data-accepted={decisions[i]}
+                            >
                               {x.value}
                             </del>
                           )
@@ -179,6 +200,7 @@ export function Compare({ selection }: { selection?: string[] }) {
             </div>
             {diff.map(
               (x, i) =>
+                (!pending || decisions[i] === undefined) &&
                 (x.added || x.removed) &&
                 filter !== (x.added ? "Eliminaciones" : "Inserciones") && (
                   <div key={i} className="between line">
@@ -190,7 +212,12 @@ export function Compare({ selection }: { selection?: string[] }) {
                         <Btn
                           key={String(t)}
                           aria-pressed={decisions[i] === t}
-                          onClick={() => set({ ...decisions, [i]: t })}
+                          onClick={() => {
+                            const next = { ...decisions };
+                            if (next[i] === t) delete next[i];
+                            else next[i] = t;
+                            set(next);
+                          }}
                         >
                           {t ? "Aceptar" : "Rechazar"}
                         </Btn>
@@ -206,7 +233,8 @@ export function Compare({ selection }: { selection?: string[] }) {
   );
 }
 export function Reviews() {
-  const { list, id, current, tab } = useApp();
+  const { list, id, current, tab, get } = useApp();
+  const [q, set] = useView<string>("list", "");
   return (
     <>
       <Header
@@ -229,7 +257,16 @@ export function Reviews() {
           ) : (
             <>
               <h2>Revisiones guardadas</h2>
-              <Rows items={list("review")} />
+              <Find hint="Buscar revisión o expediente" value={q} set={set} />
+              <Rows
+                items={list("review").filter((d) =>
+                  fold(
+                    [d.name, get(d.matter)?.name, d.columns?.join(" ")].join(
+                      " ",
+                    ),
+                  ).includes(fold(q.trim())),
+                )}
+              />
               <p>
                 Compara condiciones entre contratos o aplica una guía a varias
                 versiones.
@@ -363,10 +400,10 @@ function Matrix({ d }: { d: Item }) {
   const { get, list } = useApp();
   const [column, editColumn] = useState<number>();
   const [selected, pick] = useState(""),
-    [q, set] = useState(""),
+    [q, set] = useView<string>("q", ""),
     [chat, show] = useState(false),
     [running, run] = useState(false),
-    [risk, limit] = useState("Todos"),
+    [risk, limit] = useView<string>("risk", "Todos"),
     [adding, add] = useState(false);
   const columns = d.columns || [],
     ids = d.ids || [];
@@ -404,10 +441,32 @@ function Matrix({ d }: { d: Item }) {
     idx = Number(selected.split(":")[1]);
   const visible = docs.filter(
     (doc) =>
-      [doc.name, doc.text].join(" ").toLowerCase().includes(q.toLowerCase()) &&
+      (!q ||
+        fold(
+          [
+            doc.name,
+            doc.text,
+            ...columns.map(
+              (_, i) =>
+                content(doc, i) +
+                " " +
+                (d.cells?.[key(doc, i) + "-note"] || ""),
+            ),
+          ].join(" "),
+        ).includes(fold(q.trim()))) &&
       (risk === "Todos" || columns.some((_, i) => flag(doc, i) === risk)),
   );
-  function execute() {
+  async function execute() {
+    if (
+      (d.checked?.length || Object.keys(d.cells || {}).length) &&
+      !(await askText(
+        "¿Sustituir las correcciones, comentarios y verificaciones de esta revisión?",
+        "",
+        true,
+      ))
+    )
+      return;
+    pick("");
     run(true);
     setTimeout(() => {
       update(
@@ -443,7 +502,19 @@ function Matrix({ d }: { d: Item }) {
               <option key={r}>{r}</option>
             ))}
           </select>
-          <Btn onClick={() => add(!adding)}>Documentos</Btn>
+          {(risk !== "Todos" || q) && (
+            <Btn
+              onClick={() => {
+                limit("Todos");
+                set("");
+              }}
+            >
+              Limpiar filtros
+            </Btn>
+          )}
+          <Btn aria-expanded={adding} onClick={() => add(!adding)}>
+            Documentos · {ids.length}
+          </Btn>
           <Btn onClick={() => editColumn(columns.length)}>+ Columna</Btn>
         </div>
         <div className="flex">
@@ -475,7 +546,11 @@ function Matrix({ d }: { d: Item }) {
             Guardar plantilla
           </Btn>
           <Btn onClick={() => show(!chat)}>Chat</Btn>
-          <Btn className="primary" disabled={running} onClick={execute}>
+          <Btn
+            className="primary"
+            disabled={running || !ids.length}
+            onClick={execute}
+          >
             {running ? "Procesando…" : "Ejecutar"}
           </Btn>
         </div>
@@ -554,7 +629,21 @@ function Matrix({ d }: { d: Item }) {
           selected={ids}
           set={(v) => {
             pick("");
-            update(d.id, { ids: v, copies: undefined, cells: {}, checked: [] });
+            const retained = (k: string) => v.includes(k.split(":")[0]);
+            const copies =
+              d.copies &&
+              v.flatMap((id) => {
+                const doc = d.copies?.find((c) => c.id === id) || get(id);
+                return doc ? [doc] : [];
+              });
+            update(d.id, {
+              ids: v,
+              copies,
+              cells: Object.fromEntries(
+                Object.entries(d.cells || {}).filter(([k]) => retained(k)),
+              ),
+              checked: d.checked?.filter(retained),
+            });
           }}
         />
       )}
@@ -563,6 +652,13 @@ function Matrix({ d }: { d: Item }) {
         {d.checked?.length || 0} celdas revisadas. Ejecutar de nuevo sustituye
         correcciones y toma las versiones actuales.
       </small>
+      {!visible.length && (
+        <p role="status">
+          {ids.length
+            ? "Sin coincidencias"
+            : "Añade documentos para comenzar la revisión."}
+        </p>
+      )}
       <div className="work">
         <div className="scroll grow">
           <table>
@@ -670,12 +766,25 @@ function Matrix({ d }: { d: Item }) {
               >
                 Reprocesar
               </Btn>
-              <Field
-                key={selected}
-                name="comment"
-                title="Comentario"
-                value={d.cells?.[selected + "-note"]}
-              />
+              <label>
+                Comentario
+                <input
+                  key={selected}
+                  name="comment"
+                  defaultValue={d.cells?.[selected + "-note"]}
+                  onBlur={(e) => {
+                    if (
+                      e.target.value !== (d.cells?.[selected + "-note"] || "")
+                    )
+                      update(d.id, {
+                        cells: {
+                          ...d.cells,
+                          [selected + "-note"]: e.target.value,
+                        },
+                      });
+                  }}
+                />
+              </label>
               <Btn
                 className="primary"
                 onClick={(e) =>
@@ -698,6 +807,29 @@ function Matrix({ d }: { d: Item }) {
               >
                 Marcar verificada
               </Btn>
+              {visible.some((doc) =>
+                columns.some(
+                  (_, i) =>
+                    key(doc, i) !== selected &&
+                    !d.checked?.includes(key(doc, i)),
+                ),
+              ) && (
+                <Btn
+                  onClick={() => {
+                    const keys = visible.flatMap((doc) =>
+                      columns.map((_, i) => key(doc, i)),
+                    );
+                    const at = keys.indexOf(selected);
+                    pick(
+                      [...keys.slice(at + 1), ...keys.slice(0, at)].find(
+                        (k) => !d.checked?.includes(k),
+                      ) || "",
+                    );
+                  }}
+                >
+                  Siguiente pendiente
+                </Btn>
+              )}
               <A to={"/studio/" + active.id}>Proponer cambio en estudio</A>
             </article>
           )
