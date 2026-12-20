@@ -1309,6 +1309,49 @@ blockquote {
   scroll-padding: 24px;
   padding: 1px 6px 20px;
 }
+.historyLines {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 14px;
+  margin: 6px 0 14px;
+  padding: 14px 18px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: 12px;
+  font-size: 14px;
+}
+.historyLines b {
+  color: var(--wine);
+}
+.historyLines small {
+  display: block;
+  color: var(--muted);
+  margin-top: 8px;
+}
+.historyLines span,
+.confirmationDetails {
+  display: block;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+}
+dialog:has(.confirmationDetails) > .stack > .between {
+  flex-wrap: nowrap;
+  align-items: flex-start;
+}
+dialog:has(.confirmationDetails) h2 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+dialog:has(.confirmationDetails) button {
+  flex: none;
+}
+.confirmationDetails {
+  background: var(--soft);
+  padding: 12px;
+  border-radius: 8px;
+  font-size: 14px;
+}
 .revisionDiff .changeArrow {
   padding-inline: 0.25em;
   color: var(--muted);

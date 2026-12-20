@@ -524,6 +524,9 @@ export function Question() {
           );
         }}
       >
+        {q.confirmOnly && q.value && (
+          <p className="confirmationDetails">{q.value}</p>
+        )}
         {!q.confirmOnly && (
           <Field
             area

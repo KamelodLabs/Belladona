@@ -25,9 +25,98 @@ function VersionInfo({ version: v }: { version: Version }) {
   );
 }
 
-function Changes({ before, after }: { before: Version; after: Version }) {
+// Only the internal history view receives running text. Public copies and
+// citations continue to render the body of their own snapshot.
+function runningText(
+  source: Pick<Version, "paper">,
+  target?: Pick<Version, "paper">,
+) {
+  return (["header", "footer"] as const).flatMap((key) => {
+    const header = key === "header";
+    const label = header ? "Encabezado" : "Pie de página";
+    const absent = header ? "Sin encabezado" : "Sin pie de página";
+    const from = source.paper?.[key] || "";
+    const to = target?.paper?.[key] || "";
+    const display = (text: string) => (text ? "«" + text + "»" : absent);
+    if (target && from === to) return [];
+    return [
+      { label, from: display(from), to: target ? display(to) : undefined },
+    ];
+  });
+}
+function RunningText({
+  rows,
+  from,
+  to,
+}: {
+  rows: ReturnType<typeof runningText>;
+  from?: string;
+  to?: string;
+}) {
+  if (!rows.length) return null;
+  return (
+    <section
+      className="historyLines"
+      aria-label={
+        to ? "Cambios de encabezado y pie" : "Encabezado y pie de la versión"
+      }
+    >
+      {rows.map((row) => (
+        <div key={row.label}>
+          <b>{row.label}</b>
+          <div>
+            {from && <small>{from}</small>}
+            <span>{row.from}</span>
+          </div>
+          {to && (
+            <div>
+              <small>{to}</small>
+              <span>{row.to}</span>
+            </div>
+          )}
+        </div>
+      ))}
+    </section>
+  );
+}
+function restoreDetails(doc: Item, v: Version, i: number) {
+  const rows = runningText(doc, v);
+  const last = doc.versions?.length || 0;
+  const message =
+    "Se conservará el borrador como v" +
+    (last + 1) +
+    " y se creará v" +
+    (last + 2) +
+    " con el contenido recuperado.";
+  if (!rows.length) return message;
+  return [
+    message,
+    "Cambios al imprimir o descargar Word:",
+    ...rows.map(
+      (row) =>
+        row.label + "\nActual: " + row.from + "\nv" + (i + 1) + ": " + row.to,
+    ),
+  ].join("\n\n");
+}
+
+function Changes({
+  before,
+  after,
+  from,
+  to,
+}: {
+  before: Version;
+  after: Version;
+  from: string;
+  to: string;
+}) {
+  const rows = runningText(before, after);
+  const lines = <RunningText rows={rows} from={from} to={to} />;
   const [current, jump] = useState(0);
-  const active = useRef<HTMLSpanElement>(null);
+  const active = useRef<HTMLElement>(null);
+  function trackActive(node: HTMLElement | null) {
+    active.current = node;
+  }
   const diff = useMemo(
     () =>
       diffWordsWithSpace(before.text, after.text, {
@@ -44,21 +133,27 @@ function Changes({ before, after }: { before: Version; after: Version }) {
   }, [current]);
   if (!diff)
     return (
-      <p>No se pudo comparar todo el texto. Consulta las vistas previas.</p>
+      <div className="historyScroll" tabIndex={0}>
+        {lines}
+        <p>No se pudo comparar todo el texto. Consulta las vistas previas.</p>
+      </div>
     );
   if (before.text === after.text) {
     const rich = before.json && after.json;
     return (
-      <p role="status">
-        {JSON.stringify(before.paper ?? defaultPaper) !==
-        JSON.stringify(after.paper ?? defaultPaper)
-          ? "El texto coincide, pero cambió la configuración de página."
-          : !rich
-            ? "Texto idéntico. No hay formato guardado para comparar ambas versiones."
-            : JSON.stringify(before.json) === JSON.stringify(after.json)
-              ? "Sin diferencias."
-              : "El texto coincide, pero cambiaron el formato, los campos o la estructura."}
-      </p>
+      <div className="historyScroll" tabIndex={0}>
+        {lines}
+        <p role="status">
+          {JSON.stringify(before.paper ?? defaultPaper) !==
+          JSON.stringify(after.paper ?? defaultPaper)
+            ? "El texto coincide, pero cambió la configuración de página."
+            : !rich
+              ? "Texto idéntico. No hay formato guardado para comparar ambas versiones."
+              : JSON.stringify(before.json) === JSON.stringify(after.json)
+                ? "Sin diferencias."
+                : "El texto coincide, pero cambiaron el formato, los campos o la estructura."}
+        </p>
+      </div>
     );
   }
   const count = (key: "added" | "removed") =>
@@ -73,7 +168,7 @@ function Changes({ before, after }: { before: Version; after: Version }) {
 
   // Treat a removal immediately followed by an insertion as a single edit.
   const groups: React.ReactNode[] = [];
-  let index = 0;
+  let index = rows.length ? 1 : 0;
   for (let i = 0; i < diff.length; i++) {
     const part = diff[i];
     if (!part.added && !part.removed) {
@@ -110,7 +205,7 @@ function Changes({ before, after }: { before: Version; after: Version }) {
     groups.push(
       <span
         key={i}
-        ref={current === index ? active : null}
+        ref={current === index ? trackActive : null}
         aria-current={current === index ? "step" : undefined}
       >
         {change}
@@ -160,6 +255,14 @@ function Changes({ before, after }: { before: Version; after: Version }) {
         role="region"
         aria-label="Documento con diferencias"
       >
+        {!!rows.length && (
+          <div
+            aria-current={current === 0 ? "step" : undefined}
+            ref={current === 0 ? trackActive : null}
+          >
+            {lines}
+          </div>
+        )}
         <article className="readerPaper">{groups}</article>
       </div>
     </section>
@@ -207,16 +310,8 @@ export function VersionHistory({
     const original = ed.state.doc;
     if (
       !(await askText(
-        "¿Restaurar v" +
-          (i + 1) +
-          " de " +
-          doc.name +
-          "? Se conservará el borrador como v" +
-          (history.length + 1) +
-          " y se creará v" +
-          (history.length + 2) +
-          " con el contenido recuperado.",
-        "",
+        "¿Restaurar v" + (i + 1) + " de " + doc.name + "?",
+        restoreDetails(doc, v, i),
         true,
       ))
     )
@@ -406,7 +501,17 @@ export function VersionHistory({
               )}
             </div>
             {comparing ? (
-              <Changes key={target} before={selected} after={other} />
+              <Changes
+                key={target}
+                before={selected}
+                after={other}
+                from={"v" + (selection + 1)}
+                to={
+                  target === "current"
+                    ? "Borrador actual"
+                    : "v" + (Number(target) + 1)
+                }
+              />
             ) : (
               <div
                 className="historyScroll"
@@ -414,6 +519,9 @@ export function VersionHistory({
                 aria-label={"Vista previa de v" + (selection + 1)}
                 tabIndex={0}
               >
+                {(selected.paper?.header || selected.paper?.footer) && (
+                  <RunningText rows={runningText(selected)} />
+                )}
                 <DocumentReader doc={selected} />
               </div>
             )}

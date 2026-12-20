@@ -17,6 +17,8 @@ Edge 1280×720, supplied links: [Document Editor](https://labs.tiptap.dev/docume
 - [x] E5 Workspace: compact default, optional pinnable grouped ribbon, efficient keyboard, touch and desktop, clear save status. Avoid duplicate controls, protect focus mode and writing space.
 - [x] E6 Agent: selection-aware quick actions, review, cancel, preserve scope, no misleading simulation or duplicate chat. Verify full product and screenshots.
 
+- [x] E7 Show stored headers and footers before restoring older versions. Flag changes to running text even when the document body is unchanged. Verify cancel, restore and exported contents.
+
 Each delegated direct (multi-file and Edge verification). No strict TDD setting found; tests first. Run pnpm --filter @belladona/web test, check-types, targeted lint, Edge tests and git diff --check per unit. Final clean pnpm verify, smoke and full browser suite. RDD disabled globally. Forecast 3,000–5,000 authored changes; split oversized units before any future PR. Next: local evaluation.
 
 E1 | paper-layout. Physical dimensions in mm with cm controls and explicit 8.5 × 13 inch Oficio. Template copies omit private header/footer text. Edge 21/21, web unit 18/18, build, types, lint, format and diff pass. Medium risk; separate inspector and persistence before PR.
@@ -30,3 +32,5 @@ E3 79ff66a (889). E4 | paper-styles. Shared allowlist for styles in editing, pre
 E4 b66f2bb (805). E5 | paper-ribbon. Optional ribbon, contextual table tab, save errors and responsive keyboard controls. Corrected visible value names and three breakpoint regressions. Edge 63/63 after fixes, unit 18/18, build, types, lint, format and diff pass. Medium risk; separate shared controls, layout and keyboard work for PR.
 
 E5 8c18e89 (1,304). E6 | paper-agent. Separate deterministic replacements from model prompts; warn on changed numbers and negation. Two unit regressions and one Edge regression corrected. Web 21/21, Edge 45/45, build, types, lint, format and diff pass. Medium risk. Mock transport, no real model. Independent full proof pending.
+
+E6 dfc7b0a (322). Clean pnpm verify (31 tooling, 21 web, 3 Go packages), pnpm smoke 4/4 and production Edge 148/148 without retries. E7 | paper-history. Reproduced missing historical header, then confirmed preview, comparison, restore, cancellation, backup, DOCX and public isolation. Edge 27/27 focused, web 21/21, types, production build, smoke, lint, format and diff pass. Medium risk. Full suite not repeated after this adjustment.
