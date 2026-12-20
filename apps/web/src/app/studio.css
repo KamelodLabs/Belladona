@@ -177,10 +177,91 @@
   gap: 6px;
   align-items: center;
 }
-.editorMenu:not([aria-label="Formato"]) > * {
+.editorMenu > * {
   width: 100%;
   justify-content: flex-start;
   text-align: left;
+}
+
+.editorMenu .insertTools,
+.textTools,
+.tableSize {
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.editorMenu .textTools,
+.tableSize {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.editorMenu :is(.textTools, .insertTools) strong {
+  grid-column: 1/-1;
+  padding: 8px 7px 3px;
+  color: var(--muted);
+  font-size: 12px;
+}
+.editorMenu :is(.textTools, .insertTools) strong:not(:first-child) {
+  border-top: 1px solid var(--rule);
+  margin-top: 4px;
+}
+.insertTools :is(button, .upload) {
+  justify-content: flex-start;
+  gap: 7px;
+  text-align: left;
+  padding-inline: 7px;
+  white-space: normal;
+  font-size: 13px;
+}
+.insertTools svg {
+  flex: none;
+  color: var(--muted);
+}
+.editorMenu .textTools .flex {
+  gap: 3px;
+}
+.editorMenu .textTools button {
+  padding-inline: 8px;
+}
+.textTools input[type="color"] {
+  width: 34px;
+  padding: 4px;
+}
+.editorMenu .textTools select {
+  min-width: 0;
+  max-width: 100%;
+  width: 85px;
+}
+.sizeInputs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.sizeInputs input {
+  width: 100%;
+  min-width: 0;
+}
+.sizeGrid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 3px;
+  padding: 5px;
+}
+.sizeGrid button {
+  box-shadow: inset 0 0 0 1px var(--rule);
+  border-radius: 5px;
+}
+.sizeGrid button[data-highlight="true"] {
+  color: var(--wine);
+  background: var(--blush);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+.sizeGrid button:focus-visible {
+  outline-offset: 0;
+}
+.tableSize output {
+  font-variant-numeric: tabular-nums;
+  color: var(--wine);
 }
 .editorMenu a {
   padding: 8px 10px;

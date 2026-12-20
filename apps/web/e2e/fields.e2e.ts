@@ -36,14 +36,16 @@ test("móvil: editar moneda valida y actualiza todas las apariciones en una oper
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio/doc0");
-  const add = page.getByLabel("Insertar", { exact: true });
-  await add.selectOption("Campo @");
+  const add = page.getByRole("button", { name: "Insertar", exact: true });
+  await add.click();
+  await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /Crear campo/ }).click();
   await page.getByLabel("Nombre del campo").fill("Honorarios");
   await page.getByLabel("Tipo de campo").selectOption("currency");
   await page.getByLabel("Valor del campo").fill("1234");
   await page.getByRole("form").getByText("Insertar", { exact: true }).click();
-  await add.selectOption("Campo @");
+  await add.click();
+  await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /Honorarios/ }).click();
   const chips = page.locator(".tiptap [data-field]");
   await expect(chips).toHaveText(["$1,234.00", "$1,234.00"]);

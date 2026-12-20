@@ -709,7 +709,6 @@ function Desk({ d }: { d: Item }) {
                   {mode === "Edición" && p.role !== "Lector" && (
                     <Toolbar
                       ed={ed}
-                      annotate={annotate}
                       insertField={() => {
                         ed.view.focus();
                         pickField({ at: ed.state.selection.from });

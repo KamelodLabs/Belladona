@@ -11,7 +11,8 @@ test("plantilla reutilizable, borradores separados y exportación con valores fi
   await page.keyboard.press("Control+a");
   await page.keyboard.type("Convenio para @");
   await page.locator(".tiptap").press("Enter");
-  await page.getByLabel("Insertar", { exact: true }).selectOption("Campo @");
+  await page.getByRole("button", { name: "Insertar", exact: true }).click();
+  await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /Crear campo/ }).click();
   await page.getByLabel("Nombre del campo").fill("Honorarios");
   await page.getByLabel("Tipo de campo").selectOption("currency");
@@ -68,7 +69,8 @@ test("los campos pendientes permiten guardar JSON pero no emitir el documento", 
   page,
 }) => {
   await page.goto("/studio/doc0");
-  await page.getByLabel("Insertar", { exact: true }).selectOption("Campo @");
+  await page.getByRole("button", { name: "Insertar", exact: true }).click();
+  await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /RFC del cliente/ }).click();
   await page.getByRole("button", { name: "Descargar", exact: true }).click();
   for (const name of ["Texto", "Word básico", "Imprimir / PDF", "Compartir"])

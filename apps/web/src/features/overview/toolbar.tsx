@@ -1,13 +1,7 @@
 import { askText } from "./store";
 import type { Editor } from "@tiptap/react";
 import { redo, undo } from "@tiptap/pm/history";
-import {
-  addColumnAfter,
-  addRowAfter,
-  deleteRow,
-  deleteColumn,
-  deleteTable,
-} from "@tiptap/pm/tables";
+import { TableSize, TableActions } from "./table-tools";
 import {
   Bold,
   Italic,
@@ -22,24 +16,48 @@ import {
   AlignRight,
   AlignJustify,
   Highlighter,
-  MessageSquarePlus,
+  Type,
+  Table2,
+  AtSign,
+  Link2,
+  ImagePlus,
+  SeparatorHorizontal,
+  Minus,
+  Scale,
+  FolderOpen,
+  FileText,
+  FileSignature,
+  ScrollText,
+  Hash,
+  CornerDownRight,
+  Sigma,
+  UserRound,
+  Subscript,
+  Superscript,
+  Code,
+  Quote,
+  CodeXml,
+  Eraser,
+  EyeOff,
   Search,
   ChevronDown,
 } from "lucide-react";
-import { useId, type ReactNode } from "react";
+import { useId, useState, type ReactNode } from "react";
 import { Btn } from "./ui";
 import { toast } from "./store";
-import { referenceTypes } from "./extensions";
+
 export function EditorMenu({
   title,
   children,
   search = false,
   icon,
+  onClose,
 }: {
   title: string;
   children: ReactNode;
   search?: boolean;
   icon?: ReactNode;
+  onClose?: () => void;
 }) {
   const id = useId();
   return (
@@ -83,15 +101,22 @@ export function EditorMenu({
         onToggle={(e) => {
           const popup = e.currentTarget;
           if (popup.matches(":popover-open")) {
-            popup
-              .querySelector<HTMLElement>(
+            popup.scrollTop = 0;
+            Array.from(
+              popup.querySelectorAll<HTMLElement>(
                 "button:not(:disabled),input,select:not(:disabled)",
-              )
+              ),
+            )
+              .find((node) => node.checkVisibility())
               ?.focus({ preventScroll: true });
-          }
+          } else onClose?.();
         }}
         onClick={(e) => {
-          if (!search && (e.target as Element).closest("button"))
+          if (
+            !search &&
+            (e.target as Element).closest("button:not([data-keep])") &&
+            e.currentTarget.matches(":popover-open")
+          )
             e.currentTarget.hidePopover();
         }}
         onChange={(e) => {
@@ -104,7 +129,15 @@ export function EditorMenu({
     </>
   );
 }
-export function Format({ ed, compact }: { ed: Editor; compact?: boolean }) {
+export function Format({
+  ed,
+  compact,
+  extra,
+}: {
+  ed: Editor;
+  compact?: boolean;
+  extra?: boolean;
+}) {
   return (
     <>
       {(
@@ -119,6 +152,7 @@ export function Format({ ed, compact }: { ed: Editor; compact?: boolean }) {
         .map(([key, I], i) => (
           <Btn
             key={key}
+            className={extra && i < 3 ? "moreStyle" : undefined}
             label={["Negrita", "Cursiva", "Subrayado", "Tachado"][i]}
             aria-pressed={ed.isActive(key)}
             onClick={() => ed.chain().focus().toggleMark(key).run()}
@@ -161,59 +195,39 @@ function ParagraphStyle({ ed }: { ed: Editor }) {
 }
 export function Toolbar({
   ed,
-  annotate,
   insertField,
 }: {
   ed: Editor;
-  annotate: (change: boolean) => void;
   insertField: () => void;
 }) {
   const run = () => ed.chain().focus();
-  const choices = [
-    "Cita jurídica",
-    "Expediente",
-    "Documento",
-    "Cláusula",
-    "Campo @",
-    "Firma",
-    "Nota al pie",
-    "Referencia cruzada",
-  ];
-  async function insert(v: string) {
-    if (v === "Campo @") return insertField();
-    if (choices.includes(v)) {
-      const label = await askText(v);
-      if (label)
-        run()
-          .insertContent({
-            type: referenceTypes[choices.indexOf(v)],
-            attrs: { label },
-          })
-          .run();
-      return;
-    }
+  const [sizing, setSizing] = useState(false);
+  const inTable = ed.isActive("table");
+  const legal = [
+    ["Cita jurídica", Scale, "legalCitation"],
+    ["Cláusula", ScrollText, "clause"],
+    ["Expediente", FolderOpen, "caseReference"],
+    ["Documento", FileText, "documentReference"],
+    ["Nota al pie", Hash, "footnote"],
+    ["Referencia cruzada", CornerDownRight, "crossReference"],
+    ["Firma", FileSignature, "signature"],
+  ] as const;
+  function insert(v: string) {
     const ops: Record<string, () => unknown> = {
-      "Tabla 3 × 3": () =>
-        run()
-          .insertContent({
-            type: "table",
-            content: Array.from({ length: 3 }, () => ({
-              type: "tableRow",
-              content: Array.from({ length: 3 }, () => ({
-                type: "tableCell",
-                content: [{ type: "paragraph" }],
-              })),
-            })),
-          })
-          .run(),
-      "Añadir fila": () => addRowAfter(ed.state, ed.view.dispatch),
-      "Añadir columna": () => addColumnAfter(ed.state, ed.view.dispatch),
-      "Eliminar fila": () => deleteRow(ed.state, ed.view.dispatch),
-      "Eliminar columna": () => deleteColumn(ed.state, ed.view.dispatch),
-      "Eliminar tabla": () => deleteTable(ed.state, ed.view.dispatch),
       Enlace: async () => {
         const href = await askText("Dirección https://");
-        if (href?.startsWith("https://")) run().setLink({ href }).run();
+        if (!href || ed.isDestroyed) return;
+        if (!href.startsWith("https://"))
+          return toast("Escribe una dirección que empiece con https://");
+        if (ed.state.selection.empty)
+          run()
+            .insertContent({
+              type: "text",
+              text: href,
+              marks: [{ type: "link", attrs: { href } }],
+            })
+            .run();
+        else run().setLink({ href }).run();
       },
       "Salto de página": () => run().insertContent({ type: "pageBreak" }).run(),
       Línea: () => run().setHorizontalRule().run(),
@@ -267,170 +281,290 @@ export function Toolbar({
           <Redo2 />
         </Btn>
       </div>
-      <div className="toolbarGroup quickStyle">
-        <ParagraphStyle ed={ed} />
-      </div>
+      {inTable ? (
+        <div className="toolbarGroup">
+          <EditorMenu title="Editar tabla" icon={<Table2 />}>
+            <TableActions ed={ed} />
+          </EditorMenu>
+        </div>
+      ) : (
+        <div className="toolbarGroup quickStyle">
+          <ParagraphStyle ed={ed} />
+        </div>
+      )}
       <div className="toolbarGroup quickMarks">
         <Format ed={ed} compact />
       </div>
       <div className="toolbarGroup">
-        <EditorMenu title="Formato">
-          <span className="moreStyle">
-            <ParagraphStyle ed={ed} />
-          </span>
-          <select
-            aria-label="Fuente"
-            value={ed.getAttributes("legalStyle").fontFamily || ""}
-            onChange={(e) =>
-              run().setMark("legalStyle", { fontFamily: e.target.value }).run()
-            }
-          >
-            <option value="">Fuente</option>
-            {[
-              "Georgia",
-              "Arial",
-              "Times New Roman",
-              "Instrument Sans",
-              "Courier New",
-            ].map((x) => (
-              <option key={x}>{x}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Tamaño"
-            value={ed.getAttributes("legalStyle").fontSize || ""}
-            onChange={(e) =>
-              run().setMark("legalStyle", { fontSize: e.target.value }).run()
-            }
-          >
-            <option value="">Pt</option>
-            {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 32, 40].map((n) => (
-              <option value={n + "pt"} key={n}>
-                {n}
-              </option>
-            ))}
-          </select>
-          <Format ed={ed} />
-          <input
-            aria-label="Color"
-            type="color"
-            onChange={(e) =>
-              run().setMark("legalStyle", { color: e.target.value }).run()
-            }
-          />
-          {[AlignLeft, AlignCenter, AlignRight, AlignJustify].map((I, i) => (
-            <Btn
-              key={i}
-              label={["Izquierda", "Centrar", "Derecha", "Justificar"][i]}
-              onClick={() =>
-                run()
-                  .setTextAlign(["left", "center", "right", "justify"][i])
-                  .run()
-              }
-            >
-              <I />
-            </Btn>
-          ))}
-          <Btn
-            label="Viñetas"
-            onClick={() => run().toggleList("bulletList", "listItem").run()}
-          >
-            <List />
-          </Btn>
-          <Btn
-            label="Numeración"
-            onClick={() => run().toggleList("orderedList", "listItem").run()}
-          >
-            <ListOrdered />
-          </Btn>
-          <select
-            aria-label="Interlineado"
-            value={ed.getAttributes("paragraph").spacing || ""}
-            onChange={(e) =>
-              run()
-                .updateAttributes("paragraph", { spacing: e.target.value })
-                .run()
-            }
-          >
-            <option value="">Espacio</option>
-            {[1, 1.15, 1.5, 2].map((n) => (
-              <option key={n}>{n}</option>
-            ))}
-          </select>
-          <select
-            aria-label="Sangría"
-            value={ed.getAttributes("paragraph").indent || 0}
-            onChange={(e) =>
-              run()
-                .updateAttributes("paragraph", {
-                  indent: Number(e.target.value),
-                })
-                .run()
-            }
-          >
-            {[0, 1, 2, 3, 4].map((n) => (
-              <option value={n} key={n}>
-                Sangría {n}
-              </option>
-            ))}
-          </select>
-          <label className="upload">
-            Imagen
-            <input
-              type="file"
-              accept="image/jpeg,image/png,image/webp"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (!f) return;
-                if (f.size > 600000)
-                  return toast("Imagen de demo limitada a 600 KB");
-                const reader = new FileReader();
-                reader.onload = () =>
+        <EditorMenu
+          title="Más herramientas de texto"
+          icon={
+            <>
+              <Type />
+              <ChevronDown />
+            </>
+          }
+        >
+          <div className="textTools">
+            <strong>Texto</strong>
+            <div className="flex">
+              <span className={inTable ? "" : "moreStyle"}>
+                <ParagraphStyle ed={ed} />
+              </span>
+              <select
+                aria-label="Fuente"
+                value={ed.getAttributes("legalStyle").fontFamily || ""}
+                onChange={(e) =>
                   run()
-                    .setImage({ src: String(reader.result), alt: f.name })
-                    .run();
-                reader.readAsDataURL(f);
+                    .setMark("legalStyle", { fontFamily: e.target.value })
+                    .run()
+                }
+              >
+                <option value="">Fuente</option>
+                {[
+                  "Georgia",
+                  "Arial",
+                  "Times New Roman",
+                  "Instrument Sans",
+                  "Courier New",
+                ].map((x) => (
+                  <option key={x}>{x}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Tamaño"
+                value={ed.getAttributes("legalStyle").fontSize || ""}
+                onChange={(e) =>
+                  run()
+                    .setMark("legalStyle", { fontSize: e.target.value })
+                    .run()
+                }
+              >
+                <option value="">Pt</option>
+                {[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 32, 40].map((n) => (
+                  <option value={n + "pt"} key={n}>
+                    {n}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="flex">
+              <Format ed={ed} extra />
+              <input
+                aria-label="Color"
+                type="color"
+                onChange={(e) =>
+                  run().setMark("legalStyle", { color: e.target.value }).run()
+                }
+              />
+              {(
+                [
+                  ["Subíndice", Subscript],
+                  ["Superíndice", Superscript],
+                  ["Limpiar formato", Eraser],
+                ] as const
+              ).map(([title, Icon]) => (
+                <Btn key={title} label={title} onClick={() => insert(title)}>
+                  <Icon />
+                </Btn>
+              ))}
+            </div>
+            <strong>Párrafo</strong>
+            <div className="flex">
+              {[AlignLeft, AlignCenter, AlignRight, AlignJustify].map(
+                (I, i) => (
+                  <Btn
+                    key={i}
+                    label={["Izquierda", "Centrar", "Derecha", "Justificar"][i]}
+                    onClick={() =>
+                      run()
+                        .setTextAlign(["left", "center", "right", "justify"][i])
+                        .run()
+                    }
+                  >
+                    <I />
+                  </Btn>
+                ),
+              )}
+              <Btn
+                label="Viñetas"
+                onClick={() => run().toggleList("bulletList", "listItem").run()}
+              >
+                <List />
+              </Btn>
+              <Btn
+                label="Numeración"
+                onClick={() =>
+                  run().toggleList("orderedList", "listItem").run()
+                }
+              >
+                <ListOrdered />
+              </Btn>
+              <Btn
+                label="Cita en bloque"
+                onClick={() => insert("Cita en bloque")}
+              >
+                <Quote />
+              </Btn>
+            </div>
+            <div className="flex">
+              <select
+                aria-label="Interlineado"
+                value={
+                  ed.getAttributes(
+                    ed.isActive("heading") ? "heading" : "paragraph",
+                  ).spacing || ""
+                }
+                onChange={(e) =>
+                  run()
+                    .updateAttributes(
+                      ed.isActive("heading") ? "heading" : "paragraph",
+                      { spacing: e.target.value },
+                    )
+                    .run()
+                }
+              >
+                <option value="">Espacio</option>
+                {[1, 1.15, 1.5, 2].map((n) => (
+                  <option key={n}>{n}</option>
+                ))}
+              </select>
+              <select
+                aria-label="Sangría"
+                value={
+                  ed.getAttributes(
+                    ed.isActive("heading") ? "heading" : "paragraph",
+                  ).indent || 0
+                }
+                onChange={(e) =>
+                  run()
+                    .updateAttributes(
+                      ed.isActive("heading") ? "heading" : "paragraph",
+                      {
+                        indent: Number(e.target.value),
+                      },
+                    )
+                    .run()
+                }
+              >
+                {[0, 1, 2, 3, 4].map((n) => (
+                  <option value={n} key={n}>
+                    Sangría {n}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <strong>Avanzado</strong>
+            <div className="flex">
+              <Btn label="Código" onClick={() => insert("Código")}>
+                <Code />
+              </Btn>
+              <Btn
+                label="Bloque de código"
+                onClick={() => insert("Bloque de código")}
+              >
+                <CodeXml />
+              </Btn>
+              <Btn
+                disabled={ed.state.selection.empty}
+                onClick={() => insert("Ocultar selección")}
+              >
+                <EyeOff />
+                Ocultar selección
+              </Btn>
+            </div>
+          </div>
+        </EditorMenu>
+        <EditorMenu title="Insertar" onClose={() => setSizing(false)}>
+          {sizing ? (
+            <TableSize
+              ed={ed}
+              back={() => {
+                setSizing(false);
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLButtonElement>(
+                      ".editorMenu:popover-open [data-table]",
+                    )
+                    ?.focus(),
+                );
               }}
             />
-          </label>
-          <Btn label="Comentar" onClick={() => annotate(false)}>
-            <MessageSquarePlus /> Comentar
-          </Btn>
+          ) : (
+            <div className="insertTools">
+              <strong>Contenido</strong>
+              <Btn onClick={insertField} label="Campo">
+                <AtSign />
+                Campo
+              </Btn>
+              {!inTable && (
+                <Btn data-table data-keep onClick={() => setSizing(true)}>
+                  <Table2 />
+                  Tabla
+                </Btn>
+              )}
+              <Btn onClick={() => insert("Enlace")}>
+                <Link2 />
+                Enlace
+              </Btn>
+              <label className="upload">
+                <ImagePlus />
+                Imagen
+                <input
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (!f) return;
+                    e.target.value = "";
+                    e.currentTarget
+                      .closest<HTMLElement>("[popover]")
+                      ?.hidePopover();
+                    if (f.size > 600000)
+                      return toast("Imagen de demo limitada a 600 KB");
+                    const reader = new FileReader();
+                    reader.onload = () =>
+                      run()
+                        .setImage({ src: String(reader.result), alt: f.name })
+                        .run();
+                    reader.readAsDataURL(f);
+                  }}
+                />
+              </label>
+              <Btn onClick={() => insert("Salto de página")}>
+                <SeparatorHorizontal />
+                Salto de página
+              </Btn>
+              <Btn onClick={() => insert("Línea")}>
+                <Minus />
+                Línea
+              </Btn>
+              <strong>Referencias jurídicas</strong>
+              {legal.map(([title, Icon, type]) => (
+                <Btn
+                  key={title}
+                  onClick={async () => {
+                    const label = await askText(title);
+                    if (label && !ed.isDestroyed && ed.isEditable)
+                      run().insertContent({ type, attrs: { label } }).run();
+                  }}
+                >
+                  <Icon />
+                  {title}
+                </Btn>
+              ))}
+              <strong>Avanzado</strong>
+              <Btn onClick={() => insert("Fórmula")}>
+                <Sigma />
+                Fórmula
+              </Btn>
+              <Btn onClick={() => insert("Mención")}>
+                <UserRound />
+                Mención
+              </Btn>
+            </div>
+          )}
         </EditorMenu>
-        <select
-          value=""
-          aria-label="Insertar"
-          onChange={(e) => insert(e.target.value)}
-        >
-          <option value="">Insertar</option>
-          {[
-            ...choices,
-            "Tabla 3 × 3",
-            ...(ed.isActive("table")
-              ? [
-                  "Añadir fila",
-                  "Añadir columna",
-                  "Eliminar fila",
-                  "Eliminar columna",
-                  "Eliminar tabla",
-                ]
-              : []),
-            "Enlace",
-            "Salto de página",
-            "Línea",
-            "Cita en bloque",
-            "Subíndice",
-            "Superíndice",
-            "Código",
-            "Bloque de código",
-            "Fórmula",
-            "Mención",
-            "Ocultar selección",
-            "Limpiar formato",
-          ].map((n) => (
-            <option key={n}>{n}</option>
-          ))}
-        </select>
       </div>
       <div className="toolbarGroup">
         <EditorMenu title="Buscar y reemplazar" search>

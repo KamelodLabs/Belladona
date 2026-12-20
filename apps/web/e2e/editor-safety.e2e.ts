@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
 
 async function insertClient(page: Page) {
-  await page.getByLabel("Insertar", { exact: true }).selectOption("Campo @");
+  await page.getByRole("button", { name: "Insertar", exact: true }).click();
+  await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.locator(".tiptap").press("Enter");
   await expect(page.locator(".tiptap [data-field]")).toHaveCount(1);
 }

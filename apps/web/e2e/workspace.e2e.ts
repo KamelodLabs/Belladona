@@ -71,9 +71,9 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await click(p, "Guardar versión");
   await p.reload();
   await expect(editor).toContainText("Aprobado");
-  await p
-    .locator("select[aria-label=Insertar]")
-    .selectOption({ label: "Tabla 3 × 3" });
+  await click(p, "Insertar");
+  await click(p, "Tabla");
+  await click(p, "3 filas, 3 columnas");
   await expect(editor.locator("td")).toHaveCount(9);
   await click(p, "Revisar");
   await click(p, "Comentarios (0)");

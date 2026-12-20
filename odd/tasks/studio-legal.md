@@ -1,0 +1,20 @@
+# Legal document workflow
+
+Location: odd/tasks/studio-legal.md. Local feature-branch-chain from f6cd94f via codex/studio-legal. No push, publication, merge or API work. Preserve unrelated files, app data and server on port 3000. KDL, Emil design principles, Mexican Spanish, keyboard, mobile and reduced motion. No new component libraries.
+
+## Baseline
+
+Ten user screenshots show crowded commands, a native insertion list, duplicate panel selectors, technical export choices, clipped explorer names, and previews squeezed into small scrolling columns. Edge probes: [DOCX](https://template.tiptap.dev/docx) enabled comments on selection and inserted a footnote; [Agent](https://template.tiptap.dev/page-ai-toolkit) offered table dimensions and an inline suggestion, kept it on Escape and reverted it on Reject. Neither demo opened a slash menu. Galeeuz immediately inserted 3×3 and opened instructions on slash. Retain the requested shortcut; use [Tiptap slash navigation](https://tiptap.dev/docs/ui-components/components/slash-dropdown-menu) as guidance. [Word](https://support.microsoft.com/en-us/word/using-modern-comments-in-word) informs anchored discussions and [GitHub](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/using-the-activity-view-to-see-changes-to-a-repository) informs history-first comparison.
+
+## Journey matrix
+
+- [x] E1 Format and insert. Replace the native laundry list with grouped, discoverable tools and keyboard/touch table dimensions. Keep less frequent functions, no duplicate permanent controls.
+- [ ] E2 Open and deliver. Simplify header, explorer and exports. Prioritize Word and print to PDF; gate technical copies, preserve originals and pending-field checks. Replace ambiguous source selector with explicit side reference from explorer.
+- [ ] E3 Comment in context. Word-like anchors, drafts, posting, replies, resolve/reopen and selection navigation, protect identical and changed excerpts. Remove redundant review switches.
+- [ ] E4 Read documents. Shared readable rich previews in all applicable surfaces. Preserve permission, scope, historical snapshots and original binaries. Verify mobile and long documents.
+- [ ] E5 Explore versions. History first; open full-sized revisions and comparison with change navigation, no nested text boxes. Preserve safe restore and version identity.
+- [ ] E6 Ask the agent. Improve slash and selection, one input, explicit review and cancellation; preserve literal input and context. Final responsive and regression checks.
+
+Each unit delegated direct (multi-file behavior and browser proof). Strict TDD not configured, regression first. Run pnpm --filter @belladona/web test, check-types, targeted lint, git diff --check and Edge scenarios per unit. Final clean pnpm verify, smoke and full Edge suite. RDD globally off. Forecast 2,500–4,500 authored changes; re-slice units over 400 before any future PR. Next: E2.
+
+E1 | legal-toolbar. Grouped content, legal references and advanced tools. Choose table dimensions before insertion and show editing commands in cells. Edge 26/26 plus 3/3 repeats, web 18/18, build, types, lint, format and diff pass. Medium risk; separate table tools and formatting before a future PR.

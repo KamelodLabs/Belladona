@@ -36,7 +36,10 @@ for (const [width, height] of [
             el.scrollHeight <= el.clientHeight,
         ),
       ).toBe(true);
-      const format = page.getByRole("button", { name: "Formato", exact: true });
+      const format = page.getByRole("button", {
+        name: "Más herramientas de texto",
+        exact: true,
+      });
       await format.press("Enter");
       const font = page.getByRole("combobox", { name: "Fuente", exact: true });
       await expect(font).toBeVisible();
@@ -180,7 +183,9 @@ test("pantalla estrecha y modo oscuro conservan papel y controles visibles", asy
         new Set(buttons.map((el) => el.getBoundingClientRect().top)).size,
     ),
   ).toBe(1);
-  await page.getByRole("button", { name: "Formato", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Más herramientas de texto", exact: true })
+    .click();
   await expect(page.locator(".editorMenu:popover-open")).toBeInViewport({
     ratio: 1,
   });
