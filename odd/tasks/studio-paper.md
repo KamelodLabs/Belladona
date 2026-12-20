@@ -15,9 +15,9 @@ Edge 1280×720, supplied links: [Document Editor](https://labs.tiptap.dev/docume
 - [x] E3 Views: independent visual zoom, fit width and continuous writing, paged and facing-page preview, navigation and honest count. Test long documents, tables, cursor, mobile and content integrity.
 - [x] E4 Formatting: useful contextual properties for selection, real typography controls and style previews. Verify formatting survives editing, reader and output.
 - [x] E5 Workspace: compact default, optional pinnable grouped ribbon, efficient keyboard, touch and desktop, clear save status. Avoid duplicate controls, protect focus mode and writing space.
-- [ ] E6 Agent: selection-aware quick actions, review, cancel, preserve scope, no misleading simulation or duplicate chat. Verify full product and screenshots.
+- [x] E6 Agent: selection-aware quick actions, review, cancel, preserve scope, no misleading simulation or duplicate chat. Verify full product and screenshots.
 
-Each delegated direct (multi-file and Edge verification). No strict TDD setting found; tests first. Run pnpm --filter @belladona/web test, check-types, targeted lint, Edge tests and git diff --check per unit. Final clean pnpm verify, smoke and full browser suite. RDD disabled globally. Forecast 3,000–5,000 authored changes; split oversized units before any future PR. Next: E6.
+Each delegated direct (multi-file and Edge verification). No strict TDD setting found; tests first. Run pnpm --filter @belladona/web test, check-types, targeted lint, Edge tests and git diff --check per unit. Final clean pnpm verify, smoke and full browser suite. RDD disabled globally. Forecast 3,000–5,000 authored changes; split oversized units before any future PR. Next: local evaluation.
 
 E1 | paper-layout. Physical dimensions in mm with cm controls and explicit 8.5 × 13 inch Oficio. Template copies omit private header/footer text. Edge 21/21, web unit 18/18, build, types, lint, format and diff pass. Medium risk; separate inspector and persistence before PR.
 
@@ -28,3 +28,5 @@ E2 f4b25e1 (353). E3 | paper-views. Measured, read-only single and facing pages 
 E3 79ff66a (889). E4 | paper-styles. Shared allowlist for styles in editing, preview and export. Mixed states, semantic styles, marks, comments, undo and output checked. Edge 34/34; unit 18/18, build, types, lint, format and diff pass. Medium risk; split typography support and controls before PR. Desktop Word fonts not verified.
 
 E4 b66f2bb (805). E5 | paper-ribbon. Optional ribbon, contextual table tab, save errors and responsive keyboard controls. Corrected visible value names and three breakpoint regressions. Edge 63/63 after fixes, unit 18/18, build, types, lint, format and diff pass. Medium risk; separate shared controls, layout and keyboard work for PR.
+
+E5 8c18e89 (1,304). E6 | paper-agent. Separate deterministic replacements from model prompts; warn on changed numbers and negation. Two unit regressions and one Edge regression corrected. Web 21/21, Edge 45/45, build, types, lint, format and diff pass. Medium risk. Mock transport, no real model. Independent full proof pending.

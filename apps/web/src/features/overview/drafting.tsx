@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import type { Editor } from "@tiptap/react";
 import { closeHistory } from "@tiptap/pm/history";
-import { draftText } from "./engine";
+import { draftText, isLiteral, revisionWarning } from "./engine";
 import { Btn } from "./ui";
 import { useApp, canWriteDocument, toast } from "./store";
 import type { Item } from "./model";
@@ -164,8 +164,8 @@ export function useDrafting(ed: Editor | null, doc: Item) {
     }
     close();
   }
-  async function propose() {
-    if (!safe || stale || !instruction.trim() || request.current) return;
+  async function propose(text = instruction) {
+    if (!safe || stale || !text.trim() || request.current) return;
     if (!canWriteDocument(doc))
       return toast("Verifica la versión actual antes de redactar.");
     const controller = new AbortController();
@@ -175,7 +175,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
     try {
       const result = await draftText(
         p.ollama,
-        instruction.trim(),
+        text,
         original,
         controller.signal,
       );
@@ -183,6 +183,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       if (result === original)
         fail("No se encontraron cambios. Ajusta la instrucción.");
       else {
+        write(text);
         show(result);
         adjust(false);
       }
@@ -225,11 +226,23 @@ export function useDrafting(ed: Editor | null, doc: Item) {
   }
 
   const reviewing = preview !== undefined && !adjusting;
+  const warning = reviewing ? revisionWarning(original, preview) : "";
+  const localLiteral = isLiteral(instruction);
   const starters = original
-    ? [
-        ["Simplificar", "Simplifica"],
-        ["Reemplazar", "Escribe: "],
-      ]
+    ? p.ollama
+      ? [
+          ["Ortografía", "Corrige solo la ortografía y la puntuación."],
+          ["Acortar", "Acorta el texto sin cambiar su alcance jurídico."],
+          [
+            "Aclarar obligaciones",
+            "Aclara las obligaciones de cada parte sin añadir condiciones.",
+          ],
+        ]
+      : [
+          ["Simplificar", "Simplifica"],
+          ["Limpiar espacios", "Limpia espacios"],
+          ["Reemplazar", "Escribe: "],
+        ]
     : [
         [
           "Antecedentes",
@@ -251,6 +264,11 @@ export function useDrafting(ed: Editor | null, doc: Item) {
         ],
       ];
   function fill(text: string) {
+    fail("");
+    if (original && !p.ollama && !isLiteral(text)) {
+      void propose(text);
+      return;
+    }
     write(text);
     const area = panel.current?.querySelector("textarea");
     area?.focus();
@@ -296,21 +314,32 @@ export function useDrafting(ed: Editor | null, doc: Item) {
     </div>
   );
   const footer = reviewing ? (
-    <div className="end">
-      <Btn onClick={() => adjust(true)}>Ajustar instrucción</Btn>
-      <Btn
-        className="primary"
-        disabled={stale || !preview.trim()}
-        onClick={apply}
-      >
-        Aplicar propuesta
-      </Btn>
+    <div className="stack">
+      {warning && (
+        <small role="alert" className="revisionWarning">
+          {warning}
+        </small>
+      )}
+      <div className="end">
+        <Btn onClick={() => adjust(true)}>Ajustar instrucción</Btn>
+        <Btn
+          className="primary"
+          disabled={stale || !preview.trim()}
+          onClick={apply}
+        >
+          Aplicar propuesta
+        </Btn>
+      </div>
     </div>
   ) : (
     <div className="stack">
       {error && <small role="alert">{error}</small>}
       {!stale && safe && !instruction && (
-        <div className="flex starters">
+        <div
+          className="flex starters"
+          role="group"
+          aria-label={original ? "Acciones de selección" : "Iniciar texto"}
+        >
           {starters.map(([name, text]) => (
             <Btn key={name} onClick={() => fill(text)}>
               {name}
@@ -320,18 +349,20 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       )}
       <div className="between">
         <small>
-          {p.ollama
-            ? "Ollama · " +
-              p.ollama +
-              " · Se enviarán solo la instrucción y el texto seleccionado."
-            : original
-              ? "Sin IA · «Simplifica» o «Escribe: texto»."
-              : "Sin IA · Usa «Escribe: texto»."}
+          {localLiteral
+            ? "Texto literal · Sin envío al modelo."
+            : p.ollama
+              ? "Ollama · " +
+                p.ollama +
+                " · Al solicitar la propuesta se enviarán solo la instrucción y la selección."
+              : original
+                ? "Sin IA · Simplificar cambia expresiones como «con el objeto de» por «para»."
+                : "Sin IA · Usa «Escribe: texto»."}
         </small>
         <Btn
           className="primary"
           disabled={stale || !safe || busy || !instruction.trim()}
-          onClick={propose}
+          onClick={() => void propose()}
         >
           {busy ? "Preparando…" : "Ver propuesta"}
         </Btn>
@@ -352,10 +383,17 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       reviewing,
       propose,
       value: reviewing ? preview : instruction,
-      change: reviewing ? show : write,
+      change: reviewing
+        ? show
+        : (value: string) => {
+            fail("");
+            write(value);
+          },
       placeholder: p.ollama
         ? "Describe el cambio"
-        : "Escribe: el texto que quieres insertar",
+        : original
+          ? "Escribe: texto de reemplazo"
+          : "Escribe: el texto que quieres insertar",
     },
   };
 }

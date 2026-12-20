@@ -1564,6 +1564,12 @@ blockquote {
   .studioAgent[data-command="true"] .composer .starters {
     gap: 6px;
   }
+  .studioAgent .revisionWarning {
+    color: var(--wine);
+    border-left: 3px solid currentColor;
+    padding: 5px 9px;
+    background: var(--blush);
+  }
   .starters button {
     border-radius: 14px;
     color: var(--wine);
