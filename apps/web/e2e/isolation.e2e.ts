@@ -44,11 +44,14 @@ test("cancelar restauración mantiene el borrador del editor", async ({
 }) => {
   await page.goto("/studio/doc0");
   await page.getByRole("button", { name: "Historial de versiones" }).click();
+  await page.getByRole("button", { name: "Leer v1" }).click();
   await page
     .getByRole("button", { name: "Restaurar", exact: true })
     .first()
     .click();
   await page.getByRole("dialog").getByText("Cancelar").click();
+  await expect(page.locator("dialog .readerPaper")).toBeVisible();
+  await page.keyboard.press("Escape");
   await expect(page.locator(".tiptap")).toContainText("30 días");
 });
 

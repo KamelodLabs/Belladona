@@ -1,31 +1,46 @@
 import { mapNote } from "./comment-anchors";
 import { type Editor } from "@tiptap/react";
 import { closeHistory } from "@tiptap/pm/history";
-import { useState } from "react";
+import { useState, useMemo, useRef, useEffect } from "react";
 import { diffWordsWithSpace } from "diff";
 import { snapshot, type Version, type Item } from "./model";
 import { canRestore, askText, toast, update, useApp } from "./store";
 import { DocumentReader } from "./reader";
 import { plain } from "./files";
-import { Btn } from "./ui";
+import { Btn, Modal } from "./ui";
+import { ChevronUp, ChevronDown, GitCompare, RotateCcw } from "lucide-react";
 
-function Preview({ version, index }: { version: Version; index: number }) {
+function VersionInfo({ version: v }: { version: Version }) {
   return (
-    <div
-      className="revisionPreview"
-      role="region"
-      aria-label={"Vista previa de v" + (index + 1)}
-    >
-      <DocumentReader doc={version} expand />
-    </div>
+    <small>
+      {v.author || "Autor no registrado"} ·{" "}
+      <time dateTime={new Date(v.at).toISOString()}>
+        {new Date(v.at).toLocaleString("es-MX", {
+          dateStyle: "medium",
+          timeStyle: "short",
+        })}
+      </time>
+    </small>
   );
 }
 
 function Changes({ before, after }: { before: Version; after: Version }) {
-  const diff = diffWordsWithSpace(before.text, after.text, {
-    timeout: 150,
-    maxEditLength: 6000,
-  });
+  const [current, jump] = useState(0);
+  const active = useRef<HTMLSpanElement>(null);
+  const diff = useMemo(
+    () =>
+      diffWordsWithSpace(before.text, after.text, {
+        timeout: 250,
+        maxEditLength: 6000,
+      }),
+    [before.text, after.text],
+  );
+  useEffect(() => {
+    const frame = requestAnimationFrame(() =>
+      active.current?.scrollIntoView({ block: "center" }),
+    );
+    return () => cancelAnimationFrame(frame);
+  }, [current]);
   if (!diff)
     return (
       <p>No se pudo comparar todo el texto. Consulta las vistas previas.</p>
@@ -51,37 +66,98 @@ function Changes({ before, after }: { before: Version; after: Version }) {
     );
   const added = count("added"),
     removed = count("removed");
+
+  // Treat a removal immediately followed by an insertion as a single edit.
+  const groups: React.ReactNode[] = [];
+  let index = 0;
+  for (let i = 0; i < diff.length; i++) {
+    const part = diff[i];
+    if (!part.added && !part.removed) {
+      groups.push(part.value);
+      continue;
+    }
+    const change = [];
+    do {
+      const item = diff[i];
+      if (change.length)
+        change.push(
+          <span
+            key={"separator" + i}
+            aria-hidden="true"
+            className="changeArrow"
+          >
+            →
+          </span>,
+        );
+      change.push(
+        item.added ? (
+          <ins key={i} aria-label={"Adición: " + item.value}>
+            {item.value}
+          </ins>
+        ) : (
+          <del key={i} aria-label={"Eliminación: " + item.value}>
+            {item.value}
+          </del>
+        ),
+      );
+      i++;
+    } while (diff[i]?.added || diff[i]?.removed);
+    i--;
+    groups.push(
+      <span
+        key={i}
+        ref={current === index ? active : null}
+        aria-current={current === index ? "step" : undefined}
+      >
+        {change}
+      </span>,
+    );
+    index++;
+  }
   return (
     <section
+      className="revisionDiff"
       role="region"
       aria-label="Cambios de texto"
-      className="revisionDiff"
     >
-      <div className="flex" role="status">
-        <span>
-          + {added} {added === 1 ? "palabra añadida" : "palabras añadidas"}
-        </span>
-        <span>
-          − {removed}{" "}
-          {removed === 1 ? "palabra eliminada" : "palabras eliminadas"}
-        </span>
+      <div className="between diffNavigation">
+        <div className="flex">
+          <span>
+            + {added} {added === 1 ? "palabra añadida" : "palabras añadidas"}
+          </span>
+          <span>
+            − {removed}{" "}
+            {removed === 1 ? "palabra eliminada" : "palabras eliminadas"}
+          </span>
+        </div>
+        <div className="flex">
+          <Btn
+            label="Cambio anterior"
+            disabled={current === 0}
+            onClick={() => jump(current - 1)}
+          >
+            <ChevronUp />
+          </Btn>
+          <span role="status">
+            {current + 1} de {index}
+          </span>
+          <Btn
+            label="Siguiente cambio"
+            disabled={current === index - 1}
+            onClick={() => jump(current + 1)}
+          >
+            <ChevronDown />
+          </Btn>
+        </div>
       </div>
-      <p className="pre" tabIndex={0}>
-        {diff.map((part, i) =>
-          part.added ? (
-            <ins key={i} aria-label={"Adición: " + part.value}>
-              {part.value}
-            </ins>
-          ) : part.removed ? (
-            <del key={i} aria-label={"Eliminación: " + part.value}>
-              {part.value}
-            </del>
-          ) : (
-            part.value
-          ),
-        )}
-      </p>
-      <small>Comparación de texto. Revisa el formato en la vista previa.</small>
+      <div
+        className="historyScroll"
+        tabIndex={0}
+        role="region"
+        aria-label="Documento con diferencias"
+      >
+        <article className="readerPaper">{groups}</article>
+      </div>
     </section>
   );
 }
@@ -100,24 +176,20 @@ export function VersionHistory({
   const { p } = useApp();
   const history = doc.versions || [];
   const [label, setLabel] = useState("");
-  const [preview, view] = useState<number>();
-  const [base, from] = useState(String(Math.max(0, history.length - 1)));
+
+  const [selection, select] = useState<number>();
+  const [comparing, compare] = useState(false);
   const [target, to] = useState("current");
-  const versions: Version[] = [
-    ...history,
-    { name: doc.name, text: doc.text || "", json: doc.json, at: doc.at },
-  ];
-  const options = versions.map((v, index) =>
-    index === history.length
-      ? { id: "current", title: "Borrador actual", version: v }
-      : {
-          id: String(index),
-          title: "v" + (index + 1) + " · " + (v.label || v.name),
-          version: v,
-        },
-  );
-  const left = options.find((o) => o.id === base);
-  const right = options.find((o) => o.id === target);
+  const selected = selection !== undefined ? history[selection] : undefined;
+  const other =
+    target === "current"
+      ? { name: doc.name, text: doc.text || "", json: doc.json, at: doc.at }
+      : history[Number(target)];
+  function show(index: number, changes: boolean) {
+    to("current");
+    compare(changes);
+    select(index);
+  }
   const disabled = tracking || !ed.isEditable || p.role === "Lector";
 
   async function restore(v: Version, i: number) {
@@ -171,7 +243,7 @@ export function VersionHistory({
           return true;
         })
         .run();
-      if (!ok)
+      if (!ok || ed.state.doc === original)
         return toast("No se pudo recuperar el contenido de esta versión.");
     } catch {
       return toast("La versión no es compatible con este editor.");
@@ -195,113 +267,147 @@ export function VersionHistory({
       },
       "Versión restaurada",
     );
-    from(String(history.length));
-    to(String(history.length + 1));
-    view(undefined);
+
+    select(undefined);
   }
 
   return (
     <div className="versionHistory stack">
       <form
-        className="stack"
         onSubmit={(e) => {
           e.preventDefault();
           if (disabled) return;
-          save(label);
+          if (!canRestore(doc))
+            return toast(
+              "Verifica los cambios y el almacenamiento antes de guardar.",
+            );
+          save(label.trim());
           setLabel("");
-          from(String(history.length));
-          to("current");
         }}
       >
-        <label>
-          Nombre de la versión
-          <input
-            disabled={disabled}
-            value={label}
-            maxLength={100}
-            placeholder="Opcional · Revisión del cliente"
-            onChange={(e) => setLabel(e.target.value)}
-          />
-        </label>
-        <button className="outline" disabled={disabled}>
-          Guardar instantánea
+        <input
+          placeholder="Nombre opcional"
+          aria-label="Nombre de la versión"
+          maxLength={100}
+          value={label}
+          disabled={disabled}
+          onChange={(e) => setLabel(e.target.value)}
+        />
+        <button
+          className="outline"
+          disabled={disabled}
+          aria-label="Guardar instantánea"
+        >
+          Guardar
         </button>
       </form>
       {disabled && (
         <small>
           {tracking
             ? "Finaliza el seguimiento para guardar o restaurar versiones."
-            : "El historial está en modo de lectura."}
+            : "Historial de solo lectura."}
         </small>
       )}
       {!history.length ? (
-        <p>
-          Guarda la primera versión para compararla con tus próximos cambios.
-        </p>
+        <p>No hay versiones guardadas.</p>
       ) : (
-        <>
-          <strong>Comparar versiones</strong>
-          <label>
-            Versión de origen
-            <select value={base} onChange={(e) => from(e.target.value)}>
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            Versión de destino
-            <select value={target} onChange={(e) => to(e.target.value)}>
-              {options.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.title}
-                </option>
-              ))}
-            </select>
-          </label>
-          {base === target ? (
-            <small role="status">Selecciona dos versiones distintas.</small>
-          ) : (
-            left &&
-            right && <Changes before={left.version} after={right.version} />
-          )}
-          <strong>Historial</strong>
-          <ol className="timeline">
-            {history
-              .map((v, i) => (
-                <li key={i}>
-                  <b>
-                    v{i + 1} · {v.label || v.name}
-                  </b>
-                  <small>
-                    {v.author || "Autor no registrado"} ·{" "}
-                    <time dateTime={new Date(v.at).toISOString()}>
-                      {new Date(v.at).toLocaleString("es-MX", {
-                        dateStyle: "medium",
-                        timeStyle: "short",
-                      })}
-                    </time>
-                  </small>
-                  <div className="flex">
-                    <Btn
-                      aria-expanded={preview === i}
-                      label={"Vista previa de v" + (i + 1)}
-                      onClick={() => view(preview === i ? undefined : i)}
+        <ol className="timeline">
+          {history
+            .map((v, i) => (
+              <li key={i}>
+                <Btn
+                  label={"Leer v" + (i + 1)}
+                  onClick={() => show(i, false)}
+                  className="readVersion"
+                  aria-describedby={"revision-name-" + i}
+                >
+                  <span>v{i + 1}</span>
+                  <b id={"revision-name-" + i}>{v.label || v.name}</b>
+                </Btn>
+                <VersionInfo version={v} />
+                <Btn
+                  label={"Comparar v" + (i + 1)}
+                  className="compareVersion"
+                  onClick={() => show(i, true)}
+                >
+                  <GitCompare />
+                  Comparar
+                </Btn>
+              </li>
+            ))
+            .reverse()}
+        </ol>
+      )}
+      {selection !== undefined && selected && (
+        <Modal
+          drawer
+          title={
+            "v" + (selection + 1) + " · " + (selected.label || selected.name)
+          }
+          returnLabel="Volver al historial"
+          exit={() => select(undefined)}
+        >
+          <div className="historySurface">
+            <div className="between revisionActions">
+              {comparing ? (
+                <>
+                  <label>
+                    Comparar con
+                    <select
+                      aria-label="Versión de destino"
+                      value={target}
+                      onChange={(e) => to(e.target.value)}
                     >
-                      Vista previa
+                      <option value="current">Borrador actual</option>
+                      {history
+                        .map(
+                          (v, i) =>
+                            i !== selection && (
+                              <option key={i} value={String(i)}>
+                                v{i + 1} · {v.label || v.name}
+                              </option>
+                            ),
+                        )
+                        .reverse()}
+                    </select>
+                  </label>
+                  <Btn className="outline" onClick={() => compare(false)}>
+                    Leer versión
+                  </Btn>
+                </>
+              ) : (
+                <>
+                  <VersionInfo version={selected} />
+                  <div className="flex">
+                    <Btn className="outline" onClick={() => compare(true)}>
+                      <GitCompare />
+                      Comparar
                     </Btn>
-                    <Btn disabled={disabled} onClick={() => restore(v, i)}>
+                    <Btn
+                      disabled={disabled}
+                      onClick={() => restore(selected, selection)}
+                    >
+                      <RotateCcw />
                       Restaurar
                     </Btn>
                   </div>
-                  {preview === i && <Preview version={v} index={i} />}
-                </li>
-              ))
-              .reverse()}
-          </ol>
-        </>
+                </>
+              )}
+            </div>
+            {comparing ? (
+              <Changes key={target} before={selected} after={other} />
+            ) : (
+              <div
+                className="historyScroll"
+                role="region"
+                aria-label={"Vista previa de v" + (selection + 1)}
+                tabIndex={0}
+              >
+                <DocumentReader doc={selected} />
+              </div>
+            )}
+          </div>
+        </Modal>
       )}
     </div>
   );

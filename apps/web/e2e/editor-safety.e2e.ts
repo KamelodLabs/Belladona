@@ -92,6 +92,6 @@ test("el cambio de rol en otra pestaña cierra la propuesta y desactiva el edito
   await expect(page.getByText("Aplicar propuesta")).toHaveCount(0);
   await page.getByRole("button", { name: "Historial de versiones" }).click();
   await expect(
-    page.getByText("Guardar instantánea", { exact: true }),
+    page.getByRole("button", { name: "Guardar instantánea", exact: true }),
   ).toBeDisabled();
 });

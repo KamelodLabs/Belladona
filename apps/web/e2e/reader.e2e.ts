@@ -88,6 +88,12 @@ for (const width of [1440, 390])
         .first();
       await trigger.click();
       const reader = page.locator("dialog .readerPaper");
+      await expect(page.locator("dialog .readerControls")).toContainText(
+        "EXP-2026/0418",
+      );
+      await expect(page.locator("dialog .readerControls")).not.toContainText(
+        "Contrato de suministro",
+      );
       await expect(reader.locator("h1")).toHaveText("Acta de entrega");
       await expect(reader.locator("strong")).toHaveText("Texto importante");
       await expect(reader.locator("li")).toContainText("Entrega inicial");

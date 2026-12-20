@@ -201,6 +201,11 @@ function ContextPanel() {
   const { kind, id, ids } = panel;
   const d = get(id);
   const matter = d?.kind === "case" ? d.id : d?.matter;
+  const parent = get(d?.matter);
+  const subject =
+    parent?.name === d?.name.replace(/\.[^.]+$/, "")
+      ? parent?.folio
+      : parent?.name;
   const heading =
     kind === "ask"
       ? d
@@ -257,9 +262,7 @@ function ContextPanel() {
             {kind === "doc" ? (
               <DocumentReader
                 doc={d}
-                caption={[d.status, get(d.matter)?.name]
-                  .filter(Boolean)
-                  .join(" · ")}
+                caption={[d.status, subject].filter(Boolean).join(" · ")}
               />
             ) : (
               <>

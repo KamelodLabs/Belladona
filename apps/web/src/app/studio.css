@@ -1132,60 +1132,213 @@ blockquote {
     width: 100%;
   }
 }
+
+.inspector:has(.versionHistory) {
+  width: min(100%, max(330px, var(--inspector)));
+  gap: 0;
+}
+.inspector:has(.versionHistory) .modes {
+  padding: 10px 16px;
+  font-size: 15px;
+}
+.inspector:has(.versionHistory) .scroll {
+  padding: 16px;
+}
 .versionHistory {
   font-size: 14px;
   overflow-wrap: anywhere;
 }
-.versionHistory select,
+.versionHistory form {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.versionHistory form button {
+  flex: none;
+  white-space: nowrap;
+  min-height: 40px;
+}
 .versionHistory input {
-  width: 100%;
+  flex: 1;
   min-width: 0;
-}
-.revisionDiff .pre {
-  background: var(--soft);
-  max-height: 28dvh;
-  overflow: auto;
-  padding: 12px;
-  border-radius: var(--round);
-  line-height: 1.65;
-}
-
-.revisionDiff span:first-child {
-  color: var(--green);
-}
-.revisionDiff span:last-child {
-  color: var(--danger);
 }
 .timeline {
   list-style: none;
-  margin: 0 0 0 5px;
+  margin: 6px 0 0 5px;
   padding: 0;
   border-left: 1px solid var(--rule);
 }
 .timeline li {
   position: relative;
-  padding: 0 0 14px 15px;
+  padding: 0 0 20px 12px;
 }
 .timeline li::before {
   content: "";
   position: absolute;
-  top: 6px;
+  top: 13px;
   left: -5px;
   width: 9px;
   height: 9px;
+  border-radius: 50%;
   background: var(--paper);
   border: 2px solid var(--wine);
-  border-radius: 50%;
+}
+.timeline .readVersion {
+  display: flex;
+  align-items: baseline;
+  width: 100%;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 8px;
+  padding: 6px;
+}
+.readVersion span {
+  font-size: 12px;
+  background: var(--blush);
+  color: var(--wine);
+  padding: 2px 6px;
+  border-radius: 5px;
+  flex: none;
 }
 .timeline small {
   display: block;
-  margin-top: 4px;
+  margin: 2px 6px;
+  line-height: 1.55;
 }
-.timeline button {
-  font-size: 13px;
+.timeline .compareVersion {
+  padding: 6px;
+  min-height: 36px;
   color: var(--wine);
+  font-size: 13px;
 }
-
+.drawer:has(> .stack > .historySurface) {
+  width: min(1040px, 100vw);
+  background: var(--soft);
+  overflow: hidden;
+}
+.drawer > .stack:has(> .historySurface) {
+  height: 100%;
+  gap: 12px;
+  padding: 16px clamp(14px, 3vw, 34px);
+}
+.drawer > .stack:has(> .historySurface) > .between:first-child {
+  gap: 12px;
+  padding-bottom: 10px;
+}
+.drawer > .stack:has(> .historySurface) > .between:first-child button {
+  flex: none;
+  font-size: 13px;
+}
+.drawer > .stack:has(> .historySurface) h2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 18px;
+}
+.historySurface,
+.revisionDiff {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  gap: 12px;
+  flex: 1;
+}
+.revisionActions {
+  font-size: 14px;
+  flex: none;
+}
+.revisionActions label {
+  flex-direction: row;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.revisionActions select {
+  width: auto;
+  max-width: min(55vw, 400px);
+  font-size: 14px;
+}
+.diffNavigation {
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.diffNavigation .flex:first-child span:first-child {
+  color: var(--green);
+}
+.diffNavigation .flex:first-child span:last-child {
+  color: var(--danger);
+}
+.historyScroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  min-height: 0;
+  flex: 1;
+  scroll-padding: 24px;
+  padding: 1px 6px 20px;
+}
+.revisionDiff .changeArrow {
+  padding-inline: 0.25em;
+  color: var(--muted);
+  font-family: system-ui, sans-serif;
+}
+.revisionDiff .readerPaper {
+  padding: clamp(22px, 5vw, 66px);
+  line-height: 1.95;
+}
+.revisionDiff [aria-current="step"] {
+  outline: 2px solid var(--wine);
+  outline-offset: 3px;
+  border-radius: 2px;
+}
+.revisionDiff del {
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+}
+@media (max-width: 640px) {
+  .inspector:has(.versionHistory) {
+    width: 100%;
+  }
+  .drawer:has(> .stack > .historySurface) {
+    border-radius: 0;
+  }
+  .drawer > .stack:has(> .historySurface) {
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .drawer > .stack:has(> .historySurface) h2 {
+    font-size: 15px;
+  }
+  .historySurface,
+  .revisionDiff {
+    gap: 6px;
+  }
+  .revisionActions label {
+    flex: 1;
+    font-size: 12px;
+    gap: 3px;
+  }
+  .revisionActions select {
+    max-width: 100%;
+    width: 100%;
+  }
+  .revisionActions button,
+  .timeline button,
+  .diffNavigation button {
+    min-height: 40px;
+  }
+  .diffNavigation {
+    font-size: 12px;
+    gap: 4px;
+  }
+  .diffNavigation > .flex {
+    gap: 4px;
+  }
+  .diffNavigation > .flex:last-child {
+    margin-left: auto;
+  }
+  .historyScroll {
+    padding-inline: 1px;
+  }
+}
 .inspector[data-comments="true"] {
   width: min(100%, max(300px, var(--inspector)));
   gap: 0;

@@ -143,11 +143,13 @@ export function Modal({
   title,
   children,
   drawer = false,
+  returnLabel,
   exit = close,
 }: {
   title: string;
   children: ReactNode;
   drawer?: boolean;
+  returnLabel?: string;
   exit?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -183,8 +185,8 @@ export function Modal({
       <div className="stack pad">
         <div className="between">
           <h2>{title}</h2>
-          <Btn label="Cerrar" onClick={exit}>
-            <X />
+          <Btn label={returnLabel || "Cerrar"} onClick={exit}>
+            {returnLabel} <X />
           </Btn>
         </div>
         {children}
