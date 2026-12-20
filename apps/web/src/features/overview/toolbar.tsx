@@ -1,3 +1,4 @@
+import type { Section } from "./ribbon";
 import {
   StyleGallery,
   FontProperties,
@@ -107,6 +108,10 @@ export function EditorMenu({
             // already have focused a control by the time it arrives.
             if (popup.contains(document.activeElement)) return;
             popup.scrollTop = 0;
+            const cell = popup.querySelector<HTMLButtonElement>(
+              ".sizeGrid button[tabindex='0']",
+            );
+            if (cell) return cell.focus({ preventScroll: true });
             Array.from(
               popup.querySelectorAll<HTMLElement>(
                 "button:not(:disabled),input,select:not(:disabled),summary",
@@ -185,7 +190,9 @@ export function Format({
 export function Toolbar({
   ed,
   insertField,
+  section,
 }: {
+  section?: Section;
   ed: Editor;
   insertField: () => void;
 }) {
@@ -252,6 +259,240 @@ export function Toolbar({
     if (ops[v]?.() === false)
       toast("Coloca el cursor en una posición compatible");
   }
+  const historyTools = (
+    <>
+      <Btn label="Deshacer" onClick={() => undo(ed.state, ed.view.dispatch)}>
+        <Undo2 />
+      </Btn>
+      <Btn label="Rehacer" onClick={() => redo(ed.state, ed.view.dispatch)}>
+        <Redo2 />
+      </Btn>
+    </>
+  );
+  const textActions = (
+    <>
+      <Format ed={ed} extra={!section} />
+      <input
+        aria-label="Color"
+        type="color"
+        onChange={(e) =>
+          run().setMark("legalStyle", { color: e.target.value }).run()
+        }
+      />
+    </>
+  );
+  const effects = (
+    <>
+      {(
+        [
+          ["Subíndice", Subscript],
+          ["Superíndice", Superscript],
+          ["Limpiar formato", Eraser],
+        ] as const
+      ).map(([title, Icon]) => (
+        <Btn key={title} label={title} onClick={() => insert(title)}>
+          <Icon />
+        </Btn>
+      ))}
+    </>
+  );
+  const alignment = (
+    <>
+      <Alignment ed={ed} selected={selected} />
+      <Btn
+        label="Viñetas"
+        onClick={() => run().toggleList("bulletList", "listItem").run()}
+      >
+        <List />
+      </Btn>
+      <Btn
+        label="Numeración"
+        onClick={() => run().toggleList("orderedList", "listItem").run()}
+      >
+        <ListOrdered />
+      </Btn>
+    </>
+  );
+  const advanced = (
+    <>
+      <Btn label="Código" onClick={() => insert("Código")}>
+        <Code />
+      </Btn>
+      <Btn label="Bloque de código" onClick={() => insert("Bloque de código")}>
+        <CodeXml />
+      </Btn>
+      <Btn
+        disabled={ed.state.selection.empty}
+        onClick={() => insert("Ocultar selección")}
+      >
+        <EyeOff />
+        Ocultar selección
+      </Btn>
+    </>
+  );
+  const search = (
+    <EditorMenu title="Buscar y reemplazar" search>
+      <input
+        aria-label="Buscar texto"
+        placeholder="Buscar texto"
+        onChange={(e) => ed.commands.setSearchTerm(e.target.value)}
+      />
+      <input
+        aria-label="Reemplazar por"
+        placeholder="Reemplazar por"
+        onChange={(e) => ed.commands.setReplaceTerm(e.target.value)}
+      />
+      <Btn onClick={() => ed.commands.nextSearchResult()}>Siguiente</Btn>
+      <Btn onClick={() => ed.commands.replaceAll()}>Reemplazar todo</Btn>
+    </EditorMenu>
+  );
+  const field = (
+    <Btn onClick={insertField} label="Campo">
+      <AtSign />
+      Campo
+    </Btn>
+  );
+  const content = (
+    <>
+      <Btn onClick={() => insert("Enlace")}>
+        <Link2 />
+        Enlace
+      </Btn>
+      <label className="upload">
+        <ImagePlus />
+        Imagen
+        <input
+          type="file"
+          accept="image/jpeg,image/png,image/webp"
+          onChange={(e) => {
+            const f = e.target.files?.[0];
+            if (!f) return;
+            e.target.value = "";
+            e.currentTarget.closest<HTMLElement>("[popover]")?.hidePopover();
+            if (f.size > 600000)
+              return toast("Imagen de demo limitada a 600 KB");
+            const reader = new FileReader();
+            reader.onload = () =>
+              run()
+                .setImage({ src: String(reader.result), alt: f.name })
+                .run();
+            reader.readAsDataURL(f);
+          }}
+        />
+      </label>
+      <Btn onClick={() => insert("Salto de página")}>
+        <SeparatorHorizontal />
+        Salto de página
+      </Btn>
+      <Btn onClick={() => insert("Línea")}>
+        <Minus />
+        Línea
+      </Btn>
+    </>
+  );
+  const references = (
+    <>
+      {legal.map(([title, Icon, type]) => (
+        <Btn
+          key={title}
+          onClick={async () => {
+            const label = await askText(title);
+            if (label && !ed.isDestroyed && ed.isEditable)
+              run().insertContent({ type, attrs: { label } }).run();
+          }}
+        >
+          <Icon />
+          {title}
+        </Btn>
+      ))}
+    </>
+  );
+  const extras = (
+    <>
+      <Btn onClick={() => insert("Fórmula")}>
+        <Sigma />
+        Fórmula
+      </Btn>
+      <Btn onClick={() => insert("Mención")}>
+        <UserRound />
+        Mención
+      </Btn>
+    </>
+  );
+
+  if (section === "Tabla")
+    return (
+      <div className="ribbonActions">
+        <TableActions ed={ed} />
+      </div>
+    );
+  if (section === "Insertar")
+    return (
+      <>
+        <div className="ribbonActions">
+          {field}
+          {!inTable && (
+            <EditorMenu
+              title="Tabla"
+              icon={
+                <>
+                  <Table2 />
+                  Tabla
+                  <ChevronDown />
+                </>
+              }
+            >
+              <TableSize
+                ed={ed}
+                back={() =>
+                  document
+                    .querySelector<HTMLElement>(
+                      ".ribbonPanel .editorMenu:popover-open",
+                    )
+                    ?.hidePopover()
+                }
+              />
+            </EditorMenu>
+          )}
+          {content}
+        </div>
+        <div className="ribbonActions">
+          <EditorMenu title="Referencias jurídicas">
+            <div className="insertTools">{references}</div>
+          </EditorMenu>
+          {extras}
+        </div>
+      </>
+    );
+  if (section === "Inicio")
+    return (
+      <>
+        <div className="ribbonGroup">
+          <FontProperties ed={ed} selected={selected} />
+          <div className="flex">
+            {textActions}
+            <EditorMenu
+              title="Más herramientas de texto"
+              icon={<ChevronDown />}
+            >
+              <div className="textTools">
+                <div className="flex">{effects}</div>
+                <div className="flex">{advanced}</div>
+              </div>
+            </EditorMenu>
+          </div>
+        </div>
+        <div className="ribbonGroup">
+          <ParagraphProperties ed={ed} selected={selected} />
+          <div className="flex">{alignment}</div>
+        </div>
+        <StyleGallery ed={ed} selected={selected} />
+        <div className="ribbonGroup">
+          <div className="flex">{historyTools}</div>
+          {search}
+        </div>
+      </>
+    );
   return (
     <div
       className="toolbar"
@@ -262,14 +503,7 @@ export function Toolbar({
           e.preventDefault();
       }}
     >
-      <div className="toolbarGroup">
-        <Btn label="Deshacer" onClick={() => undo(ed.state, ed.view.dispatch)}>
-          <Undo2 />
-        </Btn>
-        <Btn label="Rehacer" onClick={() => redo(ed.state, ed.view.dispatch)}>
-          <Redo2 />
-        </Btn>
-      </div>
+      <div className="toolbarGroup">{historyTools}</div>
       {inTable ? (
         <div className="toolbarGroup">
           <EditorMenu title="Editar tabla" icon={<Table2 />}>
@@ -279,7 +513,7 @@ export function Toolbar({
       ) : (
         <div className="toolbarGroup quickStyle">
           <EditorMenu
-            title="Estilo de párrafo"
+            title={"Estilo de párrafo: " + selected.caption}
             icon={
               <>
                 {selected.caption}
@@ -308,67 +542,17 @@ export function Toolbar({
             <strong>Texto</strong>
             <FontProperties ed={ed} selected={selected} />
             <div className="flex">
-              <Format ed={ed} extra />
-              <input
-                aria-label="Color"
-                type="color"
-                onChange={(e) =>
-                  run().setMark("legalStyle", { color: e.target.value }).run()
-                }
-              />
-              {(
-                [
-                  ["Subíndice", Subscript],
-                  ["Superíndice", Superscript],
-                  ["Limpiar formato", Eraser],
-                ] as const
-              ).map(([title, Icon]) => (
-                <Btn key={title} label={title} onClick={() => insert(title)}>
-                  <Icon />
-                </Btn>
-              ))}
+              {textActions}
+              {effects}
             </div>
             <strong>Párrafo</strong>
-            <div className="flex">
-              <Alignment ed={ed} selected={selected} />
-              <Btn
-                label="Viñetas"
-                onClick={() => run().toggleList("bulletList", "listItem").run()}
-              >
-                <List />
-              </Btn>
-              <Btn
-                label="Numeración"
-                onClick={() =>
-                  run().toggleList("orderedList", "listItem").run()
-                }
-              >
-                <ListOrdered />
-              </Btn>
-            </div>
+            <div className="flex">{alignment}</div>
             <ParagraphProperties ed={ed} selected={selected} />
             <div className={inTable ? "" : "moreStyle"}>
               <StyleGallery ed={ed} selected={selected} />
             </div>
             <strong>Avanzado</strong>
-            <div className="flex">
-              <Btn label="Código" onClick={() => insert("Código")}>
-                <Code />
-              </Btn>
-              <Btn
-                label="Bloque de código"
-                onClick={() => insert("Bloque de código")}
-              >
-                <CodeXml />
-              </Btn>
-              <Btn
-                disabled={ed.state.selection.empty}
-                onClick={() => insert("Ocultar selección")}
-              >
-                <EyeOff />
-                Ocultar selección
-              </Btn>
-            </div>
+            <div className="flex">{advanced}</div>
           </div>
         </EditorMenu>
         <EditorMenu title="Insertar" onClose={() => setSizing(false)}>
@@ -389,95 +573,23 @@ export function Toolbar({
           ) : (
             <div className="insertTools">
               <strong>Contenido</strong>
-              <Btn onClick={insertField} label="Campo">
-                <AtSign />
-                Campo
-              </Btn>
+              {field}
               {!inTable && (
                 <Btn data-table data-keep onClick={() => setSizing(true)}>
                   <Table2 />
                   Tabla
                 </Btn>
               )}
-              <Btn onClick={() => insert("Enlace")}>
-                <Link2 />
-                Enlace
-              </Btn>
-              <label className="upload">
-                <ImagePlus />
-                Imagen
-                <input
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  onChange={(e) => {
-                    const f = e.target.files?.[0];
-                    if (!f) return;
-                    e.target.value = "";
-                    e.currentTarget
-                      .closest<HTMLElement>("[popover]")
-                      ?.hidePopover();
-                    if (f.size > 600000)
-                      return toast("Imagen de demo limitada a 600 KB");
-                    const reader = new FileReader();
-                    reader.onload = () =>
-                      run()
-                        .setImage({ src: String(reader.result), alt: f.name })
-                        .run();
-                    reader.readAsDataURL(f);
-                  }}
-                />
-              </label>
-              <Btn onClick={() => insert("Salto de página")}>
-                <SeparatorHorizontal />
-                Salto de página
-              </Btn>
-              <Btn onClick={() => insert("Línea")}>
-                <Minus />
-                Línea
-              </Btn>
+              {content}
               <strong>Referencias jurídicas</strong>
-              {legal.map(([title, Icon, type]) => (
-                <Btn
-                  key={title}
-                  onClick={async () => {
-                    const label = await askText(title);
-                    if (label && !ed.isDestroyed && ed.isEditable)
-                      run().insertContent({ type, attrs: { label } }).run();
-                  }}
-                >
-                  <Icon />
-                  {title}
-                </Btn>
-              ))}
+              {references}
               <strong>Avanzado</strong>
-              <Btn onClick={() => insert("Fórmula")}>
-                <Sigma />
-                Fórmula
-              </Btn>
-              <Btn onClick={() => insert("Mención")}>
-                <UserRound />
-                Mención
-              </Btn>
+              {extras}
             </div>
           )}
         </EditorMenu>
       </div>
-      <div className="toolbarGroup">
-        <EditorMenu title="Buscar y reemplazar" search>
-          <input
-            aria-label="Buscar texto"
-            placeholder="Buscar texto"
-            onChange={(e) => ed.commands.setSearchTerm(e.target.value)}
-          />
-          <input
-            aria-label="Reemplazar por"
-            placeholder="Reemplazar por"
-            onChange={(e) => ed.commands.setReplaceTerm(e.target.value)}
-          />
-          <Btn onClick={() => ed.commands.nextSearchResult()}>Siguiente</Btn>
-          <Btn onClick={() => ed.commands.replaceAll()}>Reemplazar todo</Btn>
-        </EditorMenu>
-      </div>
+      <div className="toolbarGroup">{search}</div>
     </div>
   );
 }

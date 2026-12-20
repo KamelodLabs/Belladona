@@ -18,7 +18,7 @@ test("propiedades reales, selección mixta, vista previa e impresión", async ({
   await page.keyboard.insertText("Cláusula adicional");
   await page.keyboard.press("Shift+Home");
   await page.keyboard.press("Control+b");
-  await btn(page, "Estilo de párrafo").click();
+  await page.getByRole("button", { name: /^Estilo de párrafo: .+$/ }).click();
   if (process.env.STUDIO_SCREENSHOTS === "1")
     await page.screenshot({
       path: ".cache/styles-gallery.png",
@@ -55,7 +55,7 @@ test("propiedades reales, selección mixta, vista previa e impresión", async ({
   await expect(ed.locator("h1")).toHaveCSS("line-height", /58\.2/);
   await expect(last).toHaveCSS("line-height", "32px");
   await page.reload();
-  await btn(page, "Vista y zoom").click();
+  await page.getByRole("button", { name: /^Vista y zoom: \d+%$/ }).click();
   await btn(page, "Una página").click();
   const preview = page.locator(".pageFlow p:last-child");
   await expect(preview).toHaveCSS("text-align", "justify");
@@ -97,13 +97,13 @@ test("los títulos y las citas conservan el ancla y el campo; deshacer conserva 
   await draft.press("Control+Enter");
   await btn(page, "Cerrar panel").click();
   await ed.press("Control+End");
-  await btn(page, "Estilo de párrafo").click();
+  await page.getByRole("button", { name: /^Estilo de párrafo: .+$/ }).click();
   await btn(page, "Título 2").click();
   await expect(ed.locator("h2 [data-thread]")).toContainText("Comparece");
   await expect(ed.locator("h2 [data-field]")).toHaveCount(1);
   await btn(page, "Deshacer").click();
   await expect(ed.locator("p [data-thread]")).toContainText("Comparece");
-  await btn(page, "Estilo de párrafo").click();
+  await page.getByRole("button", { name: /^Estilo de párrafo: .+$/ }).click();
   await btn(page, "Cita en bloque").click();
   await expect(ed.locator("blockquote [data-field]")).toHaveCount(1);
   await expect(ed.locator("blockquote [data-thread]")).toContainText(

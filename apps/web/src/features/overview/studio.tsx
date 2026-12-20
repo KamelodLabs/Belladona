@@ -1,3 +1,4 @@
+import { useRibbon, LayoutInfo, RibbonPanel } from "./ribbon";
 import { usePageViews } from "./page-views";
 import { printStyle, templatePaper } from "./paper";
 import { PaperSettings } from "./paper-settings";
@@ -5,7 +6,7 @@ import { DocumentReader, Viewer, isBinary } from "./reader";
 import { commentAnchors, mapNote } from "./comment-anchors";
 import { useComments } from "./comments";
 import { useView } from "./view";
-import { inspect, askText, save } from "./store";
+import { useStateDB, inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
@@ -391,6 +392,23 @@ function Desk({ d }: { d: Item }) {
         )
         ?.focus();
   }
+  const error = useStateDB()?.error;
+  const ribbon = useRibbon(
+    !binary && !concentration && mode === "Edición" && p.role !== "Lector"
+      ? ed
+      : null,
+    p.pinRibbon === "yes",
+  );
+  const tools = ed && (
+    <Toolbar
+      ed={ed}
+      section={ribbon.tab}
+      insertField={() => {
+        ed.view.focus();
+        pickField({ at: ed.state.selection.from });
+      }}
+    />
+  );
   const pending = pendingFields(d);
   function concentrate(active: boolean) {
     focusMode(active);
@@ -481,13 +499,10 @@ function Desk({ d }: { d: Item }) {
           <div className="writingBar">
             {mode !== "Edición" && <small>{mode}</small>}
             {mode === "Edición" && p.role !== "Lector" && (
-              <Toolbar
-                ed={ed}
-                insertField={() => {
-                  ed.view.focus();
-                  pickField({ at: ed.state.selection.from });
-                }}
-              />
+              <>
+                {!ribbon.tab && tools}
+                {ribbon.nav}
+              </>
             )}
           </div>
         )}
@@ -527,6 +542,21 @@ function Desk({ d }: { d: Item }) {
           )}
         </div>
       </header>
+      {ribbon.tab && (
+        <RibbonPanel tab={ribbon.tab} key={ribbon.tab}>
+          {ribbon.tab === "Disposición" ? (
+            <LayoutInfo
+              paper={d.paper}
+              configure={() => togglePanel("Configurar página")}
+              disabled={!canConfigure}
+            />
+          ) : ribbon.tab === "Vista" ? (
+            views.options
+          ) : (
+            tools
+          )}
+        </RibbonPanel>
+      )}
       <div
         className="desk"
         ref={ref}
@@ -547,8 +577,12 @@ function Desk({ d }: { d: Item }) {
             const bubble = ref.current?.querySelector<HTMLElement>(".bubble");
             const group = bubble?.checkVisibility({ visibilityProperty: true })
               ? bubble
-              : document.querySelector(".studioHeader .toolbar");
-            group?.querySelector<HTMLElement>("button:not(:disabled)")?.focus();
+              : document.querySelector(".studioHeader .toolbar, .ribbonTabs");
+            group
+              ?.querySelector<HTMLElement>(
+                "button:not(:disabled):not([tabindex='-1'])",
+              )
+              ?.focus();
           }
         }}
       >
@@ -728,6 +762,7 @@ function Desk({ d }: { d: Item }) {
                 {!pending && <style media="print">{printStyle(d.paper)}</style>}
                 <div
                   className="canvas"
+                  onInputCapture={ribbon.dismiss}
                   ref={canvas}
                   data-continuous={views.continuous}
                   data-incomplete={pending}
@@ -745,6 +780,7 @@ function Desk({ d }: { d: Item }) {
                     }
                   }}
                   onClickCapture={(e) => {
+                    ribbon.dismiss();
                     const anchor = (e.target as Element).closest<HTMLElement>(
                       "[data-thread]",
                     );
@@ -826,12 +862,26 @@ function Desk({ d }: { d: Item }) {
                   <div className="between">
                     Ir a herramientas <kbd>Alt F10</kbd>
                   </div>
+                  <div className="between">
+                    Alternar cinta <kbd>Ctrl F1</kbd>
+                  </div>
                 </div>
               </EditorMenu>
               <small>
                 {historyMode && "Seguimiento activo · "}
                 {ed.getText().trim().split(/\s+/).length} palabras · v
                 {(d.versions?.length || 0) + 1}
+              </small>
+              <small
+                role="status"
+                aria-label="Estado de guardado"
+                data-error={!!error}
+              >
+                {error
+                  ? "Sin guardar"
+                  : p.role === "Lector"
+                    ? "Solo lectura"
+                    : "Guardado local"}
               </small>
               {views.controls}
             </div>

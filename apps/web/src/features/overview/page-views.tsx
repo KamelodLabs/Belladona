@@ -61,13 +61,75 @@ export function usePageViews(
       .join(" "),
     "--paper-scale": percent / 100,
   } as CSSProperties;
+  const options = (
+    <div className="viewOptions">
+      <strong>Escritura</strong>
+      <div>
+        <Btn
+          aria-pressed={!continuous}
+          onClick={() => {
+            switchMode("paper");
+            scale(0);
+          }}
+        >
+          <File />
+          Papel
+        </Btn>
+        <Btn
+          aria-pressed={continuous}
+          onClick={() => {
+            switchMode("continuous");
+            scale(0);
+          }}
+        >
+          <ScrollText />
+          Sin páginas
+        </Btn>
+      </div>
+      <strong>Vista previa · Solo lectura</strong>
+      <div>
+        <Btn onClick={() => show(1)}>
+          <File />
+          Una página
+        </Btn>
+        <Btn onClick={() => show(2)}>
+          <BookOpen />
+          Varias páginas
+        </Btn>
+      </div>
+      <label>
+        Zoom de escritura · {percent} %
+        <input
+          aria-label="Zoom"
+          type="range"
+          min={25}
+          max={200}
+          step={5}
+          value={percent}
+          onChange={(e) => scale(+e.target.value)}
+        />
+      </label>
+      <div>
+        {[75, 100, 125].map((n) => (
+          <Btn key={n} aria-pressed={percent === n} onClick={() => scale(n)}>
+            {n} %
+          </Btn>
+        ))}
+      </div>
+      <Btn onClick={() => scale(-1)}>
+        <Maximize2 />
+        Ajustar al ancho
+      </Btn>
+    </div>
+  );
   return {
+    options,
     style,
     continuous,
     controls: editor && (
       <>
         <EditorMenu
-          title="Vista y zoom"
+          title={"Vista y zoom: " + percent + "%"}
           icon={
             <>
               <BookOpen />
@@ -75,69 +137,7 @@ export function usePageViews(
             </>
           }
         >
-          <div className="viewOptions">
-            <strong>Escritura</strong>
-            <div>
-              <Btn
-                aria-pressed={!continuous}
-                onClick={() => {
-                  switchMode("paper");
-                  scale(0);
-                }}
-              >
-                <File />
-                Papel
-              </Btn>
-              <Btn
-                aria-pressed={continuous}
-                onClick={() => {
-                  switchMode("continuous");
-                  scale(0);
-                }}
-              >
-                <ScrollText />
-                Sin páginas
-              </Btn>
-            </div>
-            <strong>Vista previa · Solo lectura</strong>
-            <div>
-              <Btn onClick={() => show(1)}>
-                <File />
-                Una página
-              </Btn>
-              <Btn onClick={() => show(2)}>
-                <BookOpen />
-                Varias páginas
-              </Btn>
-            </div>
-            <label>
-              Zoom de escritura · {percent} %
-              <input
-                aria-label="Zoom"
-                type="range"
-                min={25}
-                max={200}
-                step={5}
-                value={percent}
-                onChange={(e) => scale(+e.target.value)}
-              />
-            </label>
-            <div>
-              {[75, 100, 125].map((n) => (
-                <Btn
-                  key={n}
-                  aria-pressed={percent === n}
-                  onClick={() => scale(n)}
-                >
-                  {n} %
-                </Btn>
-              ))}
-            </div>
-            <Btn onClick={() => scale(-1)}>
-              <Maximize2 />
-              Ajustar al ancho
-            </Btn>
-          </div>
+          {options}
         </EditorMenu>
         {!!preview && (
           <Preview

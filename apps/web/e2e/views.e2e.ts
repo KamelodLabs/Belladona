@@ -4,7 +4,7 @@ import { defaultPaper } from "../src/features/overview/paper";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 async function views(page: Page) {
-  await button(page, "Vista y zoom").click();
+  await page.getByRole("button", { name: /^Vista y zoom: \d+%$/ }).click();
   await expect(page.locator(".viewOptions")).toBeInViewport({ ratio: 1 });
 }
 test("el zoom mantiene la fuente, las coordenadas y la edición al volver de la vista previa", async ({
