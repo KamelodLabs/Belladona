@@ -28,6 +28,7 @@ import { gapCursor } from "@tiptap/pm/gapcursor";
 import { dropCursor } from "@tiptap/pm/dropcursor";
 import { tableEditing } from "@tiptap/pm/tables";
 import { Plugin } from "@tiptap/pm/state";
+import { fieldFrom, formatField } from "./legal-fields";
 const historyKeys = Extension.create({
   name: "localHistory",
   addProseMirrorPlugins: () => [history(), dropCursor(), gapCursor()],
@@ -170,19 +171,57 @@ export const referenceTypes = [
   "crossReference",
 ];
 function reference(name: string) {
+  const variable = name === "templateVariable";
+  function label(attrs: Record<string, unknown>) {
+    if (!variable) return String(attrs.label || "");
+    const field = fieldFrom(attrs);
+    return formatField(field) || "{{" + field.name + "}}";
+  }
   return Node.create({
     name,
     inline: true,
     group: "inline",
     atom: true,
-    addAttributes: () => ({ label: { default: "" }, ref: { default: "" } }),
+    addAttributes: () => ({
+      label: { default: "", parseHTML: (el: HTMLElement) => el.textContent },
+      ref: {
+        default: "",
+        parseHTML: (el: HTMLElement) => el.dataset.ref || "",
+      },
+      ...(variable
+        ? {
+            field: {
+              default: null,
+              parseHTML: (el: HTMLElement) => {
+                try {
+                  return fieldFrom({
+                    field: JSON.parse(el.dataset.field || "null"),
+                    label: el.textContent,
+                  });
+                } catch {
+                  return null;
+                }
+              },
+            },
+          }
+        : {}),
+    }),
     parseHTML: () => [{ tag: 'span[data-reference="' + name + '"]' }],
     renderHTML: ({ node }) => [
       "span",
-      { "data-reference": name, "data-ref": node.attrs.ref },
-      node.attrs.label,
+      {
+        "data-reference": name,
+        "data-ref": node.attrs.ref,
+        ...(variable
+          ? {
+              "data-field": JSON.stringify(fieldFrom(node.attrs)),
+              "data-pending": String(!formatField(fieldFrom(node.attrs))),
+            }
+          : {}),
+      },
+      label(node.attrs),
     ],
-    renderText: ({ node }) => node.attrs.label,
+    renderText: ({ node }) => label(node.attrs),
   });
 }
 // Keep the local demo from fetching third-party pixels embedded in pasted documents.

@@ -1,0 +1,158 @@
+import type { JSONContent } from "@tiptap/core";
+import { day, fold, type Item } from "./model";
+
+export const fieldTypes = {
+  text: "Texto",
+  date: "Fecha",
+  number: "Número",
+  currency: "Moneda (MXN)",
+  choice: "Lista de opciones",
+};
+export type LegalField = {
+  name: string;
+  kind: keyof typeof fieldTypes;
+  value: string;
+  options?: string[];
+};
+
+export const fieldKey = (name: string) =>
+  fold(name.trim().replace(/\s+/g, " "));
+export const linkedFields = [
+  "Cliente",
+  "Correo del cliente",
+  "Teléfono del cliente",
+  "RFC del cliente",
+  "Expediente",
+  "Folio",
+  "Jurisdicción",
+  "Materia",
+  "Responsable",
+  "Fecha",
+];
+
+export function prefill(name: string, matter?: Item, linked?: Item): string {
+  const m = matter?.kind === "case" && !matter.trash ? matter : undefined;
+  const client =
+    linked?.kind === "client" && !linked.trash && linked.id === m?.client
+      ? linked
+      : undefined;
+  const values = new Map([
+    ["cliente", client?.name],
+    ["correo del cliente", client?.email],
+    ["telefono del cliente", client?.phone],
+    ["rfc del cliente", client?.folio],
+    ["expediente", m?.name],
+    ["asunto", m?.name],
+    ["folio", m?.folio],
+    ["jurisdiccion", m?.place],
+    ["lugar", m?.place],
+    ["materia", m?.tag],
+    ["responsable", m?.owner],
+    ["fecha", day()],
+  ]);
+  return values.get(fieldKey(name)) || "";
+}
+
+// Keep raw values in the document. Only the presentation is locale-dependent.
+export function formatField(field: LegalField): string | undefined {
+  const value = field.value.trim();
+  if (!value) return;
+  if (field.kind === "text") return value;
+  if (field.kind === "choice")
+    return field.options?.includes(value) ? value : undefined;
+  if (field.kind === "date") {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(value) || value.startsWith("0000")) return;
+    const date = new Date(value + "T00:00:00Z");
+    if (
+      !Number.isFinite(date.getTime()) ||
+      !date.toISOString().startsWith(value)
+    )
+      return;
+    return date.toLocaleDateString("es-MX", {
+      dateStyle: "long",
+      timeZone: "UTC",
+    });
+  }
+  const currency = field.kind === "currency";
+  if (!/^-?\d+(?:\.\d+)?$/.test(value)) return;
+  const decimals = value.split(".")[1]?.length || 0;
+  if ((currency && decimals > 2) || value.replace(/\D/g, "").length > 15)
+    return;
+  return Number(value).toLocaleString(
+    "es-MX",
+    currency
+      ? { style: "currency", currency: "MXN" }
+      : { maximumFractionDigits: 15 },
+  );
+}
+
+export function fieldNode(field: LegalField): JSONContent {
+  return {
+    type: "templateVariable",
+    attrs: { field, label: formatField(field) || "{{" + field.name + "}}" },
+  };
+}
+
+export function fieldFrom(attrs: Record<string, unknown>): LegalField {
+  const raw = attrs.field as Partial<LegalField> | null;
+  if (
+    raw &&
+    typeof raw.name === "string" &&
+    raw.name.trim() &&
+    typeof raw.kind === "string" &&
+    Object.hasOwn(fieldTypes, raw.kind)
+  ) {
+    return {
+      name: raw.name,
+      kind: raw.kind,
+      value: typeof raw.value === "string" ? raw.value : "",
+      ...(raw.kind === "choice"
+        ? {
+            options: Array.isArray(raw.options)
+              ? raw.options.filter((v) => typeof v === "string")
+              : [],
+          }
+        : {}),
+    };
+  }
+  const name =
+    String(attrs.label || "")
+      .replace(/^\{\{|\}\}$/g, "")
+      .trim() || "Campo";
+  return {
+    name,
+    kind: fieldKey(name) === "fecha" ? "date" : "text",
+    value: "",
+  };
+}
+
+export function fieldsOf(doc: JSONContent): LegalField[] {
+  const fields = new Map<string, LegalField>();
+  function visit(node: JSONContent) {
+    if (node.type === "templateVariable") {
+      const field = fieldFrom(node.attrs || {});
+      const key = fieldKey(field.name);
+      if (!fields.has(key) || (node.attrs?.field && !fields.get(key)?.value))
+        fields.set(key, field);
+    }
+    node.content?.forEach(visit);
+  }
+  visit(doc);
+  return Array.from(fields.values());
+}
+
+export function replaceFields(
+  doc: JSONContent,
+  fields: LegalField[],
+): JSONContent {
+  const byName = new Map(fields.map((f) => [fieldKey(f.name), f]));
+  function visit(node: JSONContent): JSONContent {
+    if (node.type === "templateVariable") {
+      const field = byName.get(fieldKey(fieldFrom(node.attrs || {}).name));
+      if (field)
+        return { ...node, attrs: { ...node.attrs, ...fieldNode(field).attrs } };
+    }
+    return node.content ? { ...node, content: node.content.map(visit) } : node;
+  }
+  return visit(doc);
+}
