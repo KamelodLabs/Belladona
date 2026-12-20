@@ -337,8 +337,10 @@ export function Icon({ kind }: { kind: Kind }) {
   );
 }
 export function Favorite({ d }: { d: Item }) {
+  const { p } = useApp();
   return (
     <Btn
+      disabled={p.role === "Lector"}
       label={d.star ? "Quitar de favoritos" : "Añadir a favoritos"}
       onClick={() => update(d.id, { star: !d.star })}
     >
@@ -492,8 +494,13 @@ export function Results({ mode }: { mode: string }) {
   );
 }
 export function Edit({ d }: { d: Item }) {
+  const { p } = useApp();
   return (
-    <Btn className="outline" onClick={() => open("edit", { id: d.id })}>
+    <Btn
+      className="outline"
+      disabled={p.role === "Lector"}
+      onClick={() => open("edit", { id: d.id })}
+    >
       Editar
     </Btn>
   );

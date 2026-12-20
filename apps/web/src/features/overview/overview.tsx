@@ -389,6 +389,7 @@ function Workspace() {
           <Btn
             className="primary"
             label="Crear nuevo"
+            disabled={p.role === "Lector"}
             onClick={() => {
               set(false);
               open("create", {
@@ -459,7 +460,9 @@ function Workspace() {
             </b>
             <span className="clip">
               {p.name}
-              <small>{p.firm} · Demo</small>
+              <small>
+                {p.firm} · {p.role === "Lector" ? "Solo lectura" : "Demo"}
+              </small>
             </span>
             <Settings2 />
           </A>
@@ -550,6 +553,7 @@ function Workspace() {
             )}
             <Btn
               label="Crear"
+              disabled={p.role === "Lector"}
               onClick={() =>
                 open("create", {
                   matter:

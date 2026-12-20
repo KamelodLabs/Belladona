@@ -115,7 +115,11 @@ export function Records() {
   return (
     <>
       <Header title={clients ? "Clientes" : "Expedientes"}>
-        <Btn className="primary" onClick={() => open("edit", { kind })}>
+        <Btn
+          className="primary"
+          disabled={p.role === "Lector"}
+          onClick={() => open("edit", { kind })}
+        >
           <Plus />
           Nuevo {label}
         </Btn>
@@ -242,6 +246,7 @@ export function Records() {
           <div className="flex">
             {checked.length} seleccionados
             <Btn
+              disabled={p.role === "Lector"}
               onClick={() => {
                 checked.forEach((id) => update(id, { star: true }));
                 check([]);
@@ -332,6 +337,7 @@ export function Records() {
                           </Btn>
                         ) : !clients && i === 3 ? (
                           <Btn
+                            disabled={!deadline(d) && p.role === "Lector"}
                             className={
                               deadline(d) && deadline(d).slice(0, 10) <= day()
                                 ? "danger"
@@ -393,7 +399,7 @@ export function Records() {
   );
 }
 function Detail({ d }: { d: Item }) {
-  const { tab = "summary", get, list } = useApp();
+  const { tab = "summary", get, list, p } = useApp();
   const client = d.kind === "client",
     base = "/cases/" + d.id;
   const tabs = [
@@ -421,6 +427,7 @@ function Detail({ d }: { d: Item }) {
           <>
             <Btn
               className="outline"
+              disabled={p.role === "Lector"}
               onClick={() => open("share", { matter: d.id })}
             >
               <Share2 />
@@ -454,6 +461,7 @@ function Detail({ d }: { d: Item }) {
               <h2>Expedientes</h2>
               <Btn
                 className="primary"
+                disabled={p.role === "Lector"}
                 onClick={() => open("edit", { kind: "case", parent: d.id })}
               >
                 Nuevo expediente
@@ -492,6 +500,7 @@ function Detail({ d }: { d: Item }) {
                   <div className="between">
                     <h2>Documentos recientes</h2>
                     <Btn
+                      disabled={p.role === "Lector"}
                       onClick={() =>
                         open("edit", { kind: "doc", matter: d.id })
                       }
@@ -522,6 +531,7 @@ function Detail({ d }: { d: Item }) {
                     )}
                     <Btn
                       className="outline"
+                      disabled={p.role === "Lector"}
                       onClick={() =>
                         open("edit", { kind: "task", matter: d.id })
                       }
