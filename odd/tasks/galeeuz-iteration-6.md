@@ -1,7 +1,30 @@
 # Galeeuz iteration 6 — evaluation with fictional data
 
-Location: odd/tasks/galeeuz-iteration-6.md. Base: origin/dev f46795b (includes 453b489 and f0e257b).
-Goal: let a Mexican law firm evaluate the frontend without services or a model. Preserve KDL, Spanish (Mexico), reduced motion and keyboard support. No API work, migrations, publishing, deployment or real integrations.
+## Local evaluation handoff
+
+T4 ccb69d5 (333 lines, cumulative 1,101 through implementation). Current tip includes all four units. No publication or merge. The tracker stays at f46795b until integration is approved.
+
+| Goal                       | Failure or decision                             | Evidence and recovery                                                                                    |
+| -------------------------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Create a case once         | Critical: stale contact inputs or double submit | client-link: switch modes and back, submit twice; one intended association.                              |
+| Recover from full storage  | Critical: partial case/client persistence       | isolation: injected quota error left zero persisted records; retry saved both.                           |
+| Find a case by contact     | High: missing linked matches                    | client-link and context: search by linked details, correct email and repeat.                             |
+| Configure later            | High: back navigation lost input                | preferences: go back and forward, finish or skip; confirm persistence and unchanged settings on skip.    |
+| Understand demo boundaries | High: simulated Drive looked connected          | preferences: toggle and reload; check reader restrictions, export cancellation and confirmation.         |
+| Manage a filtered list     | High: external update hid selected row          | context: apply and undo batch; hidden record excluded. Cancel view replacement; previous query retained. |
+| Change stage on mobile     | Medium: losing context                          | context: verify filter and undo after stage change.                                                      |
+| Work in a different matter | Critical: prior messages or tabs could follow   | isolation: switch scope, verify separate thread and reject mismatched editor tab.                        |
+| Restore document           | High: draft overwrite                           | isolation: cancel restoration and retain draft.                                                          |
+| Deliver a file             | Critical: revoked link during upload            | isolation: revoke in flight and confirm link stays revoked.                                              |
+
+Final warm Edge observation at 1440×900: active 945 ms, empty items 249 ms. Same three actions and one required input. Single observations, not proof of speedup. Emulated 375×812 with reduced motion: no horizontal overflow or active motion over 5 ms at sampling across eight probes (client creation, clients, library, integrations, onboarding, firm, assistant, calendar).
+
+- `pnpm --filter @belladona/web test:e2e --reporter=list` (Edge): 66/66, including 17 new tests.
+- `pnpm verify`: passed, including 31 tooling tests, 14 web tests, Go checks, lint, types and production build.
+- `pnpm smoke`: 4/4. `git diff --check origin/dev`: clean.
+- Local only. No physical mobile device, private third-party interfaces, live integrations, real server authorization or hosted CI tested. Demo role controls are not a security boundary.
+  Location: odd/tasks/galeeuz-iteration-6.md. Base: origin/dev f46795b (includes 453b489 and f0e257b).
+  Goal: let a Mexican law firm evaluate the frontend without services or a model. Preserve KDL, Spanish (Mexico), reduced motion and keyboard support. No API work, migrations, publishing, deployment or real integrations.
 
 ## Journey matrix and work units
 
