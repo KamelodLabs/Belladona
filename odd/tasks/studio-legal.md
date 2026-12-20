@@ -32,3 +32,15 @@ E4 105328e (957). E5 | legal-history. Timeline opens a wide reader or comparison
 E5 5a69db6 (748). E6 | legal-commands. One anchored composer for slash or selection, literal slash, explicit review and reject, Escape preserves pending changes. Edge 55/55, unit 18/18, build, types, lint, format and diff pass. Model calls mocked. Medium risk; split positioning from suggestion workflow for PR. Independent full checks pending.
 
 E6 bfcc4cf (468). Clean pnpm verify passed, pnpm smoke 4/4. Edge initially 122/123: delayed toggle stole grid focus. E7 | legal-output. Scoped 20 mm print margins, retained nested keyboard focus. Both reproduced then 6/6 repeated Edge checks and 124/124 full production tests passed. PDF left/top 20.11/20.19 mm, no private comments or pending proposals. Web 18/18, build, types, lint, format, smoke and diff pass. Medium risk.
+
+## Local handoff
+
+E7 404cc8f (64). Seven implementation commits, 5,246 cumulative additions and deletions including tests, moves and tracking. No push, merge or release. Public references guided interactions only. No remote model, hosted CI, physical phones or Word desktop tested. The detached verification registered no remaining checkout; ignored files may remain in .turbo/review-bfcc4cf. Preexisting apps/web/AGENTS.md preserved.
+
+Final commands: pnpm --filter @belladona/web test, pnpm --filter @belladona/web check-types, pnpm --filter @belladona/web build, pnpm smoke, pnpm --filter @belladona/web test:e2e --reporter=list and git diff --check f6cd94f passed. Full pnpm verify ran at bfcc4cf only.
+
+Changed under apps/web:
+
+- src/app: globals.css, product.css, reader.css, studio.css.
+- src/features/overview: assistant, comment-anchors, comments, delivery, drafting, file-row, files, model, overview, reader, records, review, sharing, store, studio, table-tools, toolbar, tools, ui, version-history.
+- e2e: comments, delivery, drafting, editor-safety, fields, history, input-focus, isolation, reader, templates, toolbar, workspace-writing, workspace.
