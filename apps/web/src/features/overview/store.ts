@@ -1,0 +1,232 @@
+import { clearViews } from "./view";
+import { useSyncExternalStore } from "react";
+import { dataKey, seed, row, type DB, type Item, type Kind } from "./model";
+type DialogState = {
+  action: string;
+  id?: string;
+  kind?: Kind;
+  matter?: string;
+  text?: string;
+  parent?: string;
+};
+type State = {
+  running?: { name: string; controller: AbortController }[];
+  question?: {
+    title: string;
+    value: string;
+    confirmOnly: boolean;
+    resolve: (v: string) => void;
+  };
+  db: DB;
+  path: string;
+  modal?: DialogState;
+  panel?: { kind: string; id?: string; ids?: string[] };
+  notice?: string;
+  error?: string;
+};
+let state: State | undefined;
+const listeners = new Set<() => void>();
+const emit = (patch: Partial<State>) => {
+  state = { ...state!, ...patch };
+  listeners.forEach((l) => l());
+};
+function load() {
+  try {
+    const saved = localStorage.getItem(dataKey);
+    const db: DB = saved ? JSON.parse(saved) : seed();
+    if (!Array.isArray(db.items) || !db.prefs) throw Error();
+    if (!saved) localStorage.setItem(dataKey, JSON.stringify(db));
+    emit({ db, path: location.pathname, error: "" });
+  } catch {
+    emit({
+      db: state?.db || seed(),
+      path: location.pathname,
+      error:
+        "No se pudo acceder a los datos locales. Revisa el almacenamiento del navegador.",
+    });
+  }
+}
+function subscribe(cb: () => void) {
+  listeners.add(cb);
+  if (!state) load();
+  if (listeners.size === 1) {
+    window.addEventListener("popstate", back);
+    window.addEventListener("storage", sync);
+  }
+  return () => {
+    listeners.delete(cb);
+    if (!listeners.size) {
+      window.removeEventListener("popstate", back);
+      window.removeEventListener("storage", sync);
+    }
+  };
+}
+export function inspect(kind: string, id?: string, ids?: string[]) {
+  emit({ panel: { kind, id, ids }, modal: undefined });
+}
+export function dismiss() {
+  emit({ panel: undefined });
+}
+function back() {
+  if (/^\/(login|p)(\/|$)/.test(location.pathname)) clearViews();
+  emit({ path: location.pathname, modal: undefined, panel: undefined });
+}
+function sync(e: StorageEvent) {
+  if (e.key === dataKey && !state?.error) load();
+}
+export const useStateDB = () =>
+  useSyncExternalStore(
+    subscribe,
+    () => state,
+    () => undefined,
+  );
+export function useApp() {
+  const { db, path, modal } = useStateDB()!;
+  const [page = "assistant", id, tab, sub] = path.split("/").filter(Boolean);
+  const get = (key?: string) => db.items.find((d) => d.id === key);
+  const list = (k: Kind) => db.items.filter((d) => d.kind === k && !d.trash);
+  return {
+    db,
+    path,
+    modal,
+    page,
+    id,
+    tab,
+    sub,
+    get,
+    list,
+    p: db.prefs,
+    current: get(id),
+  };
+}
+export function go(path: string) {
+  if (path !== location.pathname) history.pushState(null, "", path);
+  back();
+  document.querySelector("main")?.scrollTo(0, 0);
+}
+export const open = (action: string, opts: Omit<DialogState, "action"> = {}) =>
+  emit({ modal: { action, ...opts } });
+export const close = () => emit({ modal: undefined });
+let timer: ReturnType<typeof setTimeout>;
+export function toast(notice: string) {
+  emit({ notice });
+  clearTimeout(timer);
+  timer = setTimeout(() => emit({ notice: "" }), 3400);
+}
+function commit(db: DB) {
+  try {
+    localStorage.setItem(dataKey, JSON.stringify(db));
+    emit({ db, error: "" });
+    return true;
+  } catch {
+    emit({
+      db,
+      error:
+        "Cambios en memoria. Libera espacio y vuelve a guardar antes de cerrar.",
+    });
+    return false;
+  }
+}
+export const retry = () => commit(state!.db);
+export const reset = () => {
+  clearViews();
+  state?.running?.forEach((r) => r.controller.abort());
+  emit({ running: [] });
+  commit(seed());
+  go("/");
+};
+export function prefs(values: Record<string, string>) {
+  commit({ ...state!.db, prefs: { ...state!.db.prefs, ...values } });
+}
+export function save(item: Item, event = "", silent = false) {
+  const { db } = state!;
+  if (db.prefs.role === "Lector" && !state!.path.startsWith("/p/")) {
+    toast("Tu perfil es de solo lectura");
+    return;
+  }
+  const items = db.items.filter((d) => d.id !== item.id);
+  items.unshift({ ...item, at: Date.now() });
+  if (event)
+    items.unshift(
+      row("event", event + " · " + item.name, {
+        matter: item.kind === "case" ? item.id : item.matter,
+        parent: item.id,
+        owner: state!.path.startsWith("/p/") ? "Cliente" : db.prefs.name,
+      }),
+    );
+  if (commit({ ...db, items }) && event && !silent) toast(event);
+}
+export function update(
+  id: string,
+  fields: Partial<Item>,
+  event = "",
+  silent = false,
+) {
+  const d = state!.db.items.find((i) => i.id === id);
+  if (d) save({ ...d, ...fields }, event, silent);
+}
+export const routes: Partial<Record<Kind, string>> = {
+  case: "cases",
+  doc: "studio",
+  chat: "assistant",
+  client: "clients",
+  review: "reviews",
+  task: "calendar",
+  share: "shared",
+  guide: "guides",
+  tool: "tools",
+  flow: "flows",
+  template: "templates",
+  form: "forms",
+  folder: "library",
+};
+export function visit(d: Item) {
+  if (d.kind === "task") open("edit", { id: d.id });
+  else if (d.kind === "share") go("/cases/" + d.matter + "/shared");
+  else if (routes[d.kind]) go("/" + routes[d.kind] + "/" + d.id);
+}
+export function copy(text: string) {
+  navigator.clipboard
+    .writeText(text)
+    .then(() => toast("Copiado al portapapeles"))
+    .catch(() => window.prompt("Copia el texto", text));
+}
+export function download(name: string, body: string | Blob) {
+  const url = URL.createObjectURL(
+    typeof body === "string"
+      ? new Blob([body], { type: "text/plain;charset=utf-8" })
+      : body,
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+
+export function askText(title: string, value = "", confirmOnly = false) {
+  return new Promise<string>((resolve) =>
+    emit({ question: { title, value, confirmOnly, resolve } }),
+  );
+}
+export function finishQuestion(value = "") {
+  const q = state?.question;
+  emit({ question: undefined });
+  q?.resolve(value);
+}
+
+export function runBatch(apply: (db: DB) => boolean) {
+  const raw = localStorage.getItem(dataKey);
+  if (!raw) return;
+  const db: DB = JSON.parse(raw);
+  if (db.prefs.role !== "Lector" && apply(db) && commit(db))
+    toast("Programación ejecutada");
+}
+
+export function trackGoal(name: string, controller: AbortController) {
+  emit({ running: [...(state?.running || []), { name, controller }] });
+  return () =>
+    emit({
+      running: state?.running?.filter((r) => r.controller !== controller),
+    });
+}
