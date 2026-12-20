@@ -101,6 +101,9 @@ export function EditorMenu({
         onToggle={(e) => {
           const popup = e.currentTarget;
           if (popup.matches(":popover-open")) {
+            // Native toggle is queued. The user or a nested picker may
+            // already have focused a control by the time it arrives.
+            if (popup.contains(document.activeElement)) return;
             popup.scrollTop = 0;
             Array.from(
               popup.querySelectorAll<HTMLElement>(

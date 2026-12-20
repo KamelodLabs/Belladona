@@ -160,3 +160,45 @@ test("las acciones de entrega y edición no se superponen al cambiar de ancho", 
       );
   }
 });
+
+test("el PDF A4 deja margen para imprimir sin controles ni doble sangría", async ({
+  page,
+}) => {
+  await page.goto("/studio/doc0");
+  await page.locator(".sheet .tiptap h1").waitFor();
+  await page.getByLabel("Explorador", { exact: true }).click();
+  const data = await page.pdf({
+    format: "A4",
+    path:
+      process.env.STUDIO_SCREENSHOTS === "1"
+        ? ".cache/legal-print.pdf"
+        : undefined,
+  });
+  const pdf = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  const task = pdf.getDocument({ data: new Uint8Array(data) });
+  try {
+    const doc = await task.promise;
+    expect(doc.numPages).toBe(1);
+    const sheet = await doc.getPage(1);
+    const { items } = await sheet.getTextContent();
+    const lines = items.flatMap((item) =>
+      "str" in item && item.str.trim() ? [item] : [],
+    );
+    const text = lines.map((line) => line.str).join(" ");
+    expect(text).toContain("Contrato de suministro");
+    expect(text).toContain("Las partes firmaron");
+    expect(text).not.toMatch(
+      /Insertar|Explorador|Zoom|Agente|Biblioteca|\.docx/,
+    );
+    // Coordinates are in points from the lower left, measured at the baseline.
+    const mm = 25.4 / 72;
+    const left = Math.min(...lines.map((line) => line.transform[4])) * mm;
+    const top = (sheet.view[3] - lines[0].transform[5] - lines[0].height) * mm;
+    for (const margin of [left, top]) {
+      expect(margin).toBeGreaterThan(18);
+      expect(margin).toBeLessThan(25);
+    }
+  } finally {
+    await task.destroy();
+  }
+});

@@ -22,6 +22,15 @@ test("seleccionar una tabla con flechas, cancelar y editar solo dentro de la tab
   await expect(
     menu.getByRole("button", { name: "1 fila, 1 columna", exact: true }),
   ).toBeFocused();
+  // A native popover can deliver its queued toggle after the grid took focus.
+  await menu.evaluate((popup) =>
+    popup.dispatchEvent(
+      new ToggleEvent("toggle", { oldState: "closed", newState: "open" }),
+    ),
+  );
+  await expect(
+    menu.getByRole("button", { name: "1 fila, 1 columna", exact: true }),
+  ).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(editor.locator("table")).toHaveCount(0);
   await expect(insert).toBeFocused();

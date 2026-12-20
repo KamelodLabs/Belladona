@@ -15,6 +15,8 @@ Ten user screenshots show crowded commands, a native insertion list, duplicate p
 - [x] E5 Explore versions. History first; open full-sized revisions and comparison with change navigation, no nested text boxes. Preserve safe restore and version identity.
 - [x] E6 Ask the agent. Improve slash and selection, one input, explicit review and cancellation; preserve literal input and context. Final responsive and regression checks.
 
+- [x] E7 Fix delayed menu focus stealing table selection, specify print margins and retest full production suite, keyboard grid and generated A4 output. Delegated direct (CSS, toolbar and browser checks).
+
 Each unit delegated direct (multi-file behavior and browser proof). Strict TDD not configured, regression first. Run pnpm --filter @belladona/web test, check-types, targeted lint, git diff --check and Edge scenarios per unit. Final clean pnpm verify, smoke and full Edge suite. RDD globally off. Forecast 2,500–4,500 authored changes; re-slice units over 400 before any future PR. Next: local evaluation.
 
 E1 | legal-toolbar. Grouped content, legal references and advanced tools. Choose table dimensions before insertion and show editing commands in cells. Edge 26/26 plus 3/3 repeats, web 18/18, build, types, lint, format and diff pass. Medium risk; separate table tools and formatting before a future PR.
@@ -28,3 +30,5 @@ E3 404343c (1,006). E4 | legal-reader. Passive rich reader, zoom, historical sna
 E4 105328e (957). E5 | legal-history. Timeline opens a wide reader or comparison against current with optional revision switch, previous/next replacement navigation and recoverable restoration. Edge 27/27 after correcting inconsistent fixture, web 18/18, build, types, lint, format and diff pass. Medium risk; split timeline and comparison navigation before PR.
 
 E5 5a69db6 (748). E6 | legal-commands. One anchored composer for slash or selection, literal slash, explicit review and reject, Escape preserves pending changes. Edge 55/55, unit 18/18, build, types, lint, format and diff pass. Model calls mocked. Medium risk; split positioning from suggestion workflow for PR. Independent full checks pending.
+
+E6 bfcc4cf (468). Clean pnpm verify passed, pnpm smoke 4/4. Edge initially 122/123: delayed toggle stole grid focus. E7 | legal-output. Scoped 20 mm print margins, retained nested keyboard focus. Both reproduced then 6/6 repeated Edge checks and 124/124 full production tests passed. PDF left/top 20.11/20.19 mm, no private comments or pending proposals. Web 18/18, build, types, lint, format, smoke and diff pass. Medium risk.

@@ -1026,7 +1026,13 @@ blockquote {
     scroll-behavior: auto !important;
   }
 }
+@page studio {
+  margin: 20mm;
+}
 @media print {
+  .shell:has(.desk) {
+    page: studio;
+  }
   .focusBar,
   .studioAgent.chatwrap {
     display: none;
