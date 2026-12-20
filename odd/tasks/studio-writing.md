@@ -27,3 +27,11 @@ E3 8df1d51 (1,191). E4 | studio-history. Named snapshots, word diffs and rich pr
 E4 221cef6 (648). E5 | studio-canvas. Centered paper, focus mode, compact agent and selection controls. Corrected unstable BubbleMenu options, account truncation and 320 px controls. Edge 40/40 and 7/7 final narrow checks; unit 18/18, build, types, targeted lint, format and diff pass. Medium risk. Split toolbar from canvas and shell before any PR. Full independent verification pending.
 
 E5 11a5b27 (1,004). Clean detached checkout with cached Go 1.26.11: pnpm verify passed (31 tooling, 18 web, 3 Go packages, lint, types, build), smoke 4/4 and Edge 97/97. E6 | studio-scope. Reproduced unintended scope switch when removing last attachment; now an unassigned document cannot infer another matter. Final pnpm --filter @belladona/web test:e2e --reporter=list on fresh production build 98/98, pnpm smoke 4/4, web unit 18/18, types, targeted lint, format and diff clean. Medium risk. No live model or physical phone. No publication, GitHub changes or merges.
+
+## Local handoff
+
+E6 e961c34 (112 changes). Six implementation units, 3,779 cumulative additions and deletions including tests and tracking. The local tip contains the entire chain. The clean-checkout verification left ignored cache files under .turbo/canvas-11a5b27. The original untracked apps/web/AGENTS.md remains unchanged. No remote CI or deployment.
+
+- Shared surfaces: product.css, overview.tsx. Studio: studio.css, studio.tsx, toolbar.tsx, field-picker.tsx, assistant.tsx, drafting.tsx, version-history.tsx, model.ts, store.ts.
+- Browser coverage in apps/web/e2e: input-focus, fields, templates, editor-safety, drafting, history, isolation, workspace-writing.
+- Final checks: pnpm --filter @belladona/web test, pnpm --filter @belladona/web check-types, pnpm --filter @belladona/web build, pnpm smoke, pnpm --filter @belladona/web test:e2e --reporter=list and git diff --check a74b0df passed. Full pnpm verify was run before E6 only.
