@@ -208,6 +208,25 @@ export function saveTogether(
   const notice = changes.at(-1)?.event;
   if (commit({ ...db, items }) && notice && !silent) toast(notice);
 }
+export function canRestore(doc: Item) {
+  // A storage event may still be queued when a confirmation is accepted.
+  try {
+    if (
+      state?.error ||
+      localStorage.getItem(dataKey) !== JSON.stringify(state?.db)
+    )
+      return false;
+  } catch {
+    return false;
+  }
+  return (
+    state?.path === "/studio/" + doc.id &&
+    state.db.prefs.role !== "Lector" &&
+    state.db.items.find((d) => d.id === doc.id) === doc &&
+    doc.tag !== "Seguimiento" &&
+    !doc.trash
+  );
+}
 export function update(
   id: string,
   fields: Partial<Item>,

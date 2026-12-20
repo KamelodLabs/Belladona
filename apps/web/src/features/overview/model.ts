@@ -18,6 +18,8 @@ export type Kind =
   | "member"
   | "event";
 export type Version = {
+  author?: string;
+  label?: string;
   name: string;
   text: string;
   json?: JSONContent;
@@ -167,11 +169,13 @@ export const lines = (text = "") =>
     .split("\n")
     .map((x) => x.trim())
     .filter(Boolean);
-export const snapshot = (d: Item): Version => ({
+export const snapshot = (d: Item, author: string, label?: string): Version => ({
+  author,
+  label: label?.trim() || undefined,
   name: d.name,
   text: d.text || "",
   json: d.json,
-  at: d.at,
+  at: Date.now(),
 });
 export const linkStatus = (d?: Item) =>
   !d

@@ -16,7 +16,8 @@ import {
   Check,
 } from "lucide-react";
 import { useApp, go, open, update, visit, toast, download } from "./store";
-import { dateLabel, fold, snapshot, row, type Note, type Item } from "./model";
+import { VersionHistory } from "./version-history";
+import { fold, snapshot, row, type Note, type Item } from "./model";
 import { plain, getFile, original, word, importFiles } from "./files";
 import { A, Btn, Header, Rows, Empty, Find } from "./ui";
 import { extensions } from "./extensions";
@@ -306,7 +307,13 @@ function Desk({ d }: { d: Item }) {
     }
     update(
       d.id,
-      { tag: "Seguimiento", versions: [...(d.versions || []), snapshot(d)] },
+      {
+        tag: "Seguimiento",
+        versions: [
+          ...(d.versions || []),
+          snapshot(d, p.name, "Inicio del seguimiento"),
+        ],
+      },
       "Seguimiento activado",
     );
     track(true);
@@ -318,18 +325,28 @@ function Desk({ d }: { d: Item }) {
       ed.commands.setContent(baseline.json || plain(baseline.text));
     update(
       d.id,
-      { tag: "", versions: [...(d.versions || []), snapshot(d)] },
+      {
+        tag: "",
+        versions: [
+          ...(d.versions || []),
+          snapshot(
+            d,
+            p.name,
+            accepted ? "Cambios aceptados" : "Antes de rechazar cambios",
+          ),
+        ],
+      },
       accepted ? "Cambios aceptados" : "Original restaurado",
     );
     track(false);
   }
-  const version = () =>
+  const version = (label?: string) =>
     historyMode
       ? toast("Finaliza el seguimiento antes de crear otra versión")
       : update(
           d.id,
           {
-            versions: [...(d.versions || []), snapshot(d)],
+            versions: [...(d.versions || []), snapshot(d, p.name, label)],
             status: "Guardado",
           },
           "Versión guardada",
@@ -366,7 +383,7 @@ function Desk({ d }: { d: Item }) {
           ) !== n.quote)
       )
         return toast("La selección cambió. Vuelve a proponer el cambio.");
-      version();
+      version("Antes de aceptar la propuesta");
       ed.view.dispatch(ed.state.tr.insertText(n.body, n.from, n.to));
     }
     update(
@@ -432,7 +449,10 @@ function Desk({ d }: { d: Item }) {
             >
               Guardar como plantilla
             </Btn>
-            <Btn disabled={p.role === "Lector"} onClick={version}>
+            <Btn
+              disabled={historyMode || p.role === "Lector" || !ed?.isEditable}
+              onClick={() => version()}
+            >
               Guardar versión
             </Btn>
             <Btn
@@ -831,46 +851,18 @@ function Desk({ d }: { d: Item }) {
                   )}
                 </>
               )}
-              {right === "Versiones" && (
-                <>
-                  <Btn
-                    disabled={p.role === "Lector"}
-                    className="outline"
-                    onClick={version}
-                  >
-                    Guardar instantánea
-                  </Btn>
-                  {d.versions?.map((v, i) => (
-                    <article key={i}>
-                      <b>
-                        v{i + 1} · {dateLabel(v.at)}
-                      </b>
-                      <p className="cut">{v.text}</p>
-                      <Btn
-                        disabled={historyMode || p.role === "Lector" || !ed}
-                        onClick={async () => {
-                          if (
-                            !(await askText(
-                              "¿Restaurar la versión " +
-                                (i + 1) +
-                                " de " +
-                                d.name +
-                                "? Se guardará una copia del contenido actual.",
-                              "",
-                              true,
-                            ))
-                          )
-                            return;
-                          version();
-                          ed?.commands.setContent(v.json || plain(v.text));
-                          toast("Versión restaurada");
-                        }}
-                      >
-                        Restaurar
-                      </Btn>
-                    </article>
-                  ))}
-                </>
+              {right === "Versiones" && ed && !binary && (
+                <VersionHistory
+                  ed={ed}
+                  doc={d}
+                  save={version}
+                  tracking={historyMode}
+                />
+              )}
+              {right === "Versiones" && binary && (
+                <p>
+                  El historial solo está disponible en documentos editables.
+                </p>
               )}
               {right === "Revisión" && (
                 <>

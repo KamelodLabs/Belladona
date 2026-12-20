@@ -781,3 +781,62 @@ blockquote {
     width: 100%;
   }
 }
+.versionHistory {
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.versionHistory select,
+.versionHistory input {
+  width: 100%;
+  min-width: 0;
+}
+.revisionDiff .pre,
+.revisionPreview {
+  background: var(--soft);
+  max-height: 28dvh;
+  overflow: auto;
+  padding: 12px;
+  border-radius: var(--round);
+  line-height: 1.65;
+}
+.revisionPreview img {
+  max-width: 100%;
+}
+.revisionPreview h1 {
+  font-size: 18px;
+}
+.revisionDiff span:first-child {
+  color: var(--green);
+}
+.revisionDiff span:last-child {
+  color: var(--danger);
+}
+.timeline {
+  list-style: none;
+  margin: 0 0 0 5px;
+  padding: 0;
+  border-left: 1px solid var(--rule);
+}
+.timeline li {
+  position: relative;
+  padding: 0 0 14px 15px;
+}
+.timeline li::before {
+  content: "";
+  position: absolute;
+  top: 6px;
+  left: -5px;
+  width: 9px;
+  height: 9px;
+  background: var(--paper);
+  border: 2px solid var(--wine);
+  border-radius: 50%;
+}
+.timeline small {
+  display: block;
+  margin-top: 4px;
+}
+.timeline button {
+  font-size: 13px;
+  color: var(--wine);
+}
