@@ -12,6 +12,8 @@ Shared .find border and offset input focus reproduced in Edge at 1440 and 390 px
 - [x] E4 Versions: named history with author and time, compare two revisions including current, meaningful additions/deletions, preview and restore as a new version. Verify cancellation and prior drafts.
 - [x] E5 Writing layout: centered document, grouped toolbar, selection formatting, distraction-free mode, keyboard and mobile. Check visuals and regressions.
 
+- [x] E6 Reproduce and prevent agent scope changes in unassigned documents. Verify an inferred case cannot redirect a document conversation or hide replies.
+
 Delegated direct for every unit (multi-file implementation and real browser validation). Strict TDD not explicitly configured; regression first, pnpm --filter @belladona/web test, check-types, focused Edge tests, lint and git diff --check. Final verify, build, full Playwright and smoke. RDD disabled globally. Forecast 1,500–2,400 authored changes; use local slices and review sizing before any future PR. Next: local evaluation.
 
 E1 | studio-focus. Replaced conflicting wrapper and input rings with a single visible outline, kept independent sibling actions. Edge input-focus 4/4 (1440 and 390, forced colors, keyboard and six additional mobile routes), web tests 18/18, build, types, targeted lint, format and diff pass. Medium risk.
@@ -23,3 +25,5 @@ E2 328f8df (657). E3 | studio-agent. One composer and thread selector. Separate 
 E3 8df1d51 (1,191). E4 | studio-history. Named snapshots, word diffs and rich preview. One restore write appends both recovery and restored snapshots without reindexing citations. Edge history, isolation, workspace and editor-safety 31/31; unit 18/18, build, types, lint, format and diff pass. Medium risk. Separate restore and comparison slices for future PR. Style changes flagged, not individually diffed.
 
 E4 221cef6 (648). E5 | studio-canvas. Centered paper, focus mode, compact agent and selection controls. Corrected unstable BubbleMenu options, account truncation and 320 px controls. Edge 40/40 and 7/7 final narrow checks; unit 18/18, build, types, targeted lint, format and diff pass. Medium risk. Split toolbar from canvas and shell before any PR. Full independent verification pending.
+
+E5 11a5b27 (1,004). Clean detached checkout with cached Go 1.26.11: pnpm verify passed (31 tooling, 18 web, 3 Go packages, lint, types, build), smoke 4/4 and Edge 97/97. E6 | studio-scope. Reproduced unintended scope switch when removing last attachment; now an unassigned document cannot infer another matter. Final pnpm --filter @belladona/web test:e2e --reporter=list on fresh production build 98/98, pnpm smoke 4/4, web unit 18/18, types, targeted lint, format and diff clean. Medium risk. No live model or physical phone. No publication, GitHub changes or merges.

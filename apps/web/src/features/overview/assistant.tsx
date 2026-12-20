@@ -223,7 +223,8 @@ export function Chat({
         initial ||
         "general"),
   );
-  const [matter, setMatter] = useState(initial || ""),
+  const [activeMatter, setMatter] = useState(initial || ""),
+    matter = studio ? document?.matter || "" : activeMatter,
     [ids, choose] = useState(
       chat?.ids || initialIds || (document ? [document.id] : []),
     ),
@@ -236,8 +237,17 @@ export function Chat({
     [chatId, identify] = useState(chat?.id),
     [choices, clarify] = useState<string[]>([]);
   const current = studio ? threads.find((c) => c.id === chatId) : get(chatId),
-    messages = current?.messages || [];
-  const all = list("doc").filter((d) => !matter || d.matter === matter);
+    messages = (current?.messages || []).filter(
+      (m) =>
+        !studio ||
+        ((m.scope === undefined || m.scope === matter) &&
+          (!m.source || (get(m.source)?.matter || "") === matter)),
+    );
+  // In Studio an empty matter means unassigned, never the entire firm.
+  const unassigned = studio && !matter;
+  const all = list("doc").filter((d) =>
+    studio ? (d.matter || "") === matter : !matter || d.matter === matter,
+  );
   const selected = all.filter((d) => ids.includes(d.id));
   const timer = useRef<AbortController | null>(null);
   const [error, fail] = useState("");
@@ -300,14 +310,17 @@ export function Chat({
       matter,
       ids,
     );
-    if (!forced && inferred.choices.length) {
+    if (!studio && !forced && inferred.choices.length) {
       clarify(inferred.choices);
       write(question);
       return;
     }
     clarify([]);
     const scope = forced ?? inferred.id;
-    if (embedded && matter && scope !== matter) {
+    if (
+      ((studio || (embedded && matter)) && scope !== matter) ||
+      (studio && inferred.choices.length)
+    ) {
       fail(
         "Para consultar otro expediente, abre una conversación desde ese asunto.",
       );
@@ -316,11 +329,13 @@ export function Chat({
     const remembered = notes(p, scope);
     const docs = ids.length
       ? selected
-      : list("doc").filter(
-          (d) => (!scope || d.matter === scope) && d.type !== "agent-report",
-        );
+      : unassigned
+        ? []
+        : list("doc").filter(
+            (d) => (!scope || d.matter === scope) && d.type !== "agent-report",
+          );
     const tasks = list("task")
-      .filter((t) => (scope ? t.matter === scope : !ids.length))
+      .filter((t) => !unassigned && (scope ? t.matter === scope : !ids.length))
       .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
     const history = messages.filter(
       (m) => m.scope === scope || (m.scope === undefined && matter === scope),
@@ -449,6 +464,10 @@ export function Chat({
       persist(plan.map((j) => (j.id === last.id ? { ...j, ...patch } : j)));
       message = { q: question, a: "Programación actualizada", job: last.id };
     } else if (schedule && !remember) {
+      if (unassigned && !ids.length) {
+        fail("Adjunta un documento para programar el informe.");
+        return;
+      }
       if (!schedule.next) {
         fail(
           "¿Cuándo? Añade una hora y una fecha futura, por ejemplo «mañana a las 9».",
@@ -513,7 +532,7 @@ export function Chat({
               w,
             ),
         );
-      const matches = list("chat")
+      const matches = (studio ? threads : list("chat"))
         .filter(
           (c) =>
             c.id !== chatId &&
@@ -673,9 +692,9 @@ export function Chat({
         ...(message.steps || []),
         "Aplicar skill · " + learned.name,
       ];
-    if (!current && !scope && !ids.length && message.source)
+    if (!studio && !current && !scope && !ids.length && message.source)
       message.scope = get(message.source)?.matter || scope;
-    if (mounted.current) setMatter(message.scope || "");
+    if (!studio && mounted.current) setMatter(message.scope || "");
     if (
       goal &&
       !message.job &&
@@ -701,8 +720,8 @@ export function Chat({
     save(
       {
         ...item,
-        messages: [...(item === current ? messages : []), message],
-        matter: message.scope,
+        messages: [...(item === current ? item.messages || [] : []), message],
+        matter: studio ? matter : message.scope,
         ids,
         tag:
           current?.tag === "Secundario"
