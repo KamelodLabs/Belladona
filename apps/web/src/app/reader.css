@@ -1,0 +1,186 @@
+.drawer:has(> .stack > :is(.reader, .comparison)) {
+  width: min(100vw, 1024px);
+  background: var(--soft);
+  overscroll-behavior: contain;
+  scroll-padding-top: 90px;
+}
+.drawer:has(> .stack > .comparison) {
+  width: min(100vw, 1300px);
+}
+.drawer > .stack:has(> .reader, > .comparison) {
+  padding-top: 0;
+}
+.drawer > .stack:has(> .reader, > .comparison) > .between:first-child {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 14px;
+  background: var(--soft);
+}
+.drawer > .stack:has(> .reader, > .comparison) > .between:first-child h2 {
+  font-size: 18px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.reader,
+.comparisonPages {
+  container-type: inline-size;
+  min-width: 0;
+  width: 100%;
+}
+.readerControls {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.readerControls small {
+  margin-right: auto;
+  overflow-wrap: anywhere;
+  font-size: 13px;
+}
+.readerControls button {
+  min-width: 36px;
+  padding: 6px;
+}
+.readerPaper {
+  width: min(100%, 860px);
+  margin-inline: auto;
+  padding: clamp(24px, 6cqw, 68px) clamp(18px, 7.5cqw, 80px);
+  border: 1px solid var(--rule);
+  border-radius: 4px;
+  font:
+    17px/1.7 Georgia,
+    serif;
+  box-shadow: 0 3px 10px #1b0d1e08;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.readerPaper :is(h1, h2, h3, h4, h5, h6) {
+  font-family: inherit;
+  line-height: 1.25;
+  letter-spacing: normal;
+  margin: 1.5em 0 0.6em;
+}
+.readerPaper h1 {
+  font-size: 1.85em;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.readerPaper h2 {
+  font-size: 1.4em;
+}
+.readerPaper h3 {
+  font-size: 1.2em;
+}
+.readerPaper p {
+  margin: 0 0 0.75em;
+  white-space: pre-wrap;
+}
+.readerPaper :is(ul, ol) {
+  padding-inline-start: 1.6em;
+  margin-block: 1em;
+}
+.readerPaper ul {
+  list-style: disc;
+}
+.readerPaper ol {
+  list-style: decimal;
+}
+.readerPaper > :first-child {
+  margin-top: 0;
+}
+.readerPaper > :last-child {
+  margin-bottom: 0;
+}
+.readerPaper table {
+  table-layout: fixed;
+  white-space: normal;
+  margin-block: 1.4em;
+  font-size: 0.93em;
+}
+.readerPaper td {
+  border: 1px solid var(--rule);
+  padding: 0.55em;
+  vertical-align: top;
+}
+.readerPaper td p {
+  margin: 0;
+}
+.readerPaper pre {
+  white-space: pre-wrap;
+}
+.readerPaper img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  max-height: 62dvh;
+  object-fit: contain;
+  margin: 1em auto;
+}
+.readerPaper mark {
+  background: #ffe495;
+  color: #392c19;
+}
+.reader .viewer {
+  height: 66dvh;
+}
+img.viewer {
+  object-fit: contain;
+}
+.inspector[data-reference-panel="true"] {
+  width: min(100%, max(420px, 36vw, var(--inspector)));
+}
+.inspector[data-reference-panel="true"] > .scroll {
+  padding: 14px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.comparisonPages.pair .readerPaper {
+  padding: clamp(18px, 3cqw, 44px);
+}
+.comparison .between,
+.comparison .flex {
+  flex-wrap: wrap;
+}
+.comparison .line a {
+  overflow-wrap: anywhere;
+}
+.comparison .pair select {
+  max-width: 100%;
+  width: 100%;
+}
+.portal:has(.reader) {
+  width: min(960px, 100%);
+}
+@container (max-width:520px) {
+  .readerPaper h1 {
+    font-size: 1.45em;
+  }
+  .readerPaper {
+    padding: 22px 18px;
+  }
+}
+@media (max-width: 900px) {
+  .inspector[data-reference-panel="true"] {
+    width: min(100%, 650px);
+  }
+  .readerControls button {
+    min-width: 42px;
+    min-height: 42px;
+  }
+  .drawer > .stack:has(> .reader, > .comparison) {
+    padding-inline: 10px;
+    gap: 10px;
+  }
+  .drawer:has(> .stack > .reader) {
+    border-radius: 0;
+  }
+  .comparisonPages.pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

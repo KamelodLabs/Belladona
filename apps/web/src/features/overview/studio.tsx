@@ -1,53 +1,48 @@
+import { useRibbon, LayoutInfo, RibbonPanel } from "./ribbon";
+import { usePageViews } from "./page-views";
+import { printStyle, templatePaper } from "./paper";
+import { PaperSettings } from "./paper-settings";
+import { DocumentReader, Viewer, isBinary } from "./reader";
+import { commentAnchors, mapNote } from "./comment-anchors";
+import { useComments } from "./comments";
 import { useView } from "./view";
-import { inspect, askText } from "./store";
+import { useStateDB, inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
-import { BubbleMenu, FloatingMenu } from "@tiptap/react/menus";
+import { BubbleMenu } from "@tiptap/react/menus";
 import {
+  Maximize2,
+  Minimize2,
+  Keyboard,
+  MessageSquarePlus,
   PanelLeft,
-  PanelRight,
+  Ellipsis,
   Plus,
-  Download,
+  Upload,
   Share2,
   X,
   History,
-  MessagesSquare,
   BookOpen,
-  Check,
 } from "lucide-react";
-import { useApp, go, open, update, visit, toast, download } from "./store";
-import { dateLabel, fold, snapshot, type Note, type Item } from "./model";
-import { plain, getFile, original, word, importFiles } from "./files";
-import { A, Btn, Header, Rows, Empty, Find } from "./ui";
+import { useApp, go, open, update, visit, toast } from "./store";
+import { DeliveryMenu } from "./delivery";
+import { VersionHistory } from "./version-history";
+import { fold, snapshot, row, type Item } from "./model";
+import { plain, importFiles } from "./files";
+import { A, Btn, Header, Rows, Find } from "./ui";
 import { extensions } from "./extensions";
-import { Toolbar, Format } from "./toolbar";
+import { Toolbar, Format, EditorMenu } from "./toolbar";
+import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
+import { useDrafting } from "./drafting";
+import {
+  fieldFrom,
+  pendingFields,
+  templateSource,
+  documentText,
+} from "./legal-fields";
 import { Chat } from "./assistant";
 import "katex/dist/katex.min.css";
-function Viewer({ d }: { d: Item }) {
-  const [url, set] = useState("");
-  useEffect(() => {
-    let link = "",
-      live = true;
-    original(d.file!)
-      .then((file) => {
-        if (live) {
-          link = URL.createObjectURL(file);
-          set(link);
-        }
-      })
-      .catch(() => toast("No se pudo abrir el archivo"));
-    return () => {
-      live = false;
-      URL.revokeObjectURL(link);
-    };
-  }, [d.file]);
-  return url ? (
-    <iframe className="viewer" src={url} title={d.name} />
-  ) : (
-    <Empty>No se pudo cargar la vista previa. Descarga el original.</Empty>
-  );
-}
 function locate(ed: Editor, quote: string) {
   let found = -1;
   ed.state.doc.descendants((node, pos) => {
@@ -68,7 +63,7 @@ function locate(ed: Editor, quote: string) {
   return true;
 }
 export default function Studio() {
-  const { current, list, get } = useApp();
+  const { current, list, get, editorRevision, p } = useApp();
   const [q, set] = useView<string>("search", "");
   const matches = (d: Item) =>
     fold([d.name, d.folio, get(d.matter)?.name, d.text].join(" ")).includes(
@@ -79,6 +74,7 @@ export default function Studio() {
     return (
       <>
         <Header title="Estudio">
+          <A to="/templates">Usar plantilla</A>
           <Btn
             className="primary"
             onClick={() => open("edit", { kind: "doc" })}
@@ -138,24 +134,32 @@ export default function Studio() {
         </section>
       </>
     );
-  return <Desk d={current} />;
+  return (
+    <Desk
+      key={JSON.stringify([current.id, editorRevision, p.role])}
+      d={current}
+    />
+  );
 }
+// A new options object makes BubbleMenu dispatch a transaction on every render.
+const selectionPosition = {
+  placement: "top",
+  offset: 8,
+  shift: { padding: 10 },
+  flip: true,
+} as const;
 function Desk({ d }: { d: Item }) {
   const { p, list, get } = useApp();
   const matter = get(d.matter),
     files = list("doc").filter((x) => x.matter === d.matter);
-  const [left, explore] = useState(() => window.innerWidth > 1150),
-    [right, panel] = useState(() =>
-      window.innerWidth > 900 ? "Asistente" : "",
-    ),
+  const [concentration, focusMode] = useState(false);
+  const [left, explore] = useState(false),
+    [right, panel] = useState(""),
     [mode, setMode] = useState(p.role === "Lector" ? "Lectura" : "Edición"),
-    [zoom, scale] = useView<number>("zoom", 100),
-    [selection, select] = useState(""),
-    [dual, split] = useState(false),
-    [source, show] = useState(""),
-    [prompt, ask] = useState("");
+    [source, show] = useState("");
   const [historyMode, track] = useState(d.tag === "Seguimiento");
-  const [pages, count] = useState(1);
+  const dismissedField = useRef<number | undefined>(undefined);
+  const [field, pickField] = useState<FieldTarget>();
   const [tabs, setTabs] = useState<string[]>(() => {
     try {
       return Array.from(
@@ -173,34 +177,77 @@ function Desk({ d }: { d: Item }) {
   useEffect(() => {
     sessionStorage.setItem("open:" + d.matter, JSON.stringify(tabs));
   }, [tabs, d.matter]);
-  const binary = !!d.file && /\.(pdf|png|jpg|jpeg)$/i.test(d.name);
+  const binary = isBinary(d);
   const ref = useRef<HTMLDivElement>(null);
+  const editWithAgent = useRef<(slash?: boolean) => boolean>(() => false);
   const ed = useEditor(
     {
-      extensions,
+      extensions: [...extensions, commentAnchors],
       content: d.json || plain(d.text || d.name),
       editable: mode === "Edición",
       immediatelyRender: false,
       shouldRerenderOnTransaction: true,
       editorProps: {
-        attributes: { "aria-label": "Documento editable", spellcheck: "true" },
+        handleTextInput(view, from, to, text) {
+          if (
+            text === "/" &&
+            from === to &&
+            view.editable &&
+            !view.composing &&
+            view.state.selection.empty &&
+            view.state.selection.$from.parent.type.name === "paragraph" &&
+            view.state.selection.$from.parent.content.size === 0
+          ) {
+            return editWithAgent.current(true);
+          }
+          return false;
+        },
+        handleClickOn(view, _pos, node, at) {
+          if (!view.editable || node.type.name !== "templateVariable")
+            return false;
+          pickField({ at, edit: fieldFrom(node.attrs) });
+          return true;
+        },
+        handleKeyDown(view, e) {
+          if (view.composing || e.isComposing) return false;
+          if (
+            view.editable &&
+            (e.ctrlKey || e.metaKey) &&
+            e.key.toLowerCase() === "j"
+          ) {
+            editWithAgent.current();
+            return true;
+          }
+          const { selection } = view.state;
+          const node = selection.$from.nodeAfter;
+          if (
+            !view.editable ||
+            e.key !== "Enter" ||
+            node?.type.name !== "templateVariable" ||
+            selection.to !== selection.from + 1
+          )
+            return false;
+          pickField({ at: selection.from, edit: fieldFrom(node.attrs) });
+          return true;
+        },
+        attributes: {
+          role: "textbox",
+          "aria-multiline": "true",
+          "aria-label": "Documento editable",
+          spellcheck: "true",
+        },
       },
-      onSelectionUpdate: ({ editor }) => {
-        const { from, to } = editor.state.selection;
-        select(editor.state.doc.textBetween(from, to, "\n"));
+      onTransaction: ({ editor, transaction }) => {
+        if (!transaction.docChanged && !transaction.selectionSet) return;
+        const next = mentionAtCaret(editor, transaction);
+        if (next && next.at === dismissedField.current) return;
+        dismissedField.current = undefined;
+        pickField(next);
       },
       onUpdate: ({ editor, transaction }) => {
         if (binary) return;
         const current = get(d.id) || d;
-        const mapped = current.notes?.map((n) =>
-          n.done
-            ? n
-            : {
-                ...n,
-                from: transaction.mapping.map(n.from, 1),
-                to: transaction.mapping.map(n.to, -1),
-              },
-        );
+        const mapped = current.notes?.map((n) => mapNote(n, transaction));
         const changes = {
           json: editor.getJSON(),
           text: editor.getText({ blockSeparator: "\n" }),
@@ -212,18 +259,35 @@ function Desk({ d }: { d: Item }) {
     },
     [d.id],
   );
-  useEffect(() => {
-    if (!ed || binary) return;
-    const measure = () =>
-      count(Math.max(1, Math.ceil(ed.view.dom.scrollHeight / 960)));
-    const observer = new ResizeObserver(measure);
-    observer.observe(ed.view.dom);
-    return () => observer.disconnect();
-  }, [ed, binary]);
-  const notes = d.notes || [];
+  const { begin, revision } = useDrafting(ed, d);
+  useLayoutEffect(() => {
+    editWithAgent.current = (slash = false) => {
+      if (slash && revision) return false;
+      begin(slash);
+      return true;
+    };
+  }, [begin, revision]);
+  const canvas = useRef<HTMLDivElement>(null);
+  const views = usePageViews(canvas, d, binary ? null : ed, {
+    fontFamily: p.font || "Georgia",
+    fontSize: Number(p.size || 16) + "px",
+  });
+  function showComments() {
+    focusMode(false);
+    explore(false);
+    panel("Comentarios");
+  }
+  const comments = useComments(
+    binary ? null : ed,
+    d,
+    right === "Comentarios",
+    showComments,
+    () => panel(""),
+  );
+
   const baseline = d.versions?.at(-1);
   const tracked =
-    historyMode && baseline && right === "Revisión"
+    historyMode && baseline && right === "Comentarios"
       ? diffWordsWithSpace(baseline.text, d.text || "", {
           timeout: 100,
           maxEditLength: 5000,
@@ -231,80 +295,55 @@ function Desk({ d }: { d: Item }) {
       : null;
   function tracking() {
     if (historyMode) {
-      panel("Revisión");
+      showComments();
       return;
     }
     update(
       d.id,
-      { tag: "Seguimiento", versions: [...(d.versions || []), snapshot(d)] },
+      {
+        tag: "Seguimiento",
+        versions: [
+          ...(d.versions || []),
+          snapshot(d, p.name, "Inicio del seguimiento"),
+        ],
+      },
       "Seguimiento activado",
     );
     track(true);
-    panel("Revisión");
+    showComments();
   }
   function endTracking(accepted: boolean) {
-    if (!baseline || !ed) return;
+    if (!baseline || !ed?.isEditable) return;
     if (!accepted)
       ed.commands.setContent(baseline.json || plain(baseline.text));
     update(
       d.id,
-      { tag: "", versions: [...(d.versions || []), snapshot(d)] },
+      {
+        tag: "",
+        versions: [
+          ...(d.versions || []),
+          snapshot(
+            d,
+            p.name,
+            accepted ? "Cambios aceptados" : "Antes de rechazar cambios",
+          ),
+        ],
+      },
       accepted ? "Cambios aceptados" : "Original restaurado",
     );
     track(false);
   }
-  const version = () =>
+  const version = (label?: string) =>
     historyMode
       ? toast("Finaliza el seguimiento antes de crear otra versión")
       : update(
           d.id,
           {
-            versions: [...(d.versions || []), snapshot(d)],
+            versions: [...(d.versions || []), snapshot(d, p.name, label)],
             status: "Guardado",
           },
           "Versión guardada",
         );
-  async function annotate(change: boolean, value?: string) {
-    if (!ed || binary) return;
-    const { from, to } = ed.state.selection;
-    const quote = ed.state.doc.textBetween(from, to, "\n");
-    const body =
-      value ||
-      (await askText(
-        change ? "Proponer reemplazo" : "Nuevo comentario",
-        change ? quote : "",
-      ));
-    if (!body) return;
-    update(
-      d.id,
-      { notes: [...notes, { from, to, quote, body, change }] },
-      change ? "Cambio propuesto" : "Comentario añadido",
-    );
-    panel("Revisión");
-  }
-  function resolve(n: Note, result: string) {
-    if (!ed) return;
-    if (n.change && result === "Aceptado") {
-      if (
-        n.from > n.to ||
-        n.from > ed.state.doc.content.size ||
-        (n.quote &&
-          ed.state.doc.textBetween(
-            Math.min(n.from, ed.state.doc.content.size),
-            Math.min(n.to, ed.state.doc.content.size),
-            "\n",
-          ) !== n.quote)
-      )
-        return toast("La selección cambió. Vuelve a proponer el cambio.");
-      version();
-      ed.view.dispatch(ed.state.tr.insertText(n.body, n.from, n.to));
-    }
-    update(
-      d.id,
-      { notes: notes.map((x) => (x === n ? { ...x, done: result } : x)) },
-      result,
-    );
-  }
   function resize(side: string, start: number, size: number) {
     const el = ref.current!;
     const move = (e: PointerEvent) =>
@@ -325,122 +364,316 @@ function Desk({ d }: { d: Item }) {
     window.addEventListener("pointerup", stop, { once: true });
   }
   const newDoc = () => open("edit", { kind: "doc", matter: d.matter });
-  const active = get(source);
+  const others = files.filter((f) => f.id !== d.id);
+  const active = others.find((f) => f.id === source);
+  const headings: { text: string; at: number; level: number }[] = [];
+  if (left && !binary)
+    ed?.state.doc.descendants((node, pos) => {
+      if (node.type.name !== "heading") return;
+      const text = node.textContent.trim();
+      if (
+        text &&
+        (pos !== 0 || fold(text) !== fold(d.name.replace(/\.[^.]+$/, "")))
+      )
+        headings.push({ text, at: pos + 1, level: Number(node.attrs.level) });
+    });
+  function togglePanel(name: string) {
+    explore(false);
+    panel(right === name ? "" : name);
+  }
+  const configuring = right === "Configurar página";
+  const canConfigure = !!ed?.isEditable && !historyMode && p.role !== "Lector";
+  function closeInspector() {
+    panel("");
+    if (configuring)
+      document
+        .querySelector<HTMLButtonElement>(
+          '.studioHeader [aria-label="Archivo"]',
+        )
+        ?.focus();
+  }
+  const error = useStateDB()?.error;
+  const ribbon = useRibbon(
+    !binary && !concentration && mode === "Edición" && p.role !== "Lector"
+      ? ed
+      : null,
+    p.pinRibbon === "yes",
+  );
+  const tools = ed && (
+    <Toolbar
+      ed={ed}
+      section={ribbon.tab}
+      insertField={() => {
+        ed.view.focus();
+        pickField({ at: ed.state.selection.from });
+      }}
+    />
+  );
+  const pending = pendingFields(d);
+  function concentrate(active: boolean) {
+    focusMode(active);
+    ed?.commands.focus();
+  }
   return (
     <>
-      <Header
-        title={d.name}
-        back={
-          matter
-            ? ["/cases/" + matter.id, matter.folio || "Expediente"]
-            : ["/library", "Biblioteca"]
-        }
-      >
-        <Btn label="Explorador" onClick={() => explore(!left)}>
-          <PanelLeft />
-        </Btn>
-        {!binary && (
-          <>
-            <Btn className="outline" onClick={version}>
-              Guardar versión
-            </Btn>
+      <header className="studioHeader">
+        <div className="documentStart">
+          <Btn
+            label="Explorador"
+            aria-pressed={left}
+            onClick={() => {
+              panel("");
+              explore(!left);
+            }}
+          >
+            <PanelLeft />
+          </Btn>
+          <div className="documentTitle">
+            <A to={matter ? "/cases/" + matter.id : "/library"}>
+              {matter ? matter.folio || "Expediente" : "Biblioteca"}
+            </A>
+            <h1 title={d.name}>{d.name}</h1>
+          </div>
+          {!binary && ed && (
+            <EditorMenu title="Archivo" icon={<Ellipsis />}>
+              <Btn
+                disabled={!canConfigure}
+                onClick={() => togglePanel("Configurar página")}
+              >
+                Configurar página
+              </Btn>
+              <Btn
+                disabled={historyMode || p.role === "Lector" || !ed}
+                onClick={async () => {
+                  const name = await askText(
+                    "Nombre de la plantilla. Se vaciarán los campos, el encabezado y el pie de página, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
+                  );
+                  if (!name || !ed) return;
+                  const json = templateSource(ed.getJSON());
+                  save(
+                    row("template", name, {
+                      json,
+                      text: documentText(json),
+                      paper: templatePaper(d.paper),
+                    }),
+                    "Plantilla guardada",
+                  );
+                }}
+              >
+                Guardar como plantilla
+              </Btn>
+              <A to="/templates">Usar plantilla</A>
+              <select
+                aria-label="Modo de edición"
+                value={mode}
+                disabled={p.role === "Lector"}
+                onChange={(e) => {
+                  revision?.close();
+                  setMode(e.target.value);
+                  ed.setEditable(e.target.value === "Edición", false);
+                }}
+              >
+                <option>Lectura</option>
+                <option>Edición</option>
+              </select>
+              <Btn
+                disabled={!ed.isEditable}
+                aria-pressed={historyMode}
+                onClick={tracking}
+              >
+                Control de cambios
+              </Btn>
+              <Btn
+                disabled={!ed.isEditable || historyMode}
+                onClick={() => comments.begin(true)}
+              >
+                Proponer cambio
+              </Btn>
+              <Btn onClick={() => inspect("compare", undefined, [d.id])}>
+                Comparar con otro documento
+              </Btn>
+            </EditorMenu>
+          )}
+        </div>
+        {!binary && ed && (
+          <div className="writingBar">
+            {mode !== "Edición" && <small>{mode}</small>}
+            {mode === "Edición" && p.role !== "Lector" && (
+              <>
+                {!ribbon.tab && tools}
+                {ribbon.nav}
+              </>
+            )}
+          </div>
+        )}
+        <div className="flex">
+          <Btn
+            label="Comentarios"
+            className={comments.hasDraft ? "hasDraft" : undefined}
+            aria-pressed={right === "Comentarios"}
+            onClick={() => togglePanel("Comentarios")}
+          >
+            <MessageSquarePlus />
+          </Btn>
+          {!binary && (
             <Btn
               label="Historial de versiones"
-              onClick={() => panel("Versiones")}
+              aria-pressed={right === "Versiones"}
+              onClick={() => togglePanel("Versiones")}
             >
               <History />
             </Btn>
-          </>
-        )}
-        <Btn
-          label="Descargar"
-          onClick={() => (binary ? getFile(d, true) : panel("Exportar"))}
-        >
-          <Download />
-        </Btn>
-        {matter && (
-          <Btn
-            label="Compartir"
-            disabled={historyMode}
-            onClick={() => open("share", { matter: d.matter, parent: d.id })}
-          >
-            <Share2 />
-          </Btn>
-        )}
-        <Btn
-          label="Panel lateral"
-          onClick={() => panel(right ? "" : "Asistente")}
-        >
-          <PanelRight />
-        </Btn>
-      </Header>
-      <div className="desk" ref={ref}>
+          )}
+          <DeliveryMenu d={d} studio />
+          {matter && (
+            <Btn
+              label="Compartir"
+              disabled={historyMode || pending || p.role === "Lector"}
+              onClick={() => open("share", { matter: d.matter, parent: d.id })}
+            >
+              <Share2 />
+            </Btn>
+          )}
+
+          {!binary && (
+            <Btn label="Concentración" onClick={() => concentrate(true)}>
+              <Maximize2 />
+            </Btn>
+          )}
+        </div>
+      </header>
+      {ribbon.tab && (
+        <RibbonPanel tab={ribbon.tab} key={ribbon.tab}>
+          {ribbon.tab === "Disposición" ? (
+            <LayoutInfo
+              paper={d.paper}
+              configure={() => togglePanel("Configurar página")}
+              disabled={!canConfigure}
+            />
+          ) : ribbon.tab === "Vista" ? (
+            views.options
+          ) : (
+            tools
+          )}
+        </RibbonPanel>
+      )}
+      <div
+        className="desk"
+        ref={ref}
+        data-concentration={concentration}
+        data-revision={!!revision}
+        onKeyDown={(e) => {
+          if (
+            e.nativeEvent.isComposing ||
+            document.querySelector("dialog[open],:popover-open")
+          )
+            return;
+          if (e.key === "Escape" && concentration && !field && !revision) {
+            e.preventDefault();
+            concentrate(false);
+          }
+          if (e.altKey && e.key === "F10") {
+            e.preventDefault();
+            const bubble = ref.current?.querySelector<HTMLElement>(".bubble");
+            const group = bubble?.checkVisibility({ visibilityProperty: true })
+              ? bubble
+              : document.querySelector(".studioHeader .toolbar, .ribbonTabs");
+            group
+              ?.querySelector<HTMLElement>(
+                "button:not(:disabled):not([tabindex='-1'])",
+              )
+              ?.focus();
+          }
+        }}
+      >
         {left && (
           <aside className="explorer stack">
             <div className="between">
-              <b>Explorador</b>
-              <Btn label="Nuevo documento" onClick={newDoc}>
-                <Plus />
-              </Btn>
+              <b>Documentos</b>
               <Btn label="Ocultar explorador" onClick={() => explore(false)}>
                 <X />
               </Btn>
             </div>
-            <small>{matter?.name || "Biblioteca"}</small>
-            {files.map((f) => (
-              <div key={f.id} className="between">
+            {p.role !== "Lector" && (
+              <>
+                <Btn className="start" onClick={newDoc}>
+                  <Plus /> Nuevo documento
+                </Btn>
+                <label className="outline upload">
+                  <Upload />
+                  Importar documentos
+                  <input
+                    type="file"
+                    multiple
+                    accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
+                    onChange={(e) => {
+                      void importFiles(
+                        Array.from(e.target.files || []),
+                        d.matter,
+                      );
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                <small>
+                  PDF, Word (.docx), texto, Markdown o imágenes JPG y PNG · 20
+                  MB por archivo
+                </small>
+              </>
+            )}
+            <strong>
+              {matter ? "Otros documentos del expediente" : "Sin expediente"}
+            </strong>
+            {!others.length && <small>No hay otros documentos.</small>}
+            {others.map((f) => (
+              <div className="explorerRow" key={f.id}>
                 <button
-                  className="clip"
                   draggable
                   onDragStart={(e) => e.dataTransfer.setData("doc", f.id)}
-                  aria-pressed={f.id === d.id}
                   onClick={() => visit(f)}
                 >
                   {f.name}
                 </button>
-                {f.id !== d.id && (
-                  <Btn
-                    label="Consultar en paralelo"
-                    onClick={() => {
-                      show(f.id);
-                      panel("Fuente");
-                    }}
-                  >
-                    <BookOpen />
-                  </Btn>
-                )}
+                <Btn
+                  label={"Consultar documento: " + f.name}
+                  onClick={() => {
+                    show(f.id);
+                    panel("Consultar documento");
+                    explore(false);
+                  }}
+                >
+                  <BookOpen />
+                </Btn>
               </div>
             ))}
-            <label className="outline upload">
-              Importar
-              <input
-                type="file"
-                multiple
-                onChange={(e) =>
-                  void importFiles(Array.from(e.target.files || []), d.matter)
-                }
-              />
-            </label>
-            <small>Índice del documento</small>
-            {!binary &&
-              ed
-                ?.getJSON()
-                .content?.filter((x) => x.type === "heading")
-                .map((h, i) => {
-                  const t =
-                    h.content
-                      ?.map((x) => ("text" in x ? x.text : ""))
-                      .join("") || "";
-                  return (
-                    <Btn
-                      className="start"
-                      key={i}
-                      onClick={() => locate(ed, t)}
-                    >
-                      {t}
-                    </Btn>
-                  );
-                })}
+            {!binary && (
+              <>
+                <strong>Índice del documento</strong>
+                {!headings.length && (
+                  <small>
+                    Aplica un estilo de título a cada sección para verla aquí.
+                  </small>
+                )}
+                {headings.map((h) => (
+                  <Btn
+                    key={h.at}
+                    className="outlineTarget"
+                    style={{ paddingLeft: 8 + 8 * (h.level - 1) }}
+                    onClick={() => {
+                      if (window.matchMedia("(max-width:1150px)").matches)
+                        explore(false);
+                      ed?.chain()
+                        .focus()
+                        .setTextSelection(h.at)
+                        .scrollIntoView()
+                        .run();
+                    }}
+                  >
+                    {h.text}
+                  </Btn>
+                ))}
+              </>
+            )}
             <div
               className="handle"
               onPointerDown={(e) =>
@@ -454,11 +687,22 @@ function Desk({ d }: { d: Item }) {
           </aside>
         )}
         <div className="editing">
+          {concentration && (
+            <div className="focusBar between">
+              <b>{d.name}</b>
+              <Btn
+                label="Salir de concentración"
+                onClick={() => concentrate(false)}
+              >
+                <Minimize2 />
+                Salir de concentración <kbd>Esc</kbd>
+              </Btn>
+            </div>
+          )}
           <div className="tabs">
             {tabs.map(
               (t) =>
-                get(t) &&
-                !get(t)?.trash && (
+                files.some((file) => file.id === t) && (
                   <div key={t} className="start">
                     <A
                       className={t === d.id ? "active" : ""}
@@ -470,7 +714,7 @@ function Desk({ d }: { d: Item }) {
                       label="Cerrar pestaña"
                       onClick={() => {
                         const next = tabs.filter(
-                          (i) => i !== t && get(i) && !get(i)?.trash,
+                          (i) => i !== t && files.some((file) => file.id === i),
                         );
                         setTabs(next);
                         sessionStorage.setItem(
@@ -494,117 +738,172 @@ function Desk({ d }: { d: Item }) {
           ) : (
             ed && (
               <>
-                <div className="between modes">
-                  <select
-                    aria-label="Modo de edición"
-                    value={mode}
-                    disabled={p.role === "Lector"}
-                    onChange={(e) => {
-                      setMode(e.target.value);
-                      ed.setEditable(e.target.value === "Edición", false);
-                      if (e.target.value === "Revisión") panel("Revisión");
-                    }}
-                  >
-                    <option>Lectura</option>
-                    <option>Edición</option>
-                    <option>Revisión</option>
-                  </select>
-                  <Btn aria-pressed={historyMode} onClick={tracking}>
-                    Control de cambios
-                  </Btn>
-                  <Btn onClick={() => annotate(true)}>Proponer cambio</Btn>
-                  <Btn onClick={() => inspect("compare", undefined, [d.id])}>
-                    Comparar
-                  </Btn>
-                  <Btn onClick={() => panel("Revisión")}>
-                    Comentarios ({notes.filter((n) => !n.done).length})
-                  </Btn>
-                </div>
-                {mode === "Edición" && <Toolbar ed={ed} annotate={annotate} />}
-                <div className="canvas">
-                  <div
-                    className="sheet"
-                    style={{
-                      fontFamily: p.font || "Georgia",
-                      fontSize: (Number(p.size || 16) * zoom) / 100 + "px",
-                    }}
-                  >
-                    <EditorContent editor={ed} />
-                    <BubbleMenu editor={ed} className="bubble">
-                      {mode === "Edición" && <Format ed={ed} />}
-                      <Btn onClick={() => annotate(false)}>Comentar</Btn>
-                      <select
-                        aria-label="Acción IA"
-                        value=""
-                        onChange={(e) => {
-                          panel("Asistente");
-                          ask(e.target.value + " · " + selection);
+                {mode === "Edición" && p.role !== "Lector" && (
+                  <>
+                    {field && (
+                      <FieldPicker
+                        ed={ed}
+                        matter={matter}
+                        key={
+                          field.at +
+                          ":" +
+                          (field.query ?? field.edit?.name ?? "menu")
+                        }
+                        target={field}
+                        exit={() => {
+                          dismissedField.current =
+                            field.query === undefined ? undefined : field.at;
+                          pickField(undefined);
                         }}
-                      >
-                        <option value="">IA</option>
-                        {[
-                          "Mejorar redacción",
-                          "Corregir ortografía",
-                          "Explicar",
-                          "Reformular",
-                          "Simplificar",
-                          "Ampliar",
-                          "Traducir",
-                          "Identificar riesgos",
-                          "Buscar fundamento",
-                          "Contrastar con guía",
-                        ].map((s) => (
-                          <option key={s}>{s}</option>
-                        ))}
-                      </select>
-                    </BubbleMenu>
-                    {mode === "Edición" && (
-                      <FloatingMenu editor={ed} className="bubble">
-                        <Btn
-                          onClick={() =>
-                            ed.chain().focus().toggleHeading({ level: 2 }).run()
-                          }
-                        >
-                          Título
-                        </Btn>
-                        <Btn
-                          onClick={() =>
-                            ed
-                              .chain()
-                              .focus()
-                              .toggleList("orderedList", "listItem")
-                              .run()
-                          }
-                        >
-                          Lista
-                        </Btn>
-                      </FloatingMenu>
+                      />
                     )}
+                  </>
+                )}
+                {!pending && <style media="print">{printStyle(d.paper)}</style>}
+                <div
+                  className="canvas"
+                  onInputCapture={ribbon.dismiss}
+                  ref={canvas}
+                  data-continuous={views.continuous}
+                  data-incomplete={pending}
+                  onKeyDownCapture={(e) => {
+                    if (
+                      !e.nativeEvent.isComposing &&
+                      e.altKey &&
+                      (e.ctrlKey || e.metaKey) &&
+                      e.key.toLowerCase() === "m" &&
+                      ed.isEditable
+                    ) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      comments.begin();
+                    }
+                  }}
+                  onClickCapture={(e) => {
+                    ribbon.dismiss();
+                    const anchor = (e.target as Element).closest<HTMLElement>(
+                      "[data-thread]",
+                    );
+                    if (anchor)
+                      comments.activate(Number(anchor.dataset.thread));
+                  }}
+                >
+                  <div className="sheet" style={views.style}>
+                    <EditorContent editor={ed} />
+                    <BubbleMenu
+                      editor={ed}
+                      className="bubble"
+                      role="group"
+                      aria-label="Formato de selección"
+                      options={selectionPosition}
+                    >
+                      {mode === "Edición" && <Format ed={ed} />}
+                      <Btn
+                        disabled={!ed.isEditable}
+                        label="Comentar"
+                        onClick={() => comments.begin()}
+                      >
+                        <MessageSquarePlus />
+                      </Btn>
+                      {mode === "Edición" && (
+                        <Btn
+                          label="Editar con el agente"
+                          className="selectionAgent"
+                          onClick={() => begin()}
+                        >
+                          Agente
+                        </Btn>
+                      )}
+                    </BubbleMenu>
                   </div>
-                </div>
-                <div className="between status">
-                  <small>
-                    ≈ {pages} pág. · {ed.getText().trim().split(/\s+/).length}{" "}
-                    palabras · v{(d.versions?.length || 0) + 1} · Local
-                  </small>
-                  <label>
-                    Zoom
-                    <input
-                      type="range"
-                      min="70"
-                      max="160"
-                      value={zoom}
-                      onChange={(e) => scale(+e.target.value)}
-                    />
-                    {zoom}%
-                  </label>
                 </div>
               </>
             )
           )}
+
+          <Chat
+            studio={{
+              revision,
+              begin:
+                !binary && mode === "Edición" && p.role !== "Lector"
+                  ? () => begin()
+                  : undefined,
+            }}
+            initial={d.matter}
+            document={d}
+            chat={list("chat").find(
+              (c) =>
+                c.parent === d.id &&
+                (c.matter || "") === (d.matter || "") &&
+                c.tag !== "Secundario",
+            )}
+            onQuote={(q) => {
+              if (binary) toast(q);
+              else if (ed) locate(ed, q);
+            }}
+          />
+          {ed && !binary && (
+            <div className="between status">
+              <EditorMenu title="Atajos de escritura" icon={<Keyboard />}>
+                <div className="stack shortcutList">
+                  <b>Atajos de escritura</b>
+                  <div className="between">
+                    Insertar campo <kbd>@</kbd>
+                  </div>
+                  <div className="between">
+                    Agente en línea vacía <kbd>/</kbd>
+                  </div>
+                  <div className="between">
+                    Editar con el agente <kbd>Ctrl/⌘ J</kbd>
+                  </div>
+                  <div className="between">
+                    Comentar selección <kbd>Ctrl/⌘ Alt M</kbd>
+                  </div>
+                  <div className="between">
+                    Ir a herramientas <kbd>Alt F10</kbd>
+                  </div>
+                  <div className="between">
+                    Alternar cinta <kbd>Ctrl F1</kbd>
+                  </div>
+                </div>
+              </EditorMenu>
+              <small>
+                {historyMode && "Seguimiento activo · "}
+                {ed.getText().trim().split(/\s+/).length} palabras · v
+                {(d.versions?.length || 0) + 1}
+              </small>
+              <small
+                role="status"
+                aria-label="Estado de guardado"
+                data-error={!!error}
+              >
+                {error
+                  ? "Sin guardar"
+                  : p.role === "Lector"
+                    ? "Solo lectura"
+                    : "Guardado local"}
+              </small>
+              {views.controls}
+            </div>
+          )}
         </div>
         {right && (
-          <aside className="inspector">
+          <aside
+            className="inspector"
+            data-paper={configuring}
+            onKeyDown={(e) => {
+              if (
+                configuring &&
+                e.key === "Escape" &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.stopPropagation();
+                closeInspector();
+              }
+            }}
+            data-comments={right === "Comentarios"}
+            data-reference-panel={right === "Consultar documento"}
+          >
             <div
               className="handle"
               onPointerDown={(e) =>
@@ -616,252 +915,87 @@ function Desk({ d }: { d: Item }) {
               }
             />
             <div className="between modes">
-              <select
-                aria-label="Panel"
-                value={right}
-                onChange={(e) => panel(e.target.value)}
-              >
-                {[
-                  "Asistente",
-                  "Revisión",
-                  "Versiones",
-                  "Fuente",
-                  "Exportar",
-                ].map((n) => (
-                  <option key={n}>{n}</option>
-                ))}
-              </select>
-              <Btn label="Segunda conversación" onClick={() => split(!dual)}>
-                <MessagesSquare />
-              </Btn>
-              <Btn label="Cerrar panel" onClick={() => panel("")}>
+              <b>{right}</b>
+              <Btn label="Cerrar panel" onClick={closeInspector}>
                 <X />
               </Btn>
             </div>
-            {right === "Asistente" ? (
-              <Chat
-                key={prompt}
-                chat={list("chat").find(
-                  (c) => c.parent === d.id && c.tag !== "Secundario",
-                )}
-                prompt={prompt}
-                initial={d.matter}
-                document={d}
-                selection={selection}
-                onQuote={(q) => {
-                  if (binary) toast(q);
-                  else if (ed) {
-                    locate(ed, q);
-                    if (window.innerWidth <= 900) panel("");
-                  }
-                }}
-                onSuggest={(t) => annotate(true, t)}
-              />
-            ) : (
-              <div className="stack pad scroll">
-                {right === "Fuente" && (
-                  <>
-                    <select
-                      aria-label="Documento fuente"
-                      value={source}
-                      onChange={(e) => show(e.target.value)}
-                    >
-                      <option value="">Selecciona documento</option>
-                      {files.map((f) => (
-                        <option value={f.id} key={f.id}>
-                          {f.name}
-                        </option>
-                      ))}
-                    </select>
-                    {active?.file && !active.text ? (
-                      <Viewer d={active} />
-                    ) : (
-                      <p className="pre">{active?.text}</p>
-                    )}
-                  </>
-                )}
-                {right === "Exportar" && (
-                  <>
-                    <small>
-                      DOCX básico conserva texto, tablas y marcas simples. Usa
-                      JSON para conservar la estructura de edición.
-                    </small>
-                    <Btn
-                      className="outline"
-                      onClick={() =>
-                        download(
-                          d.name.replace(/\.docx$/i, "") + ".docx",
-                          word(d),
-                        )
-                      }
-                    >
-                      Word básico
-                    </Btn>
-                    <Btn
-                      onClick={() =>
-                        download(
-                          d.name + ".json",
-                          JSON.stringify(d.json || ed?.getJSON()),
-                        )
-                      }
-                    >
-                      JSON Tiptap
-                    </Btn>
-                    <Btn
-                      onClick={() => download(d.name + ".txt", d.text || "")}
-                    >
-                      Texto
-                    </Btn>
-                    <Btn onClick={() => window.print()}>Imprimir / PDF</Btn>
-                    {d.file && (
-                      <Btn onClick={() => getFile(d, true)}>Original</Btn>
-                    )}
-                  </>
-                )}
-                {right === "Versiones" && (
-                  <>
-                    <Btn className="outline" onClick={version}>
-                      Guardar instantánea
-                    </Btn>
-                    {d.versions?.map((v, i) => (
-                      <article key={i}>
-                        <b>
-                          v{i + 1} · {dateLabel(v.at)}
-                        </b>
-                        <p className="cut">{v.text}</p>
-                        <Btn
-                          onClick={() => {
-                            version();
-                            ed?.commands.setContent(v.json || plain(v.text));
-                            toast("Versión restaurada");
-                          }}
-                        >
-                          Restaurar
-                        </Btn>
-                      </article>
-                    ))}
-                  </>
-                )}
-                {right === "Revisión" && (
-                  <>
-                    {historyMode && (
-                      <article className="stack">
-                        <b>Seguimiento de texto</b>
-                        <p className="pre">
-                          {tracked?.map((x, i) =>
-                            x.added ? (
-                              <ins key={i}>{x.value}</ins>
-                            ) : x.removed ? (
-                              <del key={i}>{x.value}</del>
-                            ) : (
-                              x.value
-                            ),
-                          ) || "Abre el comparador para revisar el documento."}
-                        </p>
-                        <Btn
-                          className="outline"
-                          onClick={() => endTracking(true)}
-                        >
-                          Aceptar todos
-                        </Btn>
-                        <Btn onClick={() => endTracking(false)}>
-                          Rechazar todos
-                        </Btn>
-                        <Btn
-                          onClick={() =>
-                            inspect("compare", undefined, [
-                              d.id,
-                              d.id,
-                              String((d.versions?.length || 1) - 1),
-                            ])
-                          }
-                        >
-                          Revisar uno a uno
-                        </Btn>
-                      </article>
-                    )}
-                    <Btn className="outline" onClick={() => annotate(false)}>
-                      Añadir comentario
-                    </Btn>
-                    {notes.map((n, i) => (
-                      <article key={i} className="stack">
-                        <small>
-                          {n.change ? "Sugerencia" : "Comentario"} ·{" "}
-                          {n.done || "Pendiente"}
-                        </small>
-                        {n.quote && (
-                          <Btn
-                            className="start"
-                            onClick={() => ed && locate(ed, n.quote)}
-                          >
-                            {n.quote}
-                          </Btn>
-                        )}
-                        <p>{n.body}</p>
-                        {n.replies?.map((r, j) => (
-                          <blockquote key={j}>{r}</blockquote>
-                        ))}
-                        {!n.done && (
-                          <div className="flex">
-                            <Btn
-                              onClick={async () => {
-                                const r = await askText("Respuesta");
-                                if (r)
-                                  update(d.id, {
-                                    notes: notes.map((x) =>
-                                      x === n
-                                        ? {
-                                            ...x,
-                                            replies: [...(x.replies || []), r],
-                                          }
-                                        : x,
-                                    ),
-                                  });
-                              }}
-                            >
-                              Responder
-                            </Btn>
-                            <Btn
-                              onClick={() =>
-                                resolve(n, n.change ? "Aceptado" : "Resuelto")
-                              }
-                            >
-                              <Check />
-                              {n.change ? "Aceptar" : "Resolver"}
-                            </Btn>
-                            {n.change && (
-                              <Btn onClick={() => resolve(n, "Rechazado")}>
-                                Rechazar
-                              </Btn>
-                            )}
-                          </div>
-                        )}
-                      </article>
-                    ))}
-                  </>
-                )}
-              </div>
-            )}
-          </aside>
-        )}
-        {dual && (
-          <aside className="inspector">
-            <Btn onClick={() => split(false)}>Cerrar segunda conversación</Btn>
-            <Chat
-              secondary
-              chat={list("chat").find(
-                (c) => c.parent === d.id && c.tag === "Secundario",
+            <div className="stack pad scroll">
+              {configuring && (
+                <PaperSettings
+                  doc={d}
+                  enabled={canConfigure}
+                  close={closeInspector}
+                />
               )}
-              initial={d.matter}
-              document={d}
-              onQuote={(q) => {
-                if (binary) toast(q);
-                else if (ed) {
-                  locate(ed, q);
-                  if (window.innerWidth <= 900) panel("");
-                }
-              }}
-            />
+              {right === "Consultar documento" &&
+                (active ? (
+                  <>
+                    <b>{active.name}</b>
+                    <DocumentReader key={active.id} doc={active} expand />
+                  </>
+                ) : (
+                  <p>El documento ya no está disponible.</p>
+                ))}
+              {right === "Versiones" && ed && !binary && (
+                <VersionHistory
+                  ed={ed}
+                  doc={d}
+                  save={version}
+                  tracking={historyMode}
+                />
+              )}
+              {right === "Versiones" && binary && (
+                <p>
+                  El historial solo está disponible en documentos editables.
+                </p>
+              )}
+              {right === "Comentarios" && (
+                <>
+                  {historyMode && (
+                    <article className="stack">
+                      <b>Seguimiento de texto</b>
+                      <p className="pre">
+                        {tracked?.map((x, i) =>
+                          x.added ? (
+                            <ins key={i}>{x.value}</ins>
+                          ) : x.removed ? (
+                            <del key={i}>{x.value}</del>
+                          ) : (
+                            x.value
+                          ),
+                        ) || "Abre el comparador para revisar el documento."}
+                      </p>
+                      <Btn
+                        className="outline"
+                        disabled={!ed?.isEditable}
+                        onClick={() => endTracking(true)}
+                      >
+                        Aceptar todos
+                      </Btn>
+                      <Btn
+                        disabled={!ed?.isEditable}
+                        onClick={() => endTracking(false)}
+                      >
+                        Rechazar todos
+                      </Btn>
+                      <Btn
+                        onClick={() =>
+                          inspect("compare", undefined, [
+                            d.id,
+                            d.id,
+                            String((d.versions?.length || 1) - 1),
+                          ])
+                        }
+                      >
+                        Revisar uno a uno
+                      </Btn>
+                    </article>
+                  )}
+                  {comments.rail}
+                </>
+              )}
+            </div>
           </aside>
         )}
       </div>

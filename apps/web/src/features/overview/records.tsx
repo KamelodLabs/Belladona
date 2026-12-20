@@ -1,3 +1,4 @@
+import { DeliveryMenu } from "./delivery";
 import { useView } from "./view";
 import {
   DndContext,
@@ -32,8 +33,17 @@ import {
   update,
   prefs,
   toast,
+  setRecordStars,
 } from "./store";
-import { day, stages, fold, row, dateLabel, type Item } from "./model";
+import {
+  day,
+  stages,
+  fold,
+  row,
+  dateLabel,
+  matchesRecord,
+  type Item,
+} from "./model";
 import {
   A,
   Btn,
@@ -46,7 +56,7 @@ import {
   Rows,
   Picker,
 } from "./ui";
-import { getFile, importFiles, csv } from "./files";
+import { importFiles, csv } from "./files";
 import { Shared } from "./sharing";
 import { Calendar } from "./tasks";
 
@@ -60,6 +70,10 @@ export function Records() {
     [order, sort] = useView<string>("order", ""),
     [checked, check] = useState<string[]>([]),
     [status, stage] = useView<string>("stage", "");
+  const [last, remember] = useState<
+    | { type: "stage"; id: string; before?: string; after: string }
+    | { type: "favorites"; changed: Item[] }
+  >();
   if (id && current?.kind === kind) return <Detail d={current} />;
   const all = list(kind);
   const upcoming = new Map<string, Item>();
@@ -76,19 +90,15 @@ export function Records() {
     (d) =>
       (!tag || d.tag === tag) &&
       (!status || status === d.status) &&
-      fold(
-        [
-          d.name,
-          d.folio,
-          d.email,
-          d.phone,
-          d.place,
-          d.tag,
-          d.owner,
-          get(d.client)?.name,
-        ].join(" "),
-      ).includes(fold(q)),
+      matchesRecord(q, d, get(d.client)),
   );
+  const selected = arr.filter((d) => checked.includes(d.id));
+  // A storage event in another tab can remove rows without changing our filters.
+  if (selected.length !== checked.length) check(selected.map((d) => d.id));
+  const canUndo =
+    last?.type === "stage"
+      ? all.some((d) => d.id === last.id && d.status === last.after)
+      : last?.changed.every((d) => arr.includes(d));
   if (order)
     arr.sort((a, b) =>
       (order === "name" ? a.name : deadline(a) || "z").localeCompare(
@@ -118,7 +128,11 @@ export function Records() {
   return (
     <>
       <Header title={clients ? "Clientes" : "Expedientes"}>
-        <Btn className="primary" onClick={() => open("edit", { kind })}>
+        <Btn
+          className="primary"
+          disabled={p.role === "Lector"}
+          onClick={() => open("edit", { kind })}
+        >
           <Plus />
           Nuevo {label}
         </Btn>
@@ -143,11 +157,11 @@ export function Records() {
               }}
             >
               <option value="">Todos los tipos</option>
-              {Array.from(new Set(all.map((d) => d.tag).filter(Boolean))).map(
-                (t) => (
-                  <option key={t}>{t}</option>
-                ),
-              )}
+              {Array.from(
+                new Set([tag, ...all.map((d) => d.tag)].filter(Boolean)),
+              ).map((t) => (
+                <option key={t}>{t}</option>
+              ))}
             </select>
             {!clients && (
               <select
@@ -159,7 +173,7 @@ export function Records() {
                 }}
               >
                 <option value="">Todas las etapas</option>
-                {Array.from(new Set(all.map((d) => d.status))).map((t) => (
+                {stages.map((t) => (
                   <option key={t}>{t}</option>
                 ))}
               </select>
@@ -198,10 +212,23 @@ export function Records() {
             <Btn
               onClick={async () => {
                 const n = await askText("Nombre de la vista");
-                if (n)
-                  prefs({
-                    [page + "-" + n]: JSON.stringify([q, tag, status, order]),
-                  });
+                if (!n) return;
+                const key = page + "-" + n;
+                const value = JSON.stringify([q, tag, status, order]);
+                if (
+                  p[key] &&
+                  p[key] !== value &&
+                  !(await askText(
+                    "¿Reemplazar los filtros y el orden de la vista «" +
+                      n +
+                      "»?",
+                    "",
+                    true,
+                  ))
+                )
+                  return;
+                prefs({ [key]: value });
+                toast("Vista guardada");
               }}
             >
               Guardar vista
@@ -241,12 +268,39 @@ export function Records() {
             ))}
           </div>
         )}
-        {!!checked.length && (
-          <div className="flex">
-            {checked.length} seleccionados
+        {last && canUndo && p.role !== "Lector" && (
+          <div className="flex" role="status">
+            {last.type === "stage"
+              ? get(last.id)?.name + " · " + last.after
+              : "Favoritos añadidos: " + last.changed.length}
             <Btn
               onClick={() => {
-                checked.forEach((id) => update(id, { star: true }));
+                if (last.type === "stage")
+                  update(
+                    last.id,
+                    { status: last.before },
+                    "Cambio de etapa deshecho",
+                  );
+                else setRecordStars(last.changed, false);
+                remember(undefined);
+              }}
+            >
+              Deshacer
+            </Btn>
+          </div>
+        )}
+        {!!selected.length && (
+          <div className="flex">
+            <span>
+              {selected.length}{" "}
+              {selected.length === 1 ? "seleccionado" : "seleccionados"}
+            </span>
+            <Btn
+              disabled={p.role === "Lector"}
+              onClick={() => {
+                const changed = setRecordStars(selected, true);
+                if (changed.length) remember({ type: "favorites", changed });
+                else toast("La selección ya está en favoritos");
                 check([]);
               }}
             >
@@ -335,6 +389,7 @@ export function Records() {
                           </Btn>
                         ) : !clients && i === 3 ? (
                           <Btn
+                            disabled={!deadline(d) && p.role === "Lector"}
                             className={
                               deadline(d) && deadline(d).slice(0, 10) <= day()
                                 ? "danger"
@@ -361,6 +416,12 @@ export function Records() {
                             value={d.status}
                             onChange={(e) => {
                               check([]);
+                              remember({
+                                type: "stage",
+                                id: d.id,
+                                before: d.status,
+                                after: e.target.value,
+                              });
                               update(
                                 d.id,
                                 { status: e.target.value },
@@ -396,7 +457,7 @@ export function Records() {
   );
 }
 function Detail({ d }: { d: Item }) {
-  const { tab = "summary", get, list } = useApp();
+  const { tab = "summary", get, list, p } = useApp();
   const client = d.kind === "client",
     base = "/cases/" + d.id;
   const tabs = [
@@ -424,6 +485,7 @@ function Detail({ d }: { d: Item }) {
           <>
             <Btn
               className="outline"
+              disabled={p.role === "Lector"}
               onClick={() => open("share", { matter: d.id })}
             >
               <Share2 />
@@ -457,6 +519,7 @@ function Detail({ d }: { d: Item }) {
               <h2>Expedientes</h2>
               <Btn
                 className="primary"
+                disabled={p.role === "Lector"}
                 onClick={() => open("edit", { kind: "case", parent: d.id })}
               >
                 Nuevo expediente
@@ -495,6 +558,7 @@ function Detail({ d }: { d: Item }) {
                   <div className="between">
                     <h2>Documentos recientes</h2>
                     <Btn
+                      disabled={p.role === "Lector"}
                       onClick={() =>
                         open("edit", { kind: "doc", matter: d.id })
                       }
@@ -525,6 +589,7 @@ function Detail({ d }: { d: Item }) {
                     )}
                     <Btn
                       className="outline"
+                      disabled={p.role === "Lector"}
                       onClick={() =>
                         open("edit", { kind: "task", matter: d.id })
                       }
@@ -548,6 +613,7 @@ function Detail({ d }: { d: Item }) {
                       <input
                         type="checkbox"
                         checked={!!d.memory}
+                        disabled={p.role === "Lector"}
                         onChange={() =>
                           update(
                             d.id,
@@ -592,6 +658,7 @@ export function Activity({ id }: { id?: string }) {
   const { list, get, tab, page } = useApp();
   const [q, set] = useView<string>("activity", "");
   const preview = page === "cases" && (!tab || tab === "summary");
+  const linked = new Set<string>();
   const events = list("event").filter(
     (d) =>
       (!id || d.matter === id) &&
@@ -612,25 +679,34 @@ export function Activity({ id }: { id?: string }) {
             </small>
           </span>
         );
-        return !preview &&
+        if (
+          !preview &&
           target &&
+          !linked.has(target.id) &&
+          target.id !== id &&
+          (!id || target.matter === id) &&
           !target.trash &&
           ["doc", "case", "client", "chat", "task", "review", "share"].includes(
             target.kind,
-          ) ? (
-          <Btn
-            key={d.id}
-            className="start line"
-            onClick={() =>
-              ["doc", "case", "client", "chat"].includes(target.kind)
-                ? inspect(target.kind, target.id)
-                : visit(target)
-            }
-          >
-            {content}
-            <ChevronRight />
-          </Btn>
-        ) : (
+          )
+        ) {
+          linked.add(target.id);
+          return (
+            <Btn
+              key={d.id}
+              className="start line"
+              onClick={() =>
+                ["doc", "case", "client", "chat"].includes(target.kind)
+                  ? inspect(target.kind, target.id)
+                  : visit(target)
+              }
+            >
+              {content}
+              <ChevronRight />
+            </Btn>
+          );
+        }
+        return (
           <div key={d.id} className="line">
             {content}
           </div>
@@ -664,7 +740,13 @@ export function Library() {
 }
 export function Files({ matter }: { matter?: string }) {
   const { list, get, db, id, sub } = useApp();
-  const folder = get(matter ? sub : id);
+  const targetFolder = get(matter ? sub : id);
+  const folder =
+    targetFolder?.kind === "folder" &&
+    !targetFolder.trash &&
+    (!matter || targetFolder.matter === matter)
+      ? targetFolder
+      : undefined;
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
     useSensor(TouchSensor, {
@@ -680,8 +762,9 @@ export function Files({ matter }: { matter?: string }) {
     [grid, toggle] = useView<boolean>("grid", false),
     [ids, select] = useState<string[]>([]),
     [filter, change] = useView<string>("filter", "Todos"),
-    [scope, limit] = useView<string>("scope", matter || folder?.matter || ""),
+    [requestedScope, limit] = useView<string>("scope", ""),
     [busy, loading] = useState(false);
+  const scope = matter || folder?.matter || requestedScope;
   const base = matter ? "/cases/" + matter + "/docs" : "/library";
   const ancestors: Item[] = [];
   for (let f = folder; f && !ancestors.includes(f); f = get(f.parent))
@@ -716,6 +799,8 @@ export function Files({ matter }: { matter?: string }) {
     return false;
   }
   if (filter === "Recientes") all.sort((a, b) => b.at - a.at);
+  const visible = ids.filter((id) => all.some((d) => d.id === id));
+  if (visible.length !== ids.length) select(visible);
   const upload = async (files: File[]) => {
     loading(true);
     await importFiles(files, scope, folder?.id);
@@ -907,7 +992,7 @@ export function Files({ matter }: { matter?: string }) {
               Limpiar filtros
             </Btn>
           )}
-          {!matter && (
+          {!matter && !folder?.matter && (
             <Picker
               kind="case"
               value={scope}
@@ -1087,11 +1172,7 @@ export function Files({ matter }: { matter?: string }) {
                 ) : (
                   <>
                     <Favorite d={d} />
-                    {d.kind === "doc" && (
-                      <Btn label="Descargar" onClick={() => getFile(d)}>
-                        <Download />
-                      </Btn>
-                    )}
+                    {d.kind === "doc" && <DeliveryMenu d={d} />}
                     <Edit d={d} />
                   </>
                 )}
