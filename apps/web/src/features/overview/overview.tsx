@@ -1,4 +1,5 @@
 "use client";
+import { DocumentReader, isBinary } from "./reader";
 import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -195,11 +196,16 @@ function Route() {
 }
 function ContextPanel() {
   const { panel } = useStateDB()!;
-  const { get, list } = useApp();
+  const { get, list, p } = useApp();
   if (!panel) return null;
   const { kind, id, ids } = panel;
   const d = get(id);
   const matter = d?.kind === "case" ? d.id : d?.matter;
+  const parent = get(d?.matter);
+  const subject =
+    parent?.name === d?.name.replace(/\.[^.]+$/, "")
+      ? parent?.folio
+      : parent?.name;
   const heading =
     kind === "ask"
       ? d
@@ -235,7 +241,9 @@ function ContextPanel() {
               <Favorite d={d} />
               <Btn className="primary" onClick={() => visit(d)}>
                 {kind === "doc"
-                  ? "Editar en Estudio"
+                  ? isBinary(d) || p.role === "Lector"
+                    ? "Abrir en Estudio"
+                    : "Editar en Estudio"
                   : kind === "case"
                     ? "Abrir expediente"
                     : "Abrir cliente"}
@@ -251,22 +259,32 @@ function ContextPanel() {
                 </Btn>
               )}
             </div>
-            <small>
-              {[
-                d.folio,
-                d.tag,
-                d.status,
-                d.email,
-                d.phone,
-                get(d.client)?.name,
-                get(d.matter)?.name,
-              ]
-                .filter(Boolean)
-                .join(" · ")}
-            </small>
-            <article className="excerpt">
-              {d.text || "Sin texto disponible"}
-            </article>
+            {kind === "doc" ? (
+              <DocumentReader
+                doc={d}
+                caption={[d.status, subject].filter(Boolean).join(" · ")}
+              />
+            ) : (
+              <>
+                {" "}
+                <small>
+                  {[
+                    d.folio,
+                    d.tag,
+                    d.status,
+                    d.email,
+                    d.phone,
+                    get(d.client)?.name,
+                    get(d.matter)?.name,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </small>
+                <article className="excerpt">
+                  {d.text || "Sin texto disponible"}
+                </article>
+              </>
+            )}{" "}
             {kind === "case" && (
               <>
                 <h3>Próximas tareas</h3>
@@ -300,6 +318,8 @@ function Workspace() {
       ? "tools"
       : page;
   const portal = page === "p";
+  const firmLabel =
+    p.firm + " · " + (p.role === "Lector" ? "Solo lectura" : "Demo");
   const tiny = p.sidebar === "mini";
   useEffect(() => {
     document.documentElement.dataset.theme = p.theme;
@@ -389,6 +409,7 @@ function Workspace() {
           <Btn
             className="primary"
             label="Crear nuevo"
+            disabled={p.role === "Lector"}
             onClick={() => {
               set(false);
               open("create", {
@@ -457,9 +478,11 @@ function Workspace() {
                 .join("")
                 .slice(0, 2)}
             </b>
-            <span className="clip">
+            <span className="clip" title={p.name}>
               {p.name}
-              <small>{p.firm} · Demo</small>
+              <small className="clip" title={firmLabel}>
+                {firmLabel}
+              </small>
             </span>
             <Settings2 />
           </A>
@@ -550,6 +573,7 @@ function Workspace() {
             )}
             <Btn
               label="Crear"
+              disabled={p.role === "Lector"}
               onClick={() =>
                 open("create", {
                   matter:

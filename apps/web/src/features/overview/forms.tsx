@@ -1,6 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { row, day, stages, type Kind } from "./model";
-import { open, useApp, save, close, visit, reset, toast } from "./store";
+import {
+  open,
+  useApp,
+  save,
+  saveTogether,
+  close,
+  visit,
+  reset,
+  toast,
+} from "./store";
 import { Btn, Modal, Field, DialogActions, opts, names, Multi } from "./ui";
 import { importFiles } from "./files";
 import { ShareForm } from "./sharing";
@@ -68,7 +77,14 @@ function RecordForm() {
       ),
     ),
   );
-  const clients = opts(list("client"));
+  const submitting = useRef(false);
+  const clients = list("client");
+  const [clientId, setClientId] = useState(d?.client || m.parent || "");
+  const newClient = clientId === "new";
+  const unavailable =
+    !!clientId &&
+    !newClient &&
+    !clients.some((client) => client.id === clientId);
   const rich = ["guide", "tool", "flow", "form", "template"].includes(kind);
   return (
     <Modal title={(d ? "Editar " : "Crear ") + names[kind].toLowerCase()}>
@@ -76,7 +92,8 @@ function RecordForm() {
         className="stack"
         onSubmit={async (e) => {
           e.preventDefault();
-          if (busy) return;
+          if (submitting.current) return;
+          if (p.role === "Lector") return toast("Tu perfil es de solo lectura");
           const fd = new FormData(e.currentTarget);
           const values = Object.fromEntries(
             Array.from(fd.entries()).filter(
@@ -84,20 +101,41 @@ function RecordForm() {
             ),
           );
           if (!values.name.trim()) return toast("Escribe un nombre");
-          if (values.newClient?.trim()) {
+          if (kind === "case" && unavailable)
+            return toast("Selecciona un cliente disponible");
+          if (kind === "case" && newClient && !values.newClient?.trim())
+            return toast("Escribe el nombre del cliente");
+          if (kind === "doc" || kind === "folder") {
+            const parent =
+              kind === "doc" ? values.parent : d?.parent || m.parent;
+            const folder = get(parent);
+            if (
+              parent &&
+              (folder?.kind !== "folder" ||
+                folder.trash ||
+                (folder.matter && folder.matter !== values.matter))
+            )
+              return toast("Elige una carpeta del mismo expediente");
+          }
+          submitting.current = true;
+          const changes = [];
+          if (kind === "case" && newClient) {
             const client = row("client", values.newClient.trim(), {
               email: values.newEmail,
+              phone: values.newPhone,
             });
-            save(client, "Cliente creado", true);
+            changes.push({ item: client, event: "Cliente creado" });
             values.client = client.id;
           }
           delete values.newClient;
           delete values.newEmail;
+          delete values.newPhone;
           const result = {
             ...(d || row(kind, values.name, { matter, parent: m.parent })),
             ...values,
             ids,
           };
+          if (kind === "case") delete result.parent;
           if (kind === "case" || kind === "tool")
             result.memory = fd.has("memory");
           if (kind === "task" && !result.status) result.status = "Pendiente";
@@ -108,17 +146,16 @@ function RecordForm() {
               "/" +
               String(list("case").length + 1).padStart(4, "0");
           setBusy(true);
-          save(
-            result,
-            d
+          changes.push({
+            item: result,
+            event: d
               ? "Cambios guardados"
               : names[kind] +
-                  (["task", "folder", "guide", "tool", "template"].includes(
-                    kind,
-                  )
-                    ? " creada"
-                    : " creado"),
-          );
+                (["task", "folder", "guide", "tool", "template"].includes(kind)
+                  ? " creada"
+                  : " creado"),
+          });
+          saveTogether(changes);
           if (creatingCase) {
             for (const id of ids) {
               const file = get(id);
@@ -151,17 +188,37 @@ function RecordForm() {
           />
           {kind === "case" && (
             <>
-              <Field
-                name="client"
-                title="Cliente"
-                options={clients}
-                value={d?.client || m.parent}
-              />
-              <details>
-                <summary>O registrar un nuevo cliente</summary>
-                <Field name="newClient" title="Nombre del cliente" />
-                <Field name="newEmail" title="Correo" type="email" />
-              </details>
+              <label>
+                Cliente
+                <select
+                  name="client"
+                  value={clientId}
+                  onChange={(e) => setClientId(e.target.value)}
+                >
+                  <option value="">Sin asignar</option>
+                  <option value="new">Registrar nuevo cliente</option>
+                  {unavailable && (
+                    <option disabled value={clientId}>
+                      Cliente no disponible
+                    </option>
+                  )}
+                  {clients.map((client) => (
+                    <option key={client.id} value={client.id}>
+                      {[client.name, client.email || client.phone]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <fieldset hidden={!newClient} disabled={!newClient}>
+                <legend>Nuevo cliente</legend>
+                <div className="stack">
+                  <Field name="newClient" title="Nombre del cliente" required />
+                  <Field name="newEmail" title="Correo" type="email" />
+                  <Field name="newPhone" title="Teléfono" type="tel" />
+                </div>
+              </fieldset>
               <div className="pair">
                 <Field
                   name="folio"

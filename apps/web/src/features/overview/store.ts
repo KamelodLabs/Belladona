@@ -1,6 +1,14 @@
 import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
-import { dataKey, seed, row, type DB, type Item, type Kind } from "./model";
+import {
+  dataKey,
+  seed,
+  row,
+  linkStatus,
+  type DB,
+  type Item,
+  type Kind,
+} from "./model";
 type DialogState = {
   action: string;
   id?: string;
@@ -10,6 +18,7 @@ type DialogState = {
   parent?: string;
 };
 type State = {
+  editorRevision?: number;
   running?: { name: string; controller: AbortController }[];
   question?: {
     title: string;
@@ -36,7 +45,28 @@ function load() {
     const db: DB = saved ? JSON.parse(saved) : seed();
     if (!Array.isArray(db.items) || !db.prefs) throw Error();
     if (!saved) localStorage.setItem(dataKey, JSON.stringify(db));
-    emit({ db, path: location.pathname, error: "" });
+    const previous = state;
+    const [page, id] = location.pathname.split("/").slice(1);
+    // A remote edit replaces the ProseMirror state, including its undo history.
+    const refresh =
+      previous &&
+      page === "studio" &&
+      id &&
+      (previous.db.prefs.role !== db.prefs.role ||
+        JSON.stringify(previous.db.items.find((d) => d.id === id)) !==
+          JSON.stringify(db.items.find((d) => d.id === id)));
+    if (refresh) {
+      previous.question?.resolve("");
+      emit({
+        db,
+        path: location.pathname,
+        error: "",
+        editorRevision: (previous.editorRevision || 0) + 1,
+        question: undefined,
+        modal: undefined,
+      });
+      toast("Se actualizó el editor por cambios en otra pestaña.");
+    } else emit({ db, path: location.pathname, error: "" });
   } catch {
     emit({
       db: state?.db || seed(),
@@ -81,12 +111,13 @@ export const useStateDB = () =>
     () => undefined,
   );
 export function useApp() {
-  const { db, path, modal } = useStateDB()!;
+  const { db, path, modal, editorRevision } = useStateDB()!;
   const [page = "assistant", id, tab, sub] = path.split("/").filter(Boolean);
   const get = (key?: string) => db.items.find((d) => d.id === key);
   const list = (k: Kind) => db.items.filter((d) => d.kind === k && !d.trash);
   return {
     db,
+    editorRevision,
     path,
     modal,
     page,
@@ -138,23 +169,65 @@ export const reset = () => {
 export function prefs(values: Record<string, string>) {
   commit({ ...state!.db, prefs: { ...state!.db.prefs, ...values } });
 }
+export function acceptsDelivery(share: Item) {
+  const latest = state?.db.items.find((d) => d.id === share.id);
+  return (
+    latest?.kind === "share" &&
+    !latest.trash &&
+    latest.at === share.at &&
+    latest.matter === share.matter &&
+    ["Activo", "Completado"].includes(linkStatus(latest))
+  );
+}
 export function save(item: Item, event = "", silent = false) {
+  saveTogether([{ item, event }], silent);
+}
+export function saveTogether(
+  changes: { item: Item; event: string }[],
+  silent = false,
+) {
   const { db } = state!;
   if (db.prefs.role === "Lector" && !state!.path.startsWith("/p/")) {
     toast("Tu perfil es de solo lectura");
     return;
   }
-  const items = db.items.filter((d) => d.id !== item.id);
-  items.unshift({ ...item, at: Date.now() });
-  if (event)
-    items.unshift(
-      row("event", event + " · " + item.name, {
-        matter: item.kind === "case" ? item.id : item.matter,
-        parent: item.id,
-        owner: state!.path.startsWith("/p/") ? "Cliente" : db.prefs.name,
-      }),
-    );
-  if (commit({ ...db, items }) && event && !silent) toast(event);
+  const items = db.items.filter(
+    (d) => !changes.some(({ item }) => d.id === item.id),
+  );
+  for (const { item, event } of changes) {
+    items.unshift({ ...item, at: Date.now() });
+    if (event)
+      items.unshift(
+        row("event", event + " · " + item.name, {
+          matter: item.kind === "case" ? item.id : item.matter,
+          parent: item.id,
+          owner: state!.path.startsWith("/p/") ? "Cliente" : db.prefs.name,
+        }),
+      );
+  }
+  const notice = changes.at(-1)?.event;
+  if (commit({ ...db, items }) && notice && !silent) toast(notice);
+}
+export function canRestore(doc: Item) {
+  return doc.tag !== "Seguimiento" && canWriteDocument(doc);
+}
+export function canWriteDocument(doc: Item) {
+  // A storage event may still be queued when a confirmation is accepted.
+  try {
+    if (
+      state?.error ||
+      localStorage.getItem(dataKey) !== JSON.stringify(state?.db)
+    )
+      return false;
+  } catch {
+    return false;
+  }
+  return (
+    state?.path === "/studio/" + doc.id &&
+    state.db.prefs.role !== "Lector" &&
+    state.db.items.find((d) => d.id === doc.id) === doc &&
+    !doc.trash
+  );
 }
 export function update(
   id: string,
@@ -164,6 +237,26 @@ export function update(
 ) {
   const d = state!.db.items.find((i) => i.id === id);
   if (d) save({ ...d, ...fields }, event, silent);
+}
+export function setRecordStars(records: Item[], star: boolean) {
+  const { db } = state!;
+  if (db.prefs.role === "Lector") return [];
+  const selected = new Set(records);
+  const changed: Item[] = [];
+  const items = db.items.map((item) => {
+    if (
+      !selected.has(item) ||
+      item.trash ||
+      !!item.star === star ||
+      !["client", "case"].includes(item.kind)
+    )
+      return item;
+    const updated = { ...item, star };
+    changed.push(updated);
+    return updated;
+  });
+  if (changed.length) commit({ ...db, items });
+  return changed;
 }
 export const routes: Partial<Record<Kind, string>> = {
   case: "cases",
