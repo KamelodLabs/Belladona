@@ -1560,3 +1560,124 @@ blockquote {
     min-height: 38px;
   }
 }
+
+.inspector[data-paper="true"] {
+  width: min(100%, max(310px, var(--inspector)));
+  gap: 0;
+}
+.inspector[data-paper="true"] > .modes {
+  padding: 10px 16px;
+  font-size: 15px;
+}
+.inspector[data-paper="true"] > .scroll {
+  padding: 0;
+  flex: 1;
+}
+.paperSettings {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  font-size: 14px;
+}
+.paperFields {
+  padding: 12px 18px 18px;
+  scroll-padding-block: 14px;
+  overscroll-behavior: contain;
+  gap: 10px;
+  flex: 1;
+}
+.paperSample {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 24px;
+  padding: 12px 8px;
+  background: var(--soft);
+  border-radius: var(--round);
+  flex-shrink: 0;
+  font-variant-numeric: tabular-nums;
+}
+.paperSample svg {
+  width: 42%;
+  height: 92px;
+  filter: drop-shadow(0 2px 3px #0002);
+}
+.paperSample b,
+.paperSample output,
+.paperSample small {
+  display: block;
+}
+.paperSample output {
+  margin: 3px 0 7px;
+}
+.paperChoices {
+  display: flex;
+  padding: 3px;
+  border-radius: var(--round);
+  background: var(--soft);
+}
+.paperChoices button {
+  flex: 1;
+  padding-inline: 6px;
+  font-size: 13px;
+}
+.paperChoices button[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: var(--shadow);
+  color: var(--wine);
+  font-weight: 600;
+}
+.paperMargins {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.paperFields input,
+.paperFields select {
+  padding-block: 7px;
+  font-weight: 400;
+}
+@media (min-width: 621px) {
+  .paperFields {
+    gap: 8px;
+  }
+  .paperFields label {
+    gap: 4px;
+  }
+  .paperFields input,
+  .paperFields select {
+    padding-block: 6px;
+  }
+  .paperSample {
+    padding-block: 8px;
+  }
+  .paperChoices button {
+    min-height: 30px;
+    padding-block: 3px;
+  }
+}
+.paperFields > b {
+  margin-top: 6px;
+}
+.paperApply {
+  border-top: 1px solid var(--rule);
+  padding: 10px 16px;
+}
+.paperApply [role="alert"] {
+  display: block;
+  margin-bottom: 8px;
+  color: var(--wine);
+}
+@media (max-width: 620px) {
+  .inspector[data-paper="true"] {
+    width: 100%;
+  }
+  .paperFields input,
+  .paperFields select {
+    font-size: 16px;
+  }
+  .paperSettings button {
+    min-height: 40px;
+  }
+}

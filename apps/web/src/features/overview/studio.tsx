@@ -1,3 +1,5 @@
+import { templatePaper } from "./paper";
+import { PaperSettings } from "./paper-settings";
 import { DocumentReader, Viewer, isBinary } from "./reader";
 import { commentAnchors, mapNote } from "./comment-anchors";
 import { useComments } from "./comments";
@@ -382,6 +384,17 @@ function Desk({ d }: { d: Item }) {
     explore(false);
     panel(right === name ? "" : name);
   }
+  const configuring = right === "Configurar página";
+  const canConfigure = !!ed?.isEditable && !historyMode && p.role !== "Lector";
+  function closeInspector() {
+    panel("");
+    if (configuring)
+      document
+        .querySelector<HTMLButtonElement>(
+          '.studioHeader [aria-label="Archivo"]',
+        )
+        ?.focus();
+  }
   const pending = pendingFields(d);
   function concentrate(active: boolean) {
     focusMode(active);
@@ -410,15 +423,25 @@ function Desk({ d }: { d: Item }) {
           {!binary && ed && (
             <EditorMenu title="Archivo" icon={<Ellipsis />}>
               <Btn
+                disabled={!canConfigure}
+                onClick={() => togglePanel("Configurar página")}
+              >
+                Configurar página
+              </Btn>
+              <Btn
                 disabled={historyMode || p.role === "Lector" || !ed}
                 onClick={async () => {
                   const name = await askText(
-                    "Nombre de la plantilla. Se vaciarán los campos, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
+                    "Nombre de la plantilla. Se vaciarán los campos, el encabezado y el pie de página, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
                   );
                   if (!name || !ed) return;
                   const json = templateSource(ed.getJSON());
                   save(
-                    row("template", name, { json, text: documentText(json) }),
+                    row("template", name, {
+                      json,
+                      text: documentText(json),
+                      paper: templatePaper(d.paper),
+                    }),
                     "Plantilla guardada",
                   );
                 }}
@@ -835,6 +858,17 @@ function Desk({ d }: { d: Item }) {
         {right && (
           <aside
             className="inspector"
+            data-paper={configuring}
+            onKeyDown={(e) => {
+              if (
+                configuring &&
+                e.key === "Escape" &&
+                !e.nativeEvent.isComposing
+              ) {
+                e.stopPropagation();
+                closeInspector();
+              }
+            }}
             data-comments={right === "Comentarios"}
             data-reference-panel={right === "Consultar documento"}
           >
@@ -850,11 +884,18 @@ function Desk({ d }: { d: Item }) {
             />
             <div className="between modes">
               <b>{right}</b>
-              <Btn label="Cerrar panel" onClick={() => panel("")}>
+              <Btn label="Cerrar panel" onClick={closeInspector}>
                 <X />
               </Btn>
             </div>
             <div className="stack pad scroll">
+              {configuring && (
+                <PaperSettings
+                  doc={d}
+                  enabled={canConfigure}
+                  close={closeInspector}
+                />
+              )}
               {right === "Consultar documento" &&
                 (active ? (
                   <>

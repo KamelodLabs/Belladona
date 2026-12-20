@@ -1,3 +1,4 @@
+import { defaultPaper } from "./paper";
 import { mapNote } from "./comment-anchors";
 import { type Editor } from "@tiptap/react";
 import { closeHistory } from "@tiptap/pm/history";
@@ -49,11 +50,14 @@ function Changes({ before, after }: { before: Version; after: Version }) {
     const rich = before.json && after.json;
     return (
       <p role="status">
-        {!rich
-          ? "Texto idéntico. No hay formato guardado para comparar ambas versiones."
-          : JSON.stringify(before.json) === JSON.stringify(after.json)
-            ? "Sin diferencias."
-            : "El texto coincide, pero cambiaron el formato, los campos o la estructura."}
+        {JSON.stringify(before.paper ?? defaultPaper) !==
+        JSON.stringify(after.paper ?? defaultPaper)
+          ? "El texto coincide, pero cambió la configuración de página."
+          : !rich
+            ? "Texto idéntico. No hay formato guardado para comparar ambas versiones."
+            : JSON.stringify(before.json) === JSON.stringify(after.json)
+              ? "Sin diferencias."
+              : "El texto coincide, pero cambiaron el formato, los campos o la estructura."}
       </p>
     );
   }
@@ -183,7 +187,13 @@ export function VersionHistory({
   const selected = selection !== undefined ? history[selection] : undefined;
   const other =
     target === "current"
-      ? { name: doc.name, text: doc.text || "", json: doc.json, at: doc.at }
+      ? {
+          name: doc.name,
+          text: doc.text || "",
+          json: doc.json,
+          paper: doc.paper,
+          at: doc.at,
+        }
       : history[Number(target)];
   function show(index: number, changes: boolean) {
     to("current");
@@ -249,6 +259,7 @@ export function VersionHistory({
       return toast("La versión no es compatible con este editor.");
     }
     const body = {
+      paper: v.paper,
       json: ed.getJSON(),
       text: ed.getText({ blockSeparator: "\n" }),
     };

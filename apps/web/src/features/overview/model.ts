@@ -1,3 +1,4 @@
+import type { Paper } from "./paper";
 import type { JSONContent } from "@tiptap/core";
 
 export type Kind =
@@ -18,6 +19,7 @@ export type Kind =
   | "member"
   | "event";
 export type Version = {
+  paper?: Paper;
   author?: string;
   label?: string;
   name: string;
@@ -53,6 +55,7 @@ export type Note = Reply & {
   replies?: (Reply | string)[];
 };
 export type Item = {
+  paper?: Paper;
   id: string;
   kind: Kind;
   name: string;
@@ -176,6 +179,7 @@ export const snapshot = (d: Item, author: string, label?: string): Version => ({
   name: d.name,
   text: d.text || "",
   json: d.json,
+  paper: d.paper,
   at: Date.now(),
 });
 export const linkStatus = (d?: Item) =>

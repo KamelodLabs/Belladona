@@ -1,0 +1,22 @@
+# Studio document design and page views
+
+Location: odd/tasks/studio-paper.md. Local feature-branch-chain from 08007bd via codex/studio-paper. Preserve KDL, es-MX, local data and accessibility. No external uploads, live models, paid extensions, publication, merging or API changes. Leave port 3000 and untracked apps/web/AGENTS.md alone.
+
+## Evidence and scope
+
+Edge 1280×720, supplied links: [Document Editor](https://labs.tiptap.dev/document-editor/d/f51ad130-6312-4175-baf6-8ca7ba455a9e) offered collapsible groups, contextual properties, page pairs and continuous reading with the same 792 words. [Agent](https://template.tiptap.dev/page-ai-toolkit/10e86cfe-6891-4622-b825-87ba1ec7f9da) exposed selection shortcuts near a compact composer. Galeeuz estimated pages from height; zoom resized text. Prioritize reliable paper settings and output before expanding the toolbar. Use a single editable document. Do not promise Word layout equivalence.
+
+[Hick](https://lawsofux.com/hicks-law/) and [Jakob](https://lawsofux.com/jakobs-law/) motivate a compact default with familiar optional tabs. [Proximity](https://lawsofux.com/law-of-proximity/) groups controls near selection. [Drawer](https://component.gallery/components/drawer/), [segmented control](https://component.gallery/components/segmented-control/), [button group](https://component.gallery/components/button-group/) and [slider](https://component.gallery/components/slider/) inform interaction, not visual dependencies. [Pagination constraints](https://tiptap.dev/docs/pages/core-concepts/limitations) motivate scoped print and preview checks.
+
+## Journey checks
+
+- [x] E1 Document inspector: Carta/A4/Oficio with dimensions, orientation, validated margins, headers, footers and numbering. Preserve on reload, templates and versions. Test apply/cancel, read-only and isolation.
+- [ ] E2 Output: share layout with printing and DOCX. Validate actual PDF sizes, margins, multiple pages, breaks, header/footer, page numbers, XML, and exclusions.
+- [ ] E3 Views: independent visual zoom, fit width and continuous writing, paged and facing-page preview, navigation and honest count. Test long documents, tables, cursor, mobile and content integrity.
+- [ ] E4 Formatting: useful contextual properties for selection, real typography controls and style previews. Verify formatting survives editing, reader and output.
+- [ ] E5 Workspace: compact default, optional pinnable grouped ribbon, efficient keyboard, touch and desktop, clear save status. Avoid duplicate controls, protect focus mode and writing space.
+- [ ] E6 Agent: selection-aware quick actions, review, cancel, preserve scope, no misleading simulation or duplicate chat. Verify full product and screenshots.
+
+Each delegated direct (multi-file and Edge verification). No strict TDD setting found; tests first. Run pnpm --filter @belladona/web test, check-types, targeted lint, Edge tests and git diff --check per unit. Final clean pnpm verify, smoke and full browser suite. RDD disabled globally. Forecast 3,000–5,000 authored changes; split oversized units before any future PR. Next: E2.
+
+E1 | paper-layout. Physical dimensions in mm with cm controls and explicit 8.5 × 13 inch Oficio. Template copies omit private header/footer text. Edge 21/21, web unit 18/18, build, types, lint, format and diff pass. Medium risk; separate inspector and persistence before PR.

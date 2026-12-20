@@ -1,3 +1,4 @@
+import { templatePaper } from "./paper";
 import { DocumentReader } from "./reader";
 import { DeliveryMenu } from "./delivery";
 import { useView } from "./view";
@@ -304,6 +305,7 @@ function Tool({ d }: { d: Item }) {
               const doc = row("doc", d.name + " · Borrador", {
                 text: value,
                 json: filled,
+                paper: templatePaper(d.paper),
                 matter,
               });
               save(doc, "Documento preparado");
