@@ -36,10 +36,12 @@ export function Workday() {
       (a, b) =>
         (a.instant ?? Date.parse(a.date!)) - (b.instant ?? Date.parse(b.date!)),
     );
-  const chosen =
-    matches.find((m) => m.id === scope) ??
-    matches.find((m) => m.id === byTime[0]?.matter) ??
-    matches[0];
+  const lost = scope && !cases.some((m) => m.id === scope);
+  const chosen = lost
+    ? undefined
+    : (matches.find((m) => m.id === scope) ??
+      matches.find((m) => m.id === byTime[0]?.matter) ??
+      matches[0]);
   const tasks = byTime.filter((t) => t.matter === chosen?.id);
   const docs = list("doc")
     .filter((d) => d.matter === chosen?.id)
@@ -70,8 +72,15 @@ export function Workday() {
             <Find
               hint="Buscar asunto, folio o contacto"
               value={query}
-              set={search}
+              set={(value) => {
+                search(value);
+                select("");
+              }}
             />
+            <span role="status">
+              {lost &&
+                "El expediente seleccionado ya no está disponible. Elige otro para continuar."}
+            </span>
             <small>{matches.length} expedientes</small>
             {matches.map((m) => (
               <Btn

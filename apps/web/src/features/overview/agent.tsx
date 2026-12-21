@@ -4,7 +4,14 @@ import { Clock3, Settings2, X } from "lucide-react";
 import { day, row, type Item } from "./model";
 import { prefs, useApp, save, download, runBatch } from "./store";
 import { Modal, Btn, Picker } from "./ui";
-import { advance, mcp, report, type Job, type Remote } from "./engine";
+import {
+  missingScope,
+  advance,
+  mcp,
+  report,
+  type Job,
+  type Remote,
+} from "./engine";
 import { importFiles } from "./files";
 export function Orb() {
   const ref = useRef<HTMLCanvasElement>(null);
@@ -105,6 +112,8 @@ function runDue(now: Date) {
     const updated = jobs(db.prefs).map((j) => {
       if (!due(j, db.items, now)) return j;
       changed = true;
+      if (missingScope(j, db.items))
+        return { ...j, manual: false, paused: true };
       const items = db.items.filter(
         (i) => !i.trash && (!j.matter || i.matter === j.matter),
       );

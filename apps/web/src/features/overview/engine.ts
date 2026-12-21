@@ -17,6 +17,29 @@ export type Job = {
   result?: string;
   ran?: string;
 };
+export function missingScope(j: Job, items: Item[]) {
+  if (
+    j.matter &&
+    !items.some((i) => i.kind === "case" && i.id === j.matter && !i.trash)
+  )
+    return "Expediente no disponible";
+  if (
+    !j.reminder &&
+    !j.seen &&
+    j.ids.some(
+      (id) =>
+        !items.some(
+          (i) =>
+            i.kind === "doc" &&
+            i.id === id &&
+            !i.trash &&
+            (!j.matter || i.matter === j.matter),
+        ),
+    )
+  )
+    return "Faltan fuentes";
+  return "";
+}
 export { nextRun as advance } from "./planner";
 export function report(
   goal: string,

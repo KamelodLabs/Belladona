@@ -25,17 +25,7 @@ import {
   toast,
 } from "./store";
 import { lines, row, fold, type Kind, type Item } from "./model";
-import {
-  Header,
-  A,
-  Btn,
-  Edit,
-  Rows,
-  Field,
-  Favorite,
-  Find,
-  Picker,
-} from "./ui";
+import { Header, A, Btn, Edit, Rows, Favorite, Find, Picker } from "./ui";
 const kinds: Record<string, [Kind, string]> = {
   tools: ["tool", "Herramientas"],
   forms: ["form", "Cuestionarios"],

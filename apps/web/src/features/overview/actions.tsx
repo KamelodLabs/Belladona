@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { dateLabel, day, fold, row, type Message } from "./model";
 import { prefs, save, useApp, visit, update, toast, inspect } from "./store";
-import type { Job } from "./engine";
+import { missingScope, type Job } from "./engine";
 import { Btn } from "./ui";
 export function jobs(p: Record<string, string>): Job[] {
   return JSON.parse(p.agentJobs || "[]");
@@ -18,7 +18,7 @@ export function persist(plan: Job[]) {
   prefs({ agentJobs: JSON.stringify(plan) });
 }
 export function JobCard({ id }: { id: string }) {
-  const { p, get, list } = useApp(),
+  const { p, get, list, db } = useApp(),
     [editing, edit] = useState(false),
     [remove, confirm] = useState(false);
   const plan = jobs(p),
@@ -37,6 +37,7 @@ export function JobCard({ id }: { id: string }) {
           ? j.ids.includes(d.id)
           : d.type !== "agent-report"),
   );
+  const blocked = missingScope(j, db.items);
   const finished = j.paused && j.repeat === "Una vez" && j.ran;
   return (
     <article className="actionBox stack">
@@ -49,6 +50,12 @@ export function JobCard({ id }: { id: string }) {
           {finished ? "Completada" : j.paused ? "En pausa" : "Programada"}
         </span>
       </div>
+      {blocked && (
+        <p role="alert">
+          {blocked}. Recupera el contenido original antes de ejecutar o
+          reactivar.
+        </p>
+      )}
       {editing ? (
         <form
           className="stack"
@@ -63,7 +70,7 @@ export function JobCard({ id }: { id: string }) {
                 next,
                 monthDay: new Date(next).getDate(),
                 repeat: String(f.get("repeat")),
-                paused: false,
+                paused: !!blocked,
               });
           }}
         >
@@ -125,13 +132,7 @@ export function JobCard({ id }: { id: string }) {
                     {file.name}
                   </Btn>
                 ))}
-                {j.ids.length > 0 &&
-                  !j.seen &&
-                  inputs.length !== j.ids.length && (
-                    <p role="alert">
-                      Faltan fuentes. Comprueba el alcance antes de ejecutar.
-                    </p>
-                  )}
+
                 {(j.matter || !j.ids.length) && (
                   <p>
                     También se incluyen las tareas pendientes del ámbito
@@ -170,13 +171,19 @@ export function JobCard({ id }: { id: string }) {
                 </Btn>
               )}
               {!finished && (
-                <Btn onClick={() => patch({ paused: !j.paused })}>
+                <Btn
+                  disabled={!!blocked && !!j.paused}
+                  onClick={() => patch({ paused: !j.paused })}
+                >
                   {j.paused ? <Play /> : <Pause />}
                   {j.paused ? "Reactivar" : "Pausar"}
                 </Btn>
               )}
               {!j.seen && (
-                <Btn onClick={() => patch({ manual: true })}>
+                <Btn
+                  disabled={!!blocked}
+                  onClick={() => patch({ manual: true })}
+                >
                   Ejecutar ahora
                 </Btn>
               )}

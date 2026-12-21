@@ -9,6 +9,9 @@ for (const width of [390, 1440]) {
     const desk = page.locator(".dayFocus");
     await expect(desk).toContainText("EXP-2026/0418");
     await expect(desk).toContainText("Contestar vista");
+    await expect(
+      desk.getByRole("button", { name: "Ejecuciones" }),
+    ).toBeInViewport({ ratio: 0.99 });
     await desk.getByRole("button", { name: "Documentos" }).click();
     await expect(desk).not.toContainText("Inventario de bienes");
     await desk.getByText("Anexo de condiciones.docx").click();
@@ -128,4 +131,46 @@ test("buscar biblioteca por folio y contrastar el resultado en el lector", async
   await expect(page.locator(".file .matchLine")).toContainText("Renovación");
   await page.locator(".file .grow").first().click();
   await expect(page.locator("dialog")).toContainText("convenio escrito");
+});
+import { dataKey, type DB } from "../src/features/overview/model";
+test("una ejecución con una fuente retirada queda en pausa hasta recuperarla", async ({
+  page,
+}) => {
+  await page.goto("/today");
+  await expect(page.locator(".dayFocus")).toBeVisible();
+  async function prepare(removed: boolean) {
+    await page.evaluate(
+      ({ key, removed }) => {
+        const db = JSON.parse(localStorage.getItem(key)!) as DB;
+        db.items.find((d) => d.id === "doc0")!.trash = removed;
+        if (removed)
+          db.prefs.agentJobs = JSON.stringify([
+            {
+              id: "prueba",
+              goal: "Inspeccionar anexos",
+              matter: "exp0",
+              ids: ["doc0"],
+              next: "2020-01-01T10:00",
+              repeat: "Una vez",
+            },
+          ]);
+        localStorage.setItem(key, JSON.stringify(db));
+      },
+      { key: dataKey, removed },
+    );
+    await page.reload();
+    await page.getByPlaceholder("Buscar asunto, folio o contacto").fill("0418");
+    await page
+      .getByRole("button", { name: "Ejecuciones", exact: true })
+      .click();
+  }
+  await prepare(true);
+  const card = page.locator(".dayFocus .actionBox");
+  await expect(card).toContainText("En pausa");
+  await expect(card).toContainText("Faltan fuentes");
+  await expect(card.getByText("Ejecutar ahora")).toBeDisabled();
+  await prepare(false);
+  await expect(card).toContainText("En pausa");
+  await card.getByText("Reactivar").click();
+  await expect(card).toContainText("Ver informe");
 });
