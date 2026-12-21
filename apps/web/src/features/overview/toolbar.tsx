@@ -148,15 +148,7 @@ export function EditorMenu({
     </>
   );
 }
-export function Format({
-  ed,
-  compact,
-  extra,
-}: {
-  ed: Editor;
-  compact?: boolean;
-  extra?: boolean;
-}) {
+export function Format({ ed }: { ed: Editor }) {
   return (
     <>
       {(
@@ -166,28 +158,23 @@ export function Format({
           ["underline", Underline],
           ["strike", Strikethrough],
         ] as const
-      )
-        .slice(0, compact ? 3 : 4)
-        .map(([key, I], i) => (
-          <Btn
-            key={key}
-            className={extra && i < 3 ? "moreStyle" : undefined}
-            label={["Negrita", "Cursiva", "Subrayado", "Tachado"][i]}
-            aria-pressed={ed.isActive(key)}
-            onClick={() => ed.chain().focus().toggleMark(key).run()}
-          >
-            <I />
-          </Btn>
-        ))}
-      {!compact && (
+      ).map(([key, I], i) => (
         <Btn
-          label="Resaltar"
-          aria-pressed={ed.isActive("highlight")}
-          onClick={() => ed.chain().focus().toggleHighlight().run()}
+          key={key}
+          label={["Negrita", "Cursiva", "Subrayado", "Tachado"][i]}
+          aria-pressed={ed.isActive(key)}
+          onClick={() => ed.chain().focus().toggleMark(key).run()}
         >
-          <Highlighter />
+          <I />
         </Btn>
-      )}
+      ))}
+      <Btn
+        label="Resaltar"
+        aria-pressed={ed.isActive("highlight")}
+        onClick={() => ed.chain().focus().toggleHighlight().run()}
+      >
+        <Highlighter />
+      </Btn>
     </>
   );
 }
@@ -277,7 +264,7 @@ export function Toolbar({
   );
   const textActions = (
     <>
-      <Format ed={ed} extra={!section} />
+      <Format ed={ed} />
       <input
         aria-label="Color"
         type="color"
@@ -549,9 +536,6 @@ export function Toolbar({
           </EditorMenu>
         </div>
       )}
-      <div className="toolbarGroup quickMarks">
-        <Format ed={ed} compact />
-      </div>
       <div className="toolbarGroup">
         <EditorMenu
           title="Más herramientas de texto"

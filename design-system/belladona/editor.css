@@ -4,47 +4,8 @@
   align-items: stretch;
   gap: 0;
   position: relative;
-  --explorer: clamp(250px, 23vw, 340px);
-  --inspector: clamp(290px, 25vw, 430px);
-}
-.explorer,
-.inspector {
-  position: relative;
-  flex: none;
-  background: var(--paper);
-}
-.explorer {
-  width: var(--explorer);
-  border-right: 1px solid var(--rule);
-  overflow: auto;
-  padding: 14px;
-  gap: 6px;
-}
-
-.explorer small {
-  line-height: 1.55;
-}
-.explorer strong {
-  border-top: 1px solid var(--rule);
-  padding: 14px 6px 6px;
-  margin-top: 6px;
-  font-size: var(--text-sm);
-  overflow-wrap: anywhere;
-}
-.explorerRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: start;
-  gap: var(--space-1);
-}
-.explorerRow button:first-child,
-.explorer .outlineTarget {
-  justify-content: flex-start;
-  text-align: left;
-  overflow-wrap: anywhere;
-  white-space: normal;
-  padding-inline: 6px;
-  font-size: var(--text-base);
+  --outline: clamp(224px, 19vw, 280px);
+  --inspector: clamp(340px, 28vw, 420px);
 }
 .advancedDelivery {
   border-top: 1px solid var(--rule);
@@ -70,10 +31,6 @@
   width: 6px;
   cursor: col-resize;
   touch-action: none;
-}
-.explorer .handle {
-  right: 0;
-  left: auto;
 }
 .handle:hover {
   background: var(--blush);
@@ -171,16 +128,9 @@
 .toolbarGroup > button[popovertarget] {
   padding-inline: var(--space-2);
 }
-.moreStyle {
-  display: none;
-}
-@container (max-width:640px) {
-  .quickStyle,
-  .quickMarks {
+@container (max-width:600px) {
+  .quickStyle {
     display: none;
-  }
-  .moreStyle {
-    display: flex;
   }
 }
 .fieldPanel,
@@ -716,8 +666,7 @@
 }
 .shell:has(.desk[data-concentration="true"])
   :is(.sidebar, .mobile, .bottom, header),
-.desk[data-concentration="true"]
-  :is(.tabs, .inspector, .explorer, .status, .writingBar),
+.desk[data-concentration="true"] :is(.tabs, .inspector, .status, .writingBar),
 .desk[data-concentration="true"][data-revision="false"] .studioAgent {
   display: none;
 }
@@ -756,14 +705,6 @@ blockquote {
   margin: 6px 0;
   border-left: 3px solid var(--wine);
   padding-left: 14px;
-}
-@media (max-width: 1150px) {
-  .desk .explorer {
-    position: absolute;
-    inset: 0 auto 0 0;
-    z-index: 4;
-    box-shadow: var(--shadow);
-  }
 }
 @media (max-width: 900px) {
   .shell,
@@ -830,13 +771,6 @@ blockquote {
   }
   .fresh {
     padding-top: 7vh;
-  }
-  .inspector {
-    position: absolute;
-    inset: 0 0 0 auto;
-    z-index: 5;
-    width: min(400px, 100%);
-    box-shadow: var(--shadow);
   }
   .work {
     flex-direction: column;
@@ -982,12 +916,6 @@ blockquote {
   .editorMenu button {
     min-height: var(--target-min);
   }
-  .desk .explorer {
-    position: absolute;
-    inset: 0 auto 0 0;
-    z-index: 5;
-    width: min(95%, 320px);
-  }
   .status label {
     font-size: var(--text-2xs);
   }
@@ -1076,8 +1004,10 @@ blockquote {
       .modes,
       .mobile,
       .bottom,
-      .explorer,
       .inspector,
+      .outline,
+      .reviewBar,
+      .scrim,
       .bubble
     ) {
     display: none !important;
@@ -2353,38 +2283,7 @@ dialog.pageDialog[open] {
     padding-block: var(--space-1);
   }
 }
-.mapDock,
-.mapMobile,
-.mapSwitch {
-  display: none;
-}
 @media screen and (min-width: 1200px) {
-  .mapDock {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    width: 46px;
-    flex: none;
-    background: var(--paper);
-    border-right: 1px solid var(--rule);
-  }
-  .mapDock[data-open="true"] {
-    width: clamp(232px, 19vw, 312px);
-  }
-  .mapDock .mapSwitch {
-    display: flex;
-    margin: 10px 5px 0;
-    font-size: var(--text-xs);
-    color: var(--muted);
-  }
-  .mapDock[data-open="false"] .documentMap {
-    display: none;
-  }
-  .shell:has(.mapDock) .studioHeader {
-    padding-inline: var(--space-4);
-    background: var(--paper);
-    border-bottom: 1px solid var(--rule);
-  }
   .studioHeader .documentTitle h1 {
     font-weight: 600;
   }
@@ -2392,43 +2291,6 @@ dialog.pageDialog[open] {
     background: var(--soft);
     padding: 3px var(--space-2);
     border-radius: var(--radius-md);
-  }
-  .desk:has(.mapDock) .canvas[data-continuous="false"] {
-    background: color-mix(in srgb, var(--soft) 88%, var(--muted));
-  }
-  .desk:has(.mapDock) .sheet {
-    box-shadow:
-      0 2px 4px var(--shadow-faint),
-      0 10px 36px var(--shadow-faint);
-  }
-}
-@media screen and (max-width: 1199px) and (min-height: 540px) {
-  .desk:has(.mapDock) {
-    padding-top: 36px;
-  }
-  .mapDock {
-    display: flex;
-    position: absolute;
-    inset: 0 0 auto;
-    flex-direction: column;
-    background: var(--paper);
-    z-index: 5;
-    border-bottom: 1px solid var(--rule);
-    max-height: 90%;
-  }
-  .mapDock .mapMobile {
-    display: flex;
-    height: 35px;
-    justify-content: flex-start;
-    padding-inline: var(--space-4);
-    color: var(--wine);
-    font-size: var(--text-sm);
-  }
-  .mapDock[data-drawer="false"] .documentMap {
-    display: none;
-  }
-  .mapDock[data-drawer="true"] {
-    box-shadow: var(--shadow);
   }
 }
 .documentMap {
@@ -2516,19 +2378,9 @@ dialog.pageDialog[open] {
   padding: 6px;
 }
 @media screen and (max-width: 1199px) {
-  .mapDock[data-drawer="true"] .documentMap {
-    flex: auto;
-    max-height: 52dvh;
-  }
   .mapList {
     flex: auto;
   }
-}
-.mapDock .mapSwitch {
-  position: absolute;
-  right: 3px;
-  top: 5px;
-  z-index: 1;
 }
 .documentMap > .between {
   padding-right: 36px;
@@ -2596,52 +2448,7 @@ dialog.pageDialog[open] {
     display: none;
   }
 }
-@media print {
-  .mapDock {
-    display: none !important;
-  }
-}
-.mapDock[data-drawer="false"] {
-  z-index: 1;
-}
-.documentActions {
-  display: none;
-}
 @media screen and (min-width: 1200px) and (min-height: 650px) {
-  @container (min-width: 680px) {
-    .documentActions {
-      display: flex;
-      align-items: center;
-      gap: var(--space-1);
-      background: var(--paper);
-      padding: 6px 15px;
-      border-bottom: 1px solid var(--rule);
-    }
-    .documentActions button {
-      font-size: var(--text-sm);
-      min-height: 32px;
-      padding: 5px 10px;
-      gap: 7px;
-    }
-    .documentActions svg {
-      width: 16px;
-      height: 16px;
-    }
-    .documentActions .modePair {
-      display: flex;
-      background: var(--soft);
-      padding: 2px;
-      border-radius: var(--radius-md);
-      margin-right: auto;
-    }
-    .documentActions .modePair button[aria-pressed="true"] {
-      background: var(--paper);
-      box-shadow: var(--shadow);
-      border-color: var(--rule);
-      color: var(--wine);
-      font-weight: 600;
-    }
-  }
 }
 .mapModes button[aria-pressed="true"] {
   border-color: transparent transparent var(--wine);
@@ -2658,9 +2465,7 @@ dialog.pageDialog[open] {
     content: "Compartir";
   }
 }
-.formatDesk,
-.mobileFormat,
-.formatToggle {
+.formatDesk {
   display: none;
 }
 @media screen {
@@ -2723,9 +2528,6 @@ dialog.pageDialog[open] {
   }
   .mapList button[aria-current] {
     box-shadow: inset 3px 0 var(--wine);
-  }
-  .mapDock .documentMap {
-    padding-inline: var(--space-4);
   }
   .formatDesk {
     background: var(--paper);
@@ -2836,41 +2638,16 @@ dialog.pageDialog[open] {
   .shell:has(.studioHeader) .studioHeader .writingBar {
     padding: 3px 5px;
   }
-  .desk .mapDock[data-open="true"] {
-    width: clamp(220px, 16.5vw, 290px);
-  }
-  .desk .documentActions {
-    padding: 5px var(--space-3);
-    gap: 2px;
-  }
-  .desk .documentActions button {
-    padding-inline: 7px;
-    font-size: var(--text-xs);
-  }
-  .desk .documentActions .modePair {
-    order: -1;
-  }
 }
 @media screen and (min-width: 1360px) {
-  .desk[data-format="true"] .formatDesk {
-    display: block;
-    width: clamp(246px, 18.5vw, 318px);
-  }
-  .documentActions .formatToggle {
-    display: flex;
-    order: 3;
-  }
-  .formatDesk .closeSmall {
-    display: none;
-  }
   .desk:has(.studioAgent[data-side="true"]) .formatDesk {
     display: none;
   }
-  .desk:not(:has(.inspector, .explorer))[data-concentration="false"]
+  .desk:not(:has(.inspector))[data-concentration="false"]
     .editing:has(.studioAgent[data-side="true"]) {
     padding-right: 350px;
   }
-  .desk:not(:has(.inspector, .explorer))[data-concentration="false"]
+  .desk:not(:has(.inspector))[data-concentration="false"]
     .studioAgent[data-side="true"] {
     position: absolute;
     inset: 0 0 0 auto;
@@ -2885,39 +2662,6 @@ dialog.pageDialog[open] {
   }
   .studioAgent[data-open="true"][data-command="false"] .threadBar {
     flex: none;
-  }
-}
-@media screen and (max-width: 1359px) {
-  .formatDesk .closeWide {
-    display: none;
-  }
-  .desk[data-format-drawer="true"] .formatDesk {
-    display: block;
-    position: absolute;
-    inset: 0 0 0 auto;
-    width: min(340px, 100%);
-    z-index: 8;
-    box-shadow: var(--shadow);
-  }
-}
-@media screen and (min-width: 1200px) and (max-width: 1359px) {
-  .mapDock[data-open="true"] .mobileFormat {
-    display: flex;
-    margin: 10px 46px 0 var(--space-3);
-    justify-content: flex-start;
-  }
-}
-@media screen and (max-width: 1199px) and (min-height: 540px) {
-  .desk .mapDock[data-open="true"] {
-    width: 100%;
-  }
-  .mapDock .mobileFormat {
-    display: flex;
-    position: absolute;
-    right: 6px;
-    top: 0;
-    height: 35px;
-    font-size: var(--text-sm);
   }
 }
 @media screen and (max-width: 900px) {
@@ -2948,7 +2692,7 @@ dialog.pageDialog[open] {
   display: none;
 }
 @media screen and (min-width: 1360px) {
-  .desk:not(:has(.inspector, .explorer)) .studioAgent .documentPrompts {
+  .desk:not(:has(.inspector)) .studioAgent .documentPrompts {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -2971,8 +2715,7 @@ dialog.pageDialog[open] {
   }
 }
 @media print {
-  .formatDesk,
-  .documentActions {
+  .formatDesk {
     display: none !important;
   }
 }
@@ -2997,9 +2740,6 @@ dialog.pageDialog[open] {
   font-size: var(--text-sm);
 }
 @media screen and (min-width: 1360px) {
-  .desk:has(.studioAgent[data-side="true"]) .formatToggle {
-    display: none;
-  }
   .desk:has(.studioAgent[data-side="true"])
     .editing
     .studioAgent
@@ -3009,16 +2749,6 @@ dialog.pageDialog[open] {
   }
 }
 @media screen and (max-width: 700px) {
-  .desk[data-format-drawer="true"] .formatDesk {
-    inset: auto 0 0;
-    width: 100%;
-    max-height: 52%;
-    border: 0;
-    border-top: 1px solid var(--rule);
-    border-radius: 16px 16px 0 0;
-    box-shadow: 0 -8px 28px var(--shadow-ink);
-    padding-top: 0;
-  }
   .formatDesk > .between {
     position: sticky;
     top: 0;

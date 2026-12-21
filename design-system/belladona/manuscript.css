@@ -1,5 +1,4 @@
-.deskMenu,
-.documentTools {
+.deskMenu {
   display: none;
 }
 @media screen and (min-width: 901px) {
@@ -59,52 +58,8 @@
     background: var(--wine);
     color: var(--paper);
   }
-  .writingShell .documentTools {
-    display: flex;
-    gap: 6px;
-    font-size: var(--text-xs);
-  }
 }
 @media screen and (min-width: 1200px) {
-  .desk[data-workspace="true"] .documentActions {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    flex: none;
-    width: 86px;
-    gap: 6px;
-    padding: 10px 6px;
-    background: var(--paper);
-    border-left: 1px solid var(--rule);
-    overflow: auto;
-  }
-  .desk .documentActions .modePair {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    gap: var(--space-1);
-    background: var(--soft);
-    padding: 2px;
-    border-radius: var(--radius-md);
-  }
-  .desk[data-workspace="true"] .documentActions button {
-    flex-direction: column;
-    gap: 5px;
-    white-space: normal;
-    line-height: 1.2;
-    font-size: var(--text-2xs);
-    padding: 9px 3px;
-    min-height: 51px;
-    flex: none;
-  }
-  .desk .documentActions button svg {
-    width: 18px;
-    height: 18px;
-  }
-  .desk[data-workspace="true"] .mapDock {
-    background: var(--soft);
-    border-right: none;
-  }
   .desk[data-workspace="true"] .mapList button {
     border-radius: var(--radius-sm);
   }
@@ -168,19 +123,8 @@
   }
 }
 
-.mobileTools,
 .writingShell main:has(.desk[data-concentration="true"]) .deskMenu {
   display: none;
-}
-@media screen and (max-width: 900px) {
-  .mapDock .mobileTools {
-    display: flex;
-    position: absolute;
-    right: 100px;
-    top: 0;
-    height: 35px;
-    color: var(--wine);
-  }
 }
 .documentMap .reviewLink {
   color: var(--wine);
@@ -298,14 +242,14 @@
   }
 }
 @media screen and (min-width: 1360px) {
-  .desk:not(:has(.inspector, .explorer))[data-concentration="false"]
+  .desk:not(:has(.inspector))[data-concentration="false"]
     .studioAgent[data-side="true"]
     .conversation {
     height: 100%;
     display: flex;
     flex-direction: column;
   }
-  .desk:not(:has(.inspector, .explorer)) .studioAgent .documentPrompts {
+  .desk:not(:has(.inspector)) .studioAgent .documentPrompts {
     align-items: stretch;
     overflow: auto;
     min-height: 0;
@@ -446,7 +390,7 @@
   }
 }
 @media screen and (min-width: 1360px) {
-  .desk:not(:has(.inspector, .explorer))[data-concentration="false"]
+  .desk:not(:has(.inspector))[data-concentration="false"]
     .studioAgent[data-side="true"][data-command="true"] {
     inset: 0 0 0 auto !important;
     max-height: none !important;

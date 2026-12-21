@@ -893,3 +893,252 @@ progress::-moz-progress-bar {
     outline-color: Highlight;
   }
 }
+
+/* Segmented control · a pressed button reads as the selected segment ------ */
+.segmented button[aria-pressed="true"] {
+  border: 0;
+  border-radius: 9px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: var(--weight-semibold);
+  box-shadow: var(--shadow-xs);
+}
+
+/* Dock ---------------------------------------------------------------------
+   A panel beside the work surface (outline, inspector). Wide screens slide it
+   in from its edge; phones turn it into a bottom sheet over a scrim, one at a
+   time, with a grabber and the safe area respected. Entry uses transitions
+   from @starting-style so an interrupted open retargets instead of restarting. */
+.dock {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
+  min-inline-size: 0;
+  min-block-size: 0;
+  background: var(--paper);
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity var(--dur-overlay) var(--ease-drawer),
+    transform var(--dur-sheet) var(--ease-drawer);
+
+  @starting-style {
+    opacity: 0;
+    transform: translateX(calc(var(--slide-distance) * -1));
+  }
+}
+
+.dock[data-edge="end"] {
+  @starting-style {
+    transform: translateX(var(--slide-distance));
+  }
+}
+
+.dockGrip {
+  display: none;
+}
+
+@media (max-width: 900px) {
+  .dock {
+    position: fixed;
+    inset-inline: 0;
+    inset-block-end: 0;
+    z-index: var(--z-overlay);
+    inline-size: auto;
+    max-block-size: min(78dvh, 640px);
+    padding-block-end: var(--safe-bottom);
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    background: var(--sheet-fill);
+    backdrop-filter: var(--sheet-filter);
+    -webkit-backdrop-filter: var(--sheet-filter);
+    box-shadow: var(--shadow-lg);
+
+    @starting-style {
+      opacity: 1;
+      transform: translateY(100%);
+    }
+  }
+
+  .dock[data-edge="end"] {
+    @starting-style {
+      transform: translateY(100%);
+    }
+  }
+
+  .dockGrip {
+    display: block;
+    flex: none;
+    inline-size: 36px;
+    block-size: 5px;
+    margin: var(--space-2) auto 0;
+    border-radius: var(--radius-pill);
+    background: var(--rule);
+  }
+
+  .scrim {
+    position: fixed;
+    inset: 0;
+    z-index: calc(var(--z-overlay) - 1);
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    transition: opacity var(--dur-overlay) var(--ease-out);
+
+    @starting-style {
+      opacity: 0;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dock {
+    transition: opacity var(--dur-fast) linear;
+
+    @starting-style {
+      transform: none;
+    }
+  }
+}
+
+/* Selection bar · formatting that follows the selection ------------------- */
+.selectionBar {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: var(--space-1);
+  border: var(--hairline-width) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--sheet-fill);
+  color: var(--ink);
+  box-shadow: var(--shadow-md);
+  backdrop-filter: var(--sheet-filter);
+  -webkit-backdrop-filter: var(--sheet-filter);
+  animation: kdl-lift var(--dur-overlay) var(--ease-out);
+}
+
+.selectionBar button {
+  min-inline-size: var(--control-height);
+  min-block-size: var(--control-height);
+  padding: var(--space-1) var(--space-2);
+}
+
+@keyframes kdl-lift {
+  from {
+    opacity: 0;
+    transform: translateY(var(--space-1)) scale(var(--enter-scale));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .selectionBar {
+    animation: none;
+  }
+}
+
+/* Phones: the bar rides above the keyboard (--keyboard comes from the page). */
+@media (max-width: 900px) {
+  .selectionBar {
+    position: fixed !important;
+    inset: auto var(--space-2)
+      calc(var(--keyboard, 0px) + var(--safe-bottom) + var(--space-2))
+      var(--space-2) !important;
+    transform: none !important;
+    z-index: var(--z-overlay);
+    justify-content: center;
+    overflow-x: auto;
+  }
+
+  .selectionBar button {
+    min-inline-size: var(--target-min);
+    min-block-size: var(--target-min);
+  }
+}
+
+/* Command palette · a searchable list of every action ---------------------- */
+dialog.commandPalette {
+  inline-size: min(560px, calc(100vw - var(--space-4)));
+  max-block-size: min(70dvh, 520px);
+  margin-block: 12dvh auto;
+  overflow: hidden;
+}
+
+dialog.commandPalette[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+.commandInput {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border-block-end: var(--hairline-width) solid var(--hairline);
+  color: var(--muted);
+}
+
+.commandInput svg {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+}
+
+.commandInput input {
+  flex: 1;
+  min-inline-size: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  font-size: var(--text-lg);
+  color: var(--ink);
+}
+
+.commandPalette [role="listbox"] {
+  overflow: auto;
+  padding: var(--space-2);
+  overscroll-behavior: contain;
+}
+
+.commandPalette [role="listbox"] > p {
+  padding: var(--space-4);
+  color: var(--muted);
+}
+
+.commandPalette [role="listbox"] small {
+  display: block;
+  padding: var(--space-3) var(--space-3) var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-2xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.commandPalette [role="option"] {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  min-block-size: 36px;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  cursor: pointer;
+  font-size: var(--text-base);
+}
+
+.commandPalette [role="option"][aria-selected="true"] {
+  background: var(--blush);
+  color: var(--wine);
+}
+
+.commandPalette kbd {
+  flex: none;
+  color: var(--muted);
+  font-size: var(--text-xs);
+}
+
+@media (pointer: coarse) {
+  .commandPalette [role="option"] {
+    min-block-size: var(--target-min);
+  }
+}
