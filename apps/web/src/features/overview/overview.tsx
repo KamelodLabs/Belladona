@@ -40,7 +40,17 @@ import {
   toast,
 } from "./store";
 import { day } from "./model";
-import { Modal, A, Btn, Header, Results, Field, Rows, Question } from "./ui";
+import {
+  Modal,
+  A,
+  Btn,
+  Header,
+  Results,
+  Field,
+  Rows,
+  Question,
+  Toast,
+} from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
 import { Records, Library } from "./records";
 import { Tools } from "./tools";
@@ -712,12 +722,10 @@ export function Overview() {
       {!state.path.startsWith("/p/") && (
         <Dialog key={state.modal?.action + String(state.modal?.id)} />
       )}
-      {(state.notice || state.error) && (
-        <div className="toast" role="status">
-          {state.error || state.notice}
-          {state.error && <Btn onClick={retry}>Reintentar guardado</Btn>}
-        </div>
-      )}
+      <Toast
+        text={state.error || state.notice || ""}
+        retry={state.error ? retry : undefined}
+      />
     </>
   );
 }
