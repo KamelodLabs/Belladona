@@ -368,14 +368,23 @@ function Desk({ d }: { d: Item }) {
   const [map, setMap] = useView<boolean>("map", true);
   const [stage, setStage] = useView<Stage>("stage", "Escribir");
   const [compactNav, setCompactNav] = useState(false);
+  const [mobileTools, setMobileTools] = useState(false);
   useEffect(() => {
     const media = window.matchMedia(
       "(max-width: 900px) and (min-height: 540px)",
     );
-    const sync = () => setCompactNav(media.matches);
+    const mobile = window.matchMedia("(max-width: 900px)");
+    const sync = () => {
+      setCompactNav(media.matches);
+      setMobileTools(mobile.matches);
+    };
     sync();
     media.addEventListener("change", sync);
-    return () => media.removeEventListener("change", sync);
+    mobile.addEventListener("change", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+      mobile.removeEventListener("change", sync);
+    };
   }, []);
   const [drawer, openDrawer] = useState(false);
   const mapVisible = !left && !right && !concentration && !binary;
@@ -471,13 +480,6 @@ function Desk({ d }: { d: Item }) {
                   },
                 ]
               : []),
-            {
-              label: "Configurar página",
-              run: () => {
-                explore(false);
-                panel("Configurar página");
-              },
-            },
           ]
         : []),
     ];
@@ -640,7 +642,7 @@ function Desk({ d }: { d: Item }) {
                 if (comment) comments.begin();
               }}
             />
-            {documentMenu("documentTools")}
+            {!mobileTools && documentMenu("documentTools")}
           </>
         )}
         <div className="flex">
@@ -891,7 +893,7 @@ function Desk({ d }: { d: Item }) {
                 Formato
               </Btn>
             )}
-            {documentMenu("mobileTools")}
+            {mobileTools && documentMenu("mobileTools")}
             {compactNav && !revision && headings.length > 0 && (
               <SectionBar
                 ed={ed}
