@@ -3,6 +3,8 @@ import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
 test("Chrome al 200 % permite leer la primera cláusula, abrir el índice y volver a Papel", async ({}, info) => {
+  // This test also starts Chrome and waits for its profile to flush on disk.
+  test.setTimeout(60000);
   const path = info.outputPath("profile");
   await mkdir(join(path, "Default"), { recursive: true });
   // Chromium stores zoom levels as powers of 1.2. Only the test profile changes.
