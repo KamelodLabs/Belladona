@@ -551,11 +551,9 @@ function Workspace() {
                 )}
               </A>
             ))}
-          <small className="group">Producción</small>
+          <small className="group">Revisión</small>
           {links
-            .filter(([k]) =>
-              ["reviews", "compare", "templates", "flows"].includes(k),
-            )
+            .filter(([k]) => ["reviews", "compare"].includes(k))
             .map(([k, title, Icon]) => (
               <A key={k} to={"/" + k} className={page === k ? "active" : ""}>
                 <Icon aria-label={title} />
