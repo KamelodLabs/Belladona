@@ -817,7 +817,7 @@ function Desk({ d }: { d: Item }) {
               className="mapMobile"
               label={
                 stage === "Escribir"
-                  ? "Índice del texto"
+                  ? "Índice del texto y etapas"
                   : stage + " · Etapas del documento"
               }
               aria-expanded={drawer}
@@ -826,7 +826,10 @@ function Desk({ d }: { d: Item }) {
                 openDrawer(!drawer);
               }}
             >
-              <ListTree /> {stage === "Escribir" ? "Índice del texto" : stage}{" "}
+              <ListTree />{" "}
+              {stage === "Escribir"
+                ? "Índice del texto y etapas"
+                : stage + " · Etapas"}{" "}
               {drawer && <X />}
             </Btn>
             {ed.isEditable && (

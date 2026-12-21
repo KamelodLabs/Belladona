@@ -120,7 +120,17 @@ export function StudioHome({ matter }: { matter?: Item }) {
                   </span>
                 </Btn>
                 <Btn
-                  label={"Vista previa de " + d.name}
+                  label={
+                    "Vista previa de " +
+                    d.name +
+                    (pendingFields(d)
+                      ? " · Faltan datos"
+                      : count(d)
+                        ? " · " + count(d) + " por revisar"
+                        : d.tag === "Seguimiento"
+                          ? " · Seguimiento"
+                          : "")
+                  }
                   aria-pressed={d === current}
                   onClick={() => {
                     pick(d.id);
@@ -162,8 +172,14 @@ export function StudioHome({ matter }: { matter?: Item }) {
                     "Abre el archivo para consultar su contenido."}
                 </div>
                 <p>
-                  {current.versions?.length || 0} versiones guardadas ·{" "}
-                  {count(current)} pendientes
+                  {current.versions?.length === 1
+                    ? "1 versión guardada"
+                    : (current.versions?.length || 0) +
+                      " versiones guardadas"}{" "}
+                  ·{" "}
+                  {count(current) === 1
+                    ? "1 pendiente"
+                    : count(current) + " pendientes"}
                 </p>
                 <Btn className="primary" onClick={() => visit(current)}>
                   Abrir documento <ArrowUpRight />

@@ -270,16 +270,24 @@ export function Workbench({
               <Btn onClick={() => set("Datos")}>
                 {issues ? <AlertCircle /> : <Check />}
                 {issues
-                  ? issues + " campos por revisar"
-                  : groups.length + " campos completos"}
+                  ? issues === 1
+                    ? "1 campo por revisar"
+                    : issues + " campos por revisar"
+                  : groups.length === 1
+                    ? "1 campo completo"
+                    : groups.length + " campos completos"}
               </Btn>
               <Btn onClick={() => panel("Comentarios")}>
                 <MessageSquare />
-                {notes.length} pendientes internos
+                {notes.length === 1
+                  ? "1 pendiente interno"
+                  : notes.length + " pendientes internos"}
               </Btn>
               <Btn onClick={() => panel("Versiones")}>
                 <History />
-                {doc.versions?.length || 0} versiones guardadas
+                {doc.versions?.length === 1
+                  ? "1 versión guardada"
+                  : (doc.versions?.length || 0) + " versiones guardadas"}
               </Btn>
               {ed.isEditable && (
                 <Btn onClick={() => panel("Configurar página")}>

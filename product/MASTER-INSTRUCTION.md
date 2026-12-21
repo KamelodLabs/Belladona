@@ -29,6 +29,12 @@ Inventaría rutas, entradas secundarias, estados y capacidades, incluidos los qu
 
 La unidad 0 establece principios mínimos y se revisa tras el piloto. Trabaja en profundidad sobre una unidad cada vez. Resuelve primero las dependencias necesarias. Vuelve a abrir las unidades afectadas cuando cambie una decisión compartida. Sigue hasta cubrir el inventario ampliado y la integración.
 
+## Cierre de la unidad completa
+
+Una tarea crítica sirve para investigar una decisión. Nunca representa toda la unidad. Antes de elegirla dibuja el recorrido desde todas las entradas hasta los resultados que consumen otras personas o módulos. Incluye trabajo frecuente, excepciones, regreso tras una interrupción y cambios de rol. Contrasta dos arquitecturas navegables de la unidad entera con el mismo encargo y una desviación imprevista. Comprueba al menos una alternativa que permita volver sobre una decisión anterior.
+
+Para cada capacidad del alcance registra dónde se usa, qué fricción tenía, qué cambió o por qué se conserva, cómo se comprueba y qué queda fuera. Conecta los recorridos en la aplicación. Prueba la transición entre ellos con el mismo objeto, sin restablecer los datos. Compara la entrada, el trabajo principal y la salida en escritorio y móvil con la base y los referentes. Si solo una tarea cambió o las demás siguen desconectadas, vuelve a la arquitectura. Revisa el [ejemplo del editor](editor/editor-completo.md).
+
 ## Ciclo obligatorio de cada unidad
 
 1. **Define la decisión profesional antes de diseñar.** Describe qué sabe la persona al entrar, qué necesita decidir, qué error sería costoso y qué resultado podrá verificar fuera de esa pantalla. Escoge una tarea frecuente, una de alto riesgo y una interrupción. Define por adelantado qué observación refutaría tu propuesta. Reserva un caso distinto para probar transferencia.
