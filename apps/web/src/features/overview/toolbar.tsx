@@ -1,3 +1,4 @@
+import { documentUrl } from "./extensions";
 import type { Section } from "./ribbon";
 import {
   StyleGallery,
@@ -214,8 +215,10 @@ export function Toolbar({
       Enlace: async () => {
         const href = await askText("Dirección https://");
         if (!href || ed.isDestroyed) return;
-        if (!href.startsWith("https://"))
-          return toast("Escribe una dirección que empiece con https://");
+        if (!ed.isEditable || !documentUrl(href))
+          return toast(
+            "Usa una dirección HTTPS válida, sin credenciales ni espacios.",
+          );
         if (ed.state.selection.empty)
           run()
             .insertContent({
@@ -358,6 +361,24 @@ export function Toolbar({
         <Link2 />
         Enlace
       </Btn>
+      {ed.isActive("link") && (
+        <>
+          <a
+            href={
+              documentUrl(ed.getAttributes("link").href)
+                ? ed.getAttributes("link").href
+                : undefined
+            }
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            Abrir enlace en otra pestaña
+          </a>
+          <Btn onClick={() => run().extendMarkRange("link").unsetLink().run()}>
+            Quitar enlace
+          </Btn>
+        </>
+      )}
       <label className="upload">
         <ImagePlus />
         Imagen

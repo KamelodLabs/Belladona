@@ -69,10 +69,22 @@ async function ollama(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ model, stream: false, tools, messages }),
     signal: AbortSignal.any([signal, AbortSignal.timeout(90000)]),
+  }).catch(() => {
+    throw Error(
+      "No se pudo conectar con Ollama. Comprueba que el servidor local esté disponible.",
+    );
   });
   if (!res.ok)
     throw Error("Ollama respondió " + res.status + ". Revisa el modelo.");
-  return (await res.json()).message;
+  const data = await res.json().catch(() => null);
+  const message = data?.message;
+  if (
+    !message ||
+    (message.content != null && typeof message.content !== "string") ||
+    (message.tool_calls != null && !Array.isArray(message.tool_calls))
+  )
+    throw Error("Ollama devolvió una respuesta no válida.");
+  return message;
 }
 
 export const isLiteral = (instruction: string) =>
@@ -203,7 +215,7 @@ export async function infer(
     }
     messages.push(message);
     for (const call of message.tool_calls) {
-      const name = call.function.name;
+      const name = call?.function?.name;
       if (!Object.hasOwn(resources, name))
         throw Error("Herramienta no autorizada");
       steps.push("Consultar " + name);

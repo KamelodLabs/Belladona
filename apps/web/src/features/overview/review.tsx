@@ -41,6 +41,23 @@ export function Compare({ selection }: { selection?: string[] }) {
     [decisions, set] = useState<Record<number, boolean>>({}),
     [filter, change] = useState("Todo"),
     [pending, onlyPending] = useState(false);
+  useEffect(() => {
+    if (selection) return;
+    function follow() {
+      const hash = location.hash;
+      if (!hash || hash === "#main-content") return;
+      const target =
+        /^#change\d+$/.test(hash) && document.getElementById(hash.slice(1));
+      if (!target)
+        return toast("No se encontró el cambio en esta comparación.");
+      target.tabIndex = -1;
+      target.focus({ preventScroll: true });
+      target.scrollIntoView({ block: "center" });
+    }
+    follow();
+    window.addEventListener("hashchange", follow);
+    return () => window.removeEventListener("hashchange", follow);
+  }, [selection]);
   const old = (idx < 0 ? a?.text : a?.versions?.[idx]?.text) || "",
     fresh = b?.text || "";
   const diff = diffWordsWithSpace(old, fresh, {

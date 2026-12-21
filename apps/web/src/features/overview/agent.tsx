@@ -240,6 +240,7 @@ function Server({ insert }: { insert: (v: string) => void }) {
   );
 }
 export function Controls({
+  busy,
   matter,
   ids,
   goal,
@@ -252,6 +253,7 @@ export function Controls({
   goal: string;
   insert: (v: string) => void;
   skill: (d: Item) => void;
+  busy?: boolean;
   attach: (ids: string[]) => void;
 }) {
   const { p, list } = useApp();
@@ -269,6 +271,7 @@ export function Controls({
     <>
       <Btn
         label="Programaciones"
+        disabled={busy}
         onClick={() => {
           change(matter);
           set("Programaciones");
@@ -279,6 +282,7 @@ export function Controls({
       </Btn>
       <Btn
         label="Configurar agente"
+        disabled={busy}
         onClick={() => {
           change(matter);
           set("Memoria");

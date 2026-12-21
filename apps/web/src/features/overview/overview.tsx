@@ -81,7 +81,72 @@ const links: [string, string, typeof Menu][] = [
   ["history", "Historial", Clock3],
 ];
 function Route() {
-  const { page, id, current, list } = useApp();
+  const { page, id, current, list, tab, sub, path, get } = useApp();
+  const nested = get(tab);
+  const folder = get(sub);
+  const invalidNested =
+    tab &&
+    (() => {
+      if (page === "cases") {
+        if (
+          ![
+            "summary",
+            "docs",
+            "chats",
+            "reviews",
+            "tasks",
+            "activity",
+            "shared",
+          ].includes(tab)
+        )
+          return true;
+        return (
+          sub &&
+          (tab !== "docs" ||
+            folder?.kind !== "folder" ||
+            folder.trash ||
+            folder.matter !== id)
+        );
+      }
+      if (page === "compare")
+        return (
+          nested?.kind !== "doc" ||
+          nested.trash ||
+          (sub &&
+            sub !== "-1" &&
+            (!/^\d+$/.test(sub) || !current?.versions?.[Number(sub)]))
+        );
+      if (page === "reviews")
+        return (
+          id !== "new" ||
+          sub ||
+          !nested ||
+          nested.trash ||
+          !["case", "guide", "tool"].includes(nested.kind)
+        );
+      if (page === "assistant")
+        return (
+          sub ||
+          (id === "new"
+            ? !/^[a-f0-9-]{36}$/i.test(tab)
+            : nested?.kind !== "tool" || nested.trash)
+        );
+      return true;
+    })();
+  if (
+    invalidNested ||
+    path.split("/").length > 5 ||
+    path.includes("//") ||
+    (id &&
+      ["favorites", "history", "recent", "lab", "calendar"].includes(page)) ||
+    (page === "compare" && id && (current?.kind !== "doc" || current.trash))
+  )
+    return (
+      <section>
+        <h1>Enlace incorrecto</h1>
+        <A to="/">Volver al inicio</A>
+      </section>
+    );
   if (
     id &&
     current &&
@@ -368,7 +433,15 @@ function Workspace() {
       window.removeEventListener("keydown", key);
     };
   }, [page, p.theme, p.density, portal]);
-  if (portal) return <Portal />;
+  if (portal)
+    return /^\/p\/[^/]+$/.test(path) ? (
+      <Portal key={path} />
+    ) : (
+      <main id="main-content" className="portal stack">
+        <h1>Enlace inválido</h1>
+        <p>Solicita un enlace nuevo al despacho.</p>
+      </main>
+    );
   if (
     [
       "login",

@@ -21,6 +21,7 @@ import {
 import {
   toast,
   trackGoal,
+  isCurrent,
   inspect,
   useApp,
   go,
@@ -291,7 +292,7 @@ export function Chat({
       });
   }, [pending, messages.length, expanded, editing, chatId]);
   const fresh = !messages.length && !pending;
-  async function ask(question: string, forced?: string) {
+  async function ask(question: string, forced?: string, retry = false) {
     if (!question.trim() || pending) return;
     if (p.role === "Lector") {
       fail("Tu perfil es de solo lectura.");
@@ -614,23 +615,41 @@ export function Chat({
           status,
         );
       } catch (e) {
+        if (timer.current !== controller) return;
         if (controller.signal.aborted && mounted.current) wait(undefined);
         if (!controller.signal.aborted) {
           wait(undefined);
           if (mounted.current)
-            fail("No se pudo completar el objetivo. " + String(e));
+            fail(
+              (e instanceof Error
+                ? e.message
+                : "No se pudo completar la consulta.") +
+                " Vuelve a enviar o elige extracción local en Configurar agente → Modelo.",
+            );
           else toast("Objetivo interrumpido. Comprueba el modelo local.");
         }
         return;
       } finally {
         release?.();
-        background.current = false;
+        if (timer.current === controller) background.current = false;
       }
+      if (timer.current !== controller) return;
       if (controller.signal.aborted) {
         if (mounted.current) wait(undefined);
         return;
       }
       if (mounted.current) wait(undefined);
+      if (
+        (current && !isCurrent(current)) ||
+        (get(scope) && !isCurrent(get(scope)!)) ||
+        docs.some((doc) => !isCurrent(doc))
+      ) {
+        const notice =
+          "La conversación o sus fuentes cambiaron. Revisa el contexto y vuelve a enviar.";
+        if (mounted.current) fail(notice);
+        else toast(notice);
+        return;
+      }
     } else if (goal || /agenda|pendientes|vencimientos/.test(key)) {
       message = {
         q: question,
@@ -716,9 +735,11 @@ export function Chat({
       save(doc, "Informe preparado", mounted.current);
       message.artifact = doc.id;
     }
-    if (mounted.current || sessionStorage.getItem(draftKey) === question)
-      sessionStorage.removeItem(draftKey);
-    write("");
+    if (!retry) {
+      if (sessionStorage.getItem(draftKey) === question)
+        sessionStorage.removeItem(draftKey);
+      write("");
+    }
     save(
       {
         ...item,
@@ -901,7 +922,8 @@ export function Chat({
                         </Btn>
                         <Btn
                           label="Reintentar"
-                          onClick={() => ask(msg.q, msg.scope)}
+                          disabled={!!pending}
+                          onClick={() => ask(msg.q, msg.scope, true)}
                         >
                           <RotateCcw />
                         </Btn>
@@ -949,7 +971,7 @@ export function Chat({
             onDragOver={(e) => e.preventDefault()}
             onDrop={async (e) => {
               e.preventDefault();
-              if (editing) return;
+              if (editing || pending) return;
               const id = e.dataTransfer.getData("doc");
               choose([
                 ...new Set([
@@ -972,6 +994,7 @@ export function Chat({
                   <Btn
                     key={d.id}
                     className="pill"
+                    disabled={!!pending}
                     onClick={() => choose(ids.filter((x) => x !== d.id))}
                   >
                     {d.name}
@@ -1044,11 +1067,13 @@ export function Chat({
                   )}
                   <Btn
                     label="Adjuntar documentos"
+                    disabled={!!pending}
                     onClick={() => show("Documentos")}
                   >
                     <Paperclip />
                   </Btn>
                   <Controls
+                    busy={!!pending}
                     matter={matter}
                     ids={ids}
                     goal={q}
@@ -1070,7 +1095,10 @@ export function Chat({
                     onClick={() => {
                       if (pending) {
                         timer.current?.abort();
-                        write(pending.q);
+                        if (!q) {
+                          write(pending.q);
+                          sessionStorage.setItem(draftKey, pending.q);
+                        }
                         wait(undefined);
                       } else ask(q);
                     }}
