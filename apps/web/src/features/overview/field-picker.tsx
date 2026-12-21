@@ -143,13 +143,23 @@ export function FieldPicker({
     fieldKey(f.name).includes(fieldKey(query)),
   );
 
-  function apply(field: LegalField) {
+  function apply(field: LegalField, fixed = false) {
     if (ed.isDestroyed || !ed.isEditable || p.role === "Lector") return;
     if (ed.state.doc !== original || !selection.eq(ed.state.selection))
       return fail("El documento cambió. Vuelve a abrir el campo.");
     const { state, view } = ed;
     const tr = closeHistory(state.tr);
-    if (edit) {
+    if (edit && fixed) {
+      const value = formatField(field);
+      const node = state.doc.nodeAt(at);
+      if (!value || node?.type.name !== "templateVariable")
+        return fail("Completa el valor antes de convertirlo en texto.");
+      tr.replaceWith(
+        at,
+        at + node.nodeSize,
+        state.schema.text(value, node.marks),
+      );
+    } else if (edit) {
       state.doc.descendants((node, pos) => {
         if (
           node.type.name === "templateVariable" &&
@@ -437,6 +447,14 @@ export function FieldPicker({
             {formatField(draft) || "Sin valor, el campo quedará pendiente."}
           </small>
           {error && <small role="alert">{error}</small>}
+          {edit && (
+            <Btn
+              disabled={!formatField(draft)}
+              onClick={() => apply(draft, true)}
+            >
+              Convertir solo esta aparición en texto fijo
+            </Btn>
+          )}
           <div className="end">
             <Btn onClick={cancel}>Cancelar</Btn>
             <button className="primary">

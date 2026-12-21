@@ -268,6 +268,33 @@ function Desk({ d }: { d: Item }) {
     };
   }, [begin, revision]);
   const canvas = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const area = canvas.current;
+    if (!area || !ed || binary) return;
+    const key = "studio-scroll:" + d.id;
+    let frame = 0;
+    try {
+      const top = Number(sessionStorage.getItem(key));
+      if (top > 0)
+        frame = requestAnimationFrame(() => {
+          area.scrollTop = top;
+        });
+    } catch {
+      /* Reading remains available without session storage. */
+    }
+    const remember = () => {
+      try {
+        sessionStorage.setItem(key, String(area.scrollTop));
+      } catch {
+        /* Optional position only. */
+      }
+    };
+    area.addEventListener("scroll", remember, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      area.removeEventListener("scroll", remember);
+    };
+  }, [ed, binary, d.id]);
   const views = usePageViews(canvas, d, binary ? null : ed, {
     fontFamily: p.font || "Georgia",
     fontSize: Number(p.size || 16) + "px",
