@@ -1,3 +1,5 @@
+import { readFile } from "node:fs/promises";
+import { unzipSync, strFromU8 } from "fflate";
 import { expect, test } from "@playwright/test";
 for (const width of [1440, 390]) {
   test(
@@ -83,4 +85,23 @@ test("el formato del contrato conserva listas, tablas, citas y negritas", async 
   await expect(ed.locator("h2")).toHaveCount(6);
   expect(await html()).toEqual(before);
   await expect(ed.locator("strong")).toContainText("Importe");
+});
+
+test("el DOCX conserva las seis cláusulas y el formato del cuerpo", async ({
+  page,
+}) => {
+  await page.goto("/studio/doc0");
+  await page.locator(".contractStyle summary").click();
+  await page.locator(".contractStyle button").click();
+  await expect(page.locator(".sheet h2")).toHaveCount(6);
+  await page.getByRole("button", { name: "Descargar", exact: true }).click();
+  const result = page.waitForEvent("download");
+  await page.getByText("Word (.docx)", { exact: true }).click();
+  const xml = strFromU8(
+    unzipSync(await readFile(await (await result).path()))["word/document.xml"],
+  );
+  expect(xml.match(/w:pStyle w:val="Heading2"/g)).toHaveLength(6);
+  expect(xml.match(/w:jc w:val="both"/g)).toHaveLength(6);
+  expect(xml.match(/w:line="360"/g)).toHaveLength(6);
+  expect(xml).toContain("TERCERA. Renovación");
 });
