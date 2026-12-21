@@ -4,7 +4,13 @@ import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
 import { row, type Item } from "./model";
 import { pendingFields } from "./legal-fields";
-import { acceptsDelivery, download, save, toast } from "./store";
+import {
+  acceptsDelivery,
+  currentWorkspace,
+  download,
+  save,
+  toast,
+} from "./store";
 
 function fileStore() {
   return new Promise<IDBDatabase>((resolve, reject) => {
@@ -25,7 +31,10 @@ export async function original(id: string, value?: File) {
       if (!r.result) reject(Error("No se encontró el original"));
       else resolve(value || (r.result as File));
     };
-    tx.onabort = () => reject(tx.error);
+    tx.onabort = () => {
+      db.close();
+      reject(tx.error);
+    };
   });
 }
 export function plain(text: string): JSONContent {
@@ -258,6 +267,82 @@ export function readWord(bytes: Uint8Array) {
     .join("\n");
   return { text, json: { type: "doc", content: parse(body) } };
 }
+function targetName(name: string, matter?: string, parent?: string) {
+  const db = currentWorkspace();
+  if (db.prefs.role === "Lector") throw Error("Tu perfil es de solo lectura");
+  const items = db.items.filter((d) => !d.trash);
+  if (matter && !items.some((d) => d.kind === "case" && d.id === matter))
+    throw Error("El expediente ya no está disponible");
+  if (
+    parent &&
+    !items.some(
+      (d) =>
+        d.kind === "folder" &&
+        d.id === parent &&
+        (!d.matter || d.matter === matter),
+    )
+  )
+    throw Error("Elige una carpeta disponible del mismo expediente");
+  const key = (v: string) =>
+    v.trim().normalize("NFC").toLocaleLowerCase("es-MX");
+  const names = new Set(
+    items
+      .filter(
+        (d) =>
+          d.kind === "doc" &&
+          (d.parent || "") === (parent || "") &&
+          (parent || (d.matter || "") === (matter || "")),
+      )
+      .map((d) => key(d.name)),
+  );
+  const dot = name.lastIndexOf(".");
+  let next = name;
+  for (let i = 2; names.has(key(next)); i++)
+    next = name.slice(0, dot) + " (" + i + ")" + name.slice(dot);
+  return next;
+}
+
+async function extractFile(f: File) {
+  if (f.size > 20000000) throw Error("Máximo 20 MB por archivo");
+  if (!/\.(pdf|docx|txt|md|png|jpe?g)$/i.test(f.name))
+    throw Error(
+      "Formato no admitido. Usa PDF, DOCX, TXT, Markdown, PNG o JPEG",
+    );
+  if (/\.(txt|md)$/i.test(f.name)) {
+    let text: string;
+    try {
+      text = await f.text();
+      // Distinguish literal replacement characters from invalid UTF-8.
+      if (text.includes("\uFFFD"))
+        new TextDecoder("utf-8", { fatal: true }).decode(await f.arrayBuffer());
+    } catch {
+      throw Error("Guarda el texto en UTF-8 y vuelve a intentarlo");
+    }
+    if (text.includes("\0")) throw Error("El contenido no es texto legible");
+    return { text, ...(!text.trim() ? { format: "Archivo sin texto" } : {}) };
+  }
+  if (/\.pdf$/i.test(f.name)) return (await import("./pdf")).readPDF(f);
+  if (/\.docx$/i.test(f.name)) {
+    try {
+      return readWord(new Uint8Array(await f.arrayBuffer()));
+    } catch {
+      throw Error("DOCX dañado o demasiado grande. Vuelve a guardarlo en Word");
+    }
+  }
+  const signature = new Uint8Array(await f.slice(0, 8).arrayBuffer());
+  const prefix = /\.png$/i.test(f.name)
+    ? [137, 80, 78, 71, 13, 10, 26, 10]
+    : [255, 216, 255];
+  if (!prefix.every((b, i) => signature[i] === b))
+    throw Error("La imagen no coincide con su extensión");
+  try {
+    const bitmap = await createImageBitmap(f);
+    bitmap.close();
+  } catch {
+    throw Error("No se pudo leer la imagen");
+  }
+  return { text: "", format: "Imagen sin OCR" };
+}
 export async function importFiles(
   files: File[],
   matter?: string,
@@ -265,17 +350,11 @@ export async function importFiles(
   delivery?: { share: Item; staged: Item[] },
 ) {
   const ids: string[] = [];
+  const errors: string[] = [];
   for (const f of files) {
     try {
-      if (f.size > 20000000 || !/\.(pdf|docx|txt|md|png|jpe?g)$/i.test(f.name))
-        throw Error("Formato o tamaño no admitido");
-      const data = /\.pdf$/i.test(f.name)
-        ? await (await import("./pdf")).readPDF(f)
-        : /\.docx$/i.test(f.name)
-          ? readWord(new Uint8Array(await f.arrayBuffer()))
-          : /\.(txt|md)$/i.test(f.name)
-            ? { text: await f.text() }
-            : { text: "" };
+      if (!delivery) targetName(f.name, matter, parent);
+      const data = await extractFile(f);
       if (data.text.length > 300000)
         throw Error("El texto supera los 300 000 caracteres de la demo");
       const d = row(delivery ? "delivery" : "doc", f.name, {
@@ -289,16 +368,35 @@ export async function importFiles(
       if (delivery && !acceptsDelivery(delivery.share)) break;
       await original(d.id, f);
       if (delivery) delivery.staged.push(d);
-      else save(d, "Archivo incorporado");
+      else {
+        // The folder, role or sibling names can change while IndexedDB writes.
+        try {
+          d.name = targetName(f.name, matter, parent);
+        } catch (error) {
+          await discardUploads([d]);
+          throw error;
+        }
+        save(
+          d,
+          d.name === f.name
+            ? "Archivo incorporado"
+            : "Se conservó el original. Nueva copia: " + d.name,
+        );
+      }
       ids.push(d.id);
     } catch (e) {
-      toast(
+      errors.push(
         f.name +
           " · " +
           (e instanceof Error ? e.message : "No se pudo importar"),
       );
     }
   }
+  if (errors.length)
+    toast(
+      errors.slice(0, 4).join(" · ") +
+        (errors.length > 4 ? " · " + (errors.length - 4) + " errores más" : ""),
+    );
   return ids;
 }
 // Only newly allocated, uncommitted upload IDs are eligible for rollback.

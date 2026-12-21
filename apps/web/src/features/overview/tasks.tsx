@@ -1,3 +1,4 @@
+import { localZone, instants } from "./schedule";
 import { useView } from "./view";
 import {
   DndContext,
@@ -71,6 +72,7 @@ import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import {
   inspect,
+  toast,
   useApp,
   open,
   update,
@@ -92,6 +94,8 @@ export function Calendar({ matter }: { matter?: string }) {
   const [last, remember] = useState<{
     id: string;
     from: string;
+    instant?: number;
+    zone?: string;
     to: string;
     field: "status" | "date";
   }>();
@@ -102,11 +106,31 @@ export function Calendar({ matter }: { matter?: string }) {
   ) {
     const from = get(id)?.[field];
     if (!writable || !from || from === to || get(id)?.trash) return;
+    const t = get(id)!;
+    const zone = t.zone || localZone();
+    const choices = field === "date" ? instants(to, zone) : [];
+    if (
+      field === "date" &&
+      (choices.length !== 1 ||
+        list("task").some(
+          (x) =>
+            x.id !== id &&
+            x.owner === t.owner &&
+            x.status !== "Hecha" &&
+            (x.instant ?? Date.parse(x.date!)) === choices[0],
+        ))
+    )
+      return toast(
+        "Hora inexistente, ambigua o en conflicto. Abre la tarea para ajustar la fecha.",
+      );
     restore([]);
-    remember({ id, from, to, field });
+    remember({ id, from, to, field, instant: t.instant, zone: t.zone });
     update(
       id,
-      { [field]: to },
+      {
+        [field]: to,
+        ...(field === "date" ? { instant: choices[0], zone } : {}),
+      },
       field === "date" ? "Tarea reprogramada" : "Estado actualizado",
       true,
     );
@@ -181,11 +205,14 @@ export function Calendar({ matter }: { matter?: string }) {
             : period === "Hoy"
               ? t.date?.slice(0, 10) === day()
               : t.status !== "Hecha" &&
-                new Date(t.date!).getTime() < now ===
+                (t.instant ?? Date.parse(t.date!)) < now ===
                   (period === "Vencidas"))) &&
         (tag === "Todas" || t.tag === tag || t.owner === tag),
     )
-    .sort((a, b) => a.date!.localeCompare(b.date!));
+    .sort(
+      (a, b) =>
+        (a.instant ?? Date.parse(a.date!)) - (b.instant ?? Date.parse(b.date!)),
+    );
   const eligible = tasks.filter(
     (t) => t.status !== "Hecha" && mode === "Lista" && writable,
   );
@@ -356,10 +383,18 @@ export function Calendar({ matter }: { matter?: string }) {
               const data = new FormData(form);
               const name = String(data.get("task")).trim();
               if (!name) return;
+              const zone = localZone();
+              const choices = instants(String(data.get("due")), zone);
+              if (choices.length !== 1)
+                return toast(
+                  "Hora no válida o repetida. Usa Nueva tarea para elegir la zona.",
+                );
               save(
                 row("task", name, {
                   matter,
                   date: String(data.get("due")),
+                  zone,
+                  instant: choices[0],
                   owner: p.name,
                   tag: "Tarea",
                   status: "Pendiente",
@@ -422,7 +457,16 @@ export function Calendar({ matter }: { matter?: string }) {
             <Btn
               className="outline"
               onClick={() => {
-                update(last.id, { [last.field]: last.from }, "Cambio deshecho");
+                update(
+                  last.id,
+                  {
+                    [last.field]: last.from,
+                    ...(last.field === "date"
+                      ? { instant: last.instant, zone: last.zone }
+                      : {}),
+                  },
+                  "Cambio deshecho",
+                );
                 remember(undefined);
               }}
             >
@@ -534,7 +578,7 @@ export function Calendar({ matter }: { matter?: string }) {
                     </div>
                     <span
                       className={
-                        new Date(t.date!).getTime() < now &&
+                        (t.instant ?? Date.parse(t.date!)) < now &&
                         t.status !== "Hecha"
                           ? "danger"
                           : ""
@@ -544,7 +588,8 @@ export function Calendar({ matter }: { matter?: string }) {
                       {t.date?.slice(11)}
                     </span>
                     <small>
-                      {t.tag} · {t.owner}
+                      {t.tag} · {t.owner} {t.zone && " · " + t.zone}{" "}
+                      {t.frequency && " · " + t.frequency}
                     </small>
                     {writable && t.date && (
                       <details>
@@ -570,7 +615,7 @@ export function Calendar({ matter }: { matter?: string }) {
                             />
                           </label>
                           <small>
-                            Se conserva la hora local del navegador.
+                            Se conserva la hora de {t.zone || localZone()}.
                           </small>
                           <button className="outline">Aplicar fecha</button>
                         </form>

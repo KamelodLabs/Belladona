@@ -1,3 +1,4 @@
+import { schedule, localZone } from "./schedule";
 import { useRef, useState } from "react";
 import { caseCopy, row, day, stages, type Kind } from "./model";
 import {
@@ -13,7 +14,7 @@ import { Btn, Modal, Field, DialogActions, opts, names, Multi } from "./ui";
 import { importFiles } from "./files";
 import { ShareForm } from "./sharing";
 export function Dialog() {
-  const { modal } = useApp();
+  const { modal, p } = useApp();
   if (!modal) return null;
   if (modal.action === "create")
     return (
@@ -49,6 +50,7 @@ export function Dialog() {
         </p>
         <Btn
           className="primary"
+          disabled={p.role === "Lector"}
           onClick={() => {
             if (reset()) indexedDB.deleteDatabase("galeeuz-originals");
           }}
@@ -75,6 +77,8 @@ function RecordForm() {
       ),
     ),
   );
+  const [repeat, setRepeat] = useState("");
+  const [warning, warn] = useState("");
   const submitting = useRef(false);
   const clients = list("client");
   const [clientId, setClientId] = useState(d?.client || m.parent || "");
@@ -115,7 +119,14 @@ function RecordForm() {
             )
               return toast("Elige una carpeta del mismo expediente");
           }
-          submitting.current = true;
+          const options = {
+            repeat,
+            count: Number(fd.get("count")),
+            scope: values.scope,
+            fold: values.fold,
+            allow: fd.has("allow"),
+          };
+          for (const k of ["count", "fold", "allow", "scope"]) delete values[k];
           const changes = [];
           if (kind === "case" && newClient) {
             const client = row("client", values.newClient.trim(), {
@@ -143,6 +154,24 @@ function RecordForm() {
               new Date().getFullYear() +
               "/" +
               String(list("case").length + 1).padStart(4, "0");
+          if (kind === "task") {
+            try {
+              const occurrences = schedule(result, d, list("task"), options);
+              saveTogether(
+                occurrences.map((item) => ({
+                  item,
+                  event: d ? "Tarea actualizada" : "Tarea creada",
+                })),
+              );
+              submitting.current = true;
+              close();
+              return;
+            } catch (error) {
+              warn(error instanceof Error ? error.message : "Revisa la fecha");
+              return;
+            }
+          }
+          submitting.current = true;
           setBusy(true);
           changes.push({
             item: result,
@@ -171,8 +200,7 @@ function RecordForm() {
             );
           }
           close();
-          if (!d && kind !== "member" && kind !== "folder" && kind !== "task")
-            visit(result);
+          if (!d && kind !== "member" && kind !== "folder") visit(result);
         }}
       >
         <div className="stack">
@@ -319,6 +347,90 @@ function RecordForm() {
                 value={d?.date || m.text || day(1) + "T09:00"}
                 required
               />
+              <Field
+                name="zone"
+                title="Zona horaria"
+                value={d?.zone || localZone()}
+                options={[
+                  ...new Set([
+                    d?.zone || localZone(),
+                    localZone(),
+                    "America/Mexico_City",
+                    "America/Tijuana",
+                    "America/Cancun",
+                    "America/Hermosillo",
+                    "UTC",
+                    ...Intl.supportedValuesOf("timeZone"),
+                  ]),
+                ]}
+              />
+              <small>
+                Cambiar la zona conserva la hora escrita y cambia el instante.
+                Verifica los plazos jurídicos manualmente.
+              </small>
+              {!d && (
+                <>
+                  <label>
+                    Repetir
+                    <select
+                      value={repeat}
+                      onChange={(e) => setRepeat(e.target.value)}
+                    >
+                      <option value="">Una vez</option>
+                      {["Diaria", "Semanal", "Mensual"].map((v) => (
+                        <option key={v}>{v}</option>
+                      ))}
+                    </select>
+                  </label>
+                  {repeat && (
+                    <label>
+                      Total de fechas
+                      <input
+                        required
+                        type="number"
+                        min={2}
+                        max={52}
+                        name="count"
+                        defaultValue={4}
+                      />
+                    </label>
+                  )}
+                </>
+              )}
+              {d?.series && (
+                <>
+                  <Field
+                    name="scope"
+                    title="Aplicar a"
+                    options={[
+                      ["one", "Solo esta fecha"],
+                      ["series", "Esta fecha y las demás pendientes"],
+                    ]}
+                  />
+                  <small>
+                    Serie {d.frequency}. Se desplazan las fechas por el mismo
+                    intervalo. Expediente y adjuntos solo cambian en esta fecha.
+                  </small>
+                </>
+              )}
+              {warning && <p role="alert">{warning}</p>}
+              <div hidden={!warning.includes("ambigua")}>
+                <Field
+                  title="Hora repetida"
+                  name="fold"
+                  options={[
+                    ["", "Elegir"],
+                    ["0", "Primera aparición"],
+                    ["1", "Segunda aparición"],
+                  ]}
+                />
+              </div>
+              {warning.includes("Conflicto") && (
+                <label>
+                  <input name="allow" type="checkbox" />
+                  Permitir coincidencias de este responsable
+                </label>
+              )}
               <div className="pair">
                 <Field
                   name="tag"

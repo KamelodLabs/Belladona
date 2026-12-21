@@ -71,6 +71,10 @@ export type Item = {
   email?: string;
   phone?: string;
   date?: string;
+  zone?: string;
+  instant?: number;
+  series?: string;
+  frequency?: string;
   owner?: string;
   place?: string;
   memory?: boolean;

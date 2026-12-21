@@ -201,6 +201,7 @@ function commit(db: DB, mode: "draft" | "delivery" | "reset" = "draft") {
 }
 export const retry = () => commit(state!.db);
 export const reset = () => {
+  if (state?.db.prefs.role === "Lector") return false;
   if (!commit(seed(), "reset")) return false;
   clearViews();
   state?.running?.forEach((r) => r.controller.abort());
@@ -377,4 +378,8 @@ export function trackGoal(name: string, controller: AbortController) {
     emit({
       running: state?.running?.filter((r) => r.controller !== controller),
     });
+}
+
+export function currentWorkspace() {
+  return state!.db;
 }
