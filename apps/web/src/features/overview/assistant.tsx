@@ -37,6 +37,8 @@ import {
   type TurnProposal,
 } from "./agent-turn";
 import { turnEvents, type Body, type Outcome } from "./turn-stream";
+import { apiBase } from "./config";
+import { httpTurns, remoteTurn } from "./sse";
 import { legacyCitation, verifyQuote, versionOf } from "./citations";
 import { applyEdit, contextOf } from "./edits";
 import { useStickToBottom } from "./stick";
@@ -420,19 +422,27 @@ export function Chat({
   ) {
     timer.current = controller;
     let turn = newTurn(question);
-    const events = turnEvents({
-      turnId: crypto.randomUUID(),
-      chatId: chatId || "",
-      question,
-      signal: controller.signal,
-      // Reduced motion, or nobody watching: no pauses.
-      pace: () =>
-        !mounted.current ||
-        matchMedia("(prefers-reduced-motion: reduce)").matches
-          ? 0
-          : 1,
-      work,
-    });
+    const events = apiBase
+      ? remoteTurn(
+          httpTurns(apiBase),
+          chatId || "",
+          question,
+          ids,
+          controller.signal,
+        )
+      : turnEvents({
+          turnId: crypto.randomUUID(),
+          chatId: chatId || "",
+          question,
+          signal: controller.signal,
+          // Reduced motion, or nobody watching: no pauses.
+          pace: () =>
+            !mounted.current ||
+            matchMedia("(prefers-reduced-motion: reduce)").matches
+              ? 0
+              : 1,
+          work,
+        });
     for await (const event of events) {
       turn = reduceTurn(turn, event);
       if (mounted.current && timer.current === controller)
@@ -984,7 +994,17 @@ export function Chat({
         else toast("Objetivo interrumpido. Inténtalo de nuevo.");
       return;
     }
-    const produced = holder.message;
+    // The backend answers from its own side; the saved message is what the stream built.
+    const produced =
+      holder.message ??
+      (apiBase && turn.text
+        ? {
+            q: question,
+            a: turn.text,
+            key: replyKey,
+            steps: turn.steps.map((x) => x.label),
+          }
+        : undefined);
     if (turn.phase === "awaiting_input" || !produced) return;
     if (!turn.text && turn.phase === "stopped") {
       if (mounted.current && !retry) {

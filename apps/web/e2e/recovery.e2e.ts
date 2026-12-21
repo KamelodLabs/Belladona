@@ -246,3 +246,30 @@ test("agenda conserva hora entre años y excluye del lote una tarea completada p
   expect((await getTask()).status).toBe("Hecha");
   await expect(page.locator(".task select").nth(1)).toHaveValue("Pendiente");
 });
+
+test("si el espacio de trabajo no carga se muestra un error propio con reintento", async ({
+  page,
+}) => {
+  await page.addInitScript((key) => {
+    const get = Storage.prototype.getItem;
+    Storage.prototype.getItem = function (k) {
+      if (k === key && !sessionStorage.getItem("healed"))
+        throw new DOMException("Sin acceso", "SecurityError");
+      return get.call(this, k);
+    };
+  }, dataKey);
+  await page.goto("/cases");
+  const alert = page.getByRole("alert");
+  await expect(
+    alert.getByText("No se pudo cargar el espacio de trabajo"),
+  ).toBeVisible();
+  await expect(page.getByText("Reintentar guardado")).toHaveCount(0);
+  await page.evaluate(() => sessionStorage.setItem("healed", "1"));
+  await alert.getByRole("button", { name: "Reintentar" }).click();
+  await expect(
+    page.getByRole("heading", { name: "Expedientes" }),
+  ).toBeVisible();
+  await expect(
+    page.getByText("No se pudo cargar el espacio de trabajo"),
+  ).toHaveCount(0);
+});

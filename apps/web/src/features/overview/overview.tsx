@@ -51,6 +51,7 @@ import {
   Rows,
   Question,
   Toast,
+  useRetained,
 } from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
 import { Records, Library } from "./records";
@@ -226,7 +227,7 @@ function Route() {
       return (
         <>
           <Header title="Galeeuz · KDL A2" />
-          <section className="stack">
+          <section className="stack lab">
             <h2>Controles</h2>
             <div className="flex">
               <Btn
@@ -383,7 +384,8 @@ function Workspace() {
   const { page, p, list, path, current } = useApp();
   const running = useStateDB()?.running || [];
   const [mobile, set] = useState(false),
-    [alerts, show] = useState(false);
+    [alerts, show] = useState(false),
+    shownAlerts = useRetained(alerts, 140);
   const group = ["reviews", "compare"].includes(page)
     ? "library"
     : ["templates", "flows", "forms", "guides"].includes(page)
@@ -395,6 +397,30 @@ function Workspace() {
   const [compactDesk, compact] = useState(true);
   const writing = page === "studio" && current?.kind === "doc";
   const tiny = writing ? compactDesk && !mobile : p.sidebar === "mini";
+  // On phones the floating agent button steps aside while a list scrolls down and returns on scroll up.
+  useEffect(() => {
+    const last = new WeakMap<Element, number>();
+    function scrolled(e: Event) {
+      const el =
+        e.target === document
+          ? document.scrollingElement
+          : (e.target as Element);
+      if (!el) return;
+      const y = el.scrollTop,
+        delta = y - (last.get(el) ?? 0);
+      if (Math.abs(delta) < 6) return;
+      last.set(el, y);
+      document
+        .querySelector(".agentDock")
+        ?.setAttribute("data-hidden", String(delta > 0 && y > 48));
+    }
+    document.addEventListener("scroll", scrolled, {
+      capture: true,
+      passive: true,
+    });
+    return () =>
+      document.removeEventListener("scroll", scrolled, { capture: true });
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = p.theme;
     document.documentElement.dataset.density = p.density;
@@ -598,9 +624,11 @@ function Workspace() {
           </Btn>
         </div>
       </aside>
-      {alerts && (
+      {shownAlerts && (
         <div
           className="notices panel stack"
+          data-open={alerts}
+          inert={!alerts}
           onClick={(e) => {
             if ((e.target as Element).closest("a")) show(false);
           }}
@@ -755,6 +783,17 @@ export function Overview() {
           </section>
         </main>
       </div>
+    );
+  if (state.loadFailed)
+    return (
+      <main id="main-content" className="empty boot" role="alert">
+        <h1 className="visually-hidden">Galeeuz</h1>
+        <b>No se pudo cargar el espacio de trabajo</b>
+        <p>{state.error}</p>
+        <Btn className="primary" onClick={retry}>
+          Reintentar
+        </Btn>
+      </main>
     );
   return (
     <>

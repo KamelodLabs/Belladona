@@ -231,7 +231,7 @@ export function Calendar({ matter }: { matter?: string }) {
   const groups =
     mode === "Semana" ? dates : mode === "Kanban" ? phases : [mode];
   const content = (
-    <div className="stack">
+    <div className="stack agenda">
       <div className="between">
         <Tabs as="div">
           {["Lista", "Semana", "Kanban"].map((m) => (
@@ -571,7 +571,11 @@ export function Calendar({ matter }: { matter?: string }) {
         <div
           ref={lanes}
           className={
-            mode === "Kanban" ? "board" : mode === "Semana" ? "week" : "stack"
+            mode === "Kanban"
+              ? "board"
+              : mode === "Semana"
+                ? "week"
+                : "stack rows"
           }
         >
           {groups.map((g) => {

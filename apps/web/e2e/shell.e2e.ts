@@ -133,3 +133,31 @@ test("en móvil el diálogo es una hoja inferior con asa", async ({ page }) => {
     .toBe(844);
   expect((await dialog.boundingBox())!.width).toBe(390);
 });
+
+test("en el teléfono el agente flotante se aparta al bajar y vuelve al subir sin dejar de ser accesible", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/calendar");
+  const dock = page.locator(".agentDock");
+  await expect(dock).toBeVisible();
+  const scroll = (top: number) =>
+    page.evaluate((y) => {
+      const list = [...document.querySelectorAll("main, main > section")]
+        .reverse()
+        .find((el) => el.scrollHeight > el.clientHeight + 100);
+      (list ?? document.scrollingElement)!.scrollTo(0, y);
+    }, top);
+  await scroll(400);
+  await expect(dock).toHaveAttribute("data-hidden", "true");
+  await expect(dock).toHaveCSS("opacity", "0");
+  await expect(dock).toBeAttached();
+  await expect(dock).not.toHaveAttribute("aria-hidden");
+  await dock.focus();
+  await page.keyboard.press("Shift+Tab");
+  await page.keyboard.press("Tab");
+  await expect(dock).toHaveCSS("opacity", "1");
+  await scroll(100);
+  await expect(dock).toHaveAttribute("data-hidden", "false");
+  await expect(dock).toHaveCSS("opacity", "1");
+});

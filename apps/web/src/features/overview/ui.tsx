@@ -708,7 +708,7 @@ export function Question() {
 }
 
 /** Keeps the last truthy value around while it animates out. */
-function useRetained<T>(value: T, ms: number) {
+export function useRetained<T>(value: T, ms: number) {
   const [kept, set] = useState(value);
   if (value && value !== kept) set(value);
   useEffect(() => {

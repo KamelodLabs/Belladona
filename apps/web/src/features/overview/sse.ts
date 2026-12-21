@@ -1,7 +1,8 @@
 // Server-Sent Events for agent turns (contracts/README.md, "Agent turns").
 // `httpTurns` is the seam for the Go backend: its `events` yields the same
 // `AgentEvent`s the local engine does, so the interface does not change.
-import { isAgentEvent, type AgentEvent } from "../../contracts";
+import { isAgentEvent, type AgentEvent, type ApiError } from "../../contracts";
+import { toError } from "./http-repository";
 
 export type SSEFrame = { id?: string; event?: string; data: string };
 
@@ -83,13 +84,14 @@ export function httpTurns(
   const post = (path: string, body?: unknown) =>
     request(root + path, {
       method: "POST",
+      credentials: "include",
       headers: body ? { "Content-Type": "application/json" } : undefined,
       body: body ? JSON.stringify(body) : undefined,
     });
   return {
     async start(chatId: string, question: string, ids?: string[]) {
       const response = await post(chatId + "/turns", { question, ids });
-      if (!response.ok) throw Error("No se pudo iniciar la consulta.");
+      if (!response.ok) throw await toError(response);
       return (await response.json()).turnId as string;
     },
     stop: (chatId: string, turnId: string) =>
@@ -108,7 +110,11 @@ export function httpTurns(
         try {
           const response = await request(
             `${root}${chatId}/turns/${turnId}/events?from=${next}`,
-            { signal, headers: { Accept: "text/event-stream" } },
+            {
+              signal,
+              credentials: "include",
+              headers: { Accept: "text/event-stream" },
+            },
           );
           if (!response.ok || !response.body) throw Error("unavailable");
           for await (const frame of parseSSE(response.body)) {
@@ -125,4 +131,60 @@ export function httpTurns(
       yield* unavailable(turnId, next);
     },
   };
+}
+
+/**
+ * One whole turn against the backend, shaped like the local engine's events.
+ * Aborting asks the server to stop and ends the turn as stopped.
+ */
+export async function* remoteTurn(
+  turns: ReturnType<typeof httpTurns>,
+  chatId: string,
+  question: string,
+  ids: string[],
+  signal: AbortSignal,
+): AsyncGenerator<AgentEvent> {
+  let turnId = "";
+  let last: AgentEvent | undefined;
+  try {
+    turnId = await turns.start(chatId, question, ids);
+  } catch (error) {
+    const e = error as {
+      code?: ApiError["code"];
+      message?: string;
+      requestId?: string;
+    };
+    yield* [
+      {
+        seq: 1,
+        turnId: "",
+        type: "error" as const,
+        error: {
+          code: e.code ?? "unavailable",
+          message: e.message || "No se pudo iniciar la consulta.",
+          requestId: e.requestId ?? "",
+        },
+      },
+      {
+        seq: 2,
+        turnId: "",
+        type: "turn_done" as const,
+        reason: "error" as const,
+      },
+    ];
+    return;
+  }
+  for await (const event of turns.events(chatId, turnId, { signal })) {
+    last = event;
+    yield event;
+  }
+  if (signal.aborted && last?.type !== "turn_done") {
+    void turns.stop(chatId, turnId).catch(() => {});
+    yield {
+      seq: (last?.seq ?? 0) + 1,
+      turnId,
+      type: "turn_done",
+      reason: "stopped",
+    };
+  }
 }

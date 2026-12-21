@@ -777,6 +777,22 @@ dialog[open]::backdrop {
   border-radius: var(--radius-xl);
   background: var(--sheet-fill);
   backdrop-filter: var(--sheet-filter);
+  transition:
+    opacity var(--dur-overlay) var(--ease-out),
+    translate var(--dur-overlay) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 var(--enter-lift);
+  }
+}
+
+/* The panel stays mounted until its exit ends; reopening reverses it from where it is. */
+.notices[data-open="false"] {
+  opacity: 0;
+  translate: 0 var(--enter-lift);
+  transition-duration: var(--dur-exit);
+  pointer-events: none;
 }
 
 .toast {
