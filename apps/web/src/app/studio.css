@@ -1132,7 +1132,7 @@ blockquote {
   }
   .records tr {
     display: grid;
-    grid-template-columns: 24px minmax(0, 1fr) 34px;
+    grid-template-columns: 28px minmax(0, 1fr);
     border-bottom: 1px solid var(--rule);
     padding: 13px 0;
     align-items: center;
@@ -1140,10 +1140,6 @@ blockquote {
   .records td {
     border: none;
     padding: 4px;
-  }
-  .records td:last-child {
-    grid-column: 3;
-    grid-row: 1;
   }
   .records td[data-caption] {
     grid-column: 2 / -1;

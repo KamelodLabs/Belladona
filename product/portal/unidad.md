@@ -16,8 +16,8 @@ Clio aporta el contexto del cliente y Dropbox la solicitud que puede cerrarse. S
 
 ## Implementación y contraste
 
-Archivos principales en la web — sharing.tsx, workday.tsx.
+Archivos principales en la web — sharing.tsx.
 
-Escenarios de [prueba](../../apps/web/e2e) — workspace, isolation, recovery, link-destinations, workday. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
+Escenarios de [prueba](../../apps/web/e2e) — workspace, isolation, recovery, link-destinations, agent-workspace. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
 
 La demo usa el mismo origen y perfil. No acredita autorización en servidor ni retira archivos ya descargados.

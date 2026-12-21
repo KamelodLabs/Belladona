@@ -925,111 +925,8 @@ export function Chat({
         (editing || !expanded || fresh || readingPassage) ? null : fresh ? (
           !embedded ? (
             <div className="agentStart">
-              <div className="start">
-                <Orb />
-                <div>
-                  <small>
-                    {p.firm} · {p.role}
-                  </small>
-                  <h2>
-                    {matter
-                      ? get(matter)?.name
-                      : "Hola, " + p.name.split(" ")[0]}
-                  </h2>
-                </div>
-              </div>
-              {!matter && (
-                <div className="nextWork">
-                  {list("task")
-                    .filter(
-                      (t) =>
-                        t.status !== "Hecha" &&
-                        t.matter &&
-                        get(t.matter) &&
-                        !get(t.matter)?.trash,
-                    )
-                    .sort(
-                      (a, b) =>
-                        (a.instant ?? Date.parse(a.date!)) -
-                        (b.instant ?? Date.parse(b.date!)),
-                    )
-                    .slice(0, 2)
-                    .map((t) => (
-                      <A key={t.id} to={"/cases/" + t.matter + "/tasks"}>
-                        <small>
-                          {dateLabel(t.date)} · {t.date?.slice(11)}
-                        </small>
-                        <b>{t.name}</b>
-                        <small>{get(t.matter)?.folio}</small>
-                      </A>
-                    ))}
-                </div>
-              )}
-              <div className="scopeRow">
-                <label>
-                  Alcance de la consulta
-                  <select
-                    value={matter}
-                    disabled={!!chatId || !!initial || !!ids.length}
-                    onChange={(e) => {
-                      setMatter(e.target.value);
-                      clarify([]);
-                      fail("");
-                    }}
-                  >
-                    <option value="">Sin expediente fijado</option>
-                    {list("case").map((m) => (
-                      <option key={m.id} value={m.id}>
-                        {m.folio} · {m.name}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <A to={matter ? "/cases/" + matter : "/today"}>
-                  {matter ? "Ver expediente" : "Mi jornada"} <ArrowUpRight />
-                </A>
-              </div>
-              <details className="sourceShelf">
-                <summary>
-                  {ids.length
-                    ? ids.length === 1
-                      ? "1 fuente seleccionada"
-                      : ids.length + " fuentes seleccionadas"
-                    : matter
-                      ? "Fuentes del expediente"
-                      : "Elegir fuentes del despacho"}
-                </summary>
-                <p>
-                  Sin selección, la consulta puede usar los documentos del
-                  ámbito indicado.
-                </p>
-                {all
-                  .filter((d) => !matter || d.matter === matter)
-                  .map((d) => (
-                    <label key={d.id}>
-                      <input
-                        type="checkbox"
-                        checked={ids.includes(d.id)}
-                        onChange={(e) =>
-                          choose(
-                            e.target.checked
-                              ? [...ids, d.id]
-                              : ids.filter((i) => i !== d.id),
-                          )
-                        }
-                      />
-                      <span>
-                        {d.name}
-                        <small>
-                          {get(d.matter)?.folio || "Sin expediente"}
-                        </small>
-                      </span>
-                    </label>
-                  ))}
-                {!all.some((d) => !matter || d.matter === matter) && (
-                  <p>No hay documentos en este expediente.</p>
-                )}
-              </details>
+              <Orb />
+              <h2>{matter ? get(matter)?.name : "¿En qué trabajamos?"}</h2>
             </div>
           ) : (
             <div className="greet">
@@ -1194,7 +1091,11 @@ export function Chat({
               rows={revision?.reviewing ? 3 : studio ? 1 : 2}
               placeholder={
                 revision?.placeholder ||
-                (studio ? "Pregunta al agente…" : "¿Qué necesitas?")
+                (studio
+                  ? "Pregunta al agente…"
+                  : embedded
+                    ? "¿Qué necesitas?"
+                    : "Escribe una consulta o adjunta un documento…")
               }
               aria-label={
                 revision
@@ -1291,6 +1192,80 @@ export function Chat({
                     {pending ? <Square /> : <ArrowUp />}
                   </Btn>
                 </div>
+              </div>
+            )}
+            {fresh && !embedded && !studio && (
+              <div className="agentContext">
+                {" "}
+                <div className="scopeRow">
+                  <label>
+                    <span className="visually-hidden">
+                      Alcance de la consulta
+                    </span>
+                    <select
+                      value={matter}
+                      disabled={!!chatId || !!initial || !!ids.length}
+                      onChange={(e) => {
+                        setMatter(e.target.value);
+                        clarify([]);
+                        fail("");
+                      }}
+                    >
+                      <option value="">Sin expediente</option>
+                      {list("case").map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.folio} · {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {matter && (
+                    <A to={"/cases/" + matter}>
+                      Ver expediente <ArrowUpRight />
+                    </A>
+                  )}
+                </div>
+                <details className="sourceShelf">
+                  <summary>
+                    {ids.length
+                      ? ids.length === 1
+                        ? "1 fuente seleccionada"
+                        : ids.length + " fuentes seleccionadas"
+                      : matter
+                        ? "Fuentes del expediente"
+                        : "Fuentes del despacho"}
+                  </summary>
+                  <p>
+                    Sin selección, la consulta puede usar los documentos del
+                    ámbito indicado.
+                  </p>
+                  {all
+                    .filter((d) => !matter || d.matter === matter)
+                    .map((d) => (
+                      <label key={d.id}>
+                        <input
+                          type="checkbox"
+                          checked={ids.includes(d.id)}
+                          onChange={(e) =>
+                            choose(
+                              e.target.checked
+                                ? [...ids, d.id]
+                                : ids.filter((i) => i !== d.id),
+                            )
+                          }
+                        />
+                        <span>
+                          {d.name}
+                          <small>
+                            {get(d.matter)?.folio || "Sin expediente"}
+                          </small>
+                        </span>
+                      </label>
+                    ))}
+                  {!all.some((d) => !matter || d.matter === matter) && (
+                    <p>No hay documentos en este expediente.</p>
+                  )}
+                </details>
               </div>
             )}
           </div>

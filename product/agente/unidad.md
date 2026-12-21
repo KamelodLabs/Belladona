@@ -6,7 +6,7 @@ F1/F2 · R2/R7 · Abogada · `/assistant`
 
 Confirmar la renovación en una sola fuente y pasar a la agenda general sin mezclar conversaciones.
 
-La esfera y el saludo dejaban implícito el contexto. Ahora se puede empezar por vencimiento, expediente o documento. Las fuentes elegidas delimitan el encargo. El cambio explícito de asunto abre otro hilo.
+La esfera y el saludo dejaban implícito el contexto. El agente ocupa el inicio. El campo de consulta integra expediente y fuentes sin exponer vencimientos al entrar. Las fuentes elegidas delimitan el encargo. El cambio explícito de asunto abre otro hilo.
 
 ## Alternativas y prueba adversa
 
@@ -18,6 +18,6 @@ NotebookLM orienta la comprobación hacia la fuente. Projects aporta agrupación
 
 Archivos principales en la web — assistant.tsx, agent.tsx, actions.tsx, engine.ts.
 
-Escenarios de [prueba](../../apps/web/e2e) — agent, automatic, isolation, offline-agent, workday. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
+Escenarios de [prueba](../../apps/web/e2e) — agent, automatic, isolation, offline-agent, agent-workspace. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
 
 Extracción local y respuestas controladas en pruebas. No se ha demostrado la calidad de un proveedor conectado.

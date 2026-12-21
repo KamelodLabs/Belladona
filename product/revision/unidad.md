@@ -16,7 +16,7 @@ Word separa el resultado de comparación de los originales. Docs permite inspecc
 
 ## Implementación y contraste
 
-Archivos principales en la web — review.tsx, journey.css.
+Archivos principales en la web — review.tsx, workspace.css.
 
 Escenarios de [prueba](../../apps/web/e2e) — history, workspace, recovery, continuity, source-passage. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
 

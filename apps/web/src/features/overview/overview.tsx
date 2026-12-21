@@ -1,6 +1,6 @@
 "use client";
 import { DocumentReader, isBinary } from "./reader";
-import { Workday } from "./workday";
+
 import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -20,12 +20,10 @@ import {
   Files,
   ListChecks,
   Workflow,
-  Star,
   Clock3,
   Settings2,
   Menu,
   X,
-  ChevronRight,
   Bell,
   ArrowRight,
 } from "lucide-react";
@@ -41,17 +39,7 @@ import {
   toast,
 } from "./store";
 import { day } from "./model";
-import {
-  Modal,
-  Favorite,
-  A,
-  Btn,
-  Header,
-  Results,
-  Field,
-  Rows,
-  Question,
-} from "./ui";
+import { Modal, A, Btn, Header, Results, Field, Rows, Question } from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
 import { Records, Library } from "./records";
 import { Tools } from "./tools";
@@ -78,7 +66,6 @@ const links: [string, string, typeof Menu][] = [
   ["templates", "Plantillas", Files],
   ["forms", "Cuestionarios", ListChecks],
   ["flows", "Flujos de trabajo", Workflow],
-  ["favorites", "Favoritos", Star],
   ["history", "Historial", Clock3],
 ];
 function Route() {
@@ -138,10 +125,7 @@ function Route() {
     invalidNested ||
     path.split("/").length > 5 ||
     path.includes("//") ||
-    (id &&
-      ["favorites", "history", "recent", "lab", "calendar", "today"].includes(
-        page,
-      )) ||
+    (id && ["history", "lab", "calendar"].includes(page)) ||
     (page === "compare" && id && (current?.kind !== "doc" || current.trash))
   )
     return (
@@ -194,8 +178,6 @@ function Route() {
       </section>
     );
   switch (page) {
-    case "today":
-      return <Workday />;
     case "assistant":
       return <Assistant />;
     case "studio":
@@ -219,22 +201,12 @@ function Route() {
       return <Tools />;
     case "settings":
       return <Settings />;
-    case "favorites":
     case "history":
-    case "recent":
       return (
         <>
-          <Header
-            title={
-              page === "history"
-                ? "Historial"
-                : page === "recent"
-                  ? "Recientes"
-                  : "Favoritos"
-            }
-          />
+          <Header title="Historial" />
           <section>
-            <Results mode={page} />
+            <Results />
           </section>
         </>
       );
@@ -307,8 +279,6 @@ function ContextPanel() {
       : d?.name ||
         {
           history: "Historial",
-          favorites: "Favoritos",
-          recent: "Recientes",
           compare: "Comparar versiones",
         }[kind] ||
         "Detalle";
@@ -316,8 +286,8 @@ function ContextPanel() {
     <Modal key={kind + id} title={heading} exit={dismiss} drawer>
       {kind === "compare" ? (
         <Compare selection={ids || []} />
-      ) : ["history", "favorites", "recent"].includes(kind) ? (
-        <Results mode={kind} />
+      ) : kind === "history" ? (
+        <Results />
       ) : kind === "ask" || kind === "chat" ? (
         <Chat
           inline
@@ -329,7 +299,6 @@ function ContextPanel() {
         d && (
           <>
             <div className="flex">
-              <Favorite d={d} />
               <Btn className="primary" onClick={() => visit(d)}>
                 {kind === "doc"
                   ? isBinary(d) || p.role === "Lector"
@@ -419,9 +388,7 @@ function Workspace() {
     document.documentElement.dataset.density = p.density;
     document.title = portal
       ? "Portal · Galeeuz"
-      : (page === "today"
-          ? "Mi jornada"
-          : links.find((x) => x[0] === page)?.[1] || "Estudio jurídico") +
+      : (links.find((x) => x[0] === page)?.[1] || "Estudio jurídico") +
         " · Galeeuz";
     function key(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -532,10 +499,6 @@ function Workspace() {
           </Btn>
         </div>
         <nav>
-          <A to="/today" className={page === "today" ? "active" : ""}>
-            <ListChecks aria-label="Mi jornada" />
-            <span>Mi jornada</span>
-          </A>
           {links
             .filter(([key], i) => i < 6 || key === "tools")
             .map(([key, label, I]) => (
@@ -558,36 +521,6 @@ function Workspace() {
               <A key={k} to={"/" + k} className={page === k ? "active" : ""}>
                 <Icon aria-label={title} />
                 <span>{title}</span>
-              </A>
-            ))}
-          <small className="group">Accesos rápidos</small>
-          <Btn
-            label="Favoritos"
-            onClick={() => {
-              set(false);
-              inspect("favorites");
-            }}
-          >
-            <Star />
-            <span>Favoritos</span>
-          </Btn>
-          <Btn
-            label="Recientes"
-            onClick={() => {
-              set(false);
-              inspect("recent");
-            }}
-          >
-            <Clock3 />
-            <span>Recientes</span>
-          </Btn>
-          {list("case")
-            .filter((d) => d.star)
-            .slice(0, 3)
-            .map((d) => (
-              <A key={d.id} to={"/cases/" + d.id} className="recent">
-                <ChevronRight />
-                <span className="clip">{d.name}</span>
               </A>
             ))}
         </nav>

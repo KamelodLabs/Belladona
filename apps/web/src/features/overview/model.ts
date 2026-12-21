@@ -66,7 +66,6 @@ export type Item = {
   folio?: string;
   text?: string;
   status?: string;
-  star?: boolean;
   trash?: boolean;
   email?: string;
   phone?: string;
@@ -282,7 +281,6 @@ export function seed(): DB {
       ][i],
       place: ["Monterrey", "Puebla", "Guadalajara", "Monterrey", "CDMX"][i],
       text: texts[i].split("\n")[1],
-      star: i === 0,
       memory: true,
       at,
     });
@@ -290,7 +288,6 @@ export function seed(): DB {
       id: "doc" + i,
       matter,
       text: docs[i] + "\n" + texts[i],
-      star: i === 0,
       at,
       versions: i
         ? []
@@ -360,7 +357,6 @@ export function seed(): DB {
           : n + " con referencias documentales",
       place: "México",
       format: "Español",
-      star: [0, 2, 4].includes(i),
     }),
   );
   add("flow", "Revisión de contrato", {

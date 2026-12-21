@@ -16,8 +16,8 @@ Typeform muestra una pregunta en contexto. La prueba conjunta permite detectar o
 
 ## Implementación y contraste
 
-Archivos principales en la web — tools.tsx, journey.css.
+Archivos principales en la web — tools.tsx, workspace.css.
 
-Escenarios de [prueba](../../apps/web/e2e) — templates, fields, workday, continuity. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
+Escenarios de [prueba](../../apps/web/e2e) — templates, fields, agent-workspace, continuity. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
 
 Cambiar de asunto en el formulario abierto conserva la respuesta en memoria. Para una copia duradera hay que preparar el borrador.

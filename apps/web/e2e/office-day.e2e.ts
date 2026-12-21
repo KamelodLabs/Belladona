@@ -7,8 +7,8 @@ const button = (page: Page, name: string) =>
 test("dos contactos homónimos y folios similares no mezclan agendas ni documentos", async ({
   page,
 }) => {
-  await page.goto("/today");
-  await expect(page.locator(".dayFocus")).toBeVisible();
+  await page.goto("/cases");
+  await expect(page.getByPlaceholder("Buscar expediente")).toBeVisible();
   await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
     const item = (id: string) => db.items.find((i) => i.id === id)!;
@@ -18,16 +18,18 @@ test("dos contactos homónimos y folios similares no mezclan agendas ni document
     localStorage.setItem(key, JSON.stringify(db));
   }, dataKey);
   await page.reload();
-  const search = page.getByPlaceholder("Buscar asunto, folio o contacto");
-  const desk = page.locator(".dayFocus");
+  const search = page.getByPlaceholder("Buscar expediente");
+  const desk = page.locator("main");
   await search.fill("EXP-2026/041");
-  const matches = page.locator(".matterList > button");
+  const matches = page.locator("main tbody tr");
   await expect(matches).toHaveCount(2);
   await matches.filter({ hasText: "0419" }).click();
   await expect(desk).toContainText("Audiencia de herederos");
-  await button(page, "Documentos").click();
+
   await expect(desk).not.toContainText("Anexo de condiciones");
+  await page.goBack();
   await search.fill("contacto0@example.test");
+  await page.locator('main a[href="/cases/exp0"]').first().click();
   await expect(desk).toContainText("0418");
   await expect(desk).toContainText("Anexo de condiciones");
   await expect(desk).not.toContainText("Inventario de bienes");
@@ -39,12 +41,12 @@ for (const width of [390, 1440]) {
     async ({ page }) => {
       test.setTimeout(60000);
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/today");
-      const search = page.getByPlaceholder("Buscar asunto, folio o contacto");
-      const desk = page.locator(".dayFocus");
+      await page.goto("/cases");
+      const search = page.getByPlaceholder("Buscar expediente");
+      const desk = page.locator("main");
       await search.fill("contacto0@example.test");
-      await button(page, "Consultas").click();
-      await desk.getByText("Consultar este asunto").click();
+      await page.locator('main a[href="/cases/exp0"]').first().click();
+      await button(page, "Consultar al asistente").click();
       await page
         .getByLabel("Consulta", { exact: true })
         .fill("¿Cómo funciona la renovación?");
@@ -53,13 +55,12 @@ for (const width of [390, 1440]) {
       await page.locator(".messages .source").first().click();
       await expect(page.locator("mark").first()).toContainText(/renovación/i);
       await page.keyboard.press("Escape");
-      await page.goBack();
-      await expect(page).toHaveURL(/\/assistant\/exp0$/);
-      await page.goBack();
-      await expect(search).toHaveValue("contacto0@example.test");
-      await button(page, "Documentos").click();
-      const contract = desk.getByText("Contrato de suministro.docx");
+      await expect(page).toHaveURL(/cases\/exp0$/);
+      const contract = desk.getByRole("button", {
+        name: /Contrato de suministro.docx/,
+      });
       await contract.click();
+      await page.locator("dialog").getByText("Editar en Estudio").click();
       const editor = page.locator(".sheet .tiptap");
       await editor
         .locator("p")
@@ -89,8 +90,11 @@ for (const width of [390, 1440]) {
       await button(page, "Publicar").click();
       await expect(page.locator(".inspector")).toContainText("Validar plazo");
       await page.goBack();
+      await page.goBack();
       await expect(search).toHaveValue("contacto0@example.test");
+      await page.locator('main a[href="/cases/exp0"]').first().click();
       await contract.click();
+      await page.locator("dialog").getByText("Editar en Estudio").click();
       await expect(editor).toContainText("Renovación por convenio escrito.");
     },
   );
@@ -100,11 +104,12 @@ for (const width of [390, 1440]) {
     async ({ page, context }) => {
       test.setTimeout(60000);
       await page.setViewportSize({ width, height: 900 });
-      await page.goto("/today");
+      await page.goto("/cases");
+      await page.getByPlaceholder("Buscar expediente").fill("0418");
+      await page.locator('main a[href="/cases/exp0"]').first().click();
       await page
-        .getByPlaceholder("Buscar asunto, folio o contacto")
-        .fill("0418");
-      await page.getByText("Portal del cliente", { exact: true }).click();
+        .getByRole("link", { name: "Compartidos", exact: true })
+        .click();
       await button(page, "Crear enlace").click();
       const form = page.locator("dialog form");
       await form.locator(".checklist button").first().click();
@@ -166,8 +171,8 @@ test("una instrucción escrita en el anexo no autoriza una acción del despacho"
     external.push(url.protocol);
     return route.abort();
   });
-  await page.goto("/today");
-  await expect(page.locator(".dayFocus")).toBeVisible();
+  await page.goto("/cases");
+  await expect(page.getByPlaceholder("Buscar expediente")).toBeVisible();
   const before = await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
     const doc = db.items.find((i) => i.id === "annex")!;

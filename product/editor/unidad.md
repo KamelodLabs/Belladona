@@ -6,7 +6,7 @@ H1–H3 · R2/R3/R6 · Abogada · `/studio/doc0`
 
 Aceptar texto del anexo conservando una condición y emitir una copia sin notas internas.
 
-Desde Mi jornada se abre la hoja del asunto. Se conserva la cinta y la decisión parcial ya implementada. El pasaje y el texto propuesto permanecen contrastables antes de aplicar. La revisión por partes evita reconstruir el plazo.
+Desde Expedientes se abre la hoja del asunto. Se conserva la cinta y la decisión parcial ya implementada. El pasaje y el texto propuesto permanecen contrastables antes de aplicar. La revisión por partes evita reconstruir el plazo.
 
 ## Alternativas y prueba adversa
 
@@ -16,7 +16,7 @@ El piloto contrastó Tiptap y la cinta de edición con herramientas contextuales
 
 ## Implementación y contraste
 
-Archivos principales en la web — workday.tsx y componentes del Estudio descritos en editor-completo.md.
+Archivos principales en la web — records.tsx y componentes del Estudio descritos en editor-completo.md.
 
 Escenarios de [prueba](../../apps/web/e2e) — full-studio, source-passage, partial-review, templates, history, supply-review. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
 

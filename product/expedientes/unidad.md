@@ -6,7 +6,7 @@ B1/B2 · R1/R2 · Responsable · `/cases/exp0`
 
 Distinguir contactos parecidos y asignar el asunto sin duplicar al cliente.
 
-Antes había que cruzar la ficha y la agenda. El resumen presenta vínculo al cliente, siguiente compromiso y entregas pendientes. La jornada añade folio y titular del asunto en la selección.
+Antes había que cruzar la ficha y la agenda. El resumen presenta vínculo al cliente, siguiente compromiso y entregas pendientes. La ficha muestra folio y titular del asunto en la selección.
 
 ## Alternativas y prueba adversa
 
@@ -16,7 +16,7 @@ Clio separa el registro de contacto de su asunto. Conservar identidad compartida
 
 ## Implementación y contraste
 
-Archivos principales en la web — records.tsx, workday.tsx.
+Archivos principales en la web — records.tsx.
 
 Escenarios de [prueba](../../apps/web/e2e) — client-link, recovery, context, workspace. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
 

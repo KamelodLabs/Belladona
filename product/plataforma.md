@@ -4,15 +4,17 @@ Rama local codex/galeeuz-integral-ux. Base 545c4bd. Implementación df814e4, c6a
 
 ## Arranque y demostración en cinco minutos
 
-Desde la raíz comprueba `git status --short --branch` y `git log -4 --oneline`. Con las dependencias existentes ejecuta `pnpm --filter @belladona/web build` y luego `pnpm --filter @belladona/web exec next start -H 127.0.0.1 -p 3840`. Abre http://127.0.0.1:3840/today en un perfil de prueba nuevo. Cierra el servidor con Ctrl+C.
+Desde la raíz comprueba `git status --short --branch` y `git log -4 --oneline`. Con las dependencias existentes ejecuta `pnpm --filter @belladona/web build` y luego `pnpm --filter @belladona/web exec next start -H 127.0.0.1 -p 3840`. Abre http://127.0.0.1:3840/ en un perfil de prueba nuevo. Cierra el servidor con Ctrl+C.
 
-1. Busca `contacto0@example.test`. Confirma el folio EXP-2026/0418, cliente y próxima tarea.
-2. En Consultas entra al agente del asunto. Pregunta «¿Cómo funciona la renovación?» y abre la cita de los 30 días. Cierra la fuente y vuelve por el historial a Mi jornada.
-3. En Documentos abre Contrato de suministro. Selecciona la cláusula de renovación. Con Ctrl+Mayús+K busca «comparar anexo», elige Anexo de condiciones y busca «convenio renovacion». Inspecciona la línea 4. Acepta o descarta según el encargo. Para conservar el plazo, corrige la propuesta antes de aplicar. Comprueba el efecto de deshacer.
-4. Vuelve al filtro, abre Portal del cliente y crea un enlace de prueba. Selecciona únicamente el contrato, pide el anexo firmado y el cuestionario Datos del asunto. Revisa Vista del cliente antes de compartir.
+1. Desde el agente entra en Expedientes. Busca `contacto0@example.test`. Confirma el folio EXP-2026/0418, cliente y próxima tarea.
+2. Abre la ficha y pulsa Consultar al asistente. Pregunta «¿Cómo funciona la renovación?» y abre la cita de los 30 días. Cierra la fuente y vuelve a la ficha.
+3. En Archivos del expediente abre Contrato de suministro y elige Editar en Estudio. Selecciona la cláusula de renovación. Con Ctrl+Mayús+K busca «comparar anexo», elige Anexo de condiciones y busca «convenio renovacion». Inspecciona la línea 4. Acepta o descarta según el encargo. Para conservar el plazo, corrige la propuesta antes de aplicar. Comprueba el efecto de deshacer.
+4. Vuelve al expediente, abre Compartidos y crea un enlace de prueba. Selecciona únicamente el contrato, pide el anexo firmado y el cuestionario Datos del asunto. Revisa Vista del cliente antes de compartir.
 5. Abre la dirección local en otra pestaña del mismo perfil. Envía respuestas y un archivo ficticio. En el despacho acepta la entrega, prepara el borrador y vuelve para revocar. Comprueba el efecto en la pestaña del destinatario.
 
-## Recorridos
+## Recorridos históricos
+
+Las tablas y capturas siguientes documentan la entrega previa al cambio de navegación. Para reproducir el flujo actual utiliza office-day y agent-workspace desde apps/web/e2e.
 
 El [inventario previo](../odd/tasks/galeeuz-integral.md) identifica consumidores, controles y excepciones. Esta extensión mantiene sus identificadores. Los nombres de pruebas remiten a [Playwright](../apps/web/e2e). Los scripts, capturas y logs de observación se encuentran en la carpeta local ignorada `.cache/galeeuz`. Los ensayos independientes no comparten perfil entre sí.
 

@@ -16,8 +16,8 @@ Drive distingue versiones de archivos y documentos editables. Docs permite revis
 
 ## Implementación y contraste
 
-Archivos principales en la web — records.tsx, journey.css.
+Archivos principales en la web — records.tsx, workspace.css.
 
-Escenarios de [prueba](../../apps/web/e2e) — reader, import-limits, continuity, workday, delivery. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
+Escenarios de [prueba](../../apps/web/e2e) — reader, import-limits, continuity, agent-workspace, delivery. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
 
 Una coincidencia textual no acredita el contenido de un escaneo sin texto.

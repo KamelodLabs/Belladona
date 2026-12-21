@@ -11,7 +11,6 @@ import {
   ChevronRight,
   FileText,
   Folder,
-  Star,
   X,
   Scale,
   MessageSquare,
@@ -29,7 +28,6 @@ import {
   finishQuestion,
   go,
   close,
-  update,
   useApp,
   visit,
   open,
@@ -341,18 +339,6 @@ export function Icon({ kind }: { kind: Kind }) {
     </span>
   );
 }
-export function Favorite({ d }: { d: Item }) {
-  const { p } = useApp();
-  return (
-    <Btn
-      disabled={p.role === "Lector"}
-      label={d.star ? "Quitar de favoritos" : "Añadir a favoritos"}
-      onClick={() => update(d.id, { star: !d.star })}
-    >
-      <Star fill={d.star ? "#c38b34" : "none"} />
-    </Btn>
-  );
-}
 export function Empty({ children }: { children: ReactNode }) {
   return (
     <div className="empty">
@@ -476,18 +462,13 @@ export function Multi({
     </>
   );
 }
-export function Results({ mode }: { mode: string }) {
+export function Results() {
   const { db, get } = useApp();
-  const [q, set] = useView<string>("results-" + mode, "");
+  const [q, set] = useView<string>("results-history", "");
   const filtered = db.items.filter(
     (d) =>
       !d.trash &&
-      !["event", "delivery", "member"].includes(d.kind) &&
-      (mode === "favorites"
-        ? d.star
-        : mode === "history"
-          ? ["review", "chat"].includes(d.kind)
-          : true) &&
+      ["review", "chat"].includes(d.kind) &&
       matchesRecord(q, d, get(d.client), [
         d.text,
         get(d.matter)?.name,

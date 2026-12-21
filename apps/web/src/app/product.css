@@ -622,9 +622,7 @@ tr:hover td {
   text-transform: uppercase;
   letter-spacing: 1.15px;
 }
-.sidebar .recent {
-  font-size: 13px;
-}
+
 .count {
   margin-left: auto;
   background: var(--blush);
@@ -705,16 +703,7 @@ main > section {
   }
   .mini
     .sidebar
-    :is(
-      span,
-      kbd,
-      .count,
-      .group,
-      .recent,
-      .account button,
-      .account svg,
-      .wordmark
-    ) {
+    :is(span, kbd, .count, .group, .account button, .account svg, .wordmark) {
     display: none;
   }
   .mini .sidebar :is(a, button, .brandrow) {

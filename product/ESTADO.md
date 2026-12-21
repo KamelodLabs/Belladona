@@ -1,8 +1,12 @@
 # Estado del programa
 
-## Punto de partida de /goal
+## Decisión de producto vigente
 
-Integración de las unidades 0 a 11 en codex/galeeuz-integral-ux. Base 545c4bd, aplicación 11732e0, recorridos integrados 41f4b67. Consulta la [matriz de producto y evidencia](plataforma.md) para localizar la decisión y la prueba de cada unidad. El punto de reproducción es Mi jornada, búsqueda por contacto0@example.test, anexo del expediente 0418, comentario, vuelta al filtro y entrega a otra pestaña.
+El agente es la primera pantalla. El despacho consulta expedientes por contacto en Expedientes y gestiona encargos en Programaciones. Se retiraron el tablero alternativo, las estrellas y las listas de accesos personales. Conservar historial, actividad y versiones. La capa KDL de interfaz reside en design-system/belladona/workspace.css. Los resultados posteriores a este apartado corresponden al ciclo anterior.
+
+## Registro histórico de /goal
+
+Integración de las unidades 0 a 11 en codex/galeeuz-integral-ux. Base 545c4bd, aplicación 11732e0, recorridos integrados 41f4b67. Consulta la [matriz de producto y evidencia](plataforma.md) para localizar la decisión y la prueba de cada unidad. El punto de reproducción es Expedientes, búsqueda por contacto0@example.test, anexo del expediente 0418, comentario, vuelta al filtro y entrega a otra pestaña.
 
 ## Contraste de la integración
 

@@ -1,30 +1,20 @@
 import { test, expect } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 for (const width of [390, 1440]) {
-  test("jornada por contacto, anexo y regreso " + width, async ({ page }) => {
+  test("el agente abre sin paneles de tareas " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 844 });
-    await page.goto("/today");
-    const q = page.getByPlaceholder("Buscar asunto, folio o contacto");
-    await q.fill("contacto0@example.test");
-    const desk = page.locator(".dayFocus");
-    await expect(desk).toContainText("EXP-2026/0418");
-    await expect(desk).toContainText("Contestar vista");
-    await expect(
-      desk.getByRole("button", { name: "Ejecuciones" }),
-    ).toBeInViewport({ ratio: 0.99 });
-    await desk.getByRole("button", { name: "Documentos" }).click();
-    await expect(desk).not.toContainText("Inventario de bienes");
-    await desk.getByText("Anexo de condiciones.docx").click();
-    await expect(page.locator(".sheet .tiptap")).toContainText(
-      "convenio escrito",
+    await page.goto("/");
+    await expect(page.getByLabel("Consulta", { exact: true })).toBeInViewport();
+    await expect(page.locator(".agentStart")).toContainText(
+      "¿En qué trabajamos?",
     );
-    await page.goBack();
-    await expect(q).toHaveValue("contacto0@example.test");
-    await expect(desk).toContainText("Anexo de condiciones");
-    await q.fill("inexistente-xyz");
-    await expect(desk).toHaveCount(0);
-    await q.press("Escape");
-    await expect(page.locator(".matterList>button")).toHaveCount(5);
+    await expect(page.locator("main")).not.toContainText(
+      "Audiencia de herederos",
+    );
+    await expect(page.locator("aside nav a").first()).toHaveAttribute(
+      "href",
+      "/assistant",
+    );
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);
@@ -136,8 +126,8 @@ import { dataKey, type DB } from "../src/features/overview/model";
 test("una ejecución con una fuente retirada queda en pausa hasta recuperarla", async ({
   page,
 }) => {
-  await page.goto("/today");
-  await expect(page.locator(".dayFocus")).toBeVisible();
+  await page.goto("/assistant");
+  await expect(page.locator(".agentStart")).toBeVisible();
   async function prepare(removed: boolean) {
     await page.evaluate(
       ({ key, removed }) => {
@@ -159,13 +149,12 @@ test("una ejecución con una fuente retirada queda en pausa hasta recuperarla", 
       { key: dataKey, removed },
     );
     await page.reload();
-    await page.getByPlaceholder("Buscar asunto, folio o contacto").fill("0418");
     await page
-      .getByRole("button", { name: "Ejecuciones", exact: true })
+      .getByRole("button", { name: "Programaciones", exact: true })
       .click();
   }
   await prepare(true);
-  const card = page.locator(".dayFocus .actionBox");
+  const card = page.locator("dialog .actionBox");
   await expect(card).toContainText("En pausa");
   await expect(card).toContainText("Faltan fuentes");
   await expect(card.getByText("Ejecutar ahora")).toBeDisabled();

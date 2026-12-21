@@ -1,6 +1,6 @@
 # 9. Flujos y automatizaciones
 
-E2, F1 · R5/R7 · Responsable · `/flows y /today`
+E2, F1 · R5/R7 · Responsable · `/flows y /assistant`
 
 ## Decisión
 
@@ -16,8 +16,8 @@ n8n muestra ejecuciones por flujo. Notion permite pausarlas. Mantener historial,
 
 ## Implementación y contraste
 
-Archivos principales en la web — tools.tsx, engine.ts, actions.tsx, agent.tsx, workday.tsx.
+Archivos principales en la web — tools.tsx, engine.ts, actions.tsx, agent.tsx.
 
-Escenarios de [prueba](../../apps/web/e2e) — workday, automatic, agent. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
+Escenarios de [prueba](../../apps/web/e2e) — agent-workspace, automatic, agent. Los nombres corresponden a archivos con sufijo `.e2e.ts`. La [matriz](../plataforma.md) separa los recorridos integrados de las comprobaciones por superficie.
 
 El programador requiere el despacho abierto. Reabrir una etapa no revierte efectos externos.
