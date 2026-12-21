@@ -560,7 +560,7 @@ function Detail({ d }: { d: Item }) {
                       {tasks[0].name}
                     </Btn>
                   ) : (
-                    <A to={base + "/tasks"}>Revisar agenda</A>
+                    <span>Sin compromisos pendientes</span>
                   )}
                 </div>
                 <div>
@@ -615,9 +615,6 @@ function Detail({ d }: { d: Item }) {
                         {dateLabel(t.date)} · {t.name}
                       </Btn>
                     ))}
-                    <A className="inlineLink" to={base + "/tasks"}>
-                      Ver agenda completa
-                    </A>
                     <Btn
                       className="outline"
                       disabled={p.role === "Lector"}
