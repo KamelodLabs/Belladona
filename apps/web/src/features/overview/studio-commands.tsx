@@ -23,11 +23,14 @@ export function StudioCommands({
   const input = useRef<HTMLInputElement>(null);
   const [query, setQuery] = useState("");
   const [index, choose] = useState(0);
-  const rows = [...actions, ...sections].filter((row) =>
-    fold(row.label).includes(fold(query.trim())),
+  const [visible, setVisible] = useState(false);
+  const terms = fold(query.trim()).split(/\s+/);
+  const rows = (visible ? [...actions, ...sections] : []).filter((row) =>
+    terms.every((term) => fold(row.label).includes(term)),
   );
   function open() {
     if (document.querySelector("dialog[open],:popover-open")) return;
+    setVisible(true);
     setQuery("");
     choose(0);
     dialog.current?.showModal();
@@ -72,6 +75,7 @@ export function StudioCommands({
       </Btn>
       <dialog
         ref={dialog}
+        onClose={() => setVisible(false)}
         className="studioCommands"
         aria-label="Comandos del documento"
       >

@@ -615,6 +615,17 @@ function Desk({ d }: { d: Item }) {
                         run: () => comments.begin(),
                       },
                       { label: "Editar con el agente", run: () => begin() },
+                      ...(!ed.state.selection.empty &&
+                      d.matter &&
+                      others.some((f) => f.text?.trim())
+                        ? [
+                            {
+                              label:
+                                "Comparar selección con anexo u otro documento",
+                              run: () => begin(false, true),
+                            },
+                          ]
+                        : []),
                       {
                         label: "Configurar página",
                         run: () => {

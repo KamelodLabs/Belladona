@@ -33,7 +33,22 @@ function segments(original: string, target: string) {
     timeout: 60,
     maxEditLength: 1500,
   });
-  if (!parts) return [{ at: 0, before: original, after: target }];
+  if (original === target) return [];
+  // A shared preposition or punctuation alone cannot anchor separate decisions.
+  const shared = parts?.some(
+    (part) =>
+      !part.added &&
+      !part.removed &&
+      part.value
+        .match(/[\p{L}\p{N}]+/gu)
+        ?.some(
+          (word) =>
+            !/^(?:de|del|la|el|las|los|en|con|por|a|al|y|o|un|una|que)$/iu.test(
+              word,
+            ),
+        ),
+  );
+  if (!parts || !shared) return [{ at: 0, before: original, after: target }];
   let at = 0;
   const rows: { at: number; before: string; after: string }[] = [];
   let changing = false;

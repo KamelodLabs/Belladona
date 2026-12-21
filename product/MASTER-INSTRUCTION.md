@@ -4,7 +4,7 @@
 
 Ejecuta el rediseño e implementación integral de Belladona para un despacho jurídico. El resultado debe permitir completar una jornada desde la recepción del asunto hasta el seguimiento, con certeza sobre expediente, versión, destinatario y consecuencias de cada acción. Elige de forma autónoma la arquitectura, la interacción y la presentación. Conserva datos, permisos, formatos y capacidades útiles. Puedes reemplazar flujos, pantallas y componentes completos. La interfaz heredada es una hipótesis.
 
-Lee AGENTS.md, [el alcance original](ALCANCE.md), [el estado del piloto](editor/acceptance.md) y el historial local. El alcance contiene requisitos mínimos, pruebas y referencias. Esta instrucción gobierna el método y el cierre. Conserva el nombre real del producto en cada superficie hasta que exista una decisión explícita de marca.
+Lee AGENTS.md, [el alcance original](ALCANCE.md), [la ejecución del piloto](editor/piloto-aplicado.md) y el historial local. El alcance contiene requisitos mínimos, pruebas y referencias. Esta instrucción gobierna el método y el cierre. Conserva el nombre real del producto en cada superficie hasta que exista una decisión explícita de marca.
 
 Trabaja en la rama local que contiene el piloto. Verifica HEAD, estado, ruta y servidor que estás observando. Preserva cambios ajenos. Respeta las autorizaciones expresas del usuario y las reglas del repositorio. Usa perfiles de prueba, datos ficticios y servicios temporales en loopback. No publiques, fusiones, despliegues, envíes comunicaciones ni uses datos reales en demostraciones. No actives proveedores de pago. No simules éxito externo. Si una dependencia está bloqueada, busca una vía permitida, avanza en el resto y registra exactamente qué sigue sin demostrarse.
 
@@ -49,6 +49,14 @@ Registra por separado el resultado de producto y el técnico. Cada uno admite de
 - ¿Qué sigue haciendo mejor el referente? Identifica una desventaja y busca un contraejemplo que invalide tu elección. Corrige las desventajas que afectan la tarea central. Documenta los compromisos deliberados. No declares preferencia profesional, paridad o validación humana sin evidencia humana.
 
 Una prueba aprobada, un número de fuentes, una matriz cubierta o un commit nunca cierran por sí solos una unidad. Si falta evidencia alcanzable, obténla. Si existe un impedimento real, mantén la unidad pendiente, continúa con trabajo independiente y vuelve al bloqueo antes de terminar. No pidas confirmaciones rutinarias entre unidades.
+
+## Lo aprendido en el editor
+
+Antes de implementar escribe una frase comprobable con dos intenciones en tensión. En el editor fue aceptar una redacción y conservar el plazo. En otra unidad busca el equivalente profesional y define qué debe permanecer intacto. Evita reducir la prueba a que el primer botón abra el panel.
+
+Usa el mismo dato inicial en los prototipos y en la aplicación. Comprueba el estado intermedio antes de confirmar, interrumpe la tarea, retómala y cambia una decisión. Verifica que las alternativas siguen disponibles y que la aplicación no alteró el original. Inspecciona en una misma captura la evidencia y el control para decidir. En el piloto ambos existían, pero el panel móvil ocultaba la cláusula. Si es posible, convierte ese fallo visual en una aserción de visibilidad.
+
+Comprueba el resultado en un destino independiente. En el editor se reimportó el archivo descargado. En agenda, revisa la ocurrencia desde el expediente y el resto de la serie desde el calendario. En el portal, usa la vista efectiva del destinatario. Registra la fidelidad de la comparación, incluidas las diferencias entre simulación, aplicación real y producto externo.
 
 ## Continuidad y entrega
 

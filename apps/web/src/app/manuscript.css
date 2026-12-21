@@ -694,3 +694,75 @@
     grid-column: 1/-1;
   }
 }
+.sourcePassages summary,
+.citationOrigin {
+  font-size: 13px;
+  color: var(--wine);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.sourcePassages[open] {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: var(--soft);
+  border-radius: 8px;
+  min-width: 0;
+}
+.sourcePassages :is(select, input) {
+  display: block;
+  font-size: 13px;
+  width: 100%;
+  min-width: 0;
+  margin-block: 6px;
+}
+.sourcePassages > div {
+  max-height: 20dvh;
+  overflow: auto;
+}
+.sourcePassages > div button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font:
+    15px/1.4 Georgia,
+    serif;
+  border-bottom: 1px solid var(--rule);
+}
+.sourcePassages > div button small {
+  display: inline;
+  margin-right: 6px;
+  color: var(--wine);
+}
+.sourcePassages > div button:is(:hover, :focus-visible) {
+  background: var(--blush);
+}
+.citationOrigin {
+  cursor: auto;
+}
+.studioAgent .composer .starters {
+  flex-wrap: wrap;
+}
+.studioAgent.embedded .composer .sourcePassages select {
+  max-width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+.studioAgent[data-command="true"]
+  .composer:has(.sourcePassages[open])
+  > textarea {
+  min-height: 48px;
+}
+.studioAgent[data-command="true"]
+  .composer:has(.sourcePassages[open])
+  .starters {
+  display: none;
+}
+.studioAgent[data-command="true"] .composer .sourcePassages > div button small {
+  min-width: auto;
+}
+.reviewChoices .revisionChoice:only-of-type button {
+  max-height: 160px;
+}

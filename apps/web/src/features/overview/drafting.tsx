@@ -1,3 +1,4 @@
+import { SourcePassages, type Citation } from "./source-passages";
 import { ReviewChoices } from "./review-choices";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import type { Editor } from "@tiptap/react";
@@ -88,7 +89,9 @@ function useCommandPosition(
 type Start = { state: Editor["state"]; doc: Item; slash: boolean };
 
 export function useDrafting(ed: Editor | null, doc: Item) {
-  const { p } = useApp();
+  const { p, list, get } = useApp();
+  const [citation, cite] = useState<Citation>();
+  const [comparing, compare] = useState(false);
   const [start, capture] = useState<Start>();
   const [parked, park] = useState(false);
   const [adjusting, adjust] = useState(false);
@@ -99,13 +102,15 @@ export function useDrafting(ed: Editor | null, doc: Item) {
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
-  function begin(slash = false) {
+  function begin(slash = false, source = false) {
     if (start) {
       park(false);
       panel.current?.querySelector("textarea")?.focus();
       return;
     }
     if (!ed?.isEditable || p.role === "Lector") return;
+    cite(undefined);
+    compare(source);
     capture({ state: ed.state, doc, slash });
     park(false);
     adjust(false);
@@ -127,6 +132,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
         .childCount === 1 &&
         original.length === to - from));
   const stale =
+    (!!citation && get(citation.file.id) !== citation.file) ||
     ed.state.doc !== start.state.doc ||
     start.doc !== doc ||
     !ed.isEditable ||
@@ -184,6 +190,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       if (result === original)
         fail("No se encontraron cambios. Ajusta la instrucción.");
       else {
+        cite(undefined);
         write(text);
         show(result);
         adjust(false);
@@ -310,6 +317,26 @@ export function useDrafting(ed: Editor | null, doc: Item) {
           <small>Original</small>
           {original}
         </div>
+      )}
+      {safe && original && doc.matter && !reviewing && !stale && !busy && (
+        <SourcePassages
+          initial={comparing}
+          files={list("doc").filter(
+            (f) =>
+              f.matter === doc.matter && f.id !== doc.id && !!f.text?.trim(),
+          )}
+          choose={(ref) => {
+            cite(ref);
+            show(ref.text);
+            adjust(false);
+            fail("");
+          }}
+        />
+      )}
+      {reviewing && citation && !stale && (
+        <small className="citationOrigin">
+          Texto de referencia · {citation.file.name} · línea {citation.line}
+        </small>
       )}
       {reviewing && !stale && safe && original && (
         <ReviewChoices

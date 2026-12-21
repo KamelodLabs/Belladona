@@ -1,7 +1,9 @@
 # Estado del programa
 
-- Base observada localmente en codex/galeeuz-integral-ux, c3e17c6. El código de la aplicación permanece intacto durante la preparación del método.
-- Estado actual del método. Borrador evaluado retrospectivamente. La ejecución general no ha comenzado.
-- [Piloto de editor](editor/acceptance.md). Cierre de producto rechazado para la tarjeta del agente. Verificación técnica previa parcial. Faltan alternativas probadas, referencia comparable en la decisión, demostración del resultado final y validación del método en una ejecución completa.
-- Próxima acción del piloto. Reproducir el caso de dos cambios y fijar el resultado esperado antes de elegir la interfaz. Al activar el programa completo, iniciar por el inventario y la unidad 0, y retomar este piloto en la unidad 1.
-- Para cada avance registrar unidad, fase, revisión, tarea y rol, evidencia de referencia, antes, alternativas, después, contraejemplo, decisión de producto, resultado técnico, bloqueo y siguiente acción.
+Rama local codex/galeeuz-integral-ux. El piloto se aplicó sobre c3e17c6 y el método de 10c8911. La implementación de revisión selectiva está en f60da66. El cambio posterior incorpora la comparación de fuentes y la verificación ampliada.
+
+- [Evaluación inicial](editor/acceptance.md). La tarjeta de contexto anterior fue insuficiente para resolver la decisión profesional.
+- [Piloto aplicado](editor/piloto-aplicado.md). Se ensayaron dos prototipos y se comprobó la decisión parcial en la ruta real, el caso alternativo, la interrupción y el destino del archivo. Se corrigieron defectos detectados visualmente además de los encontrados con pruebas.
+- Estado de producto. Demostrada la tarea delimitada de negociar texto y conservar una condición sin volver a escribirla. La preferencia de abogados y la fidelidad en Word externo no se han demostrado. Una comparación textual no acredita significado jurídico.
+- Programa completo sin iniciar. Al ejecutar el lanzador, inventariar la plataforma y abordar la unidad 0. Revalidar el piloto en la unidad 1 solamente sobre la base que realmente se ejecuta. Usar la jornada ampliada para detectar lo que falte y proseguir con las demás unidades.
+- En cada transición registrar unidad, fase, revisión, tarea y rol, referencia, antes, alternativas, después, contraejemplo, decisión de producto, resultado técnico, bloqueo y siguiente acción.
