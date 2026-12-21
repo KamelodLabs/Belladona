@@ -2345,3 +2345,15 @@ dialog.pageDialog[open] {
     padding-inline: 5px;
   }
 }
+
+@media screen and (max-height: 539px) {
+  .canvas[data-continuous="true"] > .sheet {
+    padding-block: 12px;
+  }
+  .canvas[data-continuous="true"] .sheet h1 {
+    margin-bottom: 0.5em;
+  }
+  .studioAgent.chatwrap {
+    padding-block: 4px;
+  }
+}
