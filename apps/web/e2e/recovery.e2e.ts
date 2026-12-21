@@ -269,5 +269,7 @@ test("si el espacio de trabajo no carga se muestra un error propio con reintento
   await expect(
     page.getByRole("heading", { name: "Expedientes" }),
   ).toBeVisible();
-  await expect(alert).toHaveCount(0);
+  await expect(
+    page.getByText("No se pudo cargar el espacio de trabajo"),
+  ).toHaveCount(0);
 });

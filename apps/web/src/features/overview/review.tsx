@@ -48,6 +48,7 @@ export function Reviews() {
           <h2>Revisiones guardadas</h2>
           <Find hint="Buscar revisión o expediente" value={q} set={set} />
           <Rows
+            filtered={!!q.trim()}
             items={reviews.filter((d) =>
               fold(
                 [d.name, get(d.matter)?.name, d.columns?.join(" ")].join(" "),

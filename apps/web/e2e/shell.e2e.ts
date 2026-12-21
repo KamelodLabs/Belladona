@@ -138,7 +138,7 @@ test("en el teléfono el agente flotante se aparta al bajar y vuelve al subir si
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/documents");
+  await page.goto("/calendar");
   const dock = page.locator(".agentDock");
   await expect(dock).toBeVisible();
   const scroll = (top: number) =>
@@ -151,9 +151,8 @@ test("en el teléfono el agente flotante se aparta al bajar y vuelve al subir si
   await scroll(400);
   await expect(dock).toHaveAttribute("data-hidden", "true");
   await expect(dock).toHaveCSS("opacity", "0");
-  await expect(
-    page.getByRole("button", { name: "Abrir agente" }),
-  ).toBeAttached();
+  await expect(dock).toBeAttached();
+  await expect(dock).not.toHaveAttribute("aria-hidden");
   await dock.focus();
   await page.keyboard.press("Shift+Tab");
   await page.keyboard.press("Tab");

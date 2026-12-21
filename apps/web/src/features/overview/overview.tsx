@@ -407,7 +407,7 @@ function Workspace() {
           : (e.target as Element);
       if (!el) return;
       const y = el.scrollTop,
-        delta = y - (last.get(el) ?? y);
+        delta = y - (last.get(el) ?? 0);
       if (Math.abs(delta) < 6) return;
       last.set(el, y);
       document
