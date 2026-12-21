@@ -77,10 +77,12 @@ test("respuestas inválidas no filtran detalles y un reintento recupera la consu
   expect(attempts).toBe(3);
   const draft = "Otra consulta todavía sin enviar";
   await input(page).fill(draft);
-  await button(page, "Reintentar").click();
+  // Regenerating replaces the answer in place and leaves the draft alone.
+  await button(page, "Regenerar respuesta").click();
   await expect(
-    page.getByRole("button", { name: "Reintentar", exact: true }),
-  ).toHaveCount(2);
+    page.getByRole("button", { name: "Regenerar respuesta", exact: true }),
+  ).toHaveCount(1);
+  await expect(page.locator(".question")).toHaveCount(1);
   await expect(input(page)).toHaveValue(draft);
   await page.reload();
   await expect(input(page)).toHaveValue(draft);
