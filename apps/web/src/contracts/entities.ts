@@ -37,8 +37,35 @@ export type Presentation = {
   title: string;
   rows: string[][];
 };
+/** A citation kept with its answer. `at` is the answer offset it follows. */
+export type StoredCitation = {
+  citationId: string;
+  /** Document, or task, that holds the quote. */
+  docId: string;
+  /** `at` of the cited version. */
+  version: number;
+  quote: string;
+  verified: boolean;
+  range?: { from: number; to: number };
+  at: number;
+  /** Text of the cited version, kept when the document may change later. */
+  text?: string;
+};
+/** A proposed text change kept with its answer. */
+export type StoredProposal = {
+  proposalId: string;
+  docId: string;
+  before: string;
+  after: string;
+  rationale: string;
+  state?: "accepted" | "rejected";
+};
 /** One question/answer exchange of a chat. */
 export type Message = {
+  /** The user stopped the turn; `a` holds the partial answer. */
+  stopped?: boolean;
+  citations?: StoredCitation[];
+  proposals?: StoredProposal[];
   generated?: boolean;
   recipe?: string;
   scope?: string;
