@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openPanel } from "./studio";
 
 async function insertClient(page: Page) {
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
@@ -90,7 +91,7 @@ test("el cambio de rol en otra pestaña cierra la propuesta y desactiva el edito
     "false",
   );
   await expect(page.getByText("Aplicar propuesta")).toHaveCount(0);
-  await page.getByRole("button", { name: "Historial de versiones" }).click();
+  await openPanel(page, "Versiones");
   await expect(
     page.getByRole("button", { name: "Guardar instantánea", exact: true }),
   ).toBeDisabled();

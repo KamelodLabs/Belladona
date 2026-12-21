@@ -1,8 +1,9 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
+import { openPanel, setMode, startTracking } from "./studio";
 
 async function history(page: Page) {
-  await page.getByRole("button", { name: "Historial de versiones" }).click();
+  await openPanel(page, "Versiones");
 }
 const action = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
@@ -80,8 +81,7 @@ test("compara dos cortes, conserva el borrador y restaura sin reescribir version
 });
 test("impide restaurar mientras hay seguimiento", async ({ page }) => {
   await page.goto("/studio/doc0");
-  await page.getByRole("button", { name: "Archivo", exact: true }).click();
-  await page.getByRole("button", { name: "Control de cambios" }).click();
+  await startTracking(page);
   await history(page);
   await expect(page.getByLabel("Nombre de la versión")).toBeDisabled();
   await action(page, "Leer v1");
@@ -153,8 +153,7 @@ test("el historial móvil permite comparar sin restaurar en lectura", async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio/doc0");
-  await page.getByRole("button", { name: "Archivo", exact: true }).click();
-  await page.getByLabel("Modo de edición").selectOption("Lectura");
+  await setMode(page, "Leer");
   await history(page);
   await action(page, "Leer v1");
   await expect(

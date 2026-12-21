@@ -138,44 +138,416 @@
 }
 
 /* Editor workbench accents now follow the single blue accent. */
-.desk .workbench nav button[aria-pressed="true"] {
-  background: var(--blush);
-  color: var(--wine);
-}
 
 .desk .formatDesk .markRow button[aria-pressed="true"] {
   background: var(--ink);
   color: var(--paper);
 }
 
-.desk .mapDock .documentMap > .between b,
 .desk .stageBody h2 {
   font-family: var(--font-display);
   font-weight: 600;
   letter-spacing: -0.025em;
 }
 
-.editorMenu .documentGroup {
-  border-top: 1px solid var(--hairline);
+/* ==========================================================================
+   Studio · one calm desk
+   Header (mode, compact tools, actions) · outline | page | inspector ·
+   a quiet status row and an agent dock. Everything else appears on demand.
+   ========================================================================== */
+
+/* Header ------------------------------------------------------------------ */
+.studioHeader {
+  flex-wrap: nowrap;
 }
-.documentGroup summary,
-.editorMenu .documentGroup button {
-  width: 100%;
-  padding: var(--space-sm);
-  text-align: start;
+
+.modeSwitch {
+  flex: none;
+  align-self: center;
+}
+
+.modeSwitch button {
+  min-block-size: 30px;
+}
+
+.studioHeader .writingBar {
+  justify-content: center;
+}
+
+.reviewBar {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  flex: none;
+  padding: var(--space-1) var(--space-3);
+  border-block-end: var(--hairline-width) solid var(--hairline);
+  background: var(--soft);
+  font-size: var(--text-sm);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.reviewBar button {
+  flex: none;
+  min-block-size: var(--control-height);
+}
+
+/* Desk -------------------------------------------------------------------- */
+.desk {
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+  align-items: stretch;
+  gap: 0;
+}
+
+.outline {
+  inline-size: var(--outline);
+  border-inline-end: var(--hairline-width) solid var(--hairline);
+  background: var(--sidebar-fill);
+  -webkit-backdrop-filter: var(--bar-filter);
+  backdrop-filter: var(--bar-filter);
+}
+
+.outline .documentMap {
+  min-block-size: 0;
+  padding: var(--space-3);
+  gap: var(--space-3);
+}
+
+.outline .documentMap > .between {
+  display: flex;
+  padding-inline-end: 0;
+}
+
+.outline .documentMap > .between b {
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.outline .handle {
+  inset: 0 0 0 auto;
+}
+
+.inspector {
+  inline-size: var(--inspector);
+  border-inline-start: var(--hairline-width) solid var(--hairline);
+}
+
+.inspector > .modes {
+  flex: none;
+  flex-wrap: nowrap;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-block-end: var(--hairline-width) solid var(--hairline);
+}
+
+.inspectorTabs {
+  flex: 1;
+  min-inline-size: 0;
+  align-self: auto;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.inspectorTabs button {
+  flex: none;
+  padding-inline: var(--space-2);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+}
+
+.inspectorTabs [data-count]::after {
+  content: attr(data-count);
+  min-inline-size: 16px;
+  padding-inline: var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--accent-fill);
+  color: var(--on-accent);
+  font-size: var(--text-2xs);
+  line-height: 16px;
+  text-align: center;
+}
+
+.inspector .formatDesk {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+
+.inspector .formatDesk > .segmented {
+  margin-block-end: var(--space-3);
+}
+
+.sourceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--space-1);
+  border-block-end: var(--hairline-width) solid var(--hairline);
+}
+
+.sourceRow > button:first-child {
   justify-content: flex-start;
-  border-radius: var(--radius-control);
+  min-inline-size: 0;
+  text-align: start;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-.documentGroup summary {
+
+/* Page ---------------------------------------------------------------------
+   A quiet, centered sheet. Clause headings carry the structure: same size as
+   the body, bold and spaced, never decorative. */
+.desk .editing {
+  --canvas: var(--soft);
+}
+
+.desk[data-workspace="true"] .editing .canvas[data-continuous="false"] {
+  background: var(--canvas);
+}
+
+@media screen {
+  .desk .sheet {
+    border: 0;
+    border-radius: var(--radius-xs);
+    background: var(--stock);
+    box-shadow: var(--shadow-md);
+    font-variant-numeric: lining-nums;
+    line-height: 1.7;
+    text-rendering: optimizeLegibility;
+    hyphens: auto;
+    hyphenate-limit-chars: 7 3 3;
+  }
+
+  .desk[data-reading="true"] .sheet {
+    box-shadow: var(--shadow-sm);
+  }
+
+  .desk .sheet :is(p, li) {
+    margin-block: 0 0.85em;
+    orphans: 3;
+    widows: 3;
+  }
+
+  .desk .sheet h1 {
+    margin-block: 0 1.4em;
+    font-size: 1.7em;
+    font-weight: 650;
+    line-height: 1.18;
+    letter-spacing: -0.02em;
+  }
+
+  .desk .sheet h2 {
+    margin-block: 1.9em 0.55em;
+    font-size: 1em;
+    font-weight: 700;
+    line-height: 1.4;
+    letter-spacing: 0.01em;
+    break-after: avoid;
+  }
+
+  .desk .sheet h3 {
+    margin-block: 1.5em 0.4em;
+    font-size: 1em;
+    font-style: italic;
+    font-weight: 650;
+    break-after: avoid;
+  }
+
+  .desk .sheet .tiptap > :first-child {
+    margin-block-start: 0;
+  }
+}
+
+/* Status · small, quiet, and the save indicator never changes width ------- */
+.desk .status {
+  min-block-size: 32px;
+  padding: var(--space-1) var(--space-3);
+  border-block-start: var(--hairline-width) solid var(--hairline);
+  background: var(--paper);
   color: var(--muted);
-  cursor: pointer;
+  font-size: var(--text-xs);
 }
-.documentGroup summary:hover {
-  background: var(--material-fill);
+
+.desk .status small {
+  font-variant-numeric: tabular-nums;
 }
-@media (pointer: coarse) {
-  .documentGroup summary {
-    min-height: var(--target-min);
+
+.saveState {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-inline-size: 12ch;
+}
+
+.saveState::before {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--green);
+  transition: background-color var(--dur-base) var(--ease-out);
+}
+
+.saveState[data-error="true"] {
+  color: var(--danger);
+}
+
+.saveState[data-error="true"]::before {
+  background: var(--danger);
+}
+
+/* Agent dock · a compact pill that grows into the conversation ------------- */
+.desk .studioAgent.chatwrap:not([data-command="true"]) {
+  position: relative;
+  inset: auto;
+  inline-size: 100%;
+  inset-inline: auto;
+  flex: none;
+  justify-content: center;
+  padding: var(--space-2) var(--space-3);
+  background: var(--canvas);
+  border-block-start: 0;
+  transition: max-height var(--dur-sheet) var(--ease-drawer);
+}
+
+.desk .studioAgent.chatwrap[data-open="false"] {
+  max-block-size: 64px;
+  overflow: hidden;
+}
+
+.desk .studioAgent.chatwrap[data-open="false"][data-command="false"] {
+  position: relative;
+  inset: auto;
+  inline-size: 100%;
+  background: var(--canvas);
+}
+
+.desk .studioAgent[data-open="false"] .conversation {
+  inline-size: min(100%, 560px);
+  max-inline-size: 560px;
+  margin-inline: auto;
+}
+
+.desk .studioAgent[data-open="false"] .composer {
+  border: var(--hairline-width) solid var(--rule);
+  border-radius: var(--radius-pill);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+}
+
+.desk .studioAgent[data-open="false"] .composer:focus-within {
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.desk
+  .studioAgent[data-open="true"]:not(
+    [data-side="true"],
+    [data-command="true"]
+  ) {
+  max-block-size: min(46dvh, 52%);
+}
+
+.desk .editing:has(.studioAgent[data-open="false"]) .status {
+  padding-inline-end: var(--space-3);
+  min-block-size: 32px;
+}
+
+@media screen and (min-width: 1200px) {
+  .desk[data-workspace="true"]
+    .editing
+    .studioAgent[data-open="false"][data-command="false"] {
+    position: relative;
+    inline-size: 100%;
+    padding: var(--space-2) var(--space-3);
+    background: var(--canvas);
+  }
+
+  .desk[data-workspace="true"]
+    .editing:has(.studioAgent[data-open="false"])
+    .status {
+    padding-inline-end: var(--space-3);
+    min-block-size: 32px;
+  }
+}
+
+/* Phones · one panel at a time, sheets, 44 px targets ----------------------- */
+@media (max-width: 900px) {
+  .studioHeader {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: var(--space-1) var(--space-2);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .studioHeader .documentStart {
+    inline-size: auto;
+  }
+
+  .studioHeader .modeSwitch {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    inline-size: 100%;
+  }
+
+  .studioHeader .modeSwitch button {
+    flex: 1;
+    justify-content: center;
+    min-block-size: var(--target-min);
+  }
+
+  .studioHeader .writingBar {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: flex-start;
+    min-inline-size: 0;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .studioHeader button[aria-label="Compartir"] {
+    display: none;
+  }
+
+  .desk .canvas {
+    padding: var(--space-2);
+  }
+
+  .desk .status {
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
+  .desk .studioAgent.chatwrap {
+    padding: var(--space-2);
+  }
+
+  .inspector,
+  .outline {
+    inline-size: auto;
+  }
+
+  .inspector > .modes {
+    padding-block: var(--space-1);
+  }
+
+  .desk .selectionBar {
+    max-inline-size: calc(100vw - var(--space-4));
+  }
+}
+
+/* Print · the page is the document; no desk spacing leaks into the margins. */
+@media print {
+  .desk,
+  .editing,
+  .canvas {
+    gap: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 }

@@ -17,7 +17,7 @@ for (const [width, height] of [
       await page.goto("/studio/doc0");
       const editor = page.locator(".tiptap");
       await expect(editor).toBeVisible();
-      await expect(page.locator(".explorer,.inspector")).toHaveCount(0);
+      await expect(page.locator(".inspector")).toHaveCount(0);
       if (process.env.STUDIO_SCREENSHOTS === "1")
         await page.screenshot({ path: ".cache/studio-" + width + ".png" });
       const box = await editor.boundingBox();
@@ -180,7 +180,11 @@ test("pantalla estrecha y modo oscuro conservan papel y controles visibles", asy
   expect(
     await controls.evaluateAll(
       (buttons) =>
-        new Set(buttons.map((el) => el.getBoundingClientRect().top)).size,
+        new Set(
+          buttons
+            .filter((el) => el.getClientRects().length)
+            .map((el) => el.getBoundingClientRect().top),
+        ).size,
     ),
   ).toBe(1);
   await page

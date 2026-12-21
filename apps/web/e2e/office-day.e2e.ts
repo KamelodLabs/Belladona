@@ -1,5 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
+import { openPanel, runCommand } from "./studio";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
@@ -66,15 +67,7 @@ for (const width of [390, 1440]) {
         .locator("p")
         .filter({ hasText: "La renovación será" })
         .click({ clickCount: 3 });
-      await page
-        .getByRole("button", { name: "Herramientas del documento" })
-        .click();
-      const menu = page.getByRole("group", {
-        name: "Herramientas del documento",
-      });
-      await menu
-        .getByRole("button", { name: /Comparar selección con anexo/ })
-        .click();
+      await runCommand(page, /Comparar selección con anexo/);
       await page
         .getByLabel("Fuente del expediente")
         .selectOption({ label: "Anexo de condiciones.docx" });
@@ -87,7 +80,7 @@ for (const width of [390, 1440]) {
       await expect(page.locator(".citationOrigin")).toContainText("línea 4");
       await button(page, "Aplicar propuesta").click();
       await expect(editor).toContainText("Renovación por convenio escrito.");
-      await button(page, "Comentarios").click();
+      await openPanel(page, "Comentarios");
       await button(page, "Añadir comentario").click();
       await page
         .getByLabel("Nuevo comentario")

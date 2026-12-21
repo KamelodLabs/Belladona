@@ -1,6 +1,7 @@
 import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
+import { openPanel, saveWord } from "./studio";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 async function propose(page: Page, target: string) {
@@ -52,24 +53,21 @@ for (const width of [1440, 390]) {
       await expect(line).toHaveText(wanted);
       await page.reload();
       await expect(line).toHaveText(wanted);
-      await button(page, "Descargar").click();
-      const download = page.waitForEvent("download");
-      await page.getByText("Word (.docx)", { exact: true }).click();
+      const download = await saveWord(page);
       const xml = strFromU8(
         unzipSync(await readFile(await (await download).path()))[
           "word/document.xml"
         ],
       );
       expect(xml).toContain(wanted);
-      await button(page, "Explorador").click();
-      const explorer = page.locator(".explorer");
+      const explorer = await openPanel(page, "Fuentes");
       await explorer.locator("input[type=file]").setInputFiles({
         name: "Reapertura.docx",
         mimeType:
           "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
         buffer: await readFile(await (await download).path()),
       });
-      await button(page, "Consultar documento: Reapertura.docx").click();
+      await button(page, "Reapertura.docx").click();
       await expect(page.locator(".inspector")).toContainText(wanted);
     },
   );

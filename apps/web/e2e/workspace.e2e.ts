@@ -1,4 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
+import { openPanel, saveWord, startTracking } from "./studio";
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).first().click();
 test.beforeEach(async ({ page }) => {
@@ -67,7 +68,7 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await editor.click();
   await p.keyboard.press("Control+End");
   await p.keyboard.type(" Aprobado");
-  await click(p, "Historial de versiones");
+  await openPanel(p, "Versiones");
   await click(p, "Guardar instantánea");
   await click(p, "Cerrar panel");
   await p.reload();
@@ -76,15 +77,13 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await click(p, "Tabla");
   await click(p, "3 filas, 3 columnas");
   await expect(editor.locator("td")).toHaveCount(9);
-  await click(p, "Comentarios");
+  await openPanel(p, "Comentarios");
   await click(p, "Añadir comentario");
   await p.getByLabel("Nuevo comentario").fill("Verificar nombres");
   await click(p, "Publicar");
   await expect(p.locator(".inspector")).toContainText("Verificar nombres");
   await click(p, "Resolver");
-  await click(p, "Descargar");
-  const file = p.waitForEvent("download");
-  await click(p, "Word (.docx)");
+  const file = await saveWord(p);
   const path = await (await file).path();
   await p.goto("/library");
   await p.locator("input[type=file]").setInputFiles({
@@ -134,8 +133,7 @@ test("seguimiento, restauración y comparación con decisión individual", async
   page: p,
 }) => {
   await p.goto("/studio/doc0");
-  await click(p, "Archivo");
-  await click(p, "Control de cambios");
+  await startTracking(p);
   const editor = p.locator(".tiptap");
   await editor.click();
   await p.keyboard.press("Control+End");
