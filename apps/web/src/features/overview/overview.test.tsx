@@ -4,6 +4,7 @@ import { test, expect } from "vitest";
 import { Overview } from "./index";
 import {
   seed,
+  caseCopy,
   row,
   publish,
   snapshot,
@@ -88,4 +89,26 @@ test("la consulta usa la cláusula correcta incluso con flexión verbal", () => 
     "30 días",
   );
   expect(answer("¿Hay fideicomiso?", docs, []).source).toBeUndefined();
+});
+
+test("copiar al crear expediente excluye notas, historial y referencias del asunto anterior", () => {
+  const d = row("doc", "Contrato", {
+    matter: "anterior",
+    text: "Contenido",
+    parent: "carpeta",
+    file: "original",
+    refs: ["interno"],
+    notes: [{ quote: "a", body: "Privado", from: 0, to: 1 }],
+  });
+  d.versions = [snapshot(d, "Interno")];
+  const copy = caseCopy(d, "nuevo");
+  expect(copy.id).not.toBe(d.id);
+  expect(copy).toMatchObject({
+    text: d.text,
+    matter: "nuevo",
+    file: "original",
+  });
+  expect(JSON.stringify(copy)).not.toMatch(
+    /anterior|carpeta|interno|Privado|versions/i,
+  );
 });

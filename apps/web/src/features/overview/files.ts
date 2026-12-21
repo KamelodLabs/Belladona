@@ -262,7 +262,7 @@ export async function importFiles(
   files: File[],
   matter?: string,
   parent?: string,
-  delivery?: Item,
+  delivery?: { share: Item; staged: Item[] },
 ) {
   const ids: string[] = [];
   for (const f of files) {
@@ -286,10 +286,10 @@ export async function importFiles(
         status: delivery ? "Por revisar" : "Original",
       });
       d.file = d.id;
-      if (delivery && !acceptsDelivery(delivery)) break;
+      if (delivery && !acceptsDelivery(delivery.share)) break;
       await original(d.id, f);
-      if (delivery && !acceptsDelivery(delivery)) break;
-      save(d, delivery ? "Archivo entregado" : "Archivo incorporado");
+      if (delivery) delivery.staged.push(d);
+      else save(d, "Archivo incorporado");
       ids.push(d.id);
     } catch (e) {
       toast(
@@ -300,6 +300,21 @@ export async function importFiles(
     }
   }
   return ids;
+}
+// Only newly allocated, uncommitted upload IDs are eligible for rollback.
+export async function discardUploads(staged: Item[]) {
+  if (!staged.length) return;
+  const db = await fileStore();
+  try {
+    await new Promise<void>((resolve, reject) => {
+      const tx = db.transaction("files", "readwrite");
+      tx.oncomplete = () => resolve();
+      tx.onabort = () => reject(tx.error);
+      for (const file of staged) tx.objectStore("files").delete(file.id);
+    });
+  } finally {
+    db.close();
+  }
 }
 export async function downloadOriginal(d: Pick<Item, "name" | "file">) {
   if (!d.file) return;

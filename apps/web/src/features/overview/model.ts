@@ -190,7 +190,18 @@ export const linkStatus = (d?: Item) =>
       : d.expires && d.expires < day()
         ? "Caducado"
         : d.status || "Activo";
-export function publish(items: Item[], share: Item) {
+export function caseCopy(doc: Item, matter: string) {
+  // A new case receives the selected document, never its internal work history.
+  return row("doc", doc.name, {
+    matter,
+    text: doc.text,
+    json: doc.json,
+    file: doc.file,
+    size: doc.size,
+    status: doc.file && !doc.json ? "Original" : "Borrador",
+  });
+}
+export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
   return items
     .filter(
       (d) =>

@@ -1,9 +1,8 @@
 import { useRef, useState } from "react";
-import { row, day, stages, type Kind } from "./model";
+import { caseCopy, row, day, stages, type Kind } from "./model";
 import {
   open,
   useApp,
-  save,
   saveTogether,
   close,
   visit,
@@ -51,8 +50,7 @@ export function Dialog() {
         <Btn
           className="primary"
           onClick={() => {
-            indexedDB.deleteDatabase("galeeuz-originals");
-            reset();
+            if (reset()) indexedDB.deleteDatabase("galeeuz-originals");
           }}
         >
           Restablecer datos
@@ -155,18 +153,16 @@ function RecordForm() {
                   ? " creada"
                   : " creado"),
           });
-          saveTogether(changes);
           if (creatingCase) {
+            result.ids = [];
             for (const id of ids) {
               const file = get(id);
-              if (file)
-                save({
-                  ...file,
-                  id: crypto.randomUUID(),
-                  matter: result.id,
-                  parent: undefined,
-                });
+              if (file?.kind === "doc" && !file.trash)
+                changes.unshift({ event: "", item: caseCopy(file, result.id) });
             }
+          }
+          saveTogether(changes);
+          if (creatingCase) {
             await importFiles(
               fd
                 .getAll("files")
@@ -453,7 +449,11 @@ function RecordForm() {
                   accept=".docx,.pdf,.txt,.md,.jpg,.png"
                 />
               </label>
-              <small>Crear copias desde la biblioteca</small>
+              <small>
+                Crear copias desde la biblioteca. Revisa los datos del texto y
+                del archivo original. No se copian notas, versiones ni
+                encabezados de Estudio.
+              </small>
               <Multi items={list("doc")} selected={ids} set={select} />
             </div>
           </details>
