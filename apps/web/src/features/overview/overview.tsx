@@ -5,6 +5,7 @@ import { AgentService } from "./service";
 import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   PanelLeft,
   Plus,
@@ -481,8 +482,17 @@ function Workspace() {
             label="Cambiar barra lateral"
             onClick={() => {
               set(false);
-              if (writing) compact(!tiny);
-              else prefs({ sidebar: tiny ? "full" : "mini" });
+              const flip = () =>
+                writing
+                  ? compact(!tiny)
+                  : prefs({ sidebar: tiny ? "full" : "mini" });
+              // The cross-fade animates on the compositor; width itself never tweens.
+              if (
+                document.startViewTransition &&
+                !matchMedia("(prefers-reduced-motion: reduce)").matches
+              )
+                document.startViewTransition(() => flushSync(flip));
+              else flip();
             }}
           >
             <PanelLeft />
@@ -506,7 +516,24 @@ function Workspace() {
             </Btn>
           </div>
         </div>
-        <nav>
+        <nav
+          aria-label="Principal"
+          onKeyDown={(e) => {
+            const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+            if (!keys.includes(e.key)) return;
+            const all = [...e.currentTarget.querySelectorAll("a")];
+            const at = all.indexOf(document.activeElement as HTMLAnchorElement);
+            const next =
+              e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? all.length - 1
+                  : (at + (e.key === "ArrowDown" ? 1 : -1) + all.length) %
+                    all.length;
+            e.preventDefault();
+            all[next]?.focus();
+          }}
+        >
           <small className="group">Trabajo</small>
           {links
             .filter((_, i) => i < 6)
@@ -704,11 +731,30 @@ export function Overview() {
   const state = useStateDB();
   if (!state)
     return (
-      <main className="boot" id="main-content">
-        <Brand />
-        <h1>Galeeuz</h1>
-        <small>Preparando el espacio de trabajo…</small>
-      </main>
+      <div className="shell bootShell" aria-busy="true">
+        <aside className="sidebar" aria-hidden="true">
+          <Brand />
+          {[72, 58, 66, 52, 60, 48].map((w) => (
+            <span
+              key={w}
+              className="skeleton"
+              style={{ inlineSize: w + "%" }}
+            />
+          ))}
+        </aside>
+        <main id="main-content" role="status">
+          <h1 className="visually-hidden">Galeeuz</h1>
+          <span className="visually-hidden">
+            Preparando el espacio de trabajo…
+          </span>
+          <section className="stack" aria-hidden="true">
+            <span className="skeleton skeletonTitle" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} className="skeleton skeletonRow" />
+            ))}
+          </section>
+        </main>
+      </div>
     );
   return (
     <>

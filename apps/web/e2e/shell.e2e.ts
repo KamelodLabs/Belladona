@@ -95,14 +95,27 @@ test("el aviso sale con transición y permanece hasta terminar", async ({
   page,
 }) => {
   await page.goto("/cases");
+  await page.evaluate(() => {
+    const seen: string[] = ((window as never as { seen: string[] }).seen = []);
+    new MutationObserver(() => {
+      const t = document.querySelector<HTMLElement>(".toast");
+      if (t) seen.push(t.dataset.open!);
+    }).observe(document.body, {
+      subtree: true,
+      childList: true,
+      attributes: true,
+    });
+  });
   await page.getByRole("button", { name: "Guardar vista" }).click();
   await page.getByRole("dialog").locator("textarea").fill("Mi vista");
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  const toast = page.locator(".toast");
-  await expect(toast).toHaveText("Vista guardada");
-  await expect(toast).toHaveAttribute("data-open", "true");
-  await expect(toast).toHaveAttribute("data-open", "false", { timeout: 6000 });
-  await expect(toast).toHaveCount(0);
+  await expect(page.locator(".toast")).toHaveText("Vista guardada");
+  await expect(page.locator(".toast")).toHaveCount(0, { timeout: 6000 });
+  const seen = await page.evaluate(
+    () => (window as never as { seen: string[] }).seen,
+  );
+  expect(seen[0]).toBe("true");
+  expect(seen).toContain("false");
 });
 
 test("en móvil el diálogo es una hoja inferior con asa", async ({ page }) => {

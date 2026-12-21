@@ -81,7 +81,7 @@ import {
   saveTogether,
 } from "./store";
 import { day, dateLabel, fold, row } from "./model";
-import { Btn, Empty, Header, Find } from "./ui";
+import { Btn, Empty, Header, Find, Tabs } from "./ui";
 const phases = ["Pendiente", "En curso", "Hecha"];
 export function Calendar({ matter }: { matter?: string }) {
   const { get, list, p } = useApp();
@@ -233,7 +233,7 @@ export function Calendar({ matter }: { matter?: string }) {
   const content = (
     <div className="stack">
       <div className="between">
-        <div className="tabs">
+        <Tabs as="div">
           {["Lista", "Semana", "Kanban"].map((m) => (
             <Btn
               key={m}
@@ -248,7 +248,7 @@ export function Calendar({ matter }: { matter?: string }) {
               {m}
             </Btn>
           ))}
-        </div>
+        </Tabs>
         <div className="flex">
           <Find
             hint="Buscar en agenda"
@@ -602,7 +602,15 @@ export function Calendar({ matter }: { matter?: string }) {
                     {mode === "Lista" ? "Tareas" : g} · {rows.length}
                   </h3>
                 )}
-                {!rows.length && mode !== "Semana" && <Empty>Sin tareas</Empty>}
+                {!rows.length && mode !== "Semana" && (
+                  <Empty
+                    filtered={
+                      !!(query || tag !== "Todas" || period !== "Todas")
+                    }
+                    title="Sin tareas"
+                    hint="Las tareas con fecha aparecerán en esta vista."
+                  />
+                )}
                 {rows.map((t) => (
                   <Card
                     key={t.id}

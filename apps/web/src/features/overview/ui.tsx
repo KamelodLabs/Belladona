@@ -121,6 +121,40 @@ export function A({
     </a>
   );
 }
+/** A segmented tab strip whose indicator slides to the active tab. */
+export function Tabs({
+  as: Tag = "nav",
+  children,
+}: {
+  as?: "nav" | "div";
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const strip = ref.current!;
+    const place = () => {
+      const tab = strip.querySelector<HTMLElement>(".active");
+      if (!tab) return strip.removeAttribute("data-indicator");
+      const total = strip.scrollWidth;
+      strip.style.setProperty("--tabs-w", total + "px");
+      strip.style.setProperty("--tab-l", tab.offsetLeft + "px");
+      strip.style.setProperty(
+        "--tab-r",
+        total - tab.offsetLeft - tab.offsetWidth + "px",
+      );
+      strip.dataset.indicator = "";
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(strip);
+    return () => watch.disconnect();
+  });
+  return (
+    <Tag className="tabs" ref={ref as never}>
+      {children}
+    </Tag>
+  );
+}
 export function Header({
   title,
   back,
@@ -147,18 +181,16 @@ export function Header({
 }
 const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
 /**
- * React removes a closed dialog at once, so it could never animate out. The
- * dialog's children move into a ghost that fades away on its own; they are
- * moved, not cloned, so ids and labels stay unique.
+ * React removes a closed dialog at once, so it could never animate out. An
+ * empty surface of the same size and shape takes its place and fades away;
+ * it holds no content, so nothing in it can be read, focused or queried.
  */
 function leave(d: HTMLDialogElement) {
   const r = d.getBoundingClientRect();
   const ghost = document.createElement("div");
   ghost.className = "ghost " + d.className;
   ghost.setAttribute("aria-hidden", "true");
-  ghost.inert = true;
   ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--origin:${d.style.getPropertyValue("--origin") || "center"}`;
-  ghost.append(...d.childNodes);
   const scrim = document.createElement("div");
   scrim.className = "ghostScrim";
   document.body.append(scrim, ghost);
@@ -232,7 +264,7 @@ export function Modal({
   }
   return (
     <dialog
-      className={drawer ? "drawer" : undefined}
+      className={drawer ? "drawer" : "bottomSheet"}
       ref={ref}
       aria-label={title}
       onCancel={exit}

@@ -983,8 +983,8 @@ progress::-moz-progress-bar {
 }
 
 @media (max-width: 640px) {
-  dialog:not(.drawer),
-  .ghost:not(.drawer) {
+  dialog.bottomSheet,
+  .ghost.bottomSheet {
     inline-size: 100vw;
     max-inline-size: 100vw;
     margin: auto 0 0;
@@ -997,7 +997,7 @@ progress::-moz-progress-bar {
     transform-origin: bottom center;
   }
 
-  dialog:not(.drawer)[open] {
+  dialog.bottomSheet[open] {
     transform: none;
     transition-duration: var(--dur-sheet);
     transition-timing-function: var(--ease-drawer);
@@ -1007,12 +1007,12 @@ progress::-moz-progress-bar {
     }
   }
 
-  .ghost:not(.drawer) {
+  .ghost.bottomSheet {
     transform: none;
     margin: 0;
   }
 
-  .ghost:not(.drawer)[data-leaving] {
+  .ghost.bottomSheet[data-leaving] {
     transform: translateY(100%);
   }
 
@@ -1033,5 +1033,35 @@ progress::-moz-progress-bar {
     display: block;
     margin-block: -14px;
     block-size: 33px;
+  }
+}
+
+/* Sliding tab indicator: the active tab's surface is one layer that glides. */
+.tabs[data-indicator] {
+  position: relative;
+  isolation: isolate;
+}
+
+.tabs[data-indicator]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 3px;
+  inset-inline-start: 0;
+  inline-size: var(--tabs-w);
+  border-radius: 9px;
+  background: var(--paper);
+  clip-path: inset(0 var(--tab-r) 0 var(--tab-l) round 9px);
+  transition: clip-path var(--dur-overlay) var(--ease-drawer);
+}
+
+.tabs[data-indicator] :is(.active, [aria-selected="true"]) {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs[data-indicator]::before {
+    transition: none;
   }
 }

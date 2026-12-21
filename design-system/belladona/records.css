@@ -31,7 +31,7 @@
 }
 .caseBrief {
   display: grid;
-  grid-template-columns: 1fr 1.3fr 1fr;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 22px;
   padding: 18px;
   background: var(--soft);
@@ -124,10 +124,6 @@
     grid-template-columns: 1fr 1fr;
     padding: var(--space-3);
   }
-  .caseBrief div:nth-child(2) {
-    grid-row: 1;
-    grid-column: 1/-1;
-  }
 }
 .dateRail button[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px var(--wine);
@@ -167,4 +163,48 @@
   font-size: var(--text-xs);
   color: var(--ink);
   font-weight: 400;
+}
+
+/* Record metadata: a quiet line of facts separated by middots. */
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) var(--space-2);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.meta > :not(.pill) ~ :not(.pill)::before {
+  content: "·";
+  margin-inline-end: var(--space-2);
+  color: var(--subtle);
+}
+
+/* A due date is neutral until it needs attention. */
+.due {
+  color: var(--muted);
+  font-weight: var(--weight-medium);
+  font-variant-numeric: tabular-nums;
+  text-align: start;
+  white-space: nowrap;
+}
+.due[data-urgency="overdue"],
+.due[data-urgency="today"] {
+  color: var(--danger);
+}
+.due[data-urgency="soon"] {
+  color: color-mix(in srgb, var(--warning) 70%, var(--ink));
+}
+
+/* A long table scrolls inside its card so the header stays in view. */
+@media (min-width: 901px) {
+  .scroll:has(> table.records) {
+    max-block-size: calc(100dvh - 240px);
+  }
+  .records th {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    background: var(--paper);
+  }
 }
