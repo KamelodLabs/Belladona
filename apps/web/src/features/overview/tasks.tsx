@@ -1,3 +1,4 @@
+import { localZone, instants } from "./schedule";
 import { useView } from "./view";
 import {
   DndContext,
@@ -69,15 +70,32 @@ function Card({
 }
 import { useState, useEffect, useLayoutEffect, useRef } from "react";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
-import { inspect, useApp, open, update, visit, save } from "./store";
+import {
+  inspect,
+  toast,
+  useApp,
+  open,
+  update,
+  visit,
+  save,
+  saveTogether,
+} from "./store";
 import { day, dateLabel, fold, row } from "./model";
 import { Btn, Empty, Header, Find } from "./ui";
 const phases = ["Pendiente", "En curso", "Hecha"];
 export function Calendar({ matter }: { matter?: string }) {
   const { get, list, p } = useApp();
+  const writable = p.role !== "Lector";
+  const [batch, setBatch] = useState(false);
+  const [chosen, choose] = useState<string[]>([]);
+  const [completed, restore] = useState<
+    { id: string; status?: string; at: number }[]
+  >([]);
   const [last, remember] = useState<{
     id: string;
     from: string;
+    instant?: number;
+    zone?: string;
     to: string;
     field: "status" | "date";
   }>();
@@ -87,11 +105,32 @@ export function Calendar({ matter }: { matter?: string }) {
     field: "status" | "date" = "status",
   ) {
     const from = get(id)?.[field];
-    if (from && from !== to && p.role !== "Lector")
-      remember({ id, from, to, field });
+    if (!writable || !from || from === to || get(id)?.trash) return;
+    const t = get(id)!;
+    const zone = t.zone || localZone();
+    const choices = field === "date" ? instants(to, zone) : [];
+    if (
+      field === "date" &&
+      (choices.length !== 1 ||
+        list("task").some(
+          (x) =>
+            x.id !== id &&
+            x.owner === t.owner &&
+            x.status !== "Hecha" &&
+            (x.instant ?? Date.parse(x.date!)) === choices[0],
+        ))
+    )
+      return toast(
+        "Hora inexistente, ambigua o en conflicto. Abre la tarea para ajustar la fecha.",
+      );
+    restore([]);
+    remember({ id, from, to, field, instant: t.instant, zone: t.zone });
     update(
       id,
-      { [field]: to },
+      {
+        [field]: to,
+        ...(field === "date" ? { instant: choices[0], zone } : {}),
+      },
       field === "date" ? "Tarea reprogramada" : "Estado actualizado",
       true,
     );
@@ -166,11 +205,29 @@ export function Calendar({ matter }: { matter?: string }) {
             : period === "Hoy"
               ? t.date?.slice(0, 10) === day()
               : t.status !== "Hecha" &&
-                new Date(t.date!).getTime() < now ===
+                (t.instant ?? Date.parse(t.date!)) < now ===
                   (period === "Vencidas"))) &&
         (tag === "Todas" || t.tag === tag || t.owner === tag),
     )
-    .sort((a, b) => a.date!.localeCompare(b.date!));
+    .sort(
+      (a, b) =>
+        (a.instant ?? Date.parse(a.date!)) - (b.instant ?? Date.parse(b.date!)),
+    );
+  const [focusDay, focusDate] = useView<string>("dateFilter", "");
+  const focused = mode === "Lista" && focusDay;
+  const listed = focused
+    ? tasks.filter((t) => t.date?.slice(0, 10) === focused)
+    : tasks;
+  const eligible = listed.filter(
+    (t) => t.status !== "Hecha" && mode === "Lista" && writable,
+  );
+  const selected = eligible.filter((t) => chosen.includes(t.id));
+  const recoverable = completed.filter((snapshot) => {
+    const live = get(snapshot.id);
+    return (
+      live && !live.trash && live.at === snapshot.at && live.status === "Hecha"
+    );
+  });
   const groups =
     mode === "Semana" ? dates : mode === "Kanban" ? phases : [mode];
   const content = (
@@ -182,18 +239,31 @@ export function Calendar({ matter }: { matter?: string }) {
               key={m}
               aria-pressed={m === mode}
               className={m === mode ? "active" : ""}
-              onClick={() => set(m)}
+              onClick={() => {
+                choose([]);
+                setBatch(false);
+                set(m);
+              }}
             >
               {m}
             </Btn>
           ))}
         </div>
         <div className="flex">
-          <Find hint="Buscar en agenda" value={query} set={search} />
+          <Find
+            hint="Buscar en agenda"
+            value={query}
+            set={(value) => {
+              choose([]);
+              search(value);
+            }}
+          />
           <select
             aria-label="Plazo y estado"
             value={period}
             onChange={(e) => {
+              choose([]);
+              focusDate("");
               periodSet(e.target.value);
               if (e.target.value === "Hoy") move(0);
             }}
@@ -207,8 +277,10 @@ export function Calendar({ matter }: { matter?: string }) {
           {(query || tag !== "Todas" || period !== "Todas") && (
             <Btn
               onClick={() => {
+                choose([]);
                 search("");
                 filter("Todas");
+                focusDate("");
                 periodSet("Todas");
               }}
             >
@@ -218,7 +290,10 @@ export function Calendar({ matter }: { matter?: string }) {
           <select
             aria-label="Filtrar agenda"
             value={tag}
-            onChange={(e) => filter(e.target.value)}
+            onChange={(e) => {
+              choose([]);
+              filter(e.target.value);
+            }}
           >
             {[
               "Todas",
@@ -231,6 +306,7 @@ export function Calendar({ matter }: { matter?: string }) {
             ))}
           </select>
           <Btn
+            disabled={!writable}
             className="primary"
             onClick={() => open("edit", { kind: "task", matter })}
           >
@@ -239,6 +315,114 @@ export function Calendar({ matter }: { matter?: string }) {
           </Btn>
         </div>
       </div>
+      {mode === "Lista" && (
+        <nav className="dateRail" aria-label="Ir a un día de la agenda">
+          {Array.from({ length: 7 }, (_, i) => day(i)).map((date, i) => {
+            const items = tasks.filter((t) => t.date?.slice(0, 10) === date);
+            return (
+              <Btn
+                key={date}
+                aria-pressed={focusDay === date}
+                title={dateLabel(date)}
+                onClick={() => {
+                  choose([]);
+                  setBatch(false);
+                  focusDate(focusDay === date ? "" : date);
+                }}
+              >
+                <small>
+                  {i
+                    ? new Date(date + "T12:00").toLocaleDateString("es-MX", {
+                        weekday: "short",
+                      })
+                    : "Hoy"}
+                </small>
+                <b>{Number(date.slice(-2))}</b>
+                <small>{items.length ? items[0].date?.slice(11) : "—"}</small>
+              </Btn>
+            );
+          })}
+        </nav>
+      )}
+      {focused && (
+        <div className="between">
+          <b>
+            {dateLabel(focused)} · {listed.length} compromisos
+          </b>
+          <Btn
+            className="outline"
+            onClick={() => {
+              focusDate("");
+              choose([]);
+              setBatch(false);
+            }}
+          >
+            Quitar día
+          </Btn>
+        </div>
+      )}
+      {writable && mode === "Lista" && (
+        <div className="flex">
+          {(eligible.length > 1 || batch) && (
+            <Btn
+              aria-pressed={batch}
+              onClick={() => {
+                choose([]);
+                setBatch(!batch);
+              }}
+            >
+              {batch ? "Cancelar selección" : "Seleccionar tareas"}
+            </Btn>
+          )}
+          {batch && (
+            <Btn
+              disabled={!selected.length}
+              onClick={() => {
+                if (!selected.length) return;
+                const timestamp = saveTogether(
+                  selected.map((item) => ({
+                    item: { ...item, status: "Hecha" },
+                    event: "Tarea completada",
+                  })),
+                  true,
+                );
+                if (timestamp) {
+                  restore(
+                    selected.map((item) => ({
+                      id: item.id,
+                      status: item.status,
+                      at: timestamp,
+                    })),
+                  );
+                  remember(undefined);
+                  choose([]);
+                  setBatch(false);
+                }
+              }}
+            >
+              Completar seleccionadas ({selected.length})
+            </Btn>
+          )}
+        </div>
+      )}
+      {writable && recoverable.length > 0 && (
+        <div role="status" className="panel between">
+          Tareas completadas sin cambios posteriores: {recoverable.length}
+          <Btn
+            onClick={() => {
+              saveTogether(
+                recoverable.map((t) => ({
+                  item: { ...get(t.id)!, status: t.status },
+                  event: "Tarea reabierta",
+                })),
+              );
+              restore([]);
+            }}
+          >
+            Deshacer
+          </Btn>
+        </div>
+      )}
       {mode === "Lista" &&
         p.role !== "Lector" &&
         !query &&
@@ -252,10 +436,18 @@ export function Calendar({ matter }: { matter?: string }) {
               const data = new FormData(form);
               const name = String(data.get("task")).trim();
               if (!name) return;
+              const zone = localZone();
+              const choices = instants(String(data.get("due")), zone);
+              if (choices.length !== 1)
+                return toast(
+                  "Hora no válida o repetida. Usa Nueva tarea para elegir la zona.",
+                );
               save(
                 row("task", name, {
                   matter,
                   date: String(data.get("due")),
+                  zone,
+                  instant: choices[0],
                   owner: p.name,
                   tag: "Tarea",
                   status: "Pendiente",
@@ -276,7 +468,8 @@ export function Calendar({ matter }: { matter?: string }) {
               aria-label="Vencimiento de tarea rápida"
               name="due"
               type="datetime-local"
-              defaultValue={day(1) + "T09:00"}
+              key={focusDay}
+              defaultValue={(focusDay || day(1)) + "T09:00"}
               required
             />
             <Btn label="Añadir tarea rápida" type="submit">
@@ -304,25 +497,37 @@ export function Calendar({ matter }: { matter?: string }) {
           </Btn>
         </div>
       )}
-      {last && get(last.id)?.[last.field] === last.to && (
-        <div className="panel between" role="status">
-          <span>
-            {get(last.id)?.name} ·{" "}
-            {last.field === "date"
-              ? dateLabel(last.to) + " · " + last.to.slice(11)
-              : last.to}
-          </span>
-          <Btn
-            className="outline"
-            onClick={() => {
-              update(last.id, { [last.field]: last.from }, "Cambio deshecho");
-              remember(undefined);
-            }}
-          >
-            Deshacer
-          </Btn>
-        </div>
-      )}
+      {writable &&
+        last &&
+        !get(last.id)?.trash &&
+        get(last.id)?.[last.field] === last.to && (
+          <div className="panel between" role="status">
+            <span>
+              {get(last.id)?.name} ·{" "}
+              {last.field === "date"
+                ? dateLabel(last.to) + " · " + last.to.slice(11)
+                : last.to}
+            </span>
+            <Btn
+              className="outline"
+              onClick={() => {
+                update(
+                  last.id,
+                  {
+                    [last.field]: last.from,
+                    ...(last.field === "date"
+                      ? { instant: last.instant, zone: last.zone }
+                      : {}),
+                  },
+                  "Cambio deshecho",
+                );
+                remember(undefined);
+              }}
+            >
+              Deshacer
+            </Btn>
+          </div>
+        )}
       <DndContext
         sensors={sensors}
         collisionDetection={(args) =>
@@ -363,7 +568,7 @@ export function Calendar({ matter }: { matter?: string }) {
           }
         >
           {groups.map((g) => {
-            const rows = tasks.filter((d) => {
+            const rows = listed.filter((d) => {
               const date = d.date!.slice(0, 10);
               if (mode === "Semana") return date === g;
               if (mode === "Kanban") return d.status === g;
@@ -373,6 +578,7 @@ export function Calendar({ matter }: { matter?: string }) {
               <Column key={g} id={g}>
                 {mode === "Semana" ? (
                   <Btn
+                    disabled={!writable}
                     className={g === day() ? "primary" : "outline"}
                     onClick={() =>
                       open("edit", { kind: "task", matter, text: g + "T12:00" })
@@ -397,6 +603,20 @@ export function Calendar({ matter }: { matter?: string }) {
                     name={t.name}
                     enabled={mode !== "Lista" && p.role !== "Lector"}
                   >
+                    {batch && eligible.includes(t) && (
+                      <input
+                        type="checkbox"
+                        aria-label={"Seleccionar " + t.name}
+                        checked={chosen.includes(t.id)}
+                        onChange={(e) =>
+                          choose(
+                            e.target.checked
+                              ? [...selected.map((i) => i.id), t.id]
+                              : chosen.filter((id) => id !== t.id),
+                          )
+                        }
+                      />
+                    )}
                     <div>
                       <Btn className="start" onClick={() => visit(t)}>
                         <b>{t.name}</b>
@@ -412,7 +632,7 @@ export function Calendar({ matter }: { matter?: string }) {
                     </div>
                     <span
                       className={
-                        new Date(t.date!).getTime() < now &&
+                        (t.instant ?? Date.parse(t.date!)) < now &&
                         t.status !== "Hecha"
                           ? "danger"
                           : ""
@@ -422,9 +642,41 @@ export function Calendar({ matter }: { matter?: string }) {
                       {t.date?.slice(11)}
                     </span>
                     <small>
-                      {t.tag} · {t.owner}
+                      {t.tag} · {t.owner} {t.zone && " · " + t.zone}{" "}
+                      {t.frequency && " · " + t.frequency}
                     </small>
+                    {writable && t.date && (
+                      <details>
+                        <summary>Reprogramar</summary>
+                        <form
+                          className="stack"
+                          key={t.date}
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            const form = e.currentTarget;
+                            const value = String(new FormData(form).get("day"));
+                            transition(t.id, value + t.date!.slice(10), "date");
+                            form.closest("details")!.open = false;
+                          }}
+                        >
+                          <label>
+                            Nueva fecha
+                            <input
+                              name="day"
+                              required
+                              type="date"
+                              defaultValue={t.date.slice(0, 10)}
+                            />
+                          </label>
+                          <small>
+                            Se conserva la hora de {t.zone || localZone()}.
+                          </small>
+                          <button className="outline">Aplicar fecha</button>
+                        </form>
+                      </details>
+                    )}
                     <select
+                      disabled={!writable}
                       aria-label={"Estado de " + t.name}
                       value={t.status}
                       onChange={(e) => transition(t.id, e.target.value)}

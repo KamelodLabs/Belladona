@@ -1,3 +1,4 @@
+import { useAgentService } from "./service";
 import { DocumentReader } from "./reader";
 import { context, objective, parseSchedule, visualize } from "./planner";
 import { jobs, persist, Response } from "./actions";
@@ -7,6 +8,7 @@ import { infer, report } from "./engine";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  ArrowUpRight,
   ChevronUp,
   Paperclip,
   Plus,
@@ -21,6 +23,7 @@ import {
 import {
   toast,
   trackGoal,
+  isCurrent,
   inspect,
   useApp,
   go,
@@ -43,18 +46,15 @@ import { importFiles } from "./files";
 export function Brand() {
   return (
     <svg className="emblem" viewBox="0 0 44 44" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="2.6">
-        {[0, 45, 90, 135].map((a) => (
-          <ellipse
-            key={a}
-            rx="7.3"
-            ry="19"
-            cx="22"
-            cy="22"
-            transform={"rotate(" + a + " 22 22)"}
-          />
-        ))}
-      </g>
+      <rect x="2" y="2" width="40" height="40" rx="12" fill="currentColor" />
+      <path
+        d="M29.6 16.6c-1.8-2.3-4.4-3.6-7.3-3.6-5.3 0-9.4 4-9.4 8.9s4.1 8.9 9.4 8.9c2.9 0 5.5-1.3 7.3-3.5v-5.2h-6.1"
+        fill="none"
+        stroke="var(--paper, #fff)"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -173,6 +173,7 @@ export function Assistant() {
       </Header>
       <Chat
         key={page + id + tab}
+        draftId={id === "new" && tab ? "new-" + tab : undefined}
         initial={context}
         chat={chat}
         prompt={tool?.text}
@@ -186,6 +187,7 @@ export function Assistant() {
   );
 }
 export function Chat({
+  draftId,
   initial,
   chat,
   prompt = "",
@@ -201,12 +203,21 @@ export function Chat({
   document?: Item;
   onQuote?: (q: string) => void;
   inline?: boolean;
+  draftId?: string;
   initialIds?: string[];
-  studio?: { revision?: Revision; begin?: () => void };
+  studio?: {
+    passage?: React.ReactNode;
+    revision?: Revision;
+    begin?: () => void;
+  };
 }) {
   const { list, get, p } = useApp();
+  const managed = useAgentService();
   const embedded = inline || !!onQuote;
   const [expanded, expand] = useState(false);
+  const [passageOpen, showPassage] = useState(false);
+  const readingPassage =
+    !!studio?.passage && passageOpen && expanded && !studio.revision;
   const revision = studio?.revision;
   const editing = !!revision;
   const threads = studio
@@ -218,16 +229,40 @@ export function Chat({
     : [];
   const [draftKey, setDraftKey] = useState(
     "draft:" +
-      (chat?.id ||
+      (draftId ||
+        chat?.id ||
         document?.id ||
         initialIds?.join("-") ||
         initial ||
         "general"),
   );
-  const [activeMatter, setMatter] = useState(initial || ""),
+  const rememberScope = !studio && !embedded && !initialIds && !prompt;
+  const contextKey = draftKey + ":context";
+  const [restored] = useState(() => {
+    if (!rememberScope || !sessionStorage.getItem(draftKey)) return;
+    const raw = sessionStorage.getItem(contextKey);
+    if (!raw) return;
+    try {
+      const data = JSON.parse(raw);
+      if (
+        typeof data?.matter === "string" &&
+        (!(chat || initial) || data.matter === (initial || "")) &&
+        Array.isArray(data.ids) &&
+        data.ids.every((id: unknown) => typeof id === "string")
+      )
+        return { matter: data.matter as string, ids: data.ids as string[] };
+    } catch {
+      // Preserve the text when the accompanying context cannot be read.
+    }
+    return { matter: initial || "", ids: [] as string[], invalid: true };
+  });
+  const [activeMatter, setMatter] = useState(initial || restored?.matter || ""),
     matter = studio ? document?.matter || "" : activeMatter,
     [ids, choose] = useState(
-      chat?.ids || initialIds || (document ? [document.id] : []),
+      restored?.ids ||
+        chat?.ids ||
+        initialIds ||
+        (document ? [document.id] : []),
     ),
     [q, write] = useState(
       () => prompt || sessionStorage.getItem(draftKey) || "",
@@ -237,6 +272,15 @@ export function Chat({
     [source, view] = useState<Message>(),
     [chatId, identify] = useState(chat?.id),
     [choices, clarify] = useState<string[]>([]);
+  const [invalidScope, confirmScope] = useState(!!restored?.invalid);
+  useEffect(() => {
+    if (!rememberScope || (chatId && !chat) || invalidScope) return;
+    if (q.trim())
+      sessionStorage.setItem(contextKey, JSON.stringify({ matter, ids }));
+    else sessionStorage.removeItem(contextKey);
+  }, [rememberScope, chatId, chat, invalidScope, q, contextKey, matter, ids]);
+  const missingMatter =
+    !!matter && !list("case").some((item) => item.id === matter);
   const current = studio ? threads.find((c) => c.id === chatId) : get(chatId),
     messages = (current?.messages || []).filter(
       (m) =>
@@ -248,6 +292,12 @@ export function Chat({
   const unassigned = studio && !matter;
   const all = list("doc").filter((d) =>
     studio ? (d.matter || "") === matter : !matter || d.matter === matter,
+  );
+  const [sourceQuery, setSourceQuery] = useState("");
+  const matches = all.filter((file) =>
+    fold(file.name + " " + (get(file.matter)?.folio || "")).includes(
+      fold(sourceQuery.trim()),
+    ),
   );
   const selected = all.filter((d) => ids.includes(d.id));
   const timer = useRef<AbortController | null>(null);
@@ -291,14 +341,28 @@ export function Chat({
       });
   }, [pending, messages.length, expanded, editing, chatId]);
   const fresh = !messages.length && !pending;
-  async function ask(question: string, forced?: string) {
-    if (!question.trim() || pending) return;
+  async function ask(question: string, forced?: string, retry = false) {
+    if (!question.trim() || pending || invalidScope) return;
+    if (rememberScope && missingMatter) {
+      fail("El expediente ya no está disponible. Elige otro alcance.");
+      return;
+    }
     if (p.role === "Lector") {
       fail("Tu perfil es de solo lectura.");
       return;
     }
     fail("");
     const key = fold(question);
+    if (
+      !studio &&
+      !embedded &&
+      fresh &&
+      matter &&
+      selected.some((d) => d.matter !== matter)
+    ) {
+      fail("Hay fuentes de otro expediente. Retíralas antes de consultar.");
+      return;
+    }
     if (ids.length !== selected.length) {
       choose(selected.map((d) => d.id));
       fail(
@@ -320,7 +384,7 @@ export function Chat({
     clarify([]);
     const scope = forced ?? inferred.id;
     if (
-      ((studio || (embedded && matter)) && scope !== matter) ||
+      ((studio || (matter && (embedded || fresh))) && scope !== matter) ||
       (studio && inferred.choices.length)
     ) {
       fail(
@@ -590,14 +654,13 @@ export function Chat({
         a: remembered.join("\n") || "Sin notas en este ámbito.",
         steps: ["Consultar memoria"],
       };
-    } else if (p.ollama) {
+    } else if (managed) {
       const status = (a: string) => wait({ q: question, a });
       background.current = goal;
       const release = goal ? trackGoal(question, controller) : undefined;
       status("Analizando el objetivo");
       try {
         message = await infer(
-          p.ollama,
           request,
           scope || ids.length || key.includes("todo el despacho") ? docs : [],
           scope || key.includes("todo el despacho") ? tasks : [],
@@ -613,24 +676,43 @@ export function Chat({
           controller.signal,
           status,
         );
+        message.generated = true;
       } catch (e) {
+        if (timer.current !== controller) return;
         if (controller.signal.aborted && mounted.current) wait(undefined);
         if (!controller.signal.aborted) {
           wait(undefined);
           if (mounted.current)
-            fail("No se pudo completar el objetivo. " + String(e));
-          else toast("Objetivo interrumpido. Comprueba el modelo local.");
+            fail(
+              (e instanceof Error
+                ? e.message
+                : "No se pudo completar la consulta.") +
+                " Conservamos tu consulta. Inténtalo de nuevo.",
+            );
+          else toast("Objetivo interrumpido. Inténtalo de nuevo.");
         }
         return;
       } finally {
         release?.();
-        background.current = false;
+        if (timer.current === controller) background.current = false;
       }
+      if (timer.current !== controller) return;
       if (controller.signal.aborted) {
         if (mounted.current) wait(undefined);
         return;
       }
       if (mounted.current) wait(undefined);
+      if (
+        (current && !isCurrent(current)) ||
+        (get(scope) && !isCurrent(get(scope)!)) ||
+        docs.some((doc) => !isCurrent(doc))
+      ) {
+        const notice =
+          "La conversación o sus fuentes cambiaron. Revisa el contexto y vuelve a enviar.";
+        if (mounted.current) fail(notice);
+        else toast(notice);
+        return;
+      }
     } else if (goal || /agenda|pendientes|vencimientos/.test(key)) {
       message = {
         q: question,
@@ -669,7 +751,7 @@ export function Chat({
       !remember &&
       !message.tasks &&
       !message.recall &&
-      !p.ollama &&
+      !managed &&
       !message.ui &&
       ui
     ) {
@@ -716,9 +798,13 @@ export function Chat({
       save(doc, "Informe preparado", mounted.current);
       message.artifact = doc.id;
     }
-    if (mounted.current || sessionStorage.getItem(draftKey) === question)
-      sessionStorage.removeItem(draftKey);
-    write("");
+    if (!retry) {
+      if (sessionStorage.getItem(draftKey)?.trim() === question.trim()) {
+        sessionStorage.removeItem(draftKey);
+        sessionStorage.removeItem(contextKey);
+      }
+      write("");
+    }
     save(
       {
         ...item,
@@ -766,6 +852,94 @@ export function Chat({
       ? cited?.versions?.[source.revision]?.text
       : cited?.text) ??
     "";
+  const sheetKey = JSON.stringify([chatId, matter]);
+  const [sheets, setSheets] = useState<
+    Record<string, { title: string; text: string; open: boolean }>
+  >(() => {
+    if (!chat || embedded || studio) return {};
+    try {
+      const stored = JSON.parse(
+        sessionStorage.getItem("sheet:" + sheetKey) || "null",
+      );
+      if (
+        typeof stored?.title === "string" &&
+        typeof stored?.text === "string"
+      ) {
+        return {
+          [sheetKey]: {
+            title: stored.title,
+            text: stored.text,
+            open: stored.open === true,
+          },
+        };
+      }
+    } catch {
+      /* A malformed draft must never block access to a conversation. */
+    }
+    return {};
+  });
+  const [sheetWidth, resizeSheet] = useState(48);
+  const sheet = sheets[sheetKey];
+  useEffect(() => {
+    if (sheet && chatId)
+      sessionStorage.setItem("sheet:" + sheetKey, JSON.stringify(sheet));
+  }, [sheet, chatId, sheetKey]);
+  const excerpts = messages.flatMap((msg) => {
+    if (
+      !sheet ||
+      !msg.source ||
+      !msg.quote?.trim() ||
+      (msg.scope ?? matter) !== matter
+    )
+      return [];
+    const doc = all.find((d) => d.id === msg.source);
+    if (
+      !doc ||
+      !doc.text?.includes(msg.quote) ||
+      doc.text !== msg.sourceText ||
+      msg.revision !== (doc.versions?.length || 0)
+    )
+      return [];
+    const citation =
+      "«" + msg.quote + "» — " + doc.name + ", versión " + (msg.revision + 1);
+    return sheet.text.includes(citation) ? [] : [citation];
+  });
+  const writing = !!sheet?.open && !embedded && !studio;
+  const sheetArea = useRef<HTMLTextAreaElement>(null);
+  function updateSheet(change: Partial<NonNullable<typeof sheet>>) {
+    setSheets((old) => ({
+      ...old,
+      [sheetKey]: {
+        ...(old[sheetKey] ?? { title: "", text: "", open: true }),
+        ...change,
+      },
+    }));
+  }
+  function openSheet(reply?: Message) {
+    updateSheet({
+      open: true,
+      ...(reply
+        ? {
+            title: sheet?.title ?? reply.q.slice(0, 70),
+            text: [sheet?.text, reply.a].filter(Boolean).join("\n\n"),
+          }
+        : {}),
+    });
+    requestAnimationFrame(() => {
+      const el = sheetArea.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    });
+  }
+  const caseItem = matter ? get(matter) : undefined;
+  const client = caseItem?.client ? get(caseItem.client) : undefined;
+  const nextTask = matter
+    ? list("task")
+        .filter((t) => t.matter === matter && t.status !== "Hecha")
+        .sort((a, b) => (a.date || "").localeCompare(b.date || ""))[0]
+    : undefined;
 
   return (
     <div
@@ -774,7 +948,12 @@ export function Chat({
         (embedded ? "embedded" : "") +
         (studio ? " studioAgent" : "")
       }
+      data-side={
+        !!studio &&
+        ((expanded && !editing) || (revision?.hasSelection && !revision.parked))
+      }
       data-open={editing || expanded}
+      data-passage={readingPassage}
       ref={revision?.panel}
       data-command={editing && !revision?.parked}
       data-reviewing={revision?.reviewing}
@@ -792,6 +971,7 @@ export function Chat({
         e.stopPropagation();
         if (revision) revision.escape();
         else {
+          showPassage(false);
           expand(false);
           area.current?.blur();
         }
@@ -804,15 +984,22 @@ export function Chat({
       ) : null}
       <div
         hidden={revision?.parked}
+        data-writing={writing}
         className={"conversation " + (fresh ? "fresh" : "")}
       >
+        {!embedded && !studio && sheet && !writing && (
+          <Btn onClick={() => openSheet()}>Retomar borrador</Btn>
+        )}
         {studio && !editing && expanded && (
           <div className="between threadBar">
             <select
               aria-label="Conversaciones del documento"
               disabled={!!pending}
               value={current?.id || ""}
-              onChange={(e) => switchThread(e.target.value)}
+              onChange={(e) => {
+                showPassage(false);
+                switchThread(e.target.value);
+              }}
             >
               <option value="">Nueva conversación</option>
               {threads.map((t) => (
@@ -821,116 +1008,192 @@ export function Chat({
                 </option>
               ))}
             </select>
-            <Btn label="Minimizar agente" onClick={() => expand(false)}>
+            {studio.passage && (
+              <Btn
+                className="passageSwitch"
+                aria-pressed={readingPassage}
+                onClick={() => showPassage(!readingPassage)}
+              >
+                {readingPassage ? "Consulta" : "Fragmento"}
+              </Btn>
+            )}
+            <Btn
+              label="Minimizar agente"
+              onClick={() => {
+                showPassage(false);
+                expand(false);
+              }}
+            >
               <X />
             </Btn>
           </div>
         )}
-        {studio && (editing || !expanded || fresh) ? null : fresh ? (
-          <div className="greet">
-            <Orb />
-            <h2>
-              {embedded
-                ? get(matter)?.name || "Agente"
-                : "Hola, " + p.name.split(" ")[0]}
-            </h2>
-            {!embedded && <p>¿Qué quieres resolver?</p>}
+        {readingPassage && (
+          <div className="passageWorkspace">{studio?.passage}</div>
+        )}
+        {studio && expanded && fresh && !editing && !readingPassage && (
+          <div className="documentPrompts">
+            <h3>Agente de redacción</h3>
+            {studio.passage}
+            {!q && (
+              <>
+                <small>Consultar el documento completo</small>
+                {[
+                  "Resumen de este documento",
+                  "Identifica las obligaciones de cada parte",
+                  "Busca fechas y plazos",
+                ].map((prompt) => (
+                  <Btn
+                    key={prompt}
+                    className="outline"
+                    onClick={() => {
+                      write(prompt);
+                      sessionStorage.setItem(draftKey, prompt);
+                      area.current?.focus();
+                    }}
+                  >
+                    {prompt}
+                    <ArrowUpRight />
+                  </Btn>
+                ))}
+              </>
+            )}
           </div>
+        )}
+        {studio &&
+        (editing || !expanded || fresh || readingPassage) ? null : fresh ? (
+          !embedded ? (
+            <div className="agentStart">
+              <Orb />
+              <h2>{matter ? get(matter)?.name : "¿En qué trabajamos?"}</h2>
+            </div>
+          ) : (
+            <div className="greet">
+              <Orb />
+              <h2>
+                {embedded
+                  ? get(matter)?.name || "Agente"
+                  : "Hola, " + p.name.split(" ")[0]}
+              </h2>
+              {!embedded && <p>¿Qué quieres resolver?</p>}
+            </div>
+          )
         ) : (
           <div className="messages">
             {[...messages, ...(pending ? [pending] : [])].map((msg, i) => (
-              <div key={i} className="stack">
+              <div key={i} className="stack turn">
                 <div className="question pre">{msg.q}</div>
-                <b className="start">
-                  <Brand />
-                  Galeeuz
-                </b>
-                {msg === pending ? (
-                  <div role="status" className="working">
-                    <Orb />
-                    {msg.a}
-                  </div>
-                ) : (
-                  <Response
-                    msg={msg}
-                    identity={msg.key || "reply-" + chatId + "-" + i}
-                  />
-                )}
-                {msg.steps?.length ? (
-                  <details>
-                    <summary>Actividad · {msg.steps.length} pasos</summary>
-                    {msg.steps.map((v, j) => (
-                      <small key={j}>{v}</small>
-                    ))}
-                  </details>
-                ) : null}
-
-                {msg !== pending && (
-                  <>
-                    <div className="flex">
-                      {msg.source && (
-                        <Btn
-                          className="source"
-                          onClick={() => {
-                            if (get(msg.source)?.kind === "task")
-                              visit(get(msg.source)!);
-                            else if (
-                              onQuote &&
-                              document &&
-                              msg.source === document.id &&
-                              msg.sourceText !== undefined &&
-                              msg.sourceText === document.text &&
-                              msg.revision === (document.versions?.length || 0)
-                            )
-                              onQuote(msg.quote || "");
-                            else view(msg);
-                          }}
-                        >
-                          <BookOpen />
-                          {get(msg.source)?.name} · {(msg.revision || 0) + 1}
-                        </Btn>
-                      )}
+                <div className="answer">
+                  <b className="start answerWho">
+                    <Brand />
+                    Galeeuz
+                    {msg.generated && (
+                      <small>
+                        {msg.source
+                          ? "Respuesta generada · Verifica la cita"
+                          : "Respuesta generada sin cita verificada"}
+                      </small>
+                    )}
+                  </b>
+                  {msg === pending ? (
+                    <div role="status" className="working">
+                      <Orb />
+                      {msg.a}
                     </div>
-                    {!msg.job && !msg.tasks && !msg.recall && (
+                  ) : (
+                    <Response
+                      msg={msg}
+                      identity={msg.key || "reply-" + chatId + "-" + i}
+                    />
+                  )}
+                  {msg.steps?.length ? (
+                    <details>
+                      <summary>Actividad · {msg.steps.length} pasos</summary>
+                      {msg.steps.map((v, j) => (
+                        <small key={j}>{v}</small>
+                      ))}
+                    </details>
+                  ) : null}
+
+                  {msg !== pending && (
+                    <>
                       <div className="flex">
-                        <Btn
-                          label="Copiar respuesta"
-                          onClick={() => copy(msg.a)}
-                        >
-                          <Copy />
-                        </Btn>
-                        <Btn
-                          label="Reintentar"
-                          onClick={() => ask(msg.q, msg.scope)}
-                        >
-                          <RotateCcw />
-                        </Btn>
-                        {!msg.artifact && (
+                        {msg.source && (
                           <Btn
+                            className="source"
                             onClick={() => {
-                              const d = row(
-                                "doc",
-                                "Borrador · " + msg.q.slice(0, 35),
-                                { matter: msg.scope ?? matter, text: msg.a },
-                              );
-                              save(d, "Borrador creado");
-                              visit(d);
+                              if (get(msg.source)?.kind === "task")
+                                visit(get(msg.source)!);
+                              else if (
+                                onQuote &&
+                                document &&
+                                msg.source === document.id &&
+                                msg.sourceText !== undefined &&
+                                msg.sourceText === document.text &&
+                                msg.revision ===
+                                  (document.versions?.length || 0)
+                              )
+                                onQuote(msg.quote || "");
+                              else view(msg);
                             }}
                           >
-                            <FilePenLine />
-                            Crear borrador
+                            <BookOpen />
+                            {get(msg.source)?.name} · {(msg.revision || 0) + 1}
                           </Btn>
                         )}
                       </div>
-                    )}
-                  </>
-                )}
+                      {!msg.job && !msg.tasks && !msg.recall && (
+                        <div className="flex">
+                          <Btn
+                            label="Copiar respuesta"
+                            onClick={() => copy(msg.a)}
+                          >
+                            <Copy />
+                          </Btn>
+                          <Btn
+                            label="Reintentar"
+                            disabled={!!pending}
+                            onClick={() => ask(msg.q, msg.scope, true)}
+                          >
+                            <RotateCcw />
+                          </Btn>
+                          {!embedded &&
+                            !studio &&
+                            !msg.artifact &&
+                            (msg.scope ?? matter) === matter && (
+                              <Btn onClick={() => openSheet(msg)}>
+                                {sheet
+                                  ? "Añadir al borrador"
+                                  : "Redactar en paralelo"}
+                              </Btn>
+                            )}
+                          {!sheet && !msg.artifact && (
+                            <Btn
+                              onClick={() => {
+                                const d = row(
+                                  "doc",
+                                  "Borrador · " + msg.q.slice(0, 35),
+                                  { matter: msg.scope ?? matter, text: msg.a },
+                                );
+                                save(d, "Borrador creado");
+                                visit(d);
+                              }}
+                            >
+                              <FilePenLine />
+                              Crear borrador
+                            </Btn>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             ))}
             <div ref={end} />
           </div>
         )}
-        <div className="composeArea">
+        <div className="composeArea" hidden={readingPassage}>
           {!editing && (!studio || expanded) && choices.length > 0 && (
             <div className="actionBox stack">
               <b>¿A qué asunto te refieres?</b>
@@ -949,7 +1212,7 @@ export function Chat({
             onDragOver={(e) => e.preventDefault()}
             onDrop={async (e) => {
               e.preventDefault();
-              if (editing) return;
+              if (editing || pending) return;
               const id = e.dataTransfer.getData("doc");
               choose([
                 ...new Set([
@@ -964,6 +1227,118 @@ export function Chat({
               ]);
             }}
           >
+            {!pending && !embedded && !studio && (
+              <div className="agentContext">
+                {invalidScope && (
+                  <div role="alert">
+                    No se pudo recuperar el alcance del borrador. Revisa el
+                    expediente y las fuentes.
+                    <Btn onClick={() => confirmScope(false)}>
+                      Confirmar alcance
+                    </Btn>
+                  </div>
+                )}
+                <div className="scopeRow">
+                  <label>
+                    <span className="visually-hidden">
+                      Alcance de la consulta
+                    </span>
+                    <select
+                      value={matter}
+                      disabled={
+                        !!chatId ||
+                        !!initial ||
+                        (!!ids.length && !missingMatter)
+                      }
+                      onChange={(e) => {
+                        setSourceQuery("");
+                        if (missingMatter) choose([]);
+                        setMatter(e.target.value);
+                        clarify([]);
+                        fail("");
+                      }}
+                    >
+                      {missingMatter && (
+                        <option disabled value={matter}>
+                          Expediente no disponible
+                        </option>
+                      )}
+                      <option value="">Sin expediente</option>
+                      {list("case").map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.folio} · {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {matter && !missingMatter && (
+                    <A to={"/cases/" + matter}>
+                      Ver expediente <ArrowUpRight />
+                    </A>
+                  )}
+                </div>
+                <details className="sourceShelf">
+                  <summary>
+                    {ids.length
+                      ? ids.length === 1
+                        ? "1 fuente seleccionada"
+                        : ids.length + " fuentes seleccionadas"
+                      : matter
+                        ? "Fuentes del expediente"
+                        : "Fuentes del despacho"}
+                  </summary>
+                  <p>
+                    Sin selección, la consulta puede usar los documentos del
+                    ámbito indicado.
+                  </p>
+                  {(all.length > 4 || sourceQuery) && (
+                    <input
+                      type="search"
+                      aria-label="Filtrar fuentes"
+                      placeholder="Nombre o folio"
+                      value={sourceQuery}
+                      onChange={(e) => setSourceQuery(e.target.value)}
+                    />
+                  )}
+                  {matches.map((d) => (
+                    <div key={d.id} className="sourceChoice">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={ids.includes(d.id)}
+                          onChange={(e) =>
+                            choose(
+                              e.target.checked
+                                ? [...ids, d.id]
+                                : ids.filter((i) => i !== d.id),
+                            )
+                          }
+                        />
+                        <span>
+                          {d.name}
+                          <small>
+                            {get(d.matter)?.folio || "Sin expediente"}
+                          </small>
+                        </span>
+                      </label>
+                      <Btn
+                        label={"Ver " + d.name}
+                        onClick={() => inspect("doc", d.id)}
+                      >
+                        Ver
+                      </Btn>
+                    </div>
+                  ))}
+                  {!matches.length && (
+                    <p>
+                      {sourceQuery
+                        ? "No hay coincidencias."
+                        : "No hay documentos disponibles."}
+                    </p>
+                  )}
+                </details>
+              </div>
+            )}
             {studio && !editing && !expanded && <Brand />}
             {revision?.header}
             {!editing && (!studio || expanded) && selected.length > 0 && (
@@ -972,6 +1347,7 @@ export function Chat({
                   <Btn
                     key={d.id}
                     className="pill"
+                    disabled={!!pending}
                     onClick={() => choose(ids.filter((x) => x !== d.id))}
                   >
                     {d.name}
@@ -986,7 +1362,11 @@ export function Chat({
               rows={revision?.reviewing ? 3 : studio ? 1 : 2}
               placeholder={
                 revision?.placeholder ||
-                (studio ? "Pregunta al agente…" : "¿Qué necesitas?")
+                (studio
+                  ? "Pregunta al agente…"
+                  : embedded
+                    ? "¿Qué necesitas?"
+                    : "Escribe una consulta o adjunta un documento…")
               }
               aria-label={
                 revision
@@ -1044,11 +1424,13 @@ export function Chat({
                   )}
                   <Btn
                     label="Adjuntar documentos"
+                    disabled={!!pending}
                     onClick={() => show("Documentos")}
                   >
                     <Paperclip />
                   </Btn>
                   <Controls
+                    busy={!!pending}
                     matter={matter}
                     ids={ids}
                     goal={q}
@@ -1066,11 +1448,14 @@ export function Chat({
                   <Btn
                     label={pending ? "Detener" : "Enviar"}
                     className="send primary"
-                    disabled={!pending && !q.trim()}
+                    disabled={!pending && (!q.trim() || invalidScope)}
                     onClick={() => {
                       if (pending) {
                         timer.current?.abort();
-                        write(pending.q);
+                        if (!q) {
+                          write(pending.q);
+                          sessionStorage.setItem(draftKey, pending.q);
+                        }
                         wait(undefined);
                       } else ask(q);
                     }}
@@ -1081,14 +1466,191 @@ export function Chat({
               </div>
             )}
           </div>
-          {!editing && (!studio || expanded) && (
-            <small className="center">
-              {p.ollama ? "Ollama · " + p.ollama : "Extracción local"} ·
-              Verifica las fuentes{" "}
-            </small>
-          )}
         </div>
+        {fresh && !embedded && !studio && !q && (
+          <div className="agentIntents">
+            {[
+              [
+                "Analizar",
+                "Identifica las obligaciones, los plazos y las cláusulas que los sustentan en ",
+              ],
+              [
+                "Comparar",
+                "Compara las diferencias de alcance, plazo y responsabilidad entre ",
+              ],
+              ["Redactar", "Prepara un borrador para "],
+            ].map(([label, lead]) => (
+              <Btn
+                key={label}
+                onClick={() => {
+                  write(lead);
+                  sessionStorage.setItem(draftKey, lead);
+                  area.current?.focus();
+                }}
+              >
+                {label}
+              </Btn>
+            ))}
+          </div>
+        )}
       </div>
+      {writing && (
+        <section
+          className="agentSheet"
+          style={{ flexBasis: sheetWidth + "%" }}
+          aria-label="Redacción en paralelo"
+        >
+          <div className="between">
+            <strong>Borrador de trabajo</strong>
+            <Btn
+              onClick={() => {
+                updateSheet({ open: false });
+                requestAnimationFrame(() => area.current?.focus());
+              }}
+            >
+              Volver al chat
+            </Btn>
+          </div>
+          <div className="between">
+            <small>{caseItem?.name || "Sin expediente"} · Sin guardar</small>
+            <input
+              type="range"
+              className="sheetWidth"
+              aria-label="Ancho del borrador"
+              aria-valuetext={sheetWidth + " %"}
+              min="38"
+              max="62"
+              value={sheetWidth}
+              onChange={(e) => resizeSheet(Number(e.target.value))}
+            />
+          </div>
+          <input
+            aria-label="Título del borrador"
+            placeholder="Título"
+            value={sheet.title}
+            onChange={(e) => updateSheet({ title: e.target.value })}
+          />
+          {excerpts.length > 0 && (
+            <details className="sheetQuotes">
+              <summary>Insertar cita del documento</summary>
+              {[...new Set(excerpts)].map((citation) => (
+                <Btn
+                  key={citation}
+                  onClick={() => {
+                    const el = sheetArea.current;
+                    if (!el) return;
+                    const start = el.selectionStart,
+                      end = el.selectionEnd;
+                    const insert = (start ? "\n\n" : "") + citation;
+                    updateSheet({
+                      text:
+                        sheet.text.slice(0, start) +
+                        insert +
+                        sheet.text.slice(end),
+                    });
+                    requestAnimationFrame(() => {
+                      el.focus();
+                      el.setSelectionRange(
+                        start + insert.length,
+                        start + insert.length,
+                      );
+                    });
+                  }}
+                >
+                  {citation}
+                </Btn>
+              ))}
+            </details>
+          )}
+          <textarea
+            ref={sheetArea}
+            aria-label="Texto del borrador"
+            value={sheet.text}
+            onChange={(e) => updateSheet({ text: e.target.value })}
+          />
+          <div className="between">
+            <small>{sheet.text.match(/\S+/g)?.length || 0} palabras</small>
+            <Btn
+              className="primary"
+              disabled={!sheet.text.trim() || !sheet.title.trim()}
+              onClick={() => {
+                const d = row("doc", sheet.title.trim(), {
+                  matter,
+                  text: sheet.text,
+                });
+                save(d, "Borrador creado");
+                sessionStorage.removeItem("sheet:" + sheetKey);
+                visit(d);
+              }}
+            >
+              Guardar y abrir en Estudio
+            </Btn>
+          </div>
+        </section>
+      )}
+      {!writing && !embedded && !studio && matter && (
+        <aside className="agentRail" aria-label="Contexto del expediente">
+          <div className="railHead">
+            <span>Expediente</span>
+            <A to={"/cases/" + matter}>
+              Abrir <ArrowUpRight />
+            </A>
+          </div>
+          <h3>{caseItem?.name}</h3>
+          <p className="railMeta">
+            {[caseItem?.folio, caseItem?.status].filter(Boolean).join(" · ")}
+          </p>
+          <dl className="railFacts">
+            {client && (
+              <div>
+                <dt>Cliente</dt>
+                <dd>{client.name}</dd>
+              </div>
+            )}
+            {caseItem?.owner && (
+              <div>
+                <dt>Responsable</dt>
+                <dd>{caseItem.owner}</dd>
+              </div>
+            )}
+            {nextTask && (
+              <div>
+                <dt>Próximo compromiso</dt>
+                <dd>
+                  {nextTask.name}
+                  {nextTask.date ? " · " + dateLabel(nextTask.date) : ""}
+                </dd>
+              </div>
+            )}
+          </dl>
+          <div className="railSection">
+            <b>{ids.length ? "Fuentes elegidas" : "Documentos del asunto"}</b>
+            {all
+              .filter(
+                (file) =>
+                  file.matter === matter &&
+                  (!ids.length || ids.includes(file.id)),
+              )
+              .map((file) => (
+                <Btn
+                  key={file.id}
+                  className="railDoc"
+                  onClick={() => inspect("doc", file.id)}
+                >
+                  <span>
+                    {file.name}
+                    <small>Ver documento</small>
+                  </span>
+                </Btn>
+              ))}
+            {!all.some(
+              (file) =>
+                file.matter === matter &&
+                (!ids.length || ids.includes(file.id)),
+            ) && <p className="railMeta">Sin documentos disponibles.</p>}
+          </div>
+        </aside>
+      )}
 
       {pick && (
         <Modal title={pick} exit={() => show("")}>

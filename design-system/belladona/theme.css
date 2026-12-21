@@ -1,0 +1,146 @@
+/* ==========================================================================
+   Galeeuz · Product design layer (KDL A2)
+   Direction: Apple-grade calm × Harvey legal intelligence.
+
+   The pinned KDL Native base remains the structural authority. This local
+   product layer re-maps the semantic roles to a restrained Apple-like
+   material system: hairline surfaces, translucent chrome, SF-style
+   typography, a single blue accent and ink primary actions. Every rule
+   below is a product decision; the KDL snapshot in design-system/kamelod
+   is not modified.
+   ========================================================================== */
+
+:root[data-theme] {
+  --space: var(--space-md);
+  --on-accent: var(--stock);
+  --shade: #000;
+  --button-depth:
+    inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(0 0 0 / 14%);
+  --scrim: rgb(0 0 0 / 30%);
+  --agent-mark: radial-gradient(
+    circle at 32% 28%,
+    var(--paper),
+    var(--accent) 46%,
+    var(--ink) 95%
+  );
+
+  /* Printed content stays on white stock in both appearances. */
+  --stock: #fff;
+  --print-ink: #26242a;
+  --print-grid: #999;
+  --print-guide: #ccc;
+  --print-link: #145ea8;
+  --print-field: #e8f2fd;
+  --print-highlight: #ffe5a1;
+  --print-highlight-ink: #312306;
+  --print-remove: #952637;
+  --print-remove-bg: #ffe5e7;
+  --print-insert: #075c43;
+  --print-insert-bg: #d9f5e7;
+  --shadow-ink: rgb(0 0 0 / 10%);
+  --shadow-faint: rgb(0 0 0 / 4%);
+  --shadow-deep: rgb(0 0 0 / 22%);
+
+  /* Typography ----------------------------------------------------------- */
+  --font-ui:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
+    "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui,
+    sans-serif;
+  --font-display:
+    -apple-system, BlinkMacSystemFont, "SF Pro Display",
+    "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui,
+    sans-serif;
+  --font-mono:
+    "SF Mono", ui-monospace, "Cascadia Code", "Segoe UI Mono", Menlo, Consolas,
+    monospace;
+  --font-editorial:
+    "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
+  --ui-family: var(--font-ui);
+
+  /* Core palette --------------------------------------------------------- */
+  --soft: #f5f5f7;
+  --paper: var(--stock);
+  --ink: #1d1d1f;
+  --muted: #5c5c60;
+  --subtle: #66666b;
+  --rule: rgba(0, 0, 0, 0.1);
+  --hairline: rgba(0, 0, 0, 0.06);
+  --blush: var(--print-field);
+  --wine: #0066cc;
+  --accent: #0071e3;
+  --focus: var(--accent);
+  --danger: #d70015;
+  --green: #248a3d;
+  --info: var(--wine);
+
+  /* KDL semantic bridge -------------------------------------------------- */
+  --kdl-identity-font-display: var(--font-display);
+  --kdl-identity-font-interface: var(--font-ui);
+  --kdl-semantic-color-surface-canvas: var(--soft);
+  --kdl-semantic-color-surface-surface: var(--paper);
+  --kdl-semantic-color-surface-context: var(--blush);
+  --kdl-semantic-color-content-on-context: var(--wine);
+  --kdl-semantic-color-content-primary: var(--ink);
+  --kdl-semantic-color-content-secondary: var(--muted);
+  --kdl-semantic-color-border-interactive: var(--rule);
+  --kdl-semantic-color-border-decorative: var(--hairline);
+  --kdl-semantic-color-action-primary-background-rest: var(--accent);
+  --kdl-semantic-color-action-primary-background-hover: var(--wine);
+  --kdl-semantic-color-action-primary-background-pressed: color-mix(
+    in srgb,
+    var(--wine) 85%,
+    var(--shade)
+  );
+  --kdl-semantic-color-action-primary-foreground: var(--on-accent);
+  --kdl-semantic-color-focus: var(--focus);
+
+  /* Elevation ------------------------------------------------------------ */
+  --shadow-xs: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.06);
+  --shadow-md: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 10px 30px rgba(0, 0, 0, 0.1);
+  --shadow-lg: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 28px 80px rgba(0, 0, 0, 0.18);
+  --shadow: var(--shadow-md);
+
+  /* Materials ------------------------------------------------------------ */
+  --material-sidebar: rgba(245, 245, 247, 0.82);
+  --material-bar: rgba(255, 255, 255, 0.74);
+  --material-sheet: rgba(255, 255, 255, 0.88);
+  --material-fill: rgba(0, 0, 0, 0.045);
+  --material-fill-strong: rgba(0, 0, 0, 0.075);
+
+  /* Geometry ------------------------------------------------------------- */
+  --chrome-radius: 12px;
+  --round: 10px;
+  --sidebar-width: 252px;
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --soft: #000000;
+  --paper: #1c1c1e;
+  --ink: #f5f5f7;
+  --muted: #a1a1a6;
+  --subtle: #8e8e93;
+  --rule: rgba(255, 255, 255, 0.14);
+  --hairline: rgba(255, 255, 255, 0.08);
+  --blush: rgba(10, 132, 255, 0.18);
+  --wine: #4da3ff;
+  --accent: #0a84ff;
+  --focus: #4da3ff;
+  --danger: #ff6961;
+  --green: #30d158;
+  --info: #64b5ff;
+  --material-sidebar: rgba(22, 22, 24, 0.82);
+  --material-bar: rgba(28, 28, 30, 0.72);
+  --material-sheet: rgba(28, 28, 30, 0.88);
+  --material-fill: rgba(255, 255, 255, 0.07);
+  --material-fill-strong: rgba(255, 255, 255, 0.12);
+  --shadow-xs:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm:
+    0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.45);
+  --shadow-md:
+    0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 10px 30px rgba(0, 0, 0, 0.55);
+  --shadow-lg:
+    0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 28px 80px rgba(0, 0, 0, 0.7);
+}

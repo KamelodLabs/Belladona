@@ -1,5 +1,5 @@
+import { enableAgent } from "./service";
 import { expect, test, type Page } from "@playwright/test";
-import { dataKey } from "../src/features/overview/model";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -37,7 +37,9 @@ for (const width of [1280, 390]) {
     const original = "No  pagará  $5,000.";
     const line = await select(page, original);
     await expect(page.locator(".studioAgent")).toBeInViewport({ ratio: 1 });
-    await expect(page.locator(".studioAgent")).toContainText("Sin IA");
+    await expect(page.locator(".studioAgent")).toContainText(
+      "Simplificar cambia",
+    );
     await expect(button(page, "Ortografía")).toHaveCount(0);
     await screenshot(page, "local-" + width);
     await button(page, "Limpiar espacios").click();
@@ -60,7 +62,7 @@ test("atajos con modelo: confirmación antes de enviar, límites de contexto y e
   page,
 }) => {
   const payloads: string[] = [];
-  await page.route("http://127.0.0.1:11434/**", (route) => {
+  await page.route("**/api/agent/chat", (route) => {
     payloads.push(route.request().postData() || "");
     return route.fulfill({
       json: { message: { content: "Pagará en 4 días." } },
@@ -68,11 +70,7 @@ test("atajos con modelo: confirmación antes de enviar, límites de contexto y e
   });
   await page.goto("/studio/doc0");
   await page.locator(".tiptap").waitFor();
-  await page.evaluate((key) => {
-    const db = JSON.parse(localStorage.getItem(key)!);
-    db.prefs.ollama = "test";
-    localStorage.setItem(key, JSON.stringify(db));
-  }, dataKey);
+  await enableAgent(page);
   await page.reload();
   const original = "No pagará en 15 días.";
   const line = await select(page, original);

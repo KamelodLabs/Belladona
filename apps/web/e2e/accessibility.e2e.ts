@@ -4,6 +4,7 @@ for (const route of [
   "assistant",
   "cases",
   "cases/exp0",
+  "studio",
   "studio/doc0",
   "library",
   "reviews/new",
