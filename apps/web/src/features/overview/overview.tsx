@@ -408,7 +408,7 @@ function Workspace() {
     p.firm + " · " + (p.role === "Lector" ? "Solo lectura" : "Demo");
   const [compactDesk, compact] = useState(true);
   const writing = page === "studio" && current?.kind === "doc";
-  const tiny = writing ? compactDesk : p.sidebar === "mini";
+  const tiny = writing ? compactDesk && !mobile : p.sidebar === "mini";
   useEffect(() => {
     document.documentElement.dataset.theme = p.theme;
     document.documentElement.dataset.density = p.density;
@@ -471,7 +471,12 @@ function Workspace() {
   );
   return (
     <div
-      className={"shell " + (tiny ? "mini " : "") + (mobile ? "opened" : "")}
+      className={
+        "shell " +
+        (writing ? "writingShell " : "") +
+        (tiny ? "mini " : "") +
+        (mobile ? "opened" : "")
+      }
     >
       {mobile && (
         <Btn
@@ -648,6 +653,15 @@ function Workspace() {
         </div>
       )}
       <main id="main-content">
+        {writing && (
+          <Btn
+            className="deskMenu"
+            label="Menú del despacho"
+            onClick={() => set(!mobile)}
+          >
+            <Menu />
+          </Btn>
+        )}
         <div className="mobile between">
           <Btn label="Abrir navegación" onClick={() => set(true)}>
             <Menu />

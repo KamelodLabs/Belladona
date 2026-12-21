@@ -2854,7 +2854,9 @@ dialog.pageDialog[open] {
   }
 }
 @media screen and (min-width: 901px) {
-  .shell.mini:has(.studioHeader):not(:has(.desk[data-concentration="true"])) {
+  .shell.mini:not(.writingShell):has(.studioHeader):not(
+      :has(.desk[data-concentration="true"])
+    ) {
     grid-template-columns: 62px minmax(0, 1fr);
   }
   .shell.mini:has(.studioHeader) .sidebar {

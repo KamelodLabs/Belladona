@@ -38,6 +38,7 @@ export function DocumentMap({
   blocks,
   close,
   notes,
+  review: inspectClauses,
   activate,
   comment,
 }: {
@@ -45,6 +46,7 @@ export function DocumentMap({
   blocks: Block[];
   close: () => void;
   notes: Note[];
+  review: () => void;
   activate: (index: number) => void;
   comment?: () => void;
 }) {
@@ -185,6 +187,12 @@ export function DocumentMap({
               </Btn>
             )}
           </div>
+          {!term && (
+            <Btn className="reviewLink" onClick={inspectClauses}>
+              <TextSelect />
+              Revisión por cláusulas
+            </Btn>
+          )}
           {term && (
             <small role="status">
               {matches.length === 1

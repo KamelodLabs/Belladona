@@ -1,3 +1,5 @@
+import { ClauseReview } from "./clause-review";
+import { StudioCommands } from "./studio-commands";
 import { FormatDesk } from "./format-desk";
 import { DocumentMap, structure } from "./document-map";
 import { useRibbon, LayoutInfo, RibbonPanel } from "./ribbon";
@@ -413,6 +415,8 @@ function Desk({ d }: { d: Item }) {
   const others = files.filter((f) => f.id !== d.id);
   const active = others.find((f) => f.id === source);
 
+  const openCommands = useRef<(() => void) | null>(null);
+  const reviewDialog = useRef<HTMLDialogElement>(null);
   const tree = ed?.state.doc;
   const blocks = useMemo(
     () => (tree && !binary ? structure(tree, d.name) : []),
@@ -555,6 +559,83 @@ function Desk({ d }: { d: Item }) {
             )}
           </div>
         )}
+        {ed && !binary && (
+          <>
+            <ClauseReview
+              dialog={reviewDialog}
+              blocks={blocks}
+              editable={ed.isEditable}
+              go={(b, comment) => {
+                openDrawer(false);
+                setCompactFormat(false);
+                ed.commands.setTextSelection({ from: b.at, to: b.end });
+                ed.view.focus();
+                ed.commands.scrollIntoView();
+                if (comment) comments.begin();
+              }}
+            />
+            <StudioCommands
+              opener={openCommands}
+              actions={[
+                {
+                  label: "Revisión por cláusulas",
+                  run: () => reviewDialog.current?.showModal(),
+                },
+                { label: "Ver comentarios", run: showComments },
+                {
+                  label: "Historial de versiones",
+                  run: () => {
+                    explore(false);
+                    panel("Versiones");
+                  },
+                },
+                {
+                  label: "Explorar documentos del expediente",
+                  run: () => {
+                    panel("");
+                    explore(true);
+                  },
+                },
+                { label: "Concentración", run: () => concentrate(true) },
+                {
+                  label: "Consultar al agente",
+                  run: () =>
+                    document
+                      .querySelector<HTMLTextAreaElement>(
+                        ".studioAgent textarea",
+                      )
+                      ?.focus(),
+                },
+                ...(ed.isEditable
+                  ? [
+                      {
+                        label: "Comentar selección",
+                        run: () => comments.begin(),
+                      },
+                      { label: "Editar con el agente", run: () => begin() },
+                      {
+                        label: "Configurar página",
+                        run: () => {
+                          explore(false);
+                          panel("Configurar página");
+                        },
+                      },
+                    ]
+                  : []),
+              ]}
+              sections={headings.map((h) => ({
+                label: h.text,
+                run: () => {
+                  openDrawer(false);
+                  setCompactFormat(false);
+                  ed.commands.setTextSelection(h.at);
+                  ed.view.focus();
+                  ed.commands.scrollIntoView();
+                },
+              }))}
+            />
+          </>
+        )}
         <div className="flex">
           <Btn
             label="Comentarios"
@@ -608,6 +689,7 @@ function Desk({ d }: { d: Item }) {
       )}
       <div
         className="desk"
+        data-workspace={!binary && !concentration}
         data-format={format}
         data-format-drawer={compactFormat}
         data-reading={mode === "Lectura"}
@@ -788,7 +870,15 @@ function Desk({ d }: { d: Item }) {
                 Formato
               </Btn>
             )}
+            <Btn
+              className="mobileCommands"
+              label="Buscar comandos y cláusulas"
+              onClick={() => openCommands.current?.()}
+            >
+              <Keyboard />
+            </Btn>
             <DocumentMap
+              review={() => reviewDialog.current?.showModal()}
               notes={d.notes || []}
               activate={comments.activate}
               comment={ed.isEditable ? () => comments.begin() : undefined}
@@ -812,68 +902,6 @@ function Desk({ d }: { d: Item }) {
             </div>
           )}
 
-          {ed && !binary && !concentration && !ribbon.tab && (
-            <div
-              className="documentActions"
-              role="group"
-              aria-label="Trabajo con el documento"
-            >
-              {mapVisible && ed.isEditable && (
-                <Btn
-                  className="formatToggle"
-                  label="Panel de formato"
-                  aria-pressed={format}
-                  onClick={() => setFormat(!format)}
-                >
-                  <SlidersHorizontal />
-                  Formato
-                </Btn>
-              )}
-              <div className="modePair">
-                {p.role !== "Lector" && (
-                  <Btn
-                    aria-pressed={mode === "Edición"}
-                    onClick={() => switchMode("Edición")}
-                  >
-                    <PencilLine />
-                    Redactar
-                  </Btn>
-                )}
-                <Btn
-                  aria-pressed={mode === "Lectura"}
-                  disabled={p.role === "Lector"}
-                  onClick={() => switchMode("Lectura")}
-                >
-                  <BookOpenCheck />
-                  Leer
-                </Btn>
-              </div>
-              {ed.isEditable && (
-                <>
-                  <Btn onClick={() => comments.begin()}>
-                    <MessageSquareText />
-                    Anotar
-                  </Btn>
-                  <Btn
-                    title="Selecciona un fragmento con un solo formato para sugerir un cambio"
-                    disabled={historyMode || ed.state.selection.empty}
-                    onClick={() => comments.begin(true)}
-                  >
-                    <FilePenLine />
-                    Sugerir
-                  </Btn>
-                  <Btn onClick={tracking} aria-pressed={historyMode}>
-                    <ScanText />
-                    {historyMode ? "Ver seguimiento" : "Registrar cambios"}
-                  </Btn>
-                </>
-              )}
-              <Btn onClick={() => inspect("compare", undefined, [d.id])}>
-                <GitCompare />
-                Cotejar
-              </Btn>
-            </div>
-          )}
           <div className="tabs">
             {tabs.map(
               (t) =>
@@ -1076,6 +1104,68 @@ function Desk({ d }: { d: Item }) {
               ed.view.focus();
             }}
           />
+        )}
+        {ed && !binary && !concentration && !ribbon.tab && (
+          <div
+            className="documentActions"
+            role="group"
+            aria-label="Trabajo con el documento"
+          >
+            {mapVisible && ed.isEditable && (
+              <Btn
+                className="formatToggle"
+                label="Panel de formato"
+                aria-pressed={format}
+                onClick={() => setFormat(!format)}
+              >
+                <SlidersHorizontal />
+                Formato
+              </Btn>
+            )}
+            <div className="modePair">
+              {p.role !== "Lector" && (
+                <Btn
+                  aria-pressed={mode === "Edición"}
+                  onClick={() => switchMode("Edición")}
+                >
+                  <PencilLine />
+                  Redactar
+                </Btn>
+              )}
+              <Btn
+                aria-pressed={mode === "Lectura"}
+                disabled={p.role === "Lector"}
+                onClick={() => switchMode("Lectura")}
+              >
+                <BookOpenCheck />
+                Leer
+              </Btn>
+            </div>
+            {ed.isEditable && (
+              <>
+                <Btn onClick={() => comments.begin()}>
+                  <MessageSquareText />
+                  Anotar
+                </Btn>
+                <Btn
+                  title="Selecciona un fragmento con un solo formato para sugerir un cambio"
+                  disabled={historyMode || ed.state.selection.empty}
+                  onClick={() => comments.begin(true)}
+                >
+                  <FilePenLine />
+                  Sugerir
+                </Btn>
+                <Btn onClick={tracking} aria-pressed={historyMode}>
+                  <ScanText />
+                  {historyMode ? "Ver seguimiento" : "Registrar cambios"}
+                </Btn>
+              </>
+            )}
+            <Btn onClick={() => inspect("compare", undefined, [d.id])}>
+              <GitCompare />
+              Cotejar
+            </Btn>
+          </div>
         )}
         {right && (
           <aside
