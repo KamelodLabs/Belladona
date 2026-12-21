@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { dataKey, type DB } from "../src/features/overview/model";
 import { defaultPaper } from "../src/features/overview/paper";
+import { openPanel, saveWord } from "./studio";
 
 const paper = {
   ...defaultPaper,
@@ -50,7 +51,7 @@ test("el PDF respeta el oficio horizontal, los saltos, pies y numeración en cad
   page,
 }) => {
   await prepare(page);
-  await page.getByLabel("Historial de versiones").click();
+  await openPanel(page, "Versiones");
   const bytes = await page.pdf({
     preferCSSPageSize: true,
     path:
@@ -109,10 +110,7 @@ test("el DOCX enlaza las partes de página y conserva las medidas físicas en tw
   page,
 }) => {
   await prepare(page);
-  await page.getByRole("button", { name: "Descargar", exact: true }).click();
-  const download = page.waitForEvent("download");
-  await page.getByText("Word (.docx)", { exact: true }).click();
-  const bytes = await readFile(await (await download).path());
+  const bytes = await readFile(await (await saveWord(page)).path());
   const zip = unzipSync(bytes);
   const part = (name: string) => strFromU8(zip[name]);
   expect(Object.keys(zip)).toContain("word/_rels/document.xml.rels");

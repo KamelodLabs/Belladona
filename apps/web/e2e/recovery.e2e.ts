@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
+import { goToClause } from "./studio";
 
 test("un archivo dañado o una cuota agotada dejan la solicitud abierta y el envío es recuperable", async ({
   page,
@@ -179,8 +180,7 @@ test("el índice reconoce cláusulas de texto y los campos guardan una identidad
     page.getByRole("button", { name, exact: true }).click();
   const editor = page.locator(".sheet .tiptap");
   await expect(editor).toBeVisible();
-  await press("Explorador");
-  await press("TERCERA. Renovación");
+  await goToClause(page, /TERCERA/);
   expect(
     await editor.evaluate(
       (e) =>

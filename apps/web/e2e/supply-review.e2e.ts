@@ -2,6 +2,7 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 import { dataKey } from "../src/features/overview/model";
+import { openPanel, saveWord } from "./studio";
 
 for (const width of [1440, 390]) {
   test(
@@ -15,8 +16,10 @@ for (const width of [1440, 390]) {
       const editor = page.locator(".sheet .tiptap");
       await expect(editor.locator("h1")).toHaveText("Contrato de suministro");
       await editor.getByText(/La renovación será automática/).click();
-      await click("Explorador");
-      await click("Consultar documento: Anexo de condiciones.docx");
+      await openPanel(page, "Fuentes");
+      await page
+        .getByRole("button", { name: "Anexo de condiciones.docx", exact: true })
+        .click();
       await expect(page.locator(".inspector")).toContainText(
         "Renovación por convenio escrito.",
       );
@@ -74,7 +77,7 @@ for (const width of [1440, 390]) {
       await expect(page.locator(".thread")).toContainText(privateNote);
       await expect(editor.locator("[data-thread]")).toHaveText(clause);
       await click("Cerrar panel");
-      await click("Historial de versiones");
+      await openPanel(page, "Versiones");
       await page
         .getByLabel("Nombre de la versión")
         .fill("Revisión del cliente");
@@ -96,16 +99,14 @@ for (const width of [1440, 390]) {
           await expect(editor).toContainText("60 días");
           await expect(editor).not.toContainText(clause);
           await page.reload();
-          await click("Historial de versiones");
+          await openPanel(page, "Versiones");
         }
       }
       await expect(editor).toContainText(clause);
       await expect(date).toHaveText(writtenDate);
       await page.reload();
       await expect(editor).toContainText(clause);
-      await click("Descargar");
-      const download = page.waitForEvent("download");
-      await page.getByText("Word (.docx)", { exact: true }).click();
+      const download = await saveWord(page);
       const zip = unzipSync(await readFile(await (await download).path()));
       const xml = strFromU8(zip["word/document.xml"]);
       expect(xml).toContain(clause);
@@ -132,6 +133,8 @@ for (const width of [1440, 390]) {
       } finally {
         await task.destroy();
       }
+      const close = page.getByRole("button", { name: "Cerrar panel" });
+      if (await close.isVisible()) await close.click();
       await page.locator(".documentTitle a").click();
       await expect(page).toHaveURL(/\/cases\/exp0$/);
     },

@@ -95,7 +95,9 @@ test("un solo agente conserva la consulta al editar y permite retomar la convers
   const question = page.getByLabel("Consulta", { exact: true });
   await expect(question).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Redactar", exact: true }),
+    page
+      .locator(".studioAgent")
+      .getByRole("button", { name: "Redactar", exact: true }),
   ).toHaveCount(0);
   await question.fill("¿Cómo funciona la renovación?");
   const editor = page.locator(".tiptap");

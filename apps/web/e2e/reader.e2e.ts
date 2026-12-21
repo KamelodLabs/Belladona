@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { type DB, dataKey } from "../src/features/overview/model";
+import { openPanel } from "./studio";
 
 const click = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
@@ -134,10 +135,8 @@ test("ampliar una referencia conserva el borrador y devuelve el foco", async ({
   const ed = page.locator(".sheet .tiptap");
   await ed.press("Control+End");
   await page.keyboard.type(" Anotación solo local");
-  await click(page, "Explorador");
-  await page
-    .getByRole("button", { name: /Consultar documento: Anexo/ })
-    .click();
+  await openPanel(page, "Fuentes");
+  await page.getByRole("button", { name: /^Anexo/ }).click();
   const expand = page.getByRole("button", { name: "Ampliar lectura" });
   await expand.click();
   await expect(page.locator("dialog .readerPaper")).toBeVisible();
