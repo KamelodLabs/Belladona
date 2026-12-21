@@ -1,3 +1,4 @@
+import { FormatDesk } from "./format-desk";
 import { DocumentMap, structure } from "./document-map";
 import { useRibbon, LayoutInfo, RibbonPanel } from "./ribbon";
 import { usePageViews } from "./page-views";
@@ -15,6 +16,7 @@ import { Selection } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
   Maximize2,
+  SlidersHorizontal,
   PencilLine,
   BookOpenCheck,
   GitCompare,
@@ -417,6 +419,8 @@ function Desk({ d }: { d: Item }) {
     [tree, binary, d.name],
   );
   const headings = blocks.filter((b) => b.level);
+  const [format, setFormat] = useView<boolean>("formatDesk", true);
+  const [compactFormat, setCompactFormat] = useState(false);
   const [map, setMap] = useView<boolean>("map", true);
   const [drawer, openDrawer] = useState(false);
   const mapVisible = !left && !right && !concentration && !binary;
@@ -604,6 +608,9 @@ function Desk({ d }: { d: Item }) {
       )}
       <div
         className="desk"
+        data-format={format}
+        data-format-drawer={compactFormat}
+        data-reading={mode === "Lectura"}
         ref={ref}
         data-concentration={concentration}
         data-revision={!!revision}
@@ -761,10 +768,26 @@ function Desk({ d }: { d: Item }) {
             <Btn
               className="mapMobile"
               aria-expanded={drawer}
-              onClick={() => openDrawer(!drawer)}
+              onClick={() => {
+                setCompactFormat(false);
+                openDrawer(!drawer);
+              }}
             >
               <ListTree /> Índice del texto {drawer && <X />}
             </Btn>
+            {ed.isEditable && (
+              <Btn
+                className="mobileFormat"
+                aria-expanded={compactFormat}
+                onClick={() => {
+                  openDrawer(false);
+                  setCompactFormat(!compactFormat);
+                }}
+              >
+                <SlidersHorizontal />
+                Formato
+              </Btn>
+            )}
             <DocumentMap
               notes={d.notes || []}
               activate={comments.activate}
@@ -795,6 +818,17 @@ function Desk({ d }: { d: Item }) {
               role="group"
               aria-label="Trabajo con el documento"
             >
+              {mapVisible && ed.isEditable && (
+                <Btn
+                  className="formatToggle"
+                  label="Panel de formato"
+                  aria-pressed={format}
+                  onClick={() => setFormat(!format)}
+                >
+                  <SlidersHorizontal />
+                  Formato
+                </Btn>
+              )}
               <div className="modePair">
                 {p.role !== "Lector" && (
                   <Btn
@@ -1028,6 +1062,21 @@ function Desk({ d }: { d: Item }) {
             </div>
           )}
         </div>
+        {mapVisible && ed?.isEditable && !ribbon.tab && (
+          <FormatDesk
+            document={d}
+            headings={headings}
+            ed={ed}
+            close={() => {
+              setFormat(false);
+              ed.view.focus();
+            }}
+            closeSmall={() => {
+              setCompactFormat(false);
+              ed.view.focus();
+            }}
+          />
+        )}
         {right && (
           <aside
             className="inspector"

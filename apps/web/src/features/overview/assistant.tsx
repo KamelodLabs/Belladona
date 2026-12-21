@@ -795,6 +795,7 @@ export function Chat({
         (embedded ? "embedded" : "") +
         (studio ? " studioAgent" : "")
       }
+      data-side={!!studio && expanded && !editing}
       data-open={editing || expanded}
       ref={revision?.panel}
       data-command={editing && !revision?.parked}
@@ -845,6 +846,30 @@ export function Chat({
             <Btn label="Minimizar agente" onClick={() => expand(false)}>
               <X />
             </Btn>
+          </div>
+        )}
+        {studio && expanded && fresh && !editing && !q && (
+          <div className="documentPrompts">
+            <Brand />
+            <h3>Consulta el documento</h3>
+            <small>{document?.name}</small>
+            {[
+              "Resumen de este documento",
+              "Identifica las obligaciones de cada parte",
+              "Busca fechas y plazos",
+            ].map((prompt) => (
+              <Btn
+                key={prompt}
+                className="outline"
+                onClick={() => {
+                  write(prompt);
+                  sessionStorage.setItem(draftKey, prompt);
+                  area.current?.focus();
+                }}
+              >
+                {prompt}
+              </Btn>
+            ))}
           </div>
         )}
         {studio && (editing || !expanded || fresh) ? null : fresh ? (
