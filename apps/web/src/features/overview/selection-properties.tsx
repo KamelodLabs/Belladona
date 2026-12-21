@@ -76,9 +76,13 @@ export function selectionProperties(ed: Editor) {
     alignments: sets.align,
   };
 }
-type Props = { ed: Editor; selected: ReturnType<typeof selectionProperties> };
+type Props = {
+  prefix?: string;
+  ed: Editor;
+  selected: ReturnType<typeof selectionProperties>;
+};
 
-export function StyleGallery({ ed, selected }: Props) {
+export function StyleGallery({ ed, selected, prefix = "" }: Props) {
   function apply(style: Style) {
     const chain = ed.chain().focus();
     if (style === "quote") return chain.toggleBlockquote().run();
@@ -99,11 +103,15 @@ export function StyleGallery({ ed, selected }: Props) {
       .run();
   }
   return (
-    <div className="styleGallery" role="group" aria-label="Estilos de párrafo">
+    <div
+      className="styleGallery"
+      role="group"
+      aria-label={prefix + "Estilos de párrafo"}
+    >
       {Object.entries(labels).map(([value, label]) => (
         <Btn
           key={value}
-          label={label}
+          label={prefix && value === "legal" ? undefined : prefix + label}
           data-style={value}
           aria-pressed={selected.style === value}
           onClick={() => apply(value as Style)}
@@ -120,7 +128,7 @@ const mixed = (
     Mixto
   </option>
 );
-export function FontProperties({ ed, selected }: Props) {
+export function FontProperties({ ed, selected, prefix = "" }: Props) {
   function change(key: string, value: string) {
     ed.chain()
       .focus()
@@ -132,7 +140,7 @@ export function FontProperties({ ed, selected }: Props) {
       <label>
         Fuente
         <select
-          aria-label="Fuente"
+          aria-label={prefix + "Fuente"}
           value={selected.family}
           onChange={(e) => change("fontFamily", e.target.value)}
         >
@@ -148,7 +156,7 @@ export function FontProperties({ ed, selected }: Props) {
       <label>
         Tamaño (pt)
         <select
-          aria-label="Tamaño en puntos"
+          aria-label={prefix + "Tamaño en puntos"}
           value={selected.size}
           onChange={(e) => change("fontSize", e.target.value)}
         >
@@ -164,13 +172,13 @@ export function FontProperties({ ed, selected }: Props) {
     </div>
   );
 }
-export function Alignment({ ed, selected }: Props) {
+export function Alignment({ ed, selected, prefix = "" }: Props) {
   return (
     <>
       {[AlignLeft, AlignCenter, AlignRight, AlignJustify].map((Icon, i) => (
         <Btn
           key={i}
-          label={["Izquierda", "Centrar", "Derecha", "Justificar"][i]}
+          label={prefix + ["Izquierda", "Centrar", "Derecha", "Justificar"][i]}
           aria-pressed={
             selected.align === "mixed" && selected.alignments.has(alignments[i])
               ? "mixed"
@@ -184,7 +192,7 @@ export function Alignment({ ed, selected }: Props) {
     </>
   );
 }
-export function ParagraphProperties({ ed, selected }: Props) {
+export function ParagraphProperties({ ed, selected, prefix = "" }: Props) {
   function update(attrs: Record<string, unknown>) {
     ed.chain()
       .focus()
@@ -197,7 +205,7 @@ export function ParagraphProperties({ ed, selected }: Props) {
       <label>
         Interlineado
         <select
-          aria-label="Interlineado"
+          aria-label={prefix + "Interlineado"}
           value={selected.line}
           onChange={(e) => update({ spacing: e.target.value || null })}
         >
@@ -211,7 +219,7 @@ export function ParagraphProperties({ ed, selected }: Props) {
       <label>
         Sangría
         <select
-          aria-label="Sangría"
+          aria-label={prefix + "Sangría"}
           value={selected.indent}
           onChange={(e) => update({ indent: Number(e.target.value) })}
         >

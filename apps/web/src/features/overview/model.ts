@@ -28,6 +28,7 @@ export type Version = {
   at: number;
 };
 export type Message = {
+  generated?: boolean;
   recipe?: string;
   scope?: string;
   job?: string;
@@ -66,11 +67,14 @@ export type Item = {
   folio?: string;
   text?: string;
   status?: string;
-  star?: boolean;
   trash?: boolean;
   email?: string;
   phone?: string;
   date?: string;
+  zone?: string;
+  instant?: number;
+  series?: string;
+  frequency?: string;
   owner?: string;
   place?: string;
   memory?: boolean;
@@ -190,7 +194,18 @@ export const linkStatus = (d?: Item) =>
       : d.expires && d.expires < day()
         ? "Caducado"
         : d.status || "Activo";
-export function publish(items: Item[], share: Item) {
+export function caseCopy(doc: Item, matter: string) {
+  // A new case receives the selected document, never its internal work history.
+  return row("doc", doc.name, {
+    matter,
+    text: doc.text,
+    json: doc.json,
+    file: doc.file,
+    size: doc.size,
+    status: doc.file && !doc.json ? "Original" : "Borrador",
+  });
+}
+export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
   return items
     .filter(
       (d) =>
@@ -267,7 +282,6 @@ export function seed(): DB {
       ][i],
       place: ["Monterrey", "Puebla", "Guadalajara", "Monterrey", "CDMX"][i],
       text: texts[i].split("\n")[1],
-      star: i === 0,
       memory: true,
       at,
     });
@@ -275,7 +289,6 @@ export function seed(): DB {
       id: "doc" + i,
       matter,
       text: docs[i] + "\n" + texts[i],
-      star: i === 0,
       at,
       versions: i
         ? []
@@ -345,7 +358,6 @@ export function seed(): DB {
           : n + " con referencias documentales",
       place: "México",
       format: "Español",
-      star: [0, 2, 4].includes(i),
     }),
   );
   add("flow", "Revisión de contrato", {

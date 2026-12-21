@@ -42,7 +42,9 @@ export function usePageViews(
     if (!node) return;
     const observer = new ResizeObserver(([e]) => {
       measure(e.contentRect.width);
-      setNarrow(node.getBoundingClientRect().width < 650);
+      setNarrow(
+        node.getBoundingClientRect().width < 650 || window.innerHeight < 540,
+      );
     });
     observer.observe(node);
     return () => observer.disconnect();
@@ -123,6 +125,7 @@ export function usePageViews(
     </div>
   );
   return {
+    openPreview: () => show(1),
     options,
     style,
     continuous,

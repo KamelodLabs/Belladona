@@ -1,3 +1,10 @@
+import { Workbench, stageNames, type Stage } from "./workbench";
+import { StudioHome } from "./studio-home";
+import { revisionMarks } from "./review-choices";
+import { AgentPassage } from "./agent-passage";
+import { ClauseReview } from "./clause-review";
+import { FormatDesk } from "./format-desk";
+import { DocumentMap, structure } from "./document-map";
 import { useRibbon, LayoutInfo, RibbonPanel } from "./ribbon";
 import { usePageViews } from "./page-views";
 import { printStyle, templatePaper } from "./paper";
@@ -8,15 +15,25 @@ import { useComments } from "./comments";
 import { useView } from "./view";
 import { useStateDB, inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { Selection } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
   Maximize2,
+  SlidersHorizontal,
+  PencilLine,
+  BookOpenCheck,
+  GitCompare,
+  ScanText,
+  MessageSquareText,
+  FilePenLine,
   Minimize2,
   Keyboard,
   MessageSquarePlus,
   PanelLeft,
+  ListTree,
+  FileCog,
   Ellipsis,
   Plus,
   Upload,
@@ -28,9 +45,9 @@ import {
 import { useApp, go, open, update, visit, toast } from "./store";
 import { DeliveryMenu } from "./delivery";
 import { VersionHistory } from "./version-history";
-import { fold, snapshot, row, type Item } from "./model";
+import { snapshot, row, type Item } from "./model";
 import { plain, importFiles } from "./files";
-import { A, Btn, Header, Rows, Find } from "./ui";
+import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format, EditorMenu } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
@@ -63,76 +80,13 @@ function locate(ed: Editor, quote: string) {
   return true;
 }
 export default function Studio() {
-  const { current, list, get, editorRevision, p } = useApp();
-  const [q, set] = useView<string>("search", "");
-  const matches = (d: Item) =>
-    fold([d.name, d.folio, get(d.matter)?.name, d.text].join(" ")).includes(
-      fold(q.trim()),
-    );
-  const find = <Find hint="Buscar en Estudio" value={q} set={set} />;
-  if (!current || current.trash)
+  const { current, editorRevision, p } = useApp();
+  if (!current || current.trash || current.kind === "case")
     return (
-      <>
-        <Header title="Estudio">
-          <A to="/templates">Usar plantilla</A>
-          <Btn
-            className="primary"
-            onClick={() => open("edit", { kind: "doc" })}
-          >
-            Nuevo documento
-          </Btn>
-        </Header>
-        <section className="stack">
-          {find}
-          <h2>Documentos</h2>
-          <Rows onSelect={visit} items={list("doc").filter(matches)} />
-          <h2>Abrir expediente</h2>
-          <Rows
-            items={list("case").filter(matches)}
-            onSelect={(d) => go("/studio/" + d.id)}
-          />
-        </section>
-      </>
-    );
-  if (current.kind === "case")
-    return (
-      <>
-        <Header
-          title={current.name}
-          back={["/cases/" + current.id, "Expediente"]}
-        >
-          <Btn
-            className="primary"
-            onClick={() => open("edit", { kind: "doc", matter: current.id })}
-          >
-            Nuevo documento
-          </Btn>
-        </Header>
-        <section className="stack">
-          {find}
-          <Rows
-            onSelect={visit}
-            items={list("doc").filter(
-              (d) => d.matter === current.id && matches(d),
-            )}
-          />
-          <label className="outline">
-            Subir documentos
-            <input
-              type="file"
-              multiple
-              accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
-              onChange={(e) => {
-                void importFiles(Array.from(e.target.files || []), current.id);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <Btn onClick={() => inspect("ask", current.id)}>
-            Consultar al asistente
-          </Btn>
-        </section>
-      </>
+      <StudioHome
+        key={current?.id}
+        matter={current?.trash ? undefined : current}
+      />
     );
   return (
     <Desk
@@ -182,7 +136,7 @@ function Desk({ d }: { d: Item }) {
   const editWithAgent = useRef<(slash?: boolean) => boolean>(() => false);
   const ed = useEditor(
     {
-      extensions: [...extensions, commentAnchors],
+      extensions: [...extensions, commentAnchors, revisionMarks],
       content: d.json || plain(d.text || d.name),
       editable: mode === "Edición",
       immediatelyRender: false,
@@ -210,6 +164,14 @@ function Desk({ d }: { d: Item }) {
         },
         handleKeyDown(view, e) {
           if (view.composing || e.isComposing) return false;
+          if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key === "Home") {
+            view.dispatch(
+              view.state.tr
+                .setSelection(Selection.atStart(view.state.doc))
+                .scrollIntoView(),
+            );
+            return true;
+          }
           if (
             view.editable &&
             (e.ctrlKey || e.metaKey) &&
@@ -268,6 +230,33 @@ function Desk({ d }: { d: Item }) {
     };
   }, [begin, revision]);
   const canvas = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const area = canvas.current;
+    if (!area || !ed || binary) return;
+    const key = "studio-scroll:" + d.id;
+    let frame = 0;
+    try {
+      const top = Number(sessionStorage.getItem(key));
+      if (top > 0)
+        frame = requestAnimationFrame(() => {
+          area.scrollTop = top;
+        });
+    } catch {
+      /* Reading remains available without session storage. */
+    }
+    const remember = () => {
+      try {
+        sessionStorage.setItem(key, String(area.scrollTop));
+      } catch {
+        /* Optional position only. */
+      }
+    };
+    area.addEventListener("scroll", remember, { passive: true });
+    return () => {
+      cancelAnimationFrame(frame);
+      area.removeEventListener("scroll", remember);
+    };
+  }, [ed, binary, d.id]);
   const views = usePageViews(canvas, d, binary ? null : ed, {
     fontFamily: p.font || "Georgia",
     fontSize: Number(p.size || 16) + "px",
@@ -366,17 +355,39 @@ function Desk({ d }: { d: Item }) {
   const newDoc = () => open("edit", { kind: "doc", matter: d.matter });
   const others = files.filter((f) => f.id !== d.id);
   const active = others.find((f) => f.id === source);
-  const headings: { text: string; at: number; level: number }[] = [];
-  if (left && !binary)
-    ed?.state.doc.descendants((node, pos) => {
-      if (node.type.name !== "heading") return;
-      const text = node.textContent.trim();
-      if (
-        text &&
-        (pos !== 0 || fold(text) !== fold(d.name.replace(/\.[^.]+$/, "")))
-      )
-        headings.push({ text, at: pos + 1, level: Number(node.attrs.level) });
-    });
+
+  const reviewDialog = useRef<HTMLDialogElement>(null);
+  const tree = ed?.state.doc;
+  const blocks = useMemo(
+    () => (tree && !binary ? structure(tree, d.name) : []),
+    [tree, binary, d.name],
+  );
+  const headings = blocks.filter((b) => b.level);
+  const [format, setFormat] = useView<boolean>("formatDesk", true);
+  const [compactFormat, setCompactFormat] = useState(false);
+  const [map, setMap] = useView<boolean>("map", true);
+  const [stage, setStage] = useView<Stage>("stage", "Escribir");
+  const [compactNav, setCompactNav] = useState(false);
+  const [mobileTools, setMobileTools] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia(
+      "(max-width: 900px) and (min-height: 540px)",
+    );
+    const mobile = window.matchMedia("(max-width: 900px)");
+    const sync = () => {
+      setCompactNav(media.matches);
+      setMobileTools(mobile.matches);
+    };
+    sync();
+    media.addEventListener("change", sync);
+    mobile.addEventListener("change", sync);
+    return () => {
+      media.removeEventListener("change", sync);
+      mobile.removeEventListener("change", sync);
+    };
+  }, []);
+  const [drawer, openDrawer] = useState(false);
+  const mapVisible = !left && !right && !concentration && !binary;
   function togglePanel(name: string) {
     explore(false);
     panel(right === name ? "" : name);
@@ -410,9 +421,121 @@ function Desk({ d }: { d: Item }) {
     />
   );
   const pending = pendingFields(d);
+  function switchMode(value: string) {
+    if (!ed || p.role === "Lector") return;
+    revision?.close();
+    setMode(value);
+    ed.setEditable(value === "Edición", false);
+  }
   function concentrate(active: boolean) {
     focusMode(active);
     ed?.commands.focus();
+  }
+  let documentMenu = null;
+  if (ed) {
+    const actions = [
+      { label: "Ver comentarios", run: showComments },
+      {
+        label: "Historial de versiones",
+        run: () => {
+          explore(false);
+          panel("Versiones");
+        },
+      },
+      {
+        label: "Explorar documentos del expediente",
+        run: () => {
+          panel("");
+          explore(true);
+        },
+      },
+      { label: "Concentración", run: () => concentrate(true) },
+      {
+        label: "Consultar al agente",
+        run: () =>
+          document
+            .querySelector<HTMLTextAreaElement>(".studioAgent textarea")
+            ?.focus(),
+      },
+    ];
+    const editing = [
+      ...(ed.isEditable
+        ? [
+            {
+              label: "Comentar selección",
+              run: () => comments.begin(),
+            },
+            { label: "Editar con el agente", run: () => begin() },
+            ...(!ed.state.selection.empty &&
+            d.matter &&
+            others.some((f) => f.text?.trim())
+              ? [
+                  {
+                    label: "Comparar selección con anexo u otro documento",
+                    run: () => begin(false, true),
+                  },
+                ]
+              : []),
+          ]
+        : []),
+    ];
+    const stages = [
+      ...(mapVisible
+        ? stageNames.map((name) => ({
+            label: "Ir a etapa · " + name,
+            run: () => {
+              setCompactFormat(false);
+              setMap(true);
+              setStage(name);
+              openDrawer(window.innerWidth < 1200);
+            },
+          }))
+        : []),
+    ];
+    const sections = headings.map((h) => ({
+      label: h.text,
+      run: () => {
+        openDrawer(false);
+        setCompactFormat(false);
+        ed.commands.setTextSelection(h.at);
+        ed.view.focus();
+        ed.commands.scrollIntoView();
+      },
+    }));
+    const entries = (items: { label: string; run: () => void }[]) =>
+      items.map((item, index) => (
+        <Btn key={index} onClick={item.run}>
+          {item.label}
+        </Btn>
+      ));
+    documentMenu = (
+      <EditorMenu
+        title="Herramientas del documento"
+        triggerClass={mobileTools ? "mobileTools" : "documentTools"}
+        icon={<FileCog />}
+      >
+        {entries(editing)}
+        {sections.length > 0 && (
+          <details className="documentGroup">
+            <summary>Ir a una cláusula</summary>
+            {entries(sections)}
+          </details>
+        )}
+        {stages.length > 0 && (
+          <details className="documentGroup">
+            <summary>Cambiar de etapa</summary>
+            {entries(stages)}
+          </details>
+        )}
+        <details className="documentGroup">
+          <summary>Documento y versiones</summary>
+          <Btn onClick={() => reviewDialog.current?.showModal()}>
+            Revisión por cláusulas
+          </Btn>
+          {entries(actions)}
+        </details>
+      </EditorMenu>
+    );
   }
   return (
     <>
@@ -436,6 +559,7 @@ function Desk({ d }: { d: Item }) {
           </div>
           {!binary && ed && (
             <EditorMenu title="Archivo" icon={<Ellipsis />}>
+              <A to="/studio">Volver a Estudio</A>
               <Btn
                 disabled={!canConfigure}
                 onClick={() => togglePanel("Configurar página")}
@@ -467,11 +591,7 @@ function Desk({ d }: { d: Item }) {
                 aria-label="Modo de edición"
                 value={mode}
                 disabled={p.role === "Lector"}
-                onChange={(e) => {
-                  revision?.close();
-                  setMode(e.target.value);
-                  ed.setEditable(e.target.value === "Edición", false);
-                }}
+                onChange={(e) => switchMode(e.target.value)}
               >
                 <option>Lectura</option>
                 <option>Edición</option>
@@ -505,6 +625,24 @@ function Desk({ d }: { d: Item }) {
               </>
             )}
           </div>
+        )}
+        {ed && !binary && (
+          <>
+            <ClauseReview
+              dialog={reviewDialog}
+              blocks={blocks}
+              editable={ed.isEditable}
+              go={(b, comment) => {
+                openDrawer(false);
+                setCompactFormat(false);
+                ed.commands.setTextSelection({ from: b.at, to: b.end });
+                ed.view.focus();
+                ed.commands.scrollIntoView();
+                if (comment) comments.begin();
+              }}
+            />
+            {!mobileTools && documentMenu}
+          </>
         )}
         <div className="flex">
           <Btn
@@ -559,6 +697,10 @@ function Desk({ d }: { d: Item }) {
       )}
       <div
         className="desk"
+        data-workspace={!binary && !concentration}
+        data-format={format}
+        data-format-drawer={compactFormat}
+        data-reading={mode === "Lectura"}
         ref={ref}
         data-concentration={concentration}
         data-revision={!!revision}
@@ -594,6 +736,12 @@ function Desk({ d }: { d: Item }) {
                 <X />
               </Btn>
             </div>
+            {matter && (
+              <div style={{ overflowWrap: "anywhere" }}>
+                <small>{matter.folio} · </small>
+                <A to={"/cases/" + matter.id}>{matter.name}</A>
+              </div>
+            )}
             {p.role !== "Lector" && (
               <>
                 <Btn className="start" onClick={newDoc}>
@@ -651,7 +799,8 @@ function Desk({ d }: { d: Item }) {
                 <strong>Índice del documento</strong>
                 {!headings.length && (
                   <small>
-                    Aplica un estilo de título a cada sección para verla aquí.
+                    Usa títulos o encabezados como «PRIMERA. Objeto» para
+                    navegar por cláusula.
                   </small>
                 )}
                 {headings.map((h) => (
@@ -686,7 +835,136 @@ function Desk({ d }: { d: Item }) {
             />
           </aside>
         )}
+        {ed && mapVisible && (
+          <div
+            className="mapDock"
+            data-stage={stage}
+            data-open={map}
+            data-drawer={drawer}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                openDrawer(false);
+                ed.view.focus();
+              }
+            }}
+          >
+            <Btn
+              className="mapSwitch"
+              label={map ? "Ocultar índice" : "Mostrar índice"}
+              aria-expanded={map}
+              onClick={() => setMap(!map)}
+            >
+              <ListTree />
+            </Btn>
+            <Btn
+              className="mapMobile"
+              label={
+                stage === "Escribir"
+                  ? "Índice del texto y etapas"
+                  : stage + " · Etapas del documento"
+              }
+              aria-expanded={drawer}
+              onClick={() => {
+                setCompactFormat(false);
+                openDrawer(!drawer);
+              }}
+            >
+              <ListTree />{" "}
+              {compactNav
+                ? stage === "Escribir"
+                  ? "Índice"
+                  : stage
+                : stage === "Escribir"
+                  ? "Índice del texto y etapas"
+                  : stage + " · Etapas"}{" "}
+              {drawer && !compactNav && <X />}
+            </Btn>
+            {ed.isEditable && (
+              <Btn
+                className="mobileFormat"
+                aria-expanded={compactFormat}
+                onClick={() => {
+                  openDrawer(false);
+                  setCompactFormat(!compactFormat);
+                }}
+              >
+                <SlidersHorizontal />
+                Formato
+              </Btn>
+            )}
+            {mobileTools && documentMenu}
+            {compactNav && !revision && headings.length > 0 && (
+              <SectionBar
+                ed={ed}
+                headings={headings}
+                close={() => openDrawer(false)}
+              />
+            )}
+            <Workbench
+              activate={comments.activate}
+              preview={views.openPreview}
+              stage={stage}
+              set={setStage}
+              doc={d}
+              ed={ed}
+              others={others}
+              close={() => openDrawer(false)}
+              source={(id) => {
+                show(id);
+                panel("Consultar documento");
+              }}
+              panel={(name) => {
+                openDrawer(false);
+                panel(name);
+              }}
+              edit={(at, edit) => pickField({ at, edit })}
+              insert={() => {
+                ed.view.focus();
+                pickField({ at: ed.state.selection.from });
+              }}
+              read={
+                p.role === "Lector"
+                  ? undefined
+                  : () => switchMode(ed.isEditable ? "Lectura" : "Edición")
+              }
+              review={() => reviewDialog.current?.showModal()}
+              save={() => {
+                openDrawer(false);
+                panel("Versiones");
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLInputElement>(".versionHistory input")
+                    ?.focus(),
+                );
+              }}
+              blocked={
+                error
+                  ? "Reintenta el guardado antes de continuar."
+                  : historyMode
+                    ? "Finaliza el seguimiento."
+                    : revision
+                      ? "Termina la propuesta pendiente."
+                      : ""
+              }
+            >
+              <DocumentMap
+                review={() => reviewDialog.current?.showModal()}
+                notes={d.notes || []}
+                activate={comments.activate}
+                comment={ed.isEditable ? () => comments.begin() : undefined}
+                ed={ed}
+                blocks={blocks}
+                close={() => openDrawer(false)}
+              />
+            </Workbench>
+          </div>
+        )}
         <div className="editing">
+          {!compactNav &&
+            mapVisible &&
+            ed &&
+            headings.length > 0 &&
+            !revision && <SectionBar ed={ed} headings={headings} />}
           {concentration && (
             <div className="focusBar between">
               <b>{d.name}</b>
@@ -699,6 +977,7 @@ function Desk({ d }: { d: Item }) {
               </Btn>
             </div>
           )}
+
           <div className="tabs">
             {tabs.map(
               (t) =>
@@ -823,6 +1102,15 @@ function Desk({ d }: { d: Item }) {
 
           <Chat
             studio={{
+              passage:
+                ed && !binary ? (
+                  <AgentPassage
+                    ed={ed}
+                    blocks={blocks}
+                    edit={ed.isEditable ? () => begin() : undefined}
+                    comment={ed.isEditable ? () => comments.begin() : undefined}
+                  />
+                ) : null,
               revision,
               begin:
                 !binary && mode === "Edición" && p.role !== "Lector"
@@ -887,6 +1175,85 @@ function Desk({ d }: { d: Item }) {
             </div>
           )}
         </div>
+        {mapVisible && ed?.isEditable && !ribbon.tab && (
+          <FormatDesk
+            blocks={blocks}
+            annotate={() => comments.begin()}
+            document={d}
+            headings={headings}
+            ed={ed}
+            close={() => {
+              setFormat(false);
+              ed.view.focus();
+            }}
+            closeSmall={() => {
+              setCompactFormat(false);
+              ed.view.focus();
+            }}
+          />
+        )}
+        {ed && !binary && !concentration && !ribbon.tab && (
+          <div
+            className="documentActions"
+            role="group"
+            aria-label="Trabajo con el documento"
+          >
+            {mapVisible && ed.isEditable && (
+              <Btn
+                className="formatToggle"
+                label="Panel de formato"
+                aria-pressed={format}
+                onClick={() => setFormat(!format)}
+              >
+                <SlidersHorizontal />
+                Formato
+              </Btn>
+            )}
+            <div className="modePair">
+              {p.role !== "Lector" && (
+                <Btn
+                  aria-pressed={mode === "Edición"}
+                  onClick={() => switchMode("Edición")}
+                >
+                  <PencilLine />
+                  Redactar
+                </Btn>
+              )}
+              <Btn
+                aria-pressed={mode === "Lectura"}
+                disabled={p.role === "Lector"}
+                onClick={() => switchMode("Lectura")}
+              >
+                <BookOpenCheck />
+                Leer
+              </Btn>
+            </div>
+            {ed.isEditable && (
+              <>
+                <Btn onClick={() => comments.begin()}>
+                  <MessageSquareText />
+                  Anotar
+                </Btn>
+                <Btn
+                  title="Selecciona un fragmento con un solo formato para sugerir un cambio"
+                  disabled={historyMode || ed.state.selection.empty}
+                  onClick={() => comments.begin(true)}
+                >
+                  <FilePenLine />
+                  Sugerir
+                </Btn>
+                <Btn onClick={tracking} aria-pressed={historyMode}>
+                  <ScanText />
+                  {historyMode ? "Ver seguimiento" : "Registrar cambios"}
+                </Btn>
+              </>
+            )}
+            <Btn onClick={() => inspect("compare", undefined, [d.id])}>
+              <GitCompare />
+              Cotejar
+            </Btn>
+          </div>
+        )}
         {right && (
           <aside
             className="inspector"
@@ -1000,5 +1367,59 @@ function Desk({ d }: { d: Item }) {
         )}
       </div>
     </>
+  );
+}
+
+function SectionBar({
+  close,
+  ed,
+  headings,
+}: {
+  ed: Editor;
+  headings: ReturnType<typeof structure>;
+  close?: () => void;
+}) {
+  const index = headings.findLastIndex((h) => h.at <= ed.state.selection.from);
+  function move(i: number) {
+    close?.();
+    const item = headings[i];
+    if (item)
+      ed.chain().focus().setTextSelection(item.at).scrollIntoView().run();
+  }
+  return (
+    <div className="sectionBar">
+      <span>
+        {index < 0 ? "Inicio" : String(index + 1).padStart(2, "0")} /{" "}
+        {headings.length}
+      </span>
+      <select
+        aria-label="Ir a apartado"
+        value={index}
+        onChange={(e) => move(Number(e.target.value))}
+      >
+        <option value={-1} disabled>
+          Ir a una cláusula
+        </option>
+        {headings.map((h, i) => (
+          <option key={h.at} value={i}>
+            {h.text}
+          </option>
+        ))}
+      </select>
+      <Btn
+        label="Retroceder un apartado"
+        disabled={index < 1}
+        onClick={() => move(index - 1)}
+      >
+        ↑
+      </Btn>
+      <Btn
+        label="Avanzar un apartado"
+        disabled={index === headings.length - 1}
+        onClick={() => move(index + 1)}
+      >
+        ↓
+      </Btn>
+    </div>
   );
 }

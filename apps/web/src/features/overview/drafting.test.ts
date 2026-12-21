@@ -2,7 +2,7 @@ import { expect, test } from "vitest";
 import { draftText, revisionWarning } from "./engine";
 
 const local = (instruction: string, original = "") =>
-  draftText("", instruction, original, new AbortController().signal);
+  draftText(false, instruction, original, new AbortController().signal);
 
 test("spacing is independent of wording and does not rewrite a legal obligation", async () => {
   const selected =

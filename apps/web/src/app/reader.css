@@ -56,7 +56,7 @@
   font:
     17px/1.7 Georgia,
     serif;
-  box-shadow: 0 3px 10px #1b0d1e08;
+  box-shadow: 0 3px 10px var(--shadow-faint);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
 }
@@ -123,8 +123,8 @@
   margin: 1em auto;
 }
 .readerPaper mark {
-  background: #ffe495;
-  color: #392c19;
+  background: var(--print-highlight);
+  color: var(--print-highlight-ink);
 }
 .reader .viewer {
   height: 66dvh;

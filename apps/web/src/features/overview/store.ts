@@ -34,6 +34,10 @@ type State = {
   error?: string;
 };
 let state: State | undefined;
+let persisted: string | null | undefined;
+function unchanged() {
+  return persisted !== undefined && localStorage.getItem(dataKey) === persisted;
+}
 const listeners = new Set<() => void>();
 const emit = (patch: Partial<State>) => {
   state = { ...state!, ...patch };
@@ -42,9 +46,17 @@ const emit = (patch: Partial<State>) => {
 function load() {
   try {
     const saved = localStorage.getItem(dataKey);
-    const db: DB = saved ? JSON.parse(saved) : seed();
+    persisted = undefined;
+    const db: DB = saved !== null ? JSON.parse(saved) : seed();
     if (!Array.isArray(db.items) || !db.prefs) throw Error();
-    if (!saved) localStorage.setItem(dataKey, JSON.stringify(db));
+    // Discard obsolete workstation configuration before the next save or export.
+    for (const key of ["ollama", "mcpUrl", "provider"]) delete db.prefs[key];
+    persisted = saved;
+    if (saved === null) {
+      const initial = JSON.stringify(db);
+      localStorage.setItem(dataKey, initial);
+      persisted = initial;
+    }
     const previous = state;
     const [page, id] = location.pathname.split("/").slice(1);
     // A remote edit replaces the ProseMirror state, including its undo history.
@@ -102,7 +114,7 @@ function back() {
   emit({ path: location.pathname, modal: undefined, panel: undefined });
 }
 function sync(e: StorageEvent) {
-  if (e.key === dataKey && !state?.error) load();
+  if ((e.key === dataKey || e.key === null) && !state?.error) load();
 }
 export const useStateDB = () =>
   useSyncExternalStore(
@@ -144,12 +156,43 @@ export function toast(notice: string) {
   clearTimeout(timer);
   timer = setTimeout(() => emit({ notice: "" }), 3400);
 }
-function commit(db: DB) {
+function commit(db: DB, mode: "draft" | "delivery" | "reset" = "draft") {
   try {
-    localStorage.setItem(dataKey, JSON.stringify(db));
+    if (!unchanged()) {
+      if (mode === "reset") {
+        toast(
+          "No se restableció la demo. Revisa el almacenamiento y vuelve a intentarlo.",
+        );
+        return false;
+      }
+      if (mode === "delivery") {
+        load();
+        toast("La solicitud cambió. Revisa el enlace antes de enviar.");
+        return false;
+      }
+      emit({
+        db,
+        error:
+          "Los datos locales cambiaron o no se pudieron leer. Copia tus cambios antes de recargar. No se sobrescribió el almacenamiento.",
+      });
+      return false;
+    }
+    const next = JSON.stringify(db);
+    localStorage.setItem(dataKey, next);
+    persisted = next;
     emit({ db, error: "" });
     return true;
   } catch {
+    if (mode === "reset") {
+      toast(
+        "No se restableció la demo. Revisa el almacenamiento y vuelve a intentarlo.",
+      );
+      return false;
+    }
+    if (mode === "delivery") {
+      toast("No se envió la entrega. Libera espacio y vuelve a intentarlo.");
+      return false;
+    }
     emit({
       db,
       error:
@@ -160,16 +203,23 @@ function commit(db: DB) {
 }
 export const retry = () => commit(state!.db);
 export const reset = () => {
+  if (state?.db.prefs.role === "Lector") return false;
+  if (!commit(seed(), "reset")) return false;
   clearViews();
   state?.running?.forEach((r) => r.controller.abort());
   emit({ running: [] });
-  commit(seed());
   go("/");
+  return true;
 };
 export function prefs(values: Record<string, string>) {
   commit({ ...state!.db, prefs: { ...state!.db.prefs, ...values } });
 }
 export function acceptsDelivery(share: Item) {
+  try {
+    if (state?.error || !unchanged()) return false;
+  } catch {
+    return false;
+  }
   const latest = state?.db.items.find((d) => d.id === share.id);
   return (
     latest?.kind === "share" &&
@@ -180,12 +230,14 @@ export function acceptsDelivery(share: Item) {
   );
 }
 export function save(item: Item, event = "", silent = false) {
-  saveTogether([{ item, event }], silent);
+  return saveTogether([{ item, event }], silent);
 }
 export function saveTogether(
   changes: { item: Item; event: string }[],
   silent = false,
+  delivery = false,
 ) {
+  const timestamp = Date.now();
   const { db } = state!;
   if (db.prefs.role === "Lector" && !state!.path.startsWith("/p/")) {
     toast("Tu perfil es de solo lectura");
@@ -195,7 +247,7 @@ export function saveTogether(
     (d) => !changes.some(({ item }) => d.id === item.id),
   );
   for (const { item, event } of changes) {
-    items.unshift({ ...item, at: Date.now() });
+    items.unshift({ ...item, at: timestamp });
     if (event)
       items.unshift(
         row("event", event + " · " + item.name, {
@@ -206,7 +258,16 @@ export function saveTogether(
       );
   }
   const notice = changes.at(-1)?.event;
-  if (commit({ ...db, items }) && notice && !silent) toast(notice);
+  const ok = commit({ ...db, items }, delivery ? "delivery" : "draft");
+  if (ok && notice && !silent) toast(notice);
+  return ok ? timestamp : undefined;
+}
+export function isCurrent(item: Item) {
+  try {
+    return !state?.error && unchanged() && !!state?.db.items.includes(item);
+  } catch {
+    return false;
+  }
 }
 export function canRestore(doc: Item) {
   return doc.tag !== "Seguimiento" && canWriteDocument(doc);
@@ -214,11 +275,7 @@ export function canRestore(doc: Item) {
 export function canWriteDocument(doc: Item) {
   // A storage event may still be queued when a confirmation is accepted.
   try {
-    if (
-      state?.error ||
-      localStorage.getItem(dataKey) !== JSON.stringify(state?.db)
-    )
-      return false;
+    if (state?.error || !unchanged()) return false;
   } catch {
     return false;
   }
@@ -237,26 +294,6 @@ export function update(
 ) {
   const d = state!.db.items.find((i) => i.id === id);
   if (d) save({ ...d, ...fields }, event, silent);
-}
-export function setRecordStars(records: Item[], star: boolean) {
-  const { db } = state!;
-  if (db.prefs.role === "Lector") return [];
-  const selected = new Set(records);
-  const changed: Item[] = [];
-  const items = db.items.map((item) => {
-    if (
-      !selected.has(item) ||
-      item.trash ||
-      !!item.star === star ||
-      !["client", "case"].includes(item.kind)
-    )
-      return item;
-    const updated = { ...item, star };
-    changed.push(updated);
-    return updated;
-  });
-  if (changed.length) commit({ ...db, items });
-  return changed;
 }
 export const routes: Partial<Record<Kind, string>> = {
   case: "cases",
@@ -309,8 +346,9 @@ export function finishQuestion(value = "") {
 }
 
 export function runBatch(apply: (db: DB) => boolean) {
-  const raw = localStorage.getItem(dataKey);
-  if (!raw) return;
+  if (state?.error) return;
+  const raw = persisted;
+  if (!raw || !unchanged()) return;
   const db: DB = JSON.parse(raw);
   if (db.prefs.role !== "Lector" && apply(db) && commit(db))
     toast("Programación ejecutada");
@@ -322,4 +360,8 @@ export function trackGoal(name: string, controller: AbortController) {
     emit({
       running: state?.running?.filter((r) => r.controller !== controller),
     });
+}
+
+export function currentWorkspace() {
+  return state!.db;
 }

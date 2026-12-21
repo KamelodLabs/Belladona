@@ -11,6 +11,7 @@ export async function readPDF(file: File) {
   try {
     const doc = await task.promise;
     const pages: string[] = [];
+    let characters = 0;
     for (let i = 1; i <= Math.min(120, doc.numPages); i++) {
       const page = await doc.getPage(i);
       const content = await page.getTextContent();
@@ -20,7 +21,15 @@ export async function readPDF(file: File) {
         )
         .join("")
         .trim();
-      if (text) pages.push("Página " + i + "\n" + text);
+      if (text) {
+        const section = "Página " + i + "\n" + text;
+        characters += section.length;
+        if (characters > 300000)
+          throw new RangeError(
+            "El texto supera los 300 000 caracteres de la demo",
+          );
+        pages.push(section);
+      }
       page.cleanup();
     }
     return {
@@ -29,9 +38,16 @@ export async function readPDF(file: File) {
         doc.numPages > 120
           ? "Primeras 120 páginas"
           : pages.length
-            ? "PDF con texto"
+            ? pages.length === doc.numPages
+              ? "PDF con texto"
+              : "PDF con texto parcial"
             : "PDF sin capa de texto",
     };
+  } catch (error) {
+    if (error instanceof RangeError) throw error;
+    if (error instanceof Error && error.name === "PasswordException")
+      throw Error("PDF protegido. Usa una copia sin contraseña");
+    throw Error("No se pudo leer el PDF. Revisa el archivo original");
   } finally {
     await task.destroy();
   }

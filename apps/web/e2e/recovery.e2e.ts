@@ -1,0 +1,248 @@
+import { expect, test } from "@playwright/test";
+import { dataKey, type DB } from "../src/features/overview/model";
+
+test("un archivo dañado o una cuota agotada dejan la solicitud abierta y el envío es recuperable", async ({
+  page,
+}) => {
+  await page.goto("/cases/exp0/shared");
+  await page.getByRole("button", { name: "Crear enlace" }).click();
+  await page.locator('[name="upload"]').check();
+  await page.locator('[name="request"]').fill("Contrato y anexo");
+  await page.locator('select[name="form"]').selectOption({ index: 1 });
+  await page.getByRole("button", { name: "Publicar enlace local" }).click();
+  const portal = await page.context().newPage();
+  await portal.goto(
+    await page.getByLabel("Enlace", { exact: true }).first().inputValue(),
+  );
+  const input = portal.locator("input[type=file]");
+  const submit = portal.getByRole("button", { name: "Enviar al despacho" });
+  const attachment = (name: string) => ({
+    name,
+    mimeType: "text/plain",
+    buffer: Buffer.from("Documento de prueba"),
+  });
+  await input.setInputFiles([
+    attachment("contrato.txt"),
+    attachment("roto.docx"),
+  ]);
+  const answers = portal.locator("textarea");
+  await expect(answers.first()).toBeVisible();
+  for (const answer of await answers.all())
+    await answer.fill("Respuesta de prueba");
+  const count = () =>
+    page.evaluate(
+      (key) =>
+        (JSON.parse(localStorage.getItem(key)!) as DB).items.filter(
+          (i) => i.kind === "delivery",
+        ).length,
+      dataKey,
+    );
+  const before = await count();
+  await submit.click();
+  await expect(portal.getByRole("status")).toContainText("roto.docx");
+  await expect(submit).toBeEnabled();
+  expect(await count()).toBe(before);
+  await portal.getByRole("button", { name: "Quitar roto.docx" }).click();
+  await input.setInputFiles(attachment("anexo.txt"));
+  await portal.evaluate((key) => {
+    const write = Storage.prototype.setItem;
+    Storage.prototype.setItem = function (k, v) {
+      if (k === key) {
+        Storage.prototype.setItem = write;
+        throw new DOMException("Cuota", "QuotaExceededError");
+      }
+      write.call(this, k, v);
+    };
+  }, dataKey);
+  await submit.click();
+  await expect(portal.getByRole("status")).toContainText("No se envió");
+  await expect(answers.first()).toHaveValue("Respuesta de prueba");
+  expect(await count()).toBe(before);
+  await submit.click();
+  await expect(
+    portal.getByRole("status").filter({ hasText: "Gracias" }),
+  ).toBeVisible();
+  expect(await count()).toBe(before + 3);
+  await portal.reload();
+  await expect(submit).toHaveCount(0);
+  await expect(portal.getByText(/anexo.txt/)).toHaveCount(1);
+});
+
+test("cancelar análisis y retirar una verificación conserva la nota", async ({
+  page,
+}) => {
+  const press = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await page.goto("/reviews/new");
+  await page.locator("input[name=name]").fill("Control");
+  await page.locator(".checklist button").first().click();
+  await press("Crear revisión");
+  await press("Ejecutar");
+  await press("Cancelar análisis");
+  await expect(page.getByRole("status")).toContainText("canceló");
+  await press("Ejecutar");
+  const cell = page.locator(".cell").first();
+  await expect(cell).toContainText("doce meses");
+  await cell.click();
+  const comment = page.getByLabel("Comentario", { exact: true });
+  await comment.fill("Revisar plazo");
+  await press("Marcar verificada");
+  await press("Retirar verificación");
+  await page.reload();
+  await expect(cell).not.toContainText("Verificado");
+  await cell.click();
+  await expect(comment).toHaveValue("Revisar plazo");
+});
+
+test("el despacho vacío crea un asunto con documento y tarea y retoma al volver", async ({
+  page,
+}) => {
+  await page.goto("/onboarding");
+  await page.getByText("Configurar después").click();
+  await expect(page).toHaveURL("/");
+  await page.evaluate((key) => {
+    const db = JSON.parse(localStorage.getItem(key)!) as DB;
+    db.items = db.items.filter((d) => d.kind === "member");
+    localStorage.setItem(key, JSON.stringify(db));
+  }, dataKey);
+  await page.reload();
+  await page.locator("nav a[href='/cases']").first().click();
+  const press = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await press("Nuevo expediente");
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Asunto").fill("Convenio de suministro");
+  await dialog
+    .locator("select[name=client]")
+    .selectOption({ label: "Registrar nuevo cliente" });
+  await dialog.getByLabel("Nombre del cliente").fill("Acero de prueba");
+  await press("Crear");
+  await expect(page.locator("h1")).toHaveText("Convenio de suministro");
+  const matter = page.url();
+  await press("Crear nuevo");
+  await dialog.getByRole("button", { name: "Documento" }).click();
+  await dialog.locator("input[name=name]").fill("Condiciones iniciales");
+  await press("Crear");
+  const editor = page.locator(".sheet .tiptap");
+  await editor.press("Control+End");
+  await page.keyboard.type(" Plazo de prueba");
+  await page.locator(".documentTitle a").click();
+  await expect(page).toHaveURL(matter);
+  await page.locator("main a[href$='/tasks']").click();
+  const quick = page.locator(".quickTask input").first();
+  await quick.fill("Revisar el plazo");
+  await quick.press("Enter");
+  await expect(page.locator("main")).toContainText("Revisar el plazo");
+  await page.goto("/settings");
+  await press("Salir de la demo");
+  await page.getByText("Explorar la demostración").click();
+  await page.goto(matter);
+  await expect(page.locator("h1")).toHaveText("Convenio de suministro");
+  const items = await page.evaluate(
+    (key) => (JSON.parse(localStorage.getItem(key)!) as DB).items,
+    dataKey,
+  );
+  const id = items.find((i) => i.kind === "case")!.id;
+  expect(items.filter((i) => i.kind === "client")).toHaveLength(1);
+  expect(
+    items.filter((i) => i.kind === "task" && i.matter === id),
+  ).toHaveLength(1);
+  expect(
+    items.find((i) => i.kind === "doc" && i.matter === id)?.text,
+  ).toContain("Plazo de prueba");
+});
+
+test("un enlace de tipo incorrecto no abre el contenido de otro módulo", async ({
+  page,
+}) => {
+  for (const path of [
+    "templates/doc0",
+    "assistant/doc0",
+    "reviews/exp0",
+    "library/exp0",
+  ]) {
+    await page.goto("/" + path);
+    await expect(page.locator("main h1")).toHaveText("Enlace incorrecto");
+    await expect(page.locator("main")).not.toContainText(
+      "La renovación será automática",
+    );
+  }
+  await page.goto("/reviews/inexistente");
+  await expect(page.locator("main h1")).toHaveText("Registro no disponible");
+});
+
+test("el índice reconoce cláusulas de texto y los campos guardan una identidad al renombrar", async ({
+  page,
+}) => {
+  await page.goto("/studio/doc0");
+  const press = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  const editor = page.locator(".sheet .tiptap");
+  await expect(editor).toBeVisible();
+  await press("Explorador");
+  await press("TERCERA. Renovación");
+  expect(
+    await editor.evaluate(
+      (e) =>
+        e.contains(getSelection()?.anchorNode || null) &&
+        getSelection()?.anchorNode?.textContent,
+    ),
+  ).toContain("TERCERA");
+  await editor.press("Control+End");
+  await page.keyboard.type(" @Aceptado");
+  await editor.press("Enter");
+  await page.getByLabel("Tipo de campo").selectOption("boolean");
+  await page.getByLabel("Valor del campo").selectOption("false");
+  await page.getByRole("form").getByText("Insertar", { exact: true }).click();
+  await editor.press("Control+End");
+  await page.keyboard.type(" @Aceptado");
+  await editor.press("Enter");
+  const chips = editor.locator("[data-field]");
+  await expect(chips).toHaveText(["No", "No"]);
+  await chips.first().click();
+  await page.getByLabel("Nombre del campo").fill("Autorización");
+  await page.getByLabel("Valor del campo").selectOption("true");
+  await press("Aplicar a todo el documento");
+  await page.reload();
+  await expect(chips).toHaveText(["Sí", "Sí"]);
+  await chips.last().click();
+  await expect(page.getByLabel("Nombre del campo")).toHaveValue("Autorización");
+});
+
+test("agenda conserva hora entre años y excluye del lote una tarea completada por otra pestaña", async ({
+  page,
+}) => {
+  await page.goto("/calendar");
+  const first = page.locator(".task").first();
+  const name = (await first.locator("b").innerText()).trim();
+  const getTask = () =>
+    page.evaluate(
+      ({ key, name }) =>
+        (JSON.parse(localStorage.getItem(key)!) as DB).items.find(
+          (d) => d.kind === "task" && d.name === name,
+        )!,
+      { key: dataKey, name },
+    );
+  const initial = await getTask();
+  await first.locator("summary").click();
+  await first.getByLabel("Nueva fecha").fill("2027-01-02");
+  await first.getByText("Aplicar fecha").click();
+  expect((await getTask()).date).toBe("2027-01-02" + initial.date!.slice(10));
+  await page.getByRole("button", { name: "Deshacer" }).click();
+  expect((await getTask()).date).toBe(initial.date);
+  await page.getByRole("button", { name: "Seleccionar tareas" }).click();
+  const checks = page.locator(".task input[type=checkbox]");
+  await checks.first().check();
+  await checks.nth(1).check();
+  const other = await page.context().newPage();
+  await other.goto("/calendar");
+  await other
+    .getByLabel("Estado de " + name, { exact: true })
+    .selectOption("Hecha");
+  await page
+    .getByRole("button", { name: "Completar seleccionadas (1)" })
+    .click();
+  await page.getByRole("button", { name: "Deshacer" }).click();
+  expect((await getTask()).status).toBe("Hecha");
+  await expect(page.locator(".task select").nth(1)).toHaveValue("Pendiente");
+});

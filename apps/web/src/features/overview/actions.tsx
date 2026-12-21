@@ -9,7 +9,7 @@ import {
 } from "lucide-react";
 import { dateLabel, day, fold, row, type Message } from "./model";
 import { prefs, save, useApp, visit, update, toast, inspect } from "./store";
-import type { Job } from "./engine";
+import { missingScope, type Job } from "./engine";
 import { Btn } from "./ui";
 export function jobs(p: Record<string, string>): Job[] {
   return JSON.parse(p.agentJobs || "[]");
@@ -17,8 +17,12 @@ export function jobs(p: Record<string, string>): Job[] {
 export function persist(plan: Job[]) {
   prefs({ agentJobs: JSON.stringify(plan) });
 }
+export function jobStatus(j: Job) {
+  if (!j.paused) return "Programada";
+  return j.repeat === "Una vez" && j.ran ? "Completada" : "En pausa";
+}
 export function JobCard({ id }: { id: string }) {
-  const { p, get } = useApp(),
+  const { p, get, list, db } = useApp(),
     [editing, edit] = useState(false),
     [remove, confirm] = useState(false);
   const plan = jobs(p),
@@ -28,7 +32,17 @@ export function JobCard({ id }: { id: string }) {
     persist(plan.map((x) => (x.id === id ? { ...x, ...change } : x)));
     edit(false);
   }
-  const finished = j.paused && j.repeat === "Una vez" && j.ran;
+  const inputs = list("doc").filter(
+    (d) =>
+      (!j.matter || d.matter === j.matter) &&
+      (j.seen
+        ? d.type !== "agent-report" && !j.seen.includes(d.id)
+        : j.ids.length
+          ? j.ids.includes(d.id)
+          : d.type !== "agent-report"),
+  );
+  const blocked = missingScope(j, db.items);
+  const finished = jobStatus(j) === "Completada";
   return (
     <article className="actionBox stack">
       <div className="between">
@@ -36,10 +50,14 @@ export function JobCard({ id }: { id: string }) {
           <CalendarClock />
           {j.repeat}
         </span>
-        <span className="pill">
-          {finished ? "Completada" : j.paused ? "En pausa" : "Programada"}
-        </span>
+        <span className="pill">{jobStatus(j)}</span>
       </div>
+      {blocked && (
+        <p role="alert">
+          {blocked}. Recupera el contenido original antes de ejecutar o
+          reactivar.
+        </p>
+      )}
       {editing ? (
         <form
           className="stack"
@@ -54,7 +72,7 @@ export function JobCard({ id }: { id: string }) {
                 next,
                 monthDay: new Date(next).getDate(),
                 repeat: String(f.get("repeat")),
-                paused: false,
+                paused: !!blocked,
               });
           }}
         >
@@ -100,7 +118,33 @@ export function JobCard({ id }: { id: string }) {
                 " · " +
                 Intl.DateTimeFormat().resolvedOptions().timeZone}
           </small>
-          {j.result && get(j.result) && (
+          <details>
+            <summary>Revisar alcance y resultado previsto</summary>
+            <p>
+              {j.reminder
+                ? "Se creará una tarea en Agenda."
+                : "Se guardará un informe en Biblioteca."}{" "}
+              {get(j.matter)?.name || "Todo el despacho"} · Sin envío externo.
+            </p>
+            {!j.reminder && (
+              <>
+                <b>Documentos disponibles ({inputs.length})</b>
+                {inputs.map((file) => (
+                  <Btn key={file.id} onClick={() => inspect("doc", file.id)}>
+                    {file.name}
+                  </Btn>
+                ))}
+
+                {(j.matter || !j.ids.length) && (
+                  <p>
+                    También se incluyen las tareas pendientes del ámbito
+                    indicado.
+                  </p>
+                )}
+              </>
+            )}
+          </details>
+          {j.result && get(j.result) && !get(j.result)?.trash && (
             <Btn className="outline" onClick={() => visit(get(j.result)!)}>
               {j.reminder ? "Ver recordatorio" : "Ver informe"} · {j.ran}
             </Btn>
@@ -129,13 +173,19 @@ export function JobCard({ id }: { id: string }) {
                 </Btn>
               )}
               {!finished && (
-                <Btn onClick={() => patch({ paused: !j.paused })}>
+                <Btn
+                  disabled={!!blocked && !!j.paused}
+                  onClick={() => patch({ paused: !j.paused })}
+                >
                   {j.paused ? <Play /> : <Pause />}
                   {j.paused ? "Reactivar" : "Pausar"}
                 </Btn>
               )}
               {!j.seen && (
-                <Btn onClick={() => patch({ manual: true })}>
+                <Btn
+                  disabled={!!blocked}
+                  onClick={() => patch({ manual: true })}
+                >
                   Ejecutar ahora
                 </Btn>
               )}

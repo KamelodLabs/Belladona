@@ -6,13 +6,16 @@ export const fieldTypes = {
   date: "Fecha",
   number: "Número",
   currency: "Moneda (MXN)",
+  boolean: "Sí o no",
   choice: "Lista de opciones",
 };
 export type LegalField = {
+  id?: string;
   name: string;
   kind: keyof typeof fieldTypes;
   value: string;
   options?: string[];
+  dateStyle?: "short" | "long";
 };
 
 export const fieldKey = (name: string) =>
@@ -28,15 +31,22 @@ export const linkedFields = [
   "Materia",
   "Responsable",
   "Fecha",
+  "Despacho",
 ];
 
-export function prefill(name: string, matter?: Item, linked?: Item): string {
+export function prefill(
+  name: string,
+  matter?: Item,
+  linked?: Item,
+  firm?: string,
+): string {
   const m = matter?.kind === "case" && !matter.trash ? matter : undefined;
   const client =
     linked?.kind === "client" && !linked.trash && linked.id === m?.client
       ? linked
       : undefined;
   const values = new Map([
+    ["despacho", firm],
     ["cliente", client?.name],
     ["correo del cliente", client?.email],
     ["telefono del cliente", client?.phone],
@@ -58,6 +68,8 @@ export function formatField(field: LegalField): string | undefined {
   const value = field.value.trim();
   if (!value) return;
   if (field.kind === "text") return value;
+  if (field.kind === "boolean")
+    return value === "true" ? "Sí" : value === "false" ? "No" : undefined;
   if (field.kind === "choice")
     return field.options?.includes(value) ? value : undefined;
   if (field.kind === "date") {
@@ -69,7 +81,7 @@ export function formatField(field: LegalField): string | undefined {
     )
       return;
     return date.toLocaleDateString("es-MX", {
-      dateStyle: "long",
+      dateStyle: field.dateStyle || "long",
       timeZone: "UTC",
     });
   }
@@ -104,8 +116,12 @@ export function fieldFrom(attrs: Record<string, unknown>): LegalField {
   ) {
     return {
       name: raw.name,
+      ...(typeof raw.id === "string" && raw.id ? { id: raw.id } : {}),
       kind: raw.kind,
       value: typeof raw.value === "string" ? raw.value : "",
+      ...(raw.kind === "date" && raw.dateStyle === "short"
+        ? { dateStyle: "short" as const }
+        : {}),
       ...(raw.kind === "choice"
         ? {
             options: Array.isArray(raw.options)
@@ -126,12 +142,14 @@ export function fieldFrom(attrs: Record<string, unknown>): LegalField {
   };
 }
 
+export const fieldIdentity = (field: LegalField) =>
+  field.id ? "id:" + field.id : "name:" + fieldKey(field.name);
 export function fieldsOf(doc: JSONContent): LegalField[] {
   const fields = new Map<string, LegalField>();
   function visit(node: JSONContent) {
     if (node.type === "templateVariable") {
       const field = fieldFrom(node.attrs || {});
-      const key = fieldKey(field.name);
+      const key = fieldIdentity(field);
       if (!fields.has(key) || (node.attrs?.field && !fields.get(key)?.value))
         fields.set(key, field);
     }
@@ -145,10 +163,10 @@ export function replaceFields(
   doc: JSONContent,
   fields: LegalField[],
 ): JSONContent {
-  const byName = new Map(fields.map((f) => [fieldKey(f.name), f]));
+  const byId = new Map(fields.map((f) => [fieldIdentity(f), f]));
   function visit(node: JSONContent): JSONContent {
     if (node.type === "templateVariable") {
-      const field = byName.get(fieldKey(fieldFrom(node.attrs || {}).name));
+      const field = byId.get(fieldIdentity(fieldFrom(node.attrs || {})));
       if (field)
         return { ...node, attrs: { ...node.attrs, ...fieldNode(field).attrs } };
     }
@@ -203,7 +221,7 @@ export function pendingFields(d: Item): boolean {
   function invalid(node: JSONContent): boolean {
     if (node.type === "templateVariable") {
       const field = fieldFrom(node.attrs || {});
-      const key = fieldKey(field.name);
+      const key = fieldIdentity(field);
       const label = formatField(field);
       if (!label || (values.has(key) && label !== values.get(key))) return true;
       values.set(key, label);
