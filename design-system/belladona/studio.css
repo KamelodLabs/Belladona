@@ -6,9 +6,11 @@
 
 /* Floating agent affordance: a glass circle in the corner, not a side tab. */
 .agentDock {
+  position: fixed;
+  z-index: var(--z-sticky);
   top: auto;
-  right: 20px;
-  bottom: 22px;
+  right: max(var(--space-5), var(--safe-right));
+  bottom: max(22px, var(--safe-bottom));
   display: grid;
   place-items: center;
   width: 46px;
@@ -35,10 +37,10 @@
 .shell.writingShell:has(.studioHeader) .studioHeader {
   min-height: 56px;
   border-bottom: 1px solid var(--hairline);
-  background: var(--material-bar);
+  background: var(--bar-fill);
   color: var(--ink);
-  backdrop-filter: saturate(180%) blur(22px);
-  -webkit-backdrop-filter: saturate(180%) blur(22px);
+  backdrop-filter: var(--bar-filter);
+  -webkit-backdrop-filter: var(--bar-filter);
 }
 
 .shell:has(.studioHeader) .studioHeader .documentTitle a,
@@ -77,7 +79,7 @@
 
 .shell:has(.studioHeader) .studioHeader .writingBar,
 .shell.writingShell .studioHeader .writingBar {
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   background: var(--soft);
   color: var(--ink);
 }
@@ -95,8 +97,8 @@
   .studioHeader
   > .flex
   > button[aria-label="Compartir"]:not(:hover) {
-  border-radius: 10px;
-  background: var(--accent);
+  border-radius: var(--radius-md);
+  background: var(--accent-fill);
   color: var(--on-accent);
 }
 
@@ -108,13 +110,13 @@
   .studioHeader
   > .flex
   > button[aria-label="Compartir"]:hover {
-  background: color-mix(in srgb, var(--accent) 86%, var(--shade));
+  background: color-mix(in srgb, var(--accent-fill) 86%, var(--shade));
   color: var(--on-accent);
 }
 
 @media screen and (max-width: 900px) {
   .shell.writingShell .studioHeader {
-    background: var(--material-bar);
+    background: var(--bar-fill);
     color: var(--ink);
   }
 
@@ -175,6 +177,6 @@
 }
 @media (pointer: coarse) {
   .documentGroup summary {
-    min-height: 44px;
+    min-height: var(--target-min);
   }
 }

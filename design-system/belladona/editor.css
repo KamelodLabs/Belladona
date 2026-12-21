@@ -28,14 +28,14 @@
   border-top: 1px solid var(--rule);
   padding: 14px 6px 6px;
   margin-top: 6px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   overflow-wrap: anywhere;
 }
 .explorerRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: start;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .explorerRow button:first-child,
 .explorer .outlineTarget {
@@ -44,7 +44,7 @@
   overflow-wrap: anywhere;
   white-space: normal;
   padding-inline: 6px;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .advancedDelivery {
   border-top: 1px solid var(--rule);
@@ -86,8 +86,8 @@
 }
 .editing .tabs {
   padding: 0 9px;
-  font-size: 13px;
-  gap: 4px;
+  font-size: var(--text-sm);
+  gap: var(--space-1);
   max-width: 100%;
 }
 .editing .tabs .start {
@@ -103,7 +103,7 @@
 .status {
   padding: 6px 10px;
   border-bottom: 1px solid var(--rule);
-  font-size: 12px;
+  font-size: var(--text-xs);
   gap: 3px;
 }
 .modes select,
@@ -130,7 +130,7 @@
   container-type: inline-size;
   flex: 1;
   min-width: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .writingBar .toolbar {
   padding: 0;
@@ -146,7 +146,7 @@
   position: relative;
 }
 .toolbarGroup:not(:first-child) {
-  margin-left: 8px;
+  margin-left: var(--space-2);
   padding-left: 10px;
 }
 .toolbarGroup:not(:first-child)::before {
@@ -169,7 +169,7 @@
   cursor: pointer;
 }
 .toolbarGroup > button[popovertarget] {
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
 }
 .moreStyle {
   display: none;
@@ -192,14 +192,14 @@
   max-height: 55dvh;
   overflow: auto;
   padding: 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   border: 1px solid var(--rule);
   background: var(--paper);
   color: var(--ink);
   box-shadow:
     var(--shadow),
     0 8px 24px var(--shadow-ink);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .editorMenu:popover-open {
   display: flex;
@@ -217,23 +217,23 @@
 .textTools,
 .tableSize {
   display: grid;
-  gap: 4px;
+  gap: var(--space-1);
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .editorMenu .textTools,
 .tableSize {
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
+  gap: var(--space-2);
 }
 .editorMenu :is(.textTools, .insertTools) strong {
   grid-column: 1/-1;
-  padding: 8px 7px 3px;
+  padding: var(--space-2) 7px 3px;
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 .editorMenu :is(.textTools, .insertTools) strong:not(:first-child) {
   border-top: 1px solid var(--rule);
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 .insertTools :is(button, .upload) {
   justify-content: flex-start;
@@ -241,7 +241,7 @@
   text-align: left;
   padding-inline: 7px;
   white-space: normal;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .insertTools svg {
   flex: none;
@@ -251,11 +251,11 @@
   gap: 3px;
 }
 .editorMenu .textTools button {
-  padding-inline: 8px;
+  padding-inline: var(--space-2);
 }
 .textTools input[type="color"] {
   width: 34px;
-  padding: 4px;
+  padding: var(--space-1);
 }
 .editorMenu .textTools select {
   min-width: 0;
@@ -265,7 +265,7 @@
 .sizeInputs {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .sizeInputs input {
   width: 100%;
@@ -279,7 +279,7 @@
 }
 .sizeGrid button {
   box-shadow: inset 0 0 0 1px var(--rule);
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
 }
 .sizeGrid button[data-highlight="true"] {
   color: var(--wine);
@@ -294,7 +294,7 @@
   color: var(--wine);
 }
 .editorMenu a {
-  padding: 8px 10px;
+  padding: var(--space-2) 10px;
 }
 .editorMenu select {
   flex: auto;
@@ -319,16 +319,16 @@
 }
 
 .studioHeader {
-  padding: 8px 12px;
+  padding: var(--space-2) var(--space-3);
   min-height: 56px;
-  font-size: 13px;
-  gap: 8px;
+  font-size: var(--text-sm);
+  gap: var(--space-2);
   justify-content: space-between;
 }
 .documentStart {
   display: flex;
   align-items: center;
-  gap: 4px;
+  gap: var(--space-1);
   min-width: 0;
   width: clamp(170px, 20vw, 310px);
 }
@@ -342,11 +342,11 @@
   white-space: nowrap;
 }
 .documentTitle a {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .documentTitle h1 {
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .studioHeader > .flex {
   gap: 2px;
@@ -361,17 +361,17 @@
   }
   .writingBar .toolbarGroup > button {
     min-width: 30px;
-    padding-inline: 4px;
+    padding-inline: var(--space-1);
   }
   .writingBar .toolbarGroup {
     gap: 0;
   }
   .studioHeader {
-    padding-inline: 4px;
+    padding-inline: var(--space-1);
     gap: 2px;
   }
   .studioHeader > :is(.flex, .documentStart) > button {
-    padding: 4px;
+    padding: var(--space-1);
     min-width: 28px;
   }
   .toolbarGroup:not(:first-child) {
@@ -390,7 +390,7 @@
   flex: 1;
   min-height: 0;
   background: var(--canvas);
-  scroll-padding: 40px;
+  scroll-padding: var(--space-10);
 }
 .viewer {
   min-height: 350px;
@@ -406,7 +406,7 @@
   background: var(--canvas);
   flex: none;
   max-height: min(46dvh, 52%);
-  padding: 8px 14px 12px;
+  padding: var(--space-2) 14px var(--space-3);
 }
 .studioAgent.embedded .conversation {
   max-width: 680px;
@@ -422,27 +422,27 @@
 }
 .studioAgent .threadBar select {
   border: none;
-  font-size: 13px;
+  font-size: var(--text-sm);
   max-width: calc(100% - 48px);
 }
 .studioAgent .messages {
   min-height: 100px;
 }
 .studioAgent .composer {
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
 }
 .studioAgent.embedded .composer > textarea {
   min-height: 36px;
   max-height: 16dvh;
   display: block;
-  font-size: 16px;
+  font-size: var(--text-lg);
 }
 .studioAgent[data-open="false"] .composer {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 7px 9px 7px 15px;
-  border-radius: 22px;
+  border-radius: var(--radius-2xl);
   box-shadow:
     var(--shadow),
     0 3px 10px var(--shadow-faint);
@@ -455,7 +455,7 @@
 }
 .studioAgent[data-open="false"] .composer > textarea {
   min-width: 0;
-  font-size: 14px;
+  font-size: var(--text-base);
   min-height: 30px;
   max-height: 36px;
   align-content: center;
@@ -491,7 +491,7 @@
   overflow-wrap: anywhere;
 }
 .studioAgent .composeArea > small {
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 
 .sheet {
@@ -563,7 +563,7 @@
 .sheet table {
   table-layout: fixed;
   white-space: normal;
-  margin: 12px auto;
+  margin: var(--space-3) auto;
   color: var(--print-ink);
 }
 .sheet td,
@@ -587,7 +587,7 @@
   background: var(--print-field);
   text-decoration: none;
   padding: 1px 3px;
-  border-radius: 4px;
+  border-radius: var(--radius-xs);
 }
 .sheet [data-pending="true"] {
   border-bottom: 1px dashed currentColor;
@@ -615,7 +615,7 @@
   overflow: auto;
 }
 .fieldChoices button {
-  min-height: 42px;
+  min-height: var(--target-min);
   width: 100%;
   text-align: left;
 }
@@ -633,7 +633,7 @@
   break-after: page;
   border: 0;
   border-bottom: 5px dashed var(--print-guide);
-  margin: 32px 0;
+  margin: var(--space-8) 0;
 }
 .sheet .hit,
 .sheet .selectedCell {
@@ -647,8 +647,8 @@
   flex-wrap: wrap;
   background: var(--paper);
   color: var(--ink);
-  padding: 4px;
-  border-radius: 10px;
+  padding: var(--space-1);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow);
   border: 1px solid var(--rule);
   max-width: min(420px, calc(100vw - 20px));
@@ -667,7 +667,7 @@
   padding-inline: 10px;
 }
 .status > button {
-  padding: 4px;
+  padding: var(--space-1);
   min-width: 32px;
 }
 .status small {
@@ -677,7 +677,7 @@
 .status label {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: var(--space-2);
   font-weight: 500;
 }
 .status input[type="range"] {
@@ -689,12 +689,12 @@
   color: var(--muted);
   padding: 2px 6px;
   border: 1px solid var(--rule);
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
 }
 .focusBar {
   padding: 6px 18px;
   background: var(--canvas);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .focusBar b {
   white-space: nowrap;
@@ -722,22 +722,22 @@
   display: none;
 }
 .embedded .conversation {
-  padding: 12px;
+  padding: var(--space-3);
 }
 .embedded .fresh {
   padding-top: 64px;
 }
 .embedded .greet h2 {
-  font-size: 19px;
+  font-size: var(--text-2xl);
 }
 .embedded .messages {
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .embedded .composer {
-  padding: 8px;
+  padding: var(--space-2);
 }
 .embedded .composer textarea {
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .embedded .composer .flex {
   gap: 2px;
@@ -795,7 +795,7 @@ blockquote {
   }
   .mobile {
     display: flex;
-    padding: 6px 12px;
+    padding: 6px var(--space-3);
     border-bottom: 1px solid var(--rule);
   }
   .bottom {
@@ -811,22 +811,22 @@ blockquote {
   }
   .bottom a {
     flex-direction: column;
-    font-size: 11px;
-    gap: 4px;
+    font-size: var(--text-2xs);
+    gap: var(--space-1);
     flex: 1;
     padding: 5px;
-    border-radius: 8px;
+    border-radius: var(--radius-md);
   }
   header {
     min-height: 52px;
-    padding: 9px 16px;
+    padding: 9px var(--space-4);
     flex-wrap: wrap;
   }
   header > .flex {
     flex: initial;
   }
   header h1 {
-    font-size: 17px;
+    font-size: var(--text-xl);
   }
   .fresh {
     padding-top: 7vh;
@@ -865,7 +865,7 @@ blockquote {
   .pad,
   article,
   main > section {
-    padding: 16px;
+    padding: var(--space-4);
   }
   .conversation {
     padding: 14px;
@@ -883,7 +883,7 @@ blockquote {
     font-size: 30px;
   }
   .greet p {
-    font-size: 15px;
+    font-size: var(--text-md);
   }
   .composer {
     padding: 9px;
@@ -893,7 +893,7 @@ blockquote {
   }
   .composer select {
     max-width: 105px;
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .composer .between .flex:last-child {
     margin-left: auto;
@@ -904,7 +904,7 @@ blockquote {
   }
   .file {
     flex-wrap: wrap;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .file .flex {
     margin-left: auto;
@@ -913,7 +913,7 @@ blockquote {
     min-width: 70%;
   }
   .file small {
-    font-size: 11px;
+    font-size: var(--text-2xs);
   }
   .files .file b {
     white-space: normal;
@@ -933,7 +933,7 @@ blockquote {
     display: none;
   }
   .studioHeader {
-    padding: 4px;
+    padding: var(--space-1);
     gap: 0;
   }
   .documentStart {
@@ -953,10 +953,10 @@ blockquote {
   .writingBar {
     order: 3;
     flex: 0 0 100%;
-    font-size: 12px;
+    font-size: var(--text-xs);
     border-top: 1px solid var(--rule);
-    margin-top: 4px;
-    padding-top: 4px;
+    margin-top: var(--space-1);
+    padding-top: var(--space-1);
   }
   .writingBar .toolbar {
     gap: 0;
@@ -965,12 +965,12 @@ blockquote {
     gap: 0;
   }
   .toolbarGroup:not(:first-child) {
-    margin-left: 4px;
-    padding-left: 4px;
+    margin-left: var(--space-1);
+    padding-left: var(--space-1);
   }
   .toolbarGroup > select {
     width: 80px;
-    padding-inline: 4px;
+    padding-inline: var(--space-1);
   }
   .toolbarGroup > button,
   .toolbarGroup > button[popovertarget] {
@@ -980,7 +980,7 @@ blockquote {
   }
 
   .editorMenu button {
-    min-height: 44px;
+    min-height: var(--target-min);
   }
   .desk .explorer {
     position: absolute;
@@ -989,26 +989,26 @@ blockquote {
     width: min(95%, 320px);
   }
   .status label {
-    font-size: 11px;
+    font-size: var(--text-2xs);
   }
   .status input[type="range"] {
     width: 65px;
   }
   .focusBar {
-    padding-inline: 8px;
+    padding-inline: var(--space-2);
   }
   .focusBar kbd,
   .status label span {
     display: none;
   }
   .studioAgent.chatwrap {
-    padding: 4px 6px;
+    padding: var(--space-1) 6px;
   }
   .studioAgent[data-open="false"] .composer {
-    padding-block: 4px;
+    padding-block: var(--space-1);
   }
   .status {
-    padding: 1px 8px;
+    padding: 1px var(--space-2);
   }
   .sheet h1 {
     font-size: 1.4em;
@@ -1027,7 +1027,7 @@ blockquote {
   }
   input,
   textarea {
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -1139,18 +1139,18 @@ blockquote {
   }
   .records td {
     border: none;
-    padding: 4px;
+    padding: var(--space-1);
   }
   .records td[data-caption] {
     grid-column: 2 / -1;
     display: flex;
     align-items: center;
-    gap: 8px;
-    font-size: 13px;
+    gap: var(--space-2);
+    font-size: var(--text-sm);
   }
   .records td[data-caption]::before {
     content: attr(data-caption);
-    font-size: 12px;
+    font-size: var(--text-xs);
     width: 90px;
     color: var(--muted);
   }
@@ -1167,14 +1167,14 @@ blockquote {
   gap: 0;
 }
 .inspector:has(.versionHistory) .modes {
-  padding: 10px 16px;
-  font-size: 15px;
+  padding: 10px var(--space-4);
+  font-size: var(--text-md);
 }
 .inspector:has(.versionHistory) .scroll {
-  padding: 16px;
+  padding: var(--space-4);
 }
 .versionHistory {
-  font-size: 14px;
+  font-size: var(--text-base);
   overflow-wrap: anywhere;
 }
 .versionHistory form {
@@ -1199,7 +1199,7 @@ blockquote {
 }
 .timeline li {
   position: relative;
-  padding: 0 0 20px 12px;
+  padding: 0 0 var(--space-5) var(--space-3);
 }
 .timeline li::before {
   content: "";
@@ -1218,15 +1218,15 @@ blockquote {
   width: 100%;
   justify-content: flex-start;
   text-align: left;
-  gap: 8px;
+  gap: var(--space-2);
   padding: 6px;
 }
 .readVersion span {
-  font-size: 12px;
+  font-size: var(--text-xs);
   background: var(--blush);
   color: var(--wine);
   padding: 2px 6px;
-  border-radius: 5px;
+  border-radius: var(--radius-xs);
   flex: none;
 }
 .timeline small {
@@ -1238,7 +1238,7 @@ blockquote {
   padding: 6px;
   min-height: 36px;
   color: var(--wine);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .drawer:has(> .stack > .historySurface) {
   width: min(1040px, 100vw);
@@ -1247,34 +1247,34 @@ blockquote {
 }
 .drawer > .stack:has(> .historySurface) {
   height: 100%;
-  gap: 12px;
+  gap: var(--space-3);
   padding: 16px clamp(14px, 3vw, 34px);
 }
 .drawer > .stack:has(> .historySurface) > .between:first-child {
-  gap: 12px;
+  gap: var(--space-3);
   padding-bottom: 10px;
 }
 .drawer > .stack:has(> .historySurface) > .between:first-child button {
   flex: none;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .drawer > .stack:has(> .historySurface) h2 {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  font-size: 18px;
+  font-size: var(--text-xl);
 }
 .historySurface,
 .revisionDiff {
   display: flex;
   flex-direction: column;
   min-height: 0;
-  gap: 12px;
+  gap: var(--space-3);
   flex: 1;
 }
 .revisionActions {
-  font-size: 14px;
+  font-size: var(--text-base);
   flex: none;
 }
 .revisionActions label {
@@ -1285,10 +1285,10 @@ blockquote {
 .revisionActions select {
   width: auto;
   max-width: min(55vw, 400px);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .diffNavigation {
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 .diffNavigation .flex:first-child span:first-child {
@@ -1302,8 +1302,8 @@ blockquote {
   overscroll-behavior: contain;
   min-height: 0;
   flex: 1;
-  scroll-padding: 24px;
-  padding: 1px 6px 20px;
+  scroll-padding: var(--space-6);
+  padding: 1px 6px var(--space-5);
 }
 .historyLines {
   display: grid;
@@ -1313,8 +1313,8 @@ blockquote {
   padding: 14px 18px;
   background: var(--paper);
   border: 1px solid var(--rule);
-  border-radius: 12px;
-  font-size: 14px;
+  border-radius: var(--radius-lg);
+  font-size: var(--text-base);
 }
 .historyLines b {
   color: var(--wine);
@@ -1322,7 +1322,7 @@ blockquote {
 .historyLines small {
   display: block;
   color: var(--muted);
-  margin-top: 8px;
+  margin-top: var(--space-2);
 }
 .historyLines span,
 .confirmationDetails {
@@ -1344,9 +1344,9 @@ dialog:has(.confirmationDetails) button {
 }
 .confirmationDetails {
   background: var(--soft);
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 14px;
+  padding: var(--space-3);
+  border-radius: var(--radius-md);
+  font-size: var(--text-base);
 }
 .revisionDiff .changeArrow {
   padding-inline: 0.25em;
@@ -1374,10 +1374,10 @@ dialog:has(.confirmationDetails) button {
   }
   .drawer > .stack:has(> .historySurface) {
     gap: 6px;
-    padding: 8px 10px;
+    padding: var(--space-2) 10px;
   }
   .drawer > .stack:has(> .historySurface) h2 {
-    font-size: 15px;
+    font-size: var(--text-md);
   }
   .historySurface,
   .revisionDiff {
@@ -1385,7 +1385,7 @@ dialog:has(.confirmationDetails) button {
   }
   .revisionActions label {
     flex: 1;
-    font-size: 12px;
+    font-size: var(--text-xs);
     gap: 3px;
   }
   .revisionActions select {
@@ -1398,11 +1398,11 @@ dialog:has(.confirmationDetails) button {
     min-height: 40px;
   }
   .diffNavigation {
-    font-size: 12px;
-    gap: 4px;
+    font-size: var(--text-xs);
+    gap: var(--space-1);
   }
   .diffNavigation > .flex {
-    gap: 4px;
+    gap: var(--space-1);
   }
   .diffNavigation > .flex:last-child {
     margin-left: auto;
@@ -1417,10 +1417,10 @@ dialog:has(.confirmationDetails) button {
 }
 .inspector[data-comments="true"] > .modes {
   padding: 10px 14px;
-  font-size: 15px;
+  font-size: var(--text-md);
 }
 .inspector[data-comments="true"] > .scroll {
-  padding: 12px;
+  padding: var(--space-3);
   flex: 1;
   overscroll-behavior: contain;
 }
@@ -1429,23 +1429,23 @@ dialog:has(.confirmationDetails) button {
 .threadDraft {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: var(--space-3);
   min-width: 0;
 }
 .threadRail {
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .threadRail button {
   padding-inline: 7px;
   min-height: 36px;
 }
 .threadRail .flex {
-  gap: 4px;
+  gap: var(--space-1);
 }
 .thread {
   padding: 14px;
   border: 1px solid var(--rule);
-  border-radius: 12px;
+  border-radius: var(--radius-lg);
   overflow-wrap: anywhere;
   background: var(--paper);
 }
@@ -1457,7 +1457,7 @@ dialog:has(.confirmationDetails) button {
   border-top: 1px solid var(--rule);
 }
 .threadEntry time {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   color: var(--muted);
   text-align: end;
 }
@@ -1466,11 +1466,11 @@ dialog:has(.confirmationDetails) button {
   white-space: pre-wrap;
   line-height: 1.55;
   margin: 5px 0;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .threadEmpty {
   color: var(--muted);
-  padding: 8px;
+  padding: var(--space-2);
 }
 .threadQuote {
   justify-content: flex-start;
@@ -1480,17 +1480,17 @@ dialog:has(.confirmationDetails) button {
   overflow: hidden;
   text-align: left;
   font-family: Georgia, serif;
-  font-size: 14px;
+  font-size: var(--text-base);
   line-height: 1.5;
   background: var(--soft);
-  padding: 8px;
+  padding: var(--space-2);
   border-left: 2px solid var(--wine);
   overflow-wrap: anywhere;
 }
 .threadDraft {
   padding: 10px;
   background: var(--soft);
-  border-radius: 10px;
+  border-radius: var(--radius-md);
 }
 .threadDraft textarea {
   width: 100%;
@@ -1501,7 +1501,7 @@ dialog:has(.confirmationDetails) button {
 }
 .threadActions {
   display: flex;
-  gap: 4px;
+  gap: var(--space-1);
   flex-wrap: wrap;
 }
 .hasDraft {
@@ -1535,10 +1535,10 @@ dialog:has(.confirmationDetails) button {
     width: min(100%, 400px);
   }
   .threadRail button {
-    min-height: 42px;
+    min-height: var(--target-min);
   }
   .threadDraft textarea {
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
 }
 
@@ -1556,8 +1556,8 @@ dialog:has(.confirmationDetails) button {
     box-shadow:
       var(--shadow),
       0 8px 30px var(--shadow-ink);
-    border-radius: 16px;
-    font-size: 13px;
+    border-radius: var(--radius-xl);
+    font-size: var(--text-sm);
   }
   .studioAgent[data-command="true"] .conversation {
     width: 100%;
@@ -1577,9 +1577,9 @@ dialog:has(.confirmationDetails) button {
     padding: 7px;
     line-height: 1.5;
     margin: 6px 0;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     background: var(--soft);
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
   .studioAgent[data-reviewing="true"] .composer > textarea {
     font-family: Georgia, serif;
@@ -1610,10 +1610,10 @@ dialog:has(.confirmationDetails) button {
     background: var(--blush);
   }
   .starters button {
-    border-radius: 14px;
+    border-radius: var(--radius-lg);
     color: var(--wine);
     background: var(--blush);
-    font-size: 12px;
+    font-size: var(--text-xs);
     min-height: 30px;
   }
   .studioAgent[data-command="true"] .composer .between {
@@ -1625,7 +1625,7 @@ dialog:has(.confirmationDetails) button {
 }
 @media screen and (max-width: 620px) {
   .studioAgent[data-command="true"] .composer {
-    padding: 8px 10px;
+    padding: var(--space-2) 10px;
   }
   .studioAgent[data-command="true"] .composer button {
     min-height: 38px;
@@ -1637,8 +1637,8 @@ dialog:has(.confirmationDetails) button {
   gap: 0;
 }
 .inspector[data-paper="true"] > .modes {
-  padding: 10px 16px;
-  font-size: 15px;
+  padding: 10px var(--space-4);
+  font-size: var(--text-md);
 }
 .inspector[data-paper="true"] > .scroll {
   padding: 0;
@@ -1649,10 +1649,10 @@ dialog:has(.confirmationDetails) button {
   flex-direction: column;
   min-height: 0;
   flex: 1;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .paperFields {
-  padding: 12px 18px 18px;
+  padding: var(--space-3) 18px 18px;
   scroll-padding-block: 14px;
   overscroll-behavior: contain;
   gap: 10px;
@@ -1662,8 +1662,8 @@ dialog:has(.confirmationDetails) button {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  padding: 12px 8px;
+  gap: var(--space-6);
+  padding: var(--space-3) var(--space-2);
   background: var(--soft);
   border-radius: var(--round);
   flex-shrink: 0;
@@ -1691,7 +1691,7 @@ dialog:has(.confirmationDetails) button {
 .paperChoices button {
   flex: 1;
   padding-inline: 6px;
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .paperChoices button[aria-pressed="true"] {
   background: var(--paper);
@@ -1711,17 +1711,17 @@ dialog:has(.confirmationDetails) button {
 }
 @media (min-width: 621px) {
   .paperFields {
-    gap: 8px;
+    gap: var(--space-2);
   }
   .paperFields label {
-    gap: 4px;
+    gap: var(--space-1);
   }
   .paperFields input,
   .paperFields select {
     padding-block: 6px;
   }
   .paperSample {
-    padding-block: 8px;
+    padding-block: var(--space-2);
   }
   .paperChoices button {
     min-height: 30px;
@@ -1733,11 +1733,11 @@ dialog:has(.confirmationDetails) button {
 }
 .paperApply {
   border-top: 1px solid var(--rule);
-  padding: 10px 16px;
+  padding: 10px var(--space-4);
 }
 .paperApply [role="alert"] {
   display: block;
-  margin-bottom: 8px;
+  margin-bottom: var(--space-2);
   color: var(--wine);
 }
 @media (max-width: 620px) {
@@ -1746,7 +1746,7 @@ dialog:has(.confirmationDetails) button {
   }
   .paperFields input,
   .paperFields select {
-    font-size: 16px;
+    font-size: var(--text-lg);
   }
   .paperSettings button {
     min-height: 40px;
@@ -1780,30 +1780,30 @@ dialog:has(.confirmationDetails) button {
   .canvas[data-continuous="true"] {
     background: var(--stock);
     padding: 0;
-    scroll-padding: 16px;
+    scroll-padding: var(--space-4);
   }
   .canvas[data-continuous="true"] .sheet td {
     min-width: 0;
   }
 }
 .status > button[aria-label^="Vista y zoom:"] {
-  padding: 4px 9px;
+  padding: var(--space-1) 9px;
   gap: 6px;
   color: var(--wine);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   background: var(--soft);
   font-variant-numeric: tabular-nums;
 }
 .viewOptions {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 8px;
-  padding: 4px;
+  gap: var(--space-2);
+  padding: var(--space-1);
 }
 .viewOptions strong {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
-  margin-top: 4px;
+  margin-top: var(--space-1);
 }
 .viewOptions > div,
 .pageControls > div {
@@ -1814,8 +1814,8 @@ dialog:has(.confirmationDetails) button {
 .viewOptions > div button {
   flex: 1;
   justify-content: center;
-  font-size: 13px;
-  padding-inline: 4px;
+  font-size: var(--text-sm);
+  padding-inline: var(--space-1);
   gap: 5px;
 }
 .viewOptions button[aria-pressed="true"],
@@ -1827,8 +1827,8 @@ dialog:has(.confirmationDetails) button {
   align-items: stretch;
   flex-direction: column;
   border-top: 1px solid var(--rule);
-  padding: 12px 0 0;
-  font-size: 13px;
+  padding: var(--space-3) 0 0;
+  font-size: var(--text-sm);
 }
 .status .viewOptions input[type="range"] {
   width: 100%;
@@ -1850,7 +1850,7 @@ dialog.pageDialog[open] {
   padding: 10px 18px;
   border-bottom: 1px solid var(--rule);
   flex-wrap: nowrap;
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .pageTop > div {
   min-width: 0;
@@ -1968,11 +1968,11 @@ dialog.pageDialog[open] {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 24px;
-  padding: 8px;
+  gap: var(--space-6);
+  padding: var(--space-2);
   flex-wrap: wrap;
   border-top: 1px solid var(--rule);
-  font-size: 13px;
+  font-size: var(--text-sm);
   font-variant-numeric: tabular-nums;
 }
 .pageControls > div + div {
@@ -1984,8 +1984,8 @@ dialog.pageDialog[open] {
 }
 @media (max-width: 620px) {
   .pageControls {
-    gap: 4px 12px;
-    padding: 4px;
+    gap: var(--space-1) var(--space-3);
+    padding: var(--space-1);
   }
   .pageControls > div + div {
     padding-left: 0;
@@ -1996,7 +1996,7 @@ dialog.pageDialog[open] {
     min-height: 40px;
   }
   .status small {
-    font-size: 11px;
+    font-size: var(--text-2xs);
   }
   .status > button[aria-label^="Vista y zoom:"] {
     gap: 3px;
@@ -2019,7 +2019,7 @@ dialog.pageDialog[open] {
   gap: 3px;
   padding: 10px;
   font-family: Georgia, serif;
-  font-size: 15px;
+  font-size: var(--text-md);
   min-height: 60px;
   background: var(--soft);
 }
@@ -2035,16 +2035,16 @@ dialog.pageDialog[open] {
   font-size: 22px;
 }
 .styleGallery [data-style="h2"] {
-  font-size: 19px;
+  font-size: var(--text-2xl);
 }
 .styleGallery [data-style="h3"] {
-  font-size: 17px;
+  font-size: var(--text-xl);
 }
 .styleGallery [data-style="quote"] {
   grid-column: 1/-1;
   order: 1;
-  min-height: 44px;
-  padding-inline: 16px;
+  min-height: var(--target-min);
+  padding-inline: var(--space-4);
   box-shadow: inset 3px 0 var(--wine);
 }
 .styleGallery small {
@@ -2055,19 +2055,19 @@ dialog.pageDialog[open] {
 .editorMenu .textTools :is(.fontProperties, .paragraphProperties) {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 98px;
-  gap: 8px;
+  gap: var(--space-2);
   padding-inline: 5px;
 }
 .editorMenu .textTools .paragraphProperties {
   grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .editorMenu .textTools label {
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .editorMenu .textTools label select {
   width: 100%;
-  font-size: 14px;
+  font-size: var(--text-base);
   font-weight: 400;
   line-height: 1.4;
   color: var(--ink);
@@ -2085,8 +2085,8 @@ dialog.pageDialog[open] {
 }
 @media (max-width: 620px) {
   .editorMenu .textTools label select {
-    font-size: 16px;
-    min-height: 42px;
+    font-size: var(--text-lg);
+    min-height: var(--target-min);
   }
 }
 
@@ -2117,14 +2117,14 @@ dialog.pageDialog[open] {
   container-type: inline-size;
   border-bottom: 1px solid var(--rule);
   background: var(--paper);
-  font-size: 13px;
+  font-size: var(--text-sm);
   flex: none;
 }
 .ribbonFrame > button:disabled {
   visibility: hidden;
 }
 .ribbonFrame > button:has(svg) {
-  padding: 4px;
+  padding: var(--space-1);
   min-height: 50px;
 }
 .ribbonPanel {
@@ -2135,7 +2135,7 @@ dialog.pageDialog[open] {
   gap: 6px;
   white-space: nowrap;
   justify-content: safe center;
-  padding: 4px;
+  padding: var(--space-1);
 }
 .ribbonPanel > * {
   flex: none;
@@ -2147,12 +2147,12 @@ dialog.pageDialog[open] {
 .ribbonGroup {
   display: grid;
   gap: 5px;
-  font-size: 12px;
+  font-size: var(--text-xs);
   color: var(--muted);
 }
 .ribbonGroup b {
   color: var(--ink);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 .ribbonGroup .flex {
   gap: 2px;
@@ -2173,18 +2173,18 @@ dialog.pageDialog[open] {
 }
 .ribbonGroup select {
   padding: 3px 6px;
-  font-size: 13px;
+  font-size: var(--text-sm);
   min-height: 30px;
   color: var(--ink);
 }
 .ribbonPanel .styleGallery {
   width: auto;
   grid-template-columns: repeat(4, auto);
-  gap: 4px;
+  gap: var(--space-1);
 }
 .ribbonPanel .styleGallery button {
   min-height: 38px;
-  padding: 4px 6px;
+  padding: var(--space-1) 6px;
   grid-column: auto;
   align-items: center;
 }
@@ -2198,7 +2198,7 @@ dialog.pageDialog[open] {
 .ribbonGroup.pageSummary {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
 }
 .configButton {
   color: var(--wine);
@@ -2210,23 +2210,23 @@ dialog.pageDialog[open] {
 .ribbonActions > :is(button, .upload),
 .ribbonPanel .configButton {
   flex-direction: column;
-  gap: 8px;
+  gap: var(--space-2);
   min-height: 72px;
   justify-content: center;
-  padding: 8px;
+  padding: var(--space-2);
 }
 .ribbonActions > button svg:nth-child(2) {
   display: none;
 }
 .ribbonActions > .upload:hover {
   background: var(--material-fill);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
 }
 .ribbonPanel .viewOptions {
   grid-auto-flow: column;
   grid-template-columns: auto;
   grid-template-rows: auto auto;
-  gap: 6px 24px;
+  gap: 6px var(--space-6);
   align-items: center;
 }
 .ribbonPanel .viewOptions > div button {
@@ -2256,7 +2256,7 @@ dialog.pageDialog[open] {
     gap: 0;
   }
   .ribbonTabs button {
-    padding-inline: 4px;
+    padding-inline: var(--space-1);
   }
   .status small:not([role]) {
     display: none;
@@ -2272,7 +2272,7 @@ dialog.pageDialog[open] {
     min-height: 38px;
   }
   .ribbonGroup select {
-    font-size: 16px;
+    font-size: var(--text-lg);
     min-height: 36px;
   }
 }
@@ -2286,7 +2286,7 @@ dialog.pageDialog[open] {
   .ribbonPanel {
     scroll-snap-type: x mandatory;
     scrollbar-width: none;
-    gap: 8px;
+    gap: var(--space-2);
     height: 118px;
   }
   .ribbonPanel
@@ -2304,9 +2304,9 @@ dialog.pageDialog[open] {
     grid-template-columns: repeat(3, auto);
   }
   .ribbonPanel .styleGallery button {
-    font-size: 14px;
+    font-size: var(--text-base);
     min-height: 32px;
-    padding: 2px 4px;
+    padding: 2px var(--space-1);
   }
   .ribbonPanel .styleGallery button[data-style="quote"] {
     grid-column: 1/-1;
@@ -2320,7 +2320,7 @@ dialog.pageDialog[open] {
     min-height: 34px;
     flex-direction: row;
     gap: 6px;
-    padding: 4px;
+    padding: var(--space-1);
     justify-content: start;
   }
   .ribbonPanel .viewOptions {
@@ -2329,7 +2329,7 @@ dialog.pageDialog[open] {
     grid-template-columns: 100%;
     grid-auto-columns: 100%;
     justify-items: center;
-    gap: 6px 8px;
+    gap: 6px var(--space-2);
   }
   .ribbonPanel .viewOptions > div {
     scroll-snap-align: center;
@@ -2344,13 +2344,13 @@ dialog.pageDialog[open] {
 
 @media screen and (max-height: 539px) {
   .canvas[data-continuous="true"] > .sheet {
-    padding-block: 12px;
+    padding-block: var(--space-3);
   }
   .canvas[data-continuous="true"] .sheet h1 {
     margin-bottom: 0.5em;
   }
   .studioAgent.chatwrap {
-    padding-block: 4px;
+    padding-block: var(--space-1);
   }
 }
 .mapDock,
@@ -2374,14 +2374,14 @@ dialog.pageDialog[open] {
   .mapDock .mapSwitch {
     display: flex;
     margin: 10px 5px 0;
-    font-size: 12px;
+    font-size: var(--text-xs);
     color: var(--muted);
   }
   .mapDock[data-open="false"] .documentMap {
     display: none;
   }
   .shell:has(.mapDock) .studioHeader {
-    padding-inline: 16px;
+    padding-inline: var(--space-4);
     background: var(--paper);
     border-bottom: 1px solid var(--rule);
   }
@@ -2390,8 +2390,8 @@ dialog.pageDialog[open] {
   }
   .studioHeader .writingBar {
     background: var(--soft);
-    padding: 3px 8px;
-    border-radius: 9px;
+    padding: 3px var(--space-2);
+    border-radius: var(--radius-md);
   }
   .desk:has(.mapDock) .canvas[data-continuous="false"] {
     background: color-mix(in srgb, var(--soft) 88%, var(--muted));
@@ -2420,9 +2420,9 @@ dialog.pageDialog[open] {
     display: flex;
     height: 35px;
     justify-content: flex-start;
-    padding-inline: 16px;
+    padding-inline: var(--space-4);
     color: var(--wine);
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .mapDock[data-drawer="false"] .documentMap {
     display: none;
@@ -2436,13 +2436,13 @@ dialog.pageDialog[open] {
   flex-direction: column;
   min-height: 0;
   flex: 1;
-  padding: 16px 14px;
+  padding: var(--space-4) 14px;
   gap: 14px;
-  font-size: 14px;
+  font-size: var(--text-base);
   color: var(--ink);
 }
 .documentMap > .between b {
-  font-size: 19px;
+  font-size: var(--text-2xl);
   letter-spacing: -0.5px;
 }
 .mapSearch {
@@ -2450,7 +2450,7 @@ dialog.pageDialog[open] {
   align-items: center;
   gap: 6px;
   border: 1px solid var(--rule);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   background: var(--soft);
   padding-inline: 10px;
   color: var(--muted);
@@ -2464,7 +2464,7 @@ dialog.pageDialog[open] {
   width: 100%;
   min-width: 0;
   padding-inline: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   outline: none;
   box-shadow: none;
 }
@@ -2477,12 +2477,12 @@ dialog.pageDialog[open] {
   flex: 1;
 }
 .mapList button {
-  font-size: 13px;
+  font-size: var(--text-sm);
   line-height: 1.45;
   white-space: normal;
   overflow-wrap: anywhere;
   width: 100%;
-  min-height: 42px;
+  min-height: var(--target-min);
   justify-content: flex-start;
   text-align: left;
   gap: 10px;
@@ -2506,7 +2506,7 @@ dialog.pageDialog[open] {
 }
 .sectionTools > .outline {
   width: 100%;
-  font-size: 13px;
+  font-size: var(--text-sm);
   margin-top: 6px;
 }
 .sectionTools .flex {
@@ -2537,13 +2537,13 @@ dialog.pageDialog[open] {
 .mapModes {
   display: flex;
   border-bottom: 1px solid var(--rule);
-  gap: 8px;
+  gap: var(--space-2);
 }
 .mapModes button {
-  padding: 8px 5px;
+  padding: var(--space-2) 5px;
   border-bottom: 2px solid transparent;
   border-radius: 0;
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 .mapModes button[aria-pressed="true"] {
@@ -2552,9 +2552,9 @@ dialog.pageDialog[open] {
   font-weight: 600;
 }
 .mapModes small {
-  font-size: 11px;
+  font-size: var(--text-2xs);
   background: var(--soft);
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   padding: 2px 5px;
 }
 .mapList mark {
@@ -2575,7 +2575,7 @@ dialog.pageDialog[open] {
   gap: 6px;
   height: auto;
   white-space: normal;
-  padding: 12px;
+  padding: var(--space-3);
   overflow-wrap: anywhere;
   border: 1px solid var(--rule);
 }
@@ -2587,7 +2587,7 @@ dialog.pageDialog[open] {
 }
 .mapReview p,
 .mapList p {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--muted);
   line-height: 1.6;
 }
@@ -2612,13 +2612,13 @@ dialog.pageDialog[open] {
     .documentActions {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: var(--space-1);
       background: var(--paper);
       padding: 6px 15px;
       border-bottom: 1px solid var(--rule);
     }
     .documentActions button {
-      font-size: 13px;
+      font-size: var(--text-sm);
       min-height: 32px;
       padding: 5px 10px;
       gap: 7px;
@@ -2631,7 +2631,7 @@ dialog.pageDialog[open] {
       display: flex;
       background: var(--soft);
       padding: 2px;
-      border-radius: 8px;
+      border-radius: var(--radius-md);
       margin-right: auto;
     }
     .documentActions .modePair button[aria-pressed="true"] {
@@ -2652,7 +2652,7 @@ dialog.pageDialog[open] {
   .studioHeader > .flex > button[aria-label="Compartir"] {
     background: var(--wine);
     color: var(--paper);
-    padding-inline: 12px;
+    padding-inline: var(--space-3);
   }
   .studioHeader > .flex > button[aria-label="Compartir"]::after {
     content: "Compartir";
@@ -2672,7 +2672,7 @@ dialog.pageDialog[open] {
     border-radius: 0;
   }
   .studioHeader .documentTitle h1 {
-    font-size: 15px;
+    font-size: var(--text-md);
   }
   .desk .editing {
     --canvas: color-mix(in srgb, var(--soft) 82%, var(--muted));
@@ -2693,14 +2693,14 @@ dialog.pageDialog[open] {
     box-shadow: none;
     background: var(--soft);
     border: 1px solid var(--rule);
-    padding: 3px 6px 3px 12px;
-    border-radius: 9px;
+    padding: 3px 6px 3px var(--space-3);
+    border-radius: var(--radius-md);
   }
   .desk .studioAgent[data-open="false"] .composer textarea {
     background: transparent;
   }
   .desk .studioAgent .openStudioAgent {
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
   }
   .desk .status {
     min-height: 34px;
@@ -2708,24 +2708,24 @@ dialog.pageDialog[open] {
   }
   .documentMap > .between b,
   .formatDesk > .between > b {
-    font-size: 17px;
+    font-size: var(--text-xl);
     font-weight: 650;
     letter-spacing: -0.35px;
   }
   .mapList button {
     min-height: 39px;
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .mapList button small {
     font-weight: 600;
     color: var(--wine);
-    font-size: 11px;
+    font-size: var(--text-2xs);
   }
   .mapList button[aria-current] {
     box-shadow: inset 3px 0 var(--wine);
   }
   .mapDock .documentMap {
-    padding-inline: 16px;
+    padding-inline: var(--space-4);
   }
   .formatDesk {
     background: var(--paper);
@@ -2733,41 +2733,41 @@ dialog.pageDialog[open] {
     flex: none;
     overflow: auto;
     border-left: 1px solid var(--rule);
-    padding: 14px 16px;
+    padding: 14px var(--space-4);
     overscroll-behavior: contain;
   }
   .formatDesk section {
     display: grid;
-    gap: 12px;
+    gap: var(--space-3);
     border-top: 1px solid var(--rule);
     padding: 18px 0;
-    margin-top: 8px;
+    margin-top: var(--space-2);
   }
   .formatDesk h3 {
-    font-size: 13px;
+    font-size: var(--text-sm);
     font-weight: 650;
     margin: 0;
   }
   .formatDesk :is(.fontProperties, .paragraphProperties) {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 86px;
-    gap: 8px;
+    gap: var(--space-2);
   }
   .formatDesk label {
     display: grid;
     gap: 5px;
     color: var(--muted);
-    font-size: 12px;
+    font-size: var(--text-xs);
     min-width: 0;
   }
   .formatDesk select {
     min-width: 0;
     width: 100%;
-    font-size: 13px;
+    font-size: var(--text-sm);
     color: var(--ink);
     background: var(--soft);
     padding: 6px;
-    border-radius: 6px;
+    border-radius: var(--radius-sm);
     height: 36px;
   }
   .markRow {
@@ -2775,12 +2775,12 @@ dialog.pageDialog[open] {
     grid-template-columns: repeat(4, 1fr);
     padding: 3px;
     background: var(--soft);
-    border-radius: 8px;
+    border-radius: var(--radius-md);
     gap: 2px;
   }
   .markRow button {
     height: 32px;
-    padding: 4px;
+    padding: var(--space-1);
   }
   .markRow button[aria-pressed="true"] {
     background: var(--paper);
@@ -2792,7 +2792,7 @@ dialog.pageDialog[open] {
     gap: 7px;
   }
   .formatDesk .styleGallery button {
-    padding: 8px;
+    padding: var(--space-2);
     min-height: 49px;
     border: 1px solid var(--rule);
     white-space: normal;
@@ -2814,7 +2814,7 @@ dialog.pageDialog[open] {
     padding-left: 14px;
   }
   .formatDesk .styleGallery small {
-    font-size: 11px;
+    font-size: var(--text-2xs);
   }
   .desk[data-reading="true"] .editing .canvas {
     background: var(--soft);
@@ -2830,8 +2830,8 @@ dialog.pageDialog[open] {
     grid-template-columns: 62px minmax(0, 1fr);
   }
   .shell.mini:has(.studioHeader) .sidebar {
-    padding: 12px 9px;
-    gap: 16px;
+    padding: var(--space-3) 9px;
+    gap: var(--space-4);
   }
   .shell:has(.studioHeader) .studioHeader .writingBar {
     padding: 3px 5px;
@@ -2840,12 +2840,12 @@ dialog.pageDialog[open] {
     width: clamp(220px, 16.5vw, 290px);
   }
   .desk .documentActions {
-    padding: 5px 12px;
+    padding: 5px var(--space-3);
     gap: 2px;
   }
   .desk .documentActions button {
     padding-inline: 7px;
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .desk .documentActions .modePair {
     order: -1;
@@ -2878,7 +2878,7 @@ dialog.pageDialog[open] {
     max-height: none;
     background: var(--paper);
     border-left: 1px solid var(--rule);
-    padding: 12px;
+    padding: var(--space-3);
   }
   .studioAgent[data-open="true"][data-command="false"] .conversation {
     min-width: 0;
@@ -2903,7 +2903,7 @@ dialog.pageDialog[open] {
 @media screen and (min-width: 1200px) and (max-width: 1359px) {
   .mapDock[data-open="true"] .mobileFormat {
     display: flex;
-    margin: 10px 46px 0 12px;
+    margin: 10px 46px 0 var(--space-3);
     justify-content: flex-start;
   }
 }
@@ -2917,7 +2917,7 @@ dialog.pageDialog[open] {
     right: 6px;
     top: 0;
     height: 35px;
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
 }
 @media screen and (max-width: 900px) {
@@ -2926,7 +2926,7 @@ dialog.pageDialog[open] {
     gap: 0;
   }
   .studioHeader .documentTitle h1 {
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .studioHeader .writingBar {
     border-radius: 0;
@@ -2938,7 +2938,7 @@ dialog.pageDialog[open] {
     min-height: 49px;
   }
   .desk .studioAgent[data-open="false"] {
-    padding: 4px 8px;
+    padding: var(--space-1) var(--space-2);
   }
   .desk .studioAgent[data-open="false"] .composer {
     padding-block: 1px;
@@ -2962,7 +2962,7 @@ dialog.pageDialog[open] {
     color: var(--wine);
   }
   .documentPrompts button {
-    font-size: 13px;
+    font-size: var(--text-sm);
     text-align: left;
     white-space: normal;
   }
@@ -2978,11 +2978,11 @@ dialog.pageDialog[open] {
 }
 .contractStyle {
   margin-top: 10px;
-  padding: 10px 12px;
-  border-radius: 7px;
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-sm);
   background: var(--blush);
   color: var(--wine);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .contractStyle summary {
   font-weight: 600;
@@ -2994,7 +2994,7 @@ dialog.pageDialog[open] {
   color: var(--ink);
 }
 .contractStyle button {
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 @media screen and (min-width: 1360px) {
   .desk:has(.studioAgent[data-side="true"]) .formatToggle {
