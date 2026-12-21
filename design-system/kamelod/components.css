@@ -1129,6 +1129,10 @@ progress::-moz-progress-bar {
   .collapse,
   .disclosure > .chevron,
   .cite {
+    transition: none;
+  }
+}
+
 /* Empty states: one headline, one line, one primary action. --------------- */
 .empty b {
   color: var(--ink);
@@ -1289,7 +1293,6 @@ progress::-moz-progress-bar {
     transition: none;
   }
 }
-
 
 /* Segmented control · a pressed button reads as the selected segment ------ */
 .segmented button[aria-pressed="true"] {
