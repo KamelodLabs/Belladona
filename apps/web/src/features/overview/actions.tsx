@@ -17,6 +17,10 @@ export function jobs(p: Record<string, string>): Job[] {
 export function persist(plan: Job[]) {
   prefs({ agentJobs: JSON.stringify(plan) });
 }
+export function jobStatus(j: Job) {
+  if (!j.paused) return "Programada";
+  return j.repeat === "Una vez" && j.ran ? "Completada" : "En pausa";
+}
 export function JobCard({ id }: { id: string }) {
   const { p, get, list, db } = useApp(),
     [editing, edit] = useState(false),
@@ -38,7 +42,7 @@ export function JobCard({ id }: { id: string }) {
           : d.type !== "agent-report"),
   );
   const blocked = missingScope(j, db.items);
-  const finished = j.paused && j.repeat === "Una vez" && j.ran;
+  const finished = jobStatus(j) === "Completada";
   return (
     <article className="actionBox stack">
       <div className="between">
@@ -46,9 +50,7 @@ export function JobCard({ id }: { id: string }) {
           <CalendarClock />
           {j.repeat}
         </span>
-        <span className="pill">
-          {finished ? "Completada" : j.paused ? "En pausa" : "Programada"}
-        </span>
+        <span className="pill">{jobStatus(j)}</span>
       </div>
       {blocked && (
         <p role="alert">

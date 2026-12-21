@@ -726,3 +726,39 @@
   margin-block: 6px;
   padding: 10px;
 }
+.sessionFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+.sessionFilters select,
+.memoryEntry textarea {
+  width: 100%;
+}
+.memoryEntry {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.memoryEntry summary {
+  cursor: pointer;
+  padding-block: 8px;
+}
+.operationReview {
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.operationReview dl {
+  margin: 0;
+}
+.operationReview dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.operationReview dd {
+  margin: 4px 0 10px;
+  white-space: pre-wrap;
+}

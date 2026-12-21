@@ -39,6 +39,11 @@ test("programación vencida se ejecuta una vez", async ({ page: p }) => {
   await p.locator("[name=next]").fill("2025-01-01T09:00");
   await click(p, "Programar");
   await expect(p.locator("dialog")).toContainText("Ver informe");
+  const jobs = p.getByLabel(/Encargos ·/);
+  await jobs.selectOption("En pausa");
+  await expect(p.locator("dialog")).toContainText("Sin encargos");
+  await jobs.selectOption("Completada");
+  await expect(p.locator("dialog")).toContainText("Ver informe");
   await p.goto("/library");
   await expect(p.getByText(/Informe · Pendientes legales/)).toHaveCount(1);
 });
@@ -143,8 +148,16 @@ test("MCP descubre y adjunta solo tras autorizar", async ({ page: p }) => {
   await click(p, "Integraciones");
   await click(p, "Descubrir herramientas");
   await click(p, "consultar");
-  await click(p, "Autorizar y adjuntar resultado");
+  await click(p, "Revisar operación");
   await p.getByLabel("Folio de consulta").fill("EXP-10");
+  await click(p, "Revisar operación");
+  await expect(p.locator(".operationReview")).toContainText("EXP-10");
+  await click(p, "Cancelar solicitud");
+  await click(p, "Revisar operación");
+  await p.getByLabel("Folio de consulta").fill("EXP-11");
+  await expect(p.locator(".operationReview")).toHaveCount(0);
+  await p.getByLabel("Folio de consulta").fill("EXP-10");
+  await click(p, "Revisar operación");
   expect(called).toBe(0);
   await click(p, "Autorizar y adjuntar resultado");
   await expect(p.locator(".composer > textarea")).toHaveValue(/Fuente local/);
@@ -219,4 +232,44 @@ test("arrastre de varios archivos con ratón y persistencia", async ({
   await p.reload();
   await dest.locator(".grow").click();
   await expect(p.locator(".file")).toHaveCount(2);
+});
+test("la memoria se edita en su expediente y el formulario no cruza ámbitos", async ({
+  page: p,
+}) => {
+  await p.goto("/assistant/exp0");
+  await click(p, "Configurar agente");
+  const note = p.getByLabel("Nueva memoria");
+  await note.fill("Nota de prueba");
+  await click(p, "Recordar");
+  await p
+    .locator(".memoryEntry summary")
+    .filter({ hasText: "Nota de prueba" })
+    .click();
+  await p.getByLabel("Editar memoria").fill("Plazo confirmado");
+  await click(p, "Guardar memoria");
+  await note.fill("Texto provisional");
+  const scope = p.locator("dialog select").first();
+  await scope.selectOption("exp1");
+  await expect(note).toHaveValue("");
+  await expect(p.locator("dialog")).not.toContainText("Plazo confirmado");
+  await scope.selectOption("exp0");
+  await expect(p.locator("dialog")).toContainText("Plazo confirmado");
+});
+test("filtrar sesiones por expediente y actividad", async ({ page: p }) => {
+  await p.goto("/assistant/exp0");
+  await ask(p, "¿Cómo funciona la renovación?");
+  await expect(p.locator(".messages")).toContainText("30 días");
+  await click(p, "Historial");
+  const filters = p.locator(".sessionFilters select");
+  await filters.first().selectOption("exp1");
+  await filters.last().selectOption("chat");
+  await expect(p.locator("dialog")).not.toContainText(
+    "¿Cómo funciona la renovación?",
+  );
+  await filters.first().selectOption("exp0");
+  await expect(p.locator("dialog")).toContainText(
+    "¿Cómo funciona la renovación?",
+  );
+  await click(p, "Limpiar filtros");
+  await expect(filters.first()).toHaveValue("");
 });

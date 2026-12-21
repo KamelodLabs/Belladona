@@ -14,6 +14,14 @@ La inspección estática complementaria de frontend abarcó 931 archivos de Grok
 
 En 40a02e8 pasaron las 229 pruebas de navegador. Tras separar el botón de revisión del generador de acciones en 0270c99, pasaron los 58 casos afectados, 39 pruebas web, pnpm verify y pnpm smoke en copia limpia para los dos últimos comandos. El conjunto de herramientas omitió una prueba de rutas con UTF-8 inválido. La comprobación final recorrió 51 rutas a 360, 390, 768, 1280, 1440 y 1920 px sin desbordamiento horizontal de página. Registros locales en .cache/galeeuz con nombres saas-clean.log, menu-e3.log, saas-v3.log, saas-s3.log y responsive.jsonl.
 
+## Sesiones, memoria y autorización del agente
+
+El historial cruza contenido, expediente y tipo de actividad. Configurar agente permite corregir notas en su ámbito. Cambiar de ámbito descarta el texto provisional del formulario. Programaciones muestra los encargos del expediente activo y permite distinguir las ejecuciones completadas de las pausadas. En el agente general se consultan todos los encargos. El motor actual necesita el despacho abierto y recupera vencimientos al volver. No garantiza ejecución con todas las sesiones cerradas.
+
+La revisión de integraciones muestra la herramienta y los argumentos antes de pedir autorización. Cancelar o editar invalida la revisión. El ensayo usa una herramienta simulada. La autorización en el navegador no sustituye a la del servidor.
+
+Pasaron la compilación web, 34 pruebas de navegador del agente y 39 pruebas web. Registros locales en .cache/galeeuz con prefijo sess-. El cierre SaaS sigue requiriendo identidad y servicio gestionados, aislamiento de dos organizaciones y prueba de ejecución sin navegador.
+
 ## Registro histórico de /goal
 
 Integración de las unidades 0 a 11 en codex/galeeuz-integral-ux. Base 545c4bd, aplicación 11732e0, recorridos integrados 41f4b67. Consulta la [matriz de producto y evidencia](plataforma.md) para localizar la decisión y la prueba de cada unidad. El punto de reproducción es Expedientes, búsqueda por contacto0@example.test, anexo del expediente 0418, comentario, vuelta al filtro y entrega a otra pestaña.

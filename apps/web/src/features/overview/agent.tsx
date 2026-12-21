@@ -1,5 +1,5 @@
 import { useAgentService } from "./service";
-import { jobs, persist, JobCard } from "./actions";
+import { jobs, persist, JobCard, jobStatus } from "./actions";
 import { useEffect, useState } from "react";
 import { Clock3, Settings2, X } from "lucide-react";
 import { day, row, type Item } from "./model";
@@ -117,6 +117,7 @@ function Integrations({ insert }: { insert: (v: string) => void }) {
     [tool, pick] = useState(""),
     [status, say] = useState(""),
     [busy, wait] = useState(false);
+  const [review, prepare] = useState<Record<string, unknown>>();
   const selected = tools.find((item) => item.name === tool);
   const schema = selected?.inputSchema;
   const fields = Object.entries(schema?.properties ?? {});
@@ -174,7 +175,14 @@ function Integrations({ insert }: { insert: (v: string) => void }) {
         Revisa los datos antes de autorizar la operación. La herramienta puede
         modificar datos.
       </small>
-      <Btn className="outline" disabled={busy} onClick={() => run()}>
+      <Btn
+        className="outline"
+        disabled={busy}
+        onClick={() => {
+          prepare(undefined);
+          void run();
+        }}
+      >
         Descubrir herramientas
       </Btn>
       {tools.map((t) => (
@@ -184,6 +192,7 @@ function Integrations({ insert }: { insert: (v: string) => void }) {
           disabled={busy}
           aria-pressed={tool === t.name}
           onClick={() => {
+            prepare(undefined);
             pick(t.name);
             say("");
           }}
@@ -195,6 +204,7 @@ function Integrations({ insert }: { insert: (v: string) => void }) {
         (supported ? (
           <form
             key={tool}
+            onChange={() => prepare(undefined)}
             className="stack"
             onSubmit={(event) => {
               event.preventDefault();
@@ -215,7 +225,7 @@ function Integrations({ insert }: { insert: (v: string) => void }) {
                   ];
                 }),
               );
-              void run(args);
+              if (!busy) prepare(args);
             }}
           >
             <b>{tool}</b>
@@ -254,9 +264,49 @@ function Integrations({ insert }: { insert: (v: string) => void }) {
                 </label>
               );
             })}
-            <button type="submit" disabled={busy} className="primary">
-              Autorizar y adjuntar resultado
-            </button>
+            {!review ? (
+              <button type="submit" disabled={busy} className="primary">
+                Revisar operación
+              </button>
+            ) : (
+              <section
+                className="operationReview stack"
+                aria-label="Solicitud de autorización"
+              >
+                <strong>Autorizar una ejecución de {tool}</strong>
+                {Object.keys(review).length ? (
+                  <dl>
+                    {Object.entries(review).map(([key, value]) => (
+                      <div key={key}>
+                        <dt>{key}</dt>
+                        <dd>{String(value)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <small>Sin argumentos</small>
+                )}
+                <small>
+                  Se enviarán estos argumentos a la herramienta. El resultado se
+                  añadirá a tu consulta sin enviarla.
+                </small>
+                <div className="flex">
+                  <Btn disabled={busy} onClick={() => prepare(undefined)}>
+                    Cancelar solicitud
+                  </Btn>
+                  <Btn
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => {
+                      prepare(undefined);
+                      void run(review);
+                    }}
+                  >
+                    Autorizar y adjuntar resultado
+                  </Btn>
+                </div>
+              </section>
+            )}
           </form>
         ) : (
           <p>
@@ -285,7 +335,7 @@ export function Controls({
   attach: (ids: string[]) => void;
 }) {
   const managed = useAgentService();
-  const { p, list } = useApp();
+  const { p, list, get } = useApp();
   const [tab, set] = useState(""),
     [scope, change] = useState(matter),
     [error, say] = useState("");
@@ -295,7 +345,19 @@ export function Controls({
     insert(v);
     set("");
   }
-  const pending = plan.filter((j) => !j.paused).length;
+  const [status, filter] = useState("");
+  const scoped = plan.filter((j) => !matter || j.matter === matter);
+  const pending = scoped.filter((j) => !j.paused).length;
+  const visible = scoped.filter(
+    (j) =>
+      !status ||
+      (status === "reports"
+        ? !j.reminder &&
+          j.result &&
+          get(j.result)?.kind === "doc" &&
+          !get(j.result)?.trash
+        : jobStatus(j) === status),
+  );
   return (
     <>
       <Btn
@@ -303,6 +365,7 @@ export function Controls({
         disabled={busy}
         onClick={() => {
           change(matter);
+          filter("");
           set("Programaciones");
         }}
       >
@@ -356,6 +419,7 @@ export function Controls({
                 «Recuerda que…».
               </small>
               <form
+                key={scope}
                 className="flex"
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -381,7 +445,35 @@ export function Controls({
               </form>
               {memories.map((m) => (
                 <div key={m} className="between line">
-                  {m}
+                  <details className="memoryEntry">
+                    <summary>{m}</summary>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const value = String(
+                          new FormData(event.currentTarget).get("value"),
+                        ).trim();
+                        if (value && value !== m)
+                          prefs({
+                            ["notes-" + scope]: JSON.stringify([
+                              ...new Set(
+                                memories.map((note) =>
+                                  note === m ? value : note,
+                                ),
+                              ),
+                            ]),
+                          });
+                      }}
+                    >
+                      <textarea
+                        name="value"
+                        aria-label="Editar memoria"
+                        defaultValue={m}
+                        required
+                      />
+                      <button>Guardar memoria</button>
+                    </form>
+                  </details>
                   <Btn
                     label="Olvidar"
                     onClick={() =>
@@ -448,7 +540,20 @@ export function Controls({
                   Programar
                 </button>
               </form>
-              {plan.map((j) => (
+              <label>
+                Encargos · {matter ? get(matter)?.name : "Todo el despacho"}
+                <select value={status} onChange={(e) => filter(e.target.value)}>
+                  <option value="">Todos ({scoped.length})</option>
+                  <option value="Programada">Programadas ({pending})</option>
+                  <option value="En pausa">En pausa</option>
+                  <option value="Completada">Completadas</option>
+                  <option value="reports">Con informe</option>
+                </select>
+              </label>
+              {!visible.length && (
+                <small role="status">Sin encargos en esta vista.</small>
+              )}
+              {visible.map((j) => (
                 <JobCard key={j.id} id={j.id} />
               ))}
             </>

@@ -465,10 +465,14 @@ export function Multi({
 export function Results() {
   const { db, get } = useApp();
   const [q, set] = useView<string>("results-history", "");
+  const [scope, changeScope] = useState("");
+  const [kind, changeKind] = useState("");
   const filtered = db.items.filter(
     (d) =>
       !d.trash &&
       ["review", "chat"].includes(d.kind) &&
+      (!scope || d.matter === scope) &&
+      (!kind || d.kind === kind) &&
       matchesRecord(q, d, get(d.client), [
         d.text,
         get(d.matter)?.name,
@@ -478,6 +482,34 @@ export function Results() {
   return (
     <div className="stack">
       <Find value={q} set={set} hint="Buscar por asunto, folio o contenido" />
+      <div className="sessionFilters">
+        <label>
+          Expediente
+          <Picker kind="case" value={scope} onChange={changeScope} />
+        </label>
+        <label>
+          Actividad
+          <select value={kind} onChange={(e) => changeKind(e.target.value)}>
+            <option value="">Toda</option>
+            <option value="chat">Conversaciones</option>
+            <option value="review">Revisiones</option>
+          </select>
+        </label>
+      </div>
+      <div className="between">
+        <small role="status">{filtered.length} resultados</small>
+        {(scope || kind || q) && (
+          <Btn
+            onClick={() => {
+              set("");
+              changeScope("");
+              changeKind("");
+            }}
+          >
+            Limpiar filtros
+          </Btn>
+        )}
+      </div>
       <Rows
         items={filtered}
         onSelect={(d) => {
