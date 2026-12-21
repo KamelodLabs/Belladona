@@ -1,3 +1,6 @@
+import { useAgentService } from "./service";
+import { SourcePassages, type Citation } from "./source-passages";
+import { ReviewChoices } from "./review-choices";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import type { Editor } from "@tiptap/react";
 import { closeHistory } from "@tiptap/pm/history";
@@ -87,7 +90,10 @@ function useCommandPosition(
 type Start = { state: Editor["state"]; doc: Item; slash: boolean };
 
 export function useDrafting(ed: Editor | null, doc: Item) {
-  const { p } = useApp();
+  const { p, list, get } = useApp();
+  const managed = useAgentService();
+  const [citation, cite] = useState<Citation>();
+  const [comparing, compare] = useState(false);
   const [start, capture] = useState<Start>();
   const [parked, park] = useState(false);
   const [adjusting, adjust] = useState(false);
@@ -98,13 +104,15 @@ export function useDrafting(ed: Editor | null, doc: Item) {
   const [busy, setBusy] = useState(false);
   const request = useRef<AbortController | null>(null);
   useEffect(() => () => request.current?.abort(), []);
-  function begin(slash = false) {
+  function begin(slash = false, source = false) {
     if (start) {
       park(false);
       panel.current?.querySelector("textarea")?.focus();
       return;
     }
     if (!ed?.isEditable || p.role === "Lector") return;
+    cite(undefined);
+    compare(source);
     capture({ state: ed.state, doc, slash });
     park(false);
     adjust(false);
@@ -126,6 +134,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
         .childCount === 1 &&
         original.length === to - from));
   const stale =
+    (!!citation && get(citation.file.id) !== citation.file) ||
     ed.state.doc !== start.state.doc ||
     start.doc !== doc ||
     !ed.isEditable ||
@@ -174,7 +183,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
     fail("");
     try {
       const result = await draftText(
-        p.ollama,
+        managed,
         text,
         original,
         controller.signal,
@@ -183,6 +192,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       if (result === original)
         fail("No se encontraron cambios. Ajusta la instrucción.");
       else {
+        cite(undefined);
         write(text);
         show(result);
         adjust(false);
@@ -191,7 +201,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       if (!controller.signal.aborted)
         fail(
           e instanceof TypeError
-            ? "No se pudo conectar con Ollama. Revisa la conexión e intenta de nuevo."
+            ? "El agente no está disponible. Revisa la conexión e intenta de nuevo."
             : e instanceof Error
               ? e.message
               : "No se pudo preparar la propuesta.",
@@ -229,7 +239,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
   const warning = reviewing ? revisionWarning(original, preview) : "";
   const localLiteral = isLiteral(instruction);
   const starters = original
-    ? p.ollama
+    ? managed
       ? [
           ["Ortografía", "Corrige solo la ortografía y la puntuación."],
           ["Acortar", "Acorta el texto sin cambiar su alcance jurídico."],
@@ -246,26 +256,26 @@ export function useDrafting(ed: Editor | null, doc: Item) {
     : [
         [
           "Antecedentes",
-          p.ollama
+          managed
             ? "Redacta un antecedente con estos hechos: "
             : "Escribe: Antecedentes. ",
         ],
         [
           "Objeto",
-          p.ollama
+          managed
             ? "Redacta la cláusula de objeto para: "
             : "Escribe: El objeto del presente acuerdo es ",
         ],
         [
           "Vigencia",
-          p.ollama
+          managed
             ? "Redacta una cláusula de vigencia con estos plazos: "
             : "Escribe: La vigencia del acuerdo será de ",
         ],
       ];
   function fill(text: string) {
     fail("");
-    if (original && !p.ollama && !isLiteral(text)) {
+    if (original && !managed && !isLiteral(text)) {
       void propose(text);
       return;
     }
@@ -304,13 +314,43 @@ export function useDrafting(ed: Editor | null, doc: Item) {
           formato.
         </small>
       ) : null}
-      {safe && original && (
+      {safe && original && !reviewing && (
         <div className="pre">
           <small>Original</small>
-          {reviewing ? <del>{original}</del> : original}
+          {original}
         </div>
       )}
-      {reviewing && <small>Propuesta · puedes editarla</small>}
+      {safe && original && doc.matter && !reviewing && !stale && !busy && (
+        <SourcePassages
+          initial={comparing}
+          files={list("doc").filter(
+            (f) =>
+              f.matter === doc.matter && f.id !== doc.id && !!f.text?.trim(),
+          )}
+          choose={(ref) => {
+            cite(ref);
+            show(ref.text);
+            adjust(false);
+            fail("");
+          }}
+        />
+      )}
+      {reviewing && citation && !stale && (
+        <small className="citationOrigin">
+          Texto de referencia · {citation.file.name} · línea {citation.line}
+        </small>
+      )}
+      {reviewing && !stale && safe && original && (
+        <ReviewChoices
+          parked={parked}
+          editor={editor}
+          from={from}
+          original={original}
+          value={preview}
+          update={show}
+        />
+      )}
+      {reviewing && <small>Resultado editable · sin aplicar</small>}
     </div>
   );
   const footer = reviewing ? (
@@ -324,7 +364,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
         <Btn onClick={() => adjust(true)}>Ajustar instrucción</Btn>
         <Btn
           className="primary"
-          disabled={stale || !preview.trim()}
+          disabled={stale || !preview.trim() || preview === original}
           onClick={apply}
         >
           Aplicar propuesta
@@ -340,6 +380,9 @@ export function useDrafting(ed: Editor | null, doc: Item) {
           role="group"
           aria-label={original ? "Acciones de selección" : "Iniciar texto"}
         >
+          {original && !busy && (
+            <Btn onClick={() => show(original)}>Editar una copia</Btn>
+          )}
           {starters.map(([name, text]) => (
             <Btn key={name} onClick={() => fill(text)}>
               {name}
@@ -350,14 +393,12 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       <div className="between">
         <small>
           {localLiteral
-            ? "Texto literal · Sin envío al modelo."
-            : p.ollama
-              ? "Ollama · " +
-                p.ollama +
-                " · Al solicitar la propuesta se enviarán solo la instrucción y la selección."
+            ? "Texto literal · Sin enviar al agente."
+            : managed
+              ? "Al solicitar la propuesta se enviarán solo la instrucción y la selección."
               : original
-                ? "Sin IA · Simplificar cambia expresiones como «con el objeto de» por «para»."
-                : "Sin IA · Usa «Escribe: texto»."}
+                ? "Simplificar cambia expresiones como «con el objeto de» por «para»."
+                : "Usa «Escribe: texto»."}
         </small>
         <Btn
           className="primary"
@@ -381,6 +422,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       close,
       busy,
       reviewing,
+      hasSelection: !!original,
       propose,
       value: reviewing ? preview : instruction,
       change: reviewing
@@ -389,7 +431,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
             fail("");
             write(value);
           },
-      placeholder: p.ollama
+      placeholder: managed
         ? "Describe el cambio"
         : original
           ? "Escribe: texto de reemplazo"

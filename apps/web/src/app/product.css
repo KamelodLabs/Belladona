@@ -1,38 +1,3 @@
-/* Galeeuz · KDL A2 */
-:root[data-theme] {
-  --wine: #782842;
-  --accent: #8b3654;
-  --blush: #f6ebee;
-  --soft: #f7f7f6;
-  --paper: #fff;
-  --muted: #64646c;
-  --rule: #e6e5e5;
-  --ink: #25232a;
-  --hover: #f0efee;
-  --focus: #954266;
-  --danger: #ab2b26;
-  --green: #176953;
-  --info: #355e90;
-  --shadow: 0 8px 26px #29122409, 0 1px 4px #29122408;
-  --space: var(--space-md);
-  --round: var(--radius-control);
-}
-:root[data-theme="dark"] {
-  color-scheme: dark;
-  --wine: #f2aec6;
-  --accent: #ec9fba;
-  --blush: #452d39;
-  --paper: #212126;
-  --soft: #19191d;
-  --ink: #f5f3f5;
-  --muted: #bbb8c0;
-  --rule: #3b3a42;
-  --hover: #303036;
-  --focus: #efa8bf;
-  --danger: #ff9990;
-  --green: #86d6b2;
-  --info: #a3cbff;
-}
 :root[data-density="compact"] {
   --space: 10px;
 }
@@ -127,7 +92,7 @@ button:hover:not(:disabled),
 .outline:hover,
 nav a:hover,
 .account a:hover {
-  background: var(--hover);
+  background: var(--material-fill);
 }
 button[aria-pressed="true"],
 .active {
@@ -135,23 +100,10 @@ button[aria-pressed="true"],
   color: var(--wine);
   font-weight: 620;
 }
-.primary,
-.primary:hover:not(:disabled) {
-  background: #762842;
-  color: white;
-  border-color: #71243f;
-  box-shadow:
-    inset 0 1px #ffffff1a,
-    0 1px 2px #2d112015;
-  padding: 8px 14px;
-}
-.primary:hover:not(:disabled) {
-  background: #913953;
-}
 .outline {
   background: var(--paper);
   border-color: var(--rule);
-  box-shadow: 0 1px 2px #21151e06;
+  box-shadow: 0 1px 2px var(--hairline);
 }
 button:has(> svg:only-child) {
   padding: 7px;
@@ -569,9 +521,6 @@ tr:hover td {
   border: 0;
   min-height: 0;
 }
-.brandrow {
-  padding: 0 5px;
-}
 .wordmark {
   color: var(--wine);
   font: 650 22px var(--kdl-identity-font-display);
@@ -622,9 +571,7 @@ tr:hover td {
   text-transform: uppercase;
   letter-spacing: 1.15px;
 }
-.sidebar .recent {
-  font-size: 13px;
-}
+
 .count {
   margin-left: auto;
   background: var(--blush);
@@ -663,7 +610,7 @@ tr:hover td {
   background: var(--paper);
   border: 1px solid var(--rule);
   border-radius: 17px;
-  box-shadow: 0 1px 4px #20162403;
+  box-shadow: 0 1px 4px var(--hairline);
   overflow: auto;
 }
 header {
@@ -705,19 +652,10 @@ main > section {
   }
   .mini
     .sidebar
-    :is(
-      span,
-      kbd,
-      .count,
-      .group,
-      .recent,
-      .account button,
-      .account svg,
-      .wordmark
-    ) {
+    :is(span, kbd, .count, .group, .account button, .account svg, .wordmark) {
     display: none;
   }
-  .mini .sidebar :is(a, button, .brandrow) {
+  .mini .sidebar :is(a, button) {
     justify-content: center;
   }
 }
@@ -749,10 +687,10 @@ dialog {
   padding: 0;
   width: min(520px, 94vw);
   max-height: 88dvh;
-  box-shadow: 0 30px 90px #15081522;
+  box-shadow: 0 30px 90px var(--rule);
 }
 dialog::backdrop {
-  background: #22192542;
+  background: var(--scrim);
   backdrop-filter: blur(3px);
 }
 .checklist {
@@ -786,18 +724,6 @@ dialog::backdrop {
   padding: 20px 24px 16px;
   overflow: auto;
   gap: 16px;
-}
-.fresh {
-  padding-top: clamp(52px, 14vh, 180px);
-  gap: 28px;
-  background: radial-gradient(
-    ellipse at 50% 27%,
-    color-mix(in srgb, var(--blush) 39%, transparent),
-    transparent 56%
-  );
-}
-.greet {
-  text-align: center;
 }
 .greet .emblem {
   height: 50px;
@@ -840,33 +766,6 @@ dialog::backdrop {
   padding: 12px 18px;
   max-width: 85%;
   margin: 0 0 16px auto;
-}
-.composer {
-  background: var(--paper);
-  padding: 14px;
-  border: 1px solid color-mix(in srgb, var(--ink) 17%, transparent);
-  border-radius: 21px;
-  box-shadow: var(--shadow);
-}
-.composer > textarea {
-  width: 100%;
-  padding: 5px 7px;
-  resize: none;
-  font-size: 16px;
-  border: 0;
-  min-height: 65px;
-}
-.composer select {
-  max-width: 180px;
-  background: var(--soft);
-  border: 0;
-  font-size: 13px;
-}
-.composer .send {
-  border-radius: 50%;
-  width: 36px;
-  height: 36px;
-  min-height: 36px;
 }
 .center {
   text-align: center;
@@ -954,7 +853,7 @@ dialog::backdrop {
 }
 .task.dragging {
   z-index: 3;
-  box-shadow: 0 12px 35px #28141f33;
+  box-shadow: 0 12px 35px var(--rule);
   opacity: 0.93;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -1061,52 +960,6 @@ dialog::backdrop {
 .file .grow {
   user-select: none;
 }
-.orb {
-  display: block;
-  width: clamp(120px, 20vh, 200px);
-  height: auto;
-  margin: 0 auto 12px;
-  border-radius: 50%;
-  background: radial-gradient(
-    circle at center,
-    #dc89ac 0%,
-    #95335e 22%,
-    #3e0e25 46%,
-    transparent 52%
-  );
-  filter: drop-shadow(0 12px 28px #ac486638);
-}
-.conversation.fresh {
-  padding-top: clamp(12px, 8vh, 100px);
-  gap: clamp(20px, 5vh, 60px);
-  background: radial-gradient(
-    ellipse at 50% 28%,
-    color-mix(in srgb, var(--blush) 50%, transparent),
-    transparent 56%
-  );
-}
-.greet h2 {
-  font-weight: 500;
-}
-.agentDock {
-  position: fixed;
-  z-index: 4;
-  right: 10px;
-  top: 45%;
-  background: var(--paper);
-  box-shadow: var(--shadow);
-  border: 1px solid var(--rule);
-  padding: 5px 2px;
-  border-radius: 24px;
-}
-.agentDock .orb,
-.working .orb {
-  width: 36px;
-  margin: 0;
-}
-.embedded .orb {
-  width: 84px;
-}
 .working {
   display: flex;
   align-items: center;
@@ -1121,24 +974,11 @@ dialog::backdrop {
   display: block;
   padding: 5px;
 }
-.composer > textarea {
-  field-sizing: content;
-  max-height: 24vh;
-}
-.composer .between {
-  row-gap: 6px;
-}
-.composer .flex {
-  gap: 3px;
-}
 .composer .flex select {
   max-width: 145px;
 }
 .composer button {
   padding: 8px;
-}
-.composer .send {
-  border-radius: 50%;
 }
 @media (max-width: 900px) {
   .agentDock {
@@ -1267,13 +1107,11 @@ dialog::backdrop {
 }
 /* Transfer the ring only for a single text entry, never for sibling actions. */
 @supports selector(:has(> input:focus-visible)) {
-  .find:has(> input:focus-visible),
-  .composer:has(> textarea:focus-visible) {
+  .find:has(> input:focus-visible) {
     outline: 2px solid var(--focus);
     outline-offset: -1px;
   }
-  .find > input:focus-visible,
-  .composer > textarea:focus-visible {
+  .find > input:focus-visible {
     outline: none;
   }
 }

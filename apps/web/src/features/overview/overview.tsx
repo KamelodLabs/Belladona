@@ -1,5 +1,7 @@
 "use client";
 import { DocumentReader, isBinary } from "./reader";
+
+import { AgentService } from "./service";
 import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -19,12 +21,10 @@ import {
   Files,
   ListChecks,
   Workflow,
-  Star,
   Clock3,
   Settings2,
   Menu,
   X,
-  ChevronRight,
   Bell,
   ArrowRight,
 } from "lucide-react";
@@ -37,19 +37,10 @@ import {
   open,
   prefs,
   retry,
+  toast,
 } from "./store";
 import { day } from "./model";
-import {
-  Modal,
-  Favorite,
-  A,
-  Btn,
-  Header,
-  Results,
-  Field,
-  Rows,
-  Question,
-} from "./ui";
+import { Modal, A, Btn, Header, Results, Field, Rows, Question } from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
 import { Records, Library } from "./records";
 import { Tools } from "./tools";
@@ -76,17 +67,86 @@ const links: [string, string, typeof Menu][] = [
   ["templates", "Plantillas", Files],
   ["forms", "Cuestionarios", ListChecks],
   ["flows", "Flujos de trabajo", Workflow],
-  ["favorites", "Favoritos", Star],
   ["history", "Historial", Clock3],
 ];
 function Route() {
-  const { page, id, current, list } = useApp();
+  const { page, id, current, list, tab, sub, path, get } = useApp();
+  const nested = get(tab);
+  const folder = get(sub);
+  const invalidNested =
+    tab &&
+    (() => {
+      if (page === "cases") {
+        if (
+          ![
+            "summary",
+            "docs",
+            "chats",
+            "reviews",
+            "tasks",
+            "activity",
+            "shared",
+          ].includes(tab)
+        )
+          return true;
+        return (
+          sub &&
+          (tab !== "docs" ||
+            folder?.kind !== "folder" ||
+            folder.trash ||
+            folder.matter !== id)
+        );
+      }
+      if (page === "compare")
+        return (
+          nested?.kind !== "doc" ||
+          nested.trash ||
+          (sub &&
+            sub !== "-1" &&
+            (!/^\d+$/.test(sub) || !current?.versions?.[Number(sub)]))
+        );
+      if (page === "reviews")
+        return (
+          id !== "new" ||
+          sub ||
+          !nested ||
+          nested.trash ||
+          !["case", "guide", "tool"].includes(nested.kind)
+        );
+      if (page === "assistant")
+        return (
+          sub ||
+          (id === "new"
+            ? !/^[a-f0-9-]{36}$/i.test(tab)
+            : nested?.kind !== "tool" || nested.trash)
+        );
+      return true;
+    })();
+  if (
+    invalidNested ||
+    path.split("/").length > 5 ||
+    path.includes("//") ||
+    (id && ["history", "lab", "calendar"].includes(page)) ||
+    (page === "compare" && id && (current?.kind !== "doc" || current.trash))
+  )
+    return (
+      <section>
+        <h1>Enlace incorrecto</h1>
+        <A to="/">Volver al inicio</A>
+      </section>
+    );
   if (
     id &&
     current &&
     ((page === "studio" && !["doc", "case"].includes(current.kind)) ||
       (page === "clients" && current.kind !== "client") ||
-      (page === "cases" && current.kind !== "case"))
+      (page === "library" && current.kind !== "folder") ||
+      (page === "cases" && current.kind !== "case") ||
+      (["forms", "templates", "tools", "guides", "flows", "reviews"].includes(
+        page,
+      ) &&
+        page !== current.kind + "s") ||
+      (page === "assistant" && !["chat", "case"].includes(current.kind)))
   )
     return (
       <section>
@@ -96,8 +156,12 @@ function Route() {
     );
   if (
     id &&
-    !current &&
+    (!current || current.trash) &&
+    !(id === "new" && ["reviews", "assistant"].includes(page)) &&
     [
+      "assistant",
+      "reviews",
+      "library",
       "clients",
       "cases",
       "studio",
@@ -138,22 +202,12 @@ function Route() {
       return <Tools />;
     case "settings":
       return <Settings />;
-    case "favorites":
     case "history":
-    case "recent":
       return (
         <>
-          <Header
-            title={
-              page === "history"
-                ? "Historial"
-                : page === "recent"
-                  ? "Recientes"
-                  : "Favoritos"
-            }
-          />
+          <Header title="Historial" />
           <section>
-            <Results mode={page} />
+            <Results />
           </section>
         </>
       );
@@ -164,8 +218,18 @@ function Route() {
           <section className="stack">
             <h2>Controles</h2>
             <div className="flex">
-              <Btn className="primary">Principal</Btn>
-              <Btn className="outline">Secundario</Btn>
+              <Btn
+                className="primary"
+                onClick={() => toast("Acción principal de prueba")}
+              >
+                Principal
+              </Btn>
+              <Btn
+                className="outline"
+                onClick={() => toast("Acción secundaria de prueba")}
+              >
+                Secundario
+              </Btn>
               <Btn disabled>Desactivado</Btn>
               <span className="pill">Revisión</span>
               <Btn onClick={() => open("create")}>Diálogo</Btn>
@@ -216,8 +280,6 @@ function ContextPanel() {
       : d?.name ||
         {
           history: "Historial",
-          favorites: "Favoritos",
-          recent: "Recientes",
           compare: "Comparar versiones",
         }[kind] ||
         "Detalle";
@@ -225,8 +287,8 @@ function ContextPanel() {
     <Modal key={kind + id} title={heading} exit={dismiss} drawer>
       {kind === "compare" ? (
         <Compare selection={ids || []} />
-      ) : ["history", "favorites", "recent"].includes(kind) ? (
-        <Results mode={kind} />
+      ) : kind === "history" ? (
+        <Results />
       ) : kind === "ask" || kind === "chat" ? (
         <Chat
           inline
@@ -238,7 +300,6 @@ function ContextPanel() {
         d && (
           <>
             <div className="flex">
-              <Favorite d={d} />
               <Btn className="primary" onClick={() => visit(d)}>
                 {kind === "doc"
                   ? isBinary(d) || p.role === "Lector"
@@ -320,7 +381,9 @@ function Workspace() {
   const portal = page === "p";
   const firmLabel =
     p.firm + " · " + (p.role === "Lector" ? "Solo lectura" : "Demo");
-  const tiny = p.sidebar === "mini";
+  const [compactDesk, compact] = useState(true);
+  const writing = page === "studio" && current?.kind === "doc";
+  const tiny = writing ? compactDesk && !mobile : p.sidebar === "mini";
   useEffect(() => {
     document.documentElement.dataset.theme = p.theme;
     document.documentElement.dataset.density = p.density;
@@ -347,7 +410,15 @@ function Workspace() {
       window.removeEventListener("keydown", key);
     };
   }, [page, p.theme, p.density, portal]);
-  if (portal) return <Portal />;
+  if (portal)
+    return /^\/p\/[^/]+$/.test(path) ? (
+      <Portal key={path} />
+    ) : (
+      <main id="main-content" className="portal stack">
+        <h1>Enlace inválido</h1>
+        <p>Solicita un enlace nuevo al despacho.</p>
+      </main>
+    );
   if (
     [
       "login",
@@ -375,7 +446,12 @@ function Workspace() {
   );
   return (
     <div
-      className={"shell " + (tiny ? "mini " : "") + (mobile ? "opened" : "")}
+      className={
+        "shell " +
+        (writing ? "writingShell " : "") +
+        (tiny ? "mini " : "") +
+        (mobile ? "opened" : "")
+      }
     >
       {mobile && (
         <Btn
@@ -390,46 +466,45 @@ function Workspace() {
           if ((e.target as Element).closest("a")) set(false);
         }}
       >
-        <div className="between brandrow">
-          <A to="/" className="wordmark">
-            <Brand />
-            <span>Galeeuz</span>
-          </A>
+        <div className="sidebarControls">
           <Btn
             label="Cambiar barra lateral"
             onClick={() => {
               set(false);
-              prefs({ sidebar: tiny ? "full" : "mini" });
+              if (writing) compact(!tiny);
+              else prefs({ sidebar: tiny ? "full" : "mini" });
             }}
           >
             <PanelLeft />
           </Btn>
-        </div>
-        <div className="navtop">
-          <Btn
-            className="primary"
-            label="Crear nuevo"
-            disabled={p.role === "Lector"}
-            onClick={() => {
-              set(false);
-              open("create", {
-                matter: current?.kind === "case" ? current.id : current?.matter,
-                parent: current?.kind === "client" ? current.id : undefined,
-              });
-            }}
-          >
-            <Plus />
-            <span>Crear nuevo</span>
-          </Btn>
+          <div className="navtop">
+            <Btn
+              className="primary"
+              label="Crear nuevo"
+              disabled={p.role === "Lector"}
+              onClick={() => {
+                set(false);
+                open("create", {
+                  matter:
+                    current?.kind === "case" ? current.id : current?.matter,
+                  parent: current?.kind === "client" ? current.id : undefined,
+                });
+              }}
+            >
+              <Plus />
+              <span>Crear nuevo</span>
+            </Btn>
+          </div>
         </div>
         <nav>
+          <small className="group">Trabajo</small>
           {links
-            .filter(([key], i) => i < 6 || key === "tools")
+            .filter((_, i) => i < 6)
             .map(([key, label, I]) => (
               <A
                 key={key}
                 to={"/" + key}
-                className={group === key ? "active" : ""}
+                className={page === key ? "active" : ""}
               >
                 <I aria-label={label} />
                 <span>{label}</span>
@@ -438,34 +513,21 @@ function Workspace() {
                 )}
               </A>
             ))}
-          <small className="group">Accesos rápidos</small>
-          <Btn
-            label="Favoritos"
-            onClick={() => {
-              set(false);
-              inspect("favorites");
-            }}
-          >
-            <Star />
-            <span>Favoritos</span>
-          </Btn>
-          <Btn
-            label="Recientes"
-            onClick={() => {
-              set(false);
-              inspect("recent");
-            }}
-          >
-            <Clock3 />
-            <span>Recientes</span>
-          </Btn>
-          {list("case")
-            .filter((d) => d.star)
-            .slice(0, 3)
-            .map((d) => (
-              <A key={d.id} to={"/cases/" + d.id} className="recent">
-                <ChevronRight />
-                <span className="clip">{d.name}</span>
+          <small className="group">Revisión</small>
+          {links
+            .filter(([k]) => ["reviews", "compare"].includes(k))
+            .map(([k, title, Icon]) => (
+              <A key={k} to={"/" + k} className={page === k ? "active" : ""}>
+                <Icon aria-label={title} />
+                <span>{title}</span>
+              </A>
+            ))}
+          {links
+            .filter(([k]) => k === "tools")
+            .map(([k, title, Icon]) => (
+              <A key={k} to={"/" + k} className={page === k ? "active" : ""}>
+                <Icon aria-label={title} />
+                <span>{title}</span>
               </A>
             ))}
         </nav>
@@ -551,6 +613,15 @@ function Workspace() {
         </div>
       )}
       <main id="main-content">
+        {writing && (
+          <Btn
+            className="deskMenu"
+            label="Menú del despacho"
+            onClick={() => set(!mobile)}
+          >
+            <Menu />
+          </Btn>
+        )}
         <div className="mobile between">
           <Btn label="Abrir navegación" onClick={() => set(true)}>
             <Menu />
@@ -603,6 +674,7 @@ function Workspace() {
           </Btn>
         )}
         <ContextPanel />
+
         <div className="bottom">
           {links
             .slice(0, 6)
@@ -630,7 +702,12 @@ export function Overview() {
     );
   return (
     <>
-      <Workspace />
+      <AgentService
+        key={state.path.startsWith("/p/") ? "portal" : "workspace"}
+        enabled={!state.path.startsWith("/p/")}
+      >
+        <Workspace />
+      </AgentService>
       <Question />
       {!state.path.startsWith("/p/") && (
         <Dialog key={state.modal?.action + String(state.modal?.id)} />

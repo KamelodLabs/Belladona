@@ -1,3 +1,4 @@
+import { useView } from "./view";
 import { useState } from "react";
 import {
   prefs,
@@ -9,7 +10,7 @@ import {
   save,
   askText,
 } from "./store";
-import { row, fold } from "./model";
+import { row, fold, dataKey } from "./model";
 import { A, Btn, Field, Header, Edit, Find } from "./ui";
 import { Activity } from "./records";
 const sections: Record<string, [string, ...[string, string, string?][]]> = {
@@ -57,15 +58,23 @@ const sections: Record<string, [string, ...[string, string, string?][]]> = {
   team: ["Miembros"],
   activity: ["Actividad y auditoría"],
   integrations: ["Integraciones"],
-  usage: ["Consumo y proveedores"],
+  usage: ["Actividad del despacho"],
   data: ["Privacidad y datos"],
   support: ["Soporte", ["subject", "Asunto"], ["message", "Mensaje"]],
 };
 export function Settings() {
   const { id = "account", p, list, db } = useApp();
   const reader = p.role === "Lector";
-  const [q, set] = useState("");
-  const [title, ...fields] = sections[id] || sections.account;
+  const [q, set] = useView<string>("settingsQuery", "");
+  if (!Object.hasOwn(sections, id))
+    return (
+      <section>
+        <h1>Sección de configuración no disponible</h1>
+        <A to="/settings">Volver a configuración</A>
+      </section>
+    );
+  const [title, ...fields] = sections[id];
+  const shared = ["assistant", "support"].includes(id);
   const matches = Object.entries(sections).filter(([, v]) =>
     fold(v.join(" ")).includes(fold(q.trim())),
   );
@@ -92,14 +101,24 @@ export function Settings() {
           )}
         </nav>
         <div className="stack" key={id}>
-          <h2>{title}</h2>
+          <div className="settingsContext">
+            <small>
+              {p.firm} · {p.role}
+            </small>
+            <h2>{title}</h2>
+            <span>
+              {shared ? "Configuración del despacho" : "Sesión local"} ·{" "}
+              {reader ? "Perfil de lectura" : p.name}
+            </span>
+          </div>
           <small>
             Preferencias locales de demostración. Los servicios externos,
             identidad y permisos están simulados.
           </small>
           {reader && (
             <small>
-              Solo lectura. Puedes cambiar el rol simulado en{" "}
+              Solo lectura para los datos del despacho. Puedes cambiar tus
+              preferencias personales y el rol simulado en{" "}
               <A to="/settings/firm">Despacho</A>.
             </small>
           )}
@@ -130,8 +149,12 @@ export function Settings() {
                 const values = Object.fromEntries(
                   new FormData(e.currentTarget),
                 ) as Record<string, string>;
+                if (reader && shared) return;
+                if (reader && id === "firm") {
+                  prefs({ role: values.role });
+                  return;
+                }
                 if (id === "support") {
-                  if (reader) return;
                   save(
                     row("event", values.subject, { text: values.message }),
                     "Solicitud registrada localmente",
@@ -143,39 +166,50 @@ export function Settings() {
                 toast("Preferencias guardadas");
               }}
             >
-              {fields.map(([name, label, opt]) => (
-                <Field
-                  key={name}
-                  required={[
-                    "name",
-                    "email",
-                    "firm",
-                    "message",
-                    "subject",
-                  ].includes(name)}
-                  name={name}
-                  title={label}
-                  type={name === "email" ? "email" : "text"}
-                  options={opt?.split("|").map((v): [string, string] => [
-                    v,
-                    (
-                      {
-                        light: "Claro",
-                        dark: "Oscuro",
-                        standard: "Normal",
-                        compact: "Compacta",
-                      } as Record<string, string>
-                    )[v] || v,
-                  ])}
-                  value={p[name]}
-                  area={["message", "instructions"].includes(name)}
-                />
-              ))}
+              {fields.map(([name, label, opt]) => {
+                const input = (
+                  <Field
+                    key={name}
+                    required={[
+                      "name",
+                      "email",
+                      "firm",
+                      "message",
+                      "subject",
+                    ].includes(name)}
+                    name={name}
+                    title={label}
+                    type={name === "email" ? "email" : "text"}
+                    options={opt?.split("|").map((v): [string, string] => [
+                      v,
+                      (
+                        {
+                          light: "Claro",
+                          dark: "Oscuro",
+                          standard: "Normal",
+                          compact: "Compacta",
+                        } as Record<string, string>
+                      )[v] || v,
+                    ])}
+                    value={p[name]}
+                    area={["message", "instructions"].includes(name)}
+                  />
+                );
+                return reader &&
+                  (shared || (id === "firm" && name !== "role")) ? (
+                  <fieldset
+                    key={name}
+                    disabled
+                    style={{ border: 0, margin: 0, padding: 0, minWidth: 0 }}
+                  >
+                    {input}
+                  </fieldset>
+                ) : (
+                  input
+                );
+              })}
               {id !== "style" && id !== "notifications" && (
-                <button
-                  className="primary"
-                  disabled={reader && id === "support"}
-                >
+                <button className="primary" disabled={reader && shared}>
                   {id === "support"
                     ? "Registrar solicitud"
                     : "Guardar preferencias"}
@@ -185,6 +219,10 @@ export function Settings() {
           )}
           {id === "team" && (
             <>
+              <small>
+                Los integrantes solo se registran en este navegador. No se
+                envían invitaciones.
+              </small>
               <Btn
                 className="primary"
                 disabled={reader}
@@ -231,6 +269,7 @@ export function Settings() {
                       : "Simular conexión con ") + n
                   }
                   aria-pressed={!!p[n]}
+                  disabled={reader}
                   className="outline"
                   onClick={() => prefs({ [n]: p[n] ? "" : "on" })}
                 >
@@ -240,27 +279,31 @@ export function Settings() {
             ))}
           {id === "usage" && (
             <>
-              <article>
-                {list("chat").reduce(
-                  (n, c) => n + (c.messages?.length || 0),
-                  0,
-                )}{" "}
-                consultas simuladas · {list("review").length} revisiones · $0
-                MXN
-              </article>
-              <small>
-                Proveedor simulado. Esta selección no cambia el motor ni las
-                conexiones locales del agente.
-              </small>
-              {["Local", "OpenAI", "Anthropic", "Google"].map((n) => (
-                <Btn
-                  key={n}
-                  aria-pressed={(p.provider || "Local") === n}
-                  onClick={() => prefs({ provider: n })}
-                >
-                  {n}
-                </Btn>
-              ))}
+              <dl className="usageSummary">
+                {[
+                  [
+                    "Consultas",
+                    list("chat").reduce(
+                      (total, chat) => total + (chat.messages?.length ?? 0),
+                      0,
+                    ),
+                  ],
+                  ["Conversaciones", list("chat").length],
+                  [
+                    "Informes",
+                    list("doc").filter((doc) => doc.type === "agent-report")
+                      .length,
+                  ],
+                  ["Revisiones", list("review").length],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <A to="/assistant">Abrir agente</A>
+              <A to="/reviews">Ver revisiones</A>
             </>
           )}
           {id === "data" && (
@@ -275,8 +318,20 @@ export function Settings() {
                       "",
                       true,
                     )
-                  )
-                    download("galeeuz.json", JSON.stringify(db));
+                  ) {
+                    const snapshot = JSON.stringify(db);
+                    try {
+                      if (localStorage.getItem(dataKey) !== snapshot)
+                        return toast(
+                          "Los datos o permisos cambiaron. Revisa la configuración antes de exportar.",
+                        );
+                    } catch {
+                      return toast(
+                        "No se pudo verificar el almacenamiento local. Vuelve a intentarlo.",
+                      );
+                    }
+                    download("galeeuz.json", snapshot);
+                  }
                 }}
               >
                 Exportar registros sin originales binarios
@@ -297,11 +352,27 @@ export function Settings() {
   );
 }
 export function Access() {
+  const { page } = useApp();
+  return <AccessForm key={page} />;
+}
+function AccessForm() {
   const { page, p: saved } = useApp();
   const [draft, setDraft] = useState<Record<string, string>>({});
   const p = { ...saved, ...draft };
   const [step, set] = useState(0);
   const onboarding = page === "onboarding";
+  if (onboarding && saved.role === "Lector")
+    return (
+      <main className="portal stack" id="main-content">
+        <h1>Configuración del despacho</h1>
+        <p>
+          Tu rol de lectura permite consultar el espacio. Para configurar el
+          despacho, cambia el rol simulado.
+        </p>
+        <A to="/settings/firm">Cambiar rol simulado</A>
+        <A to="/">Ir al despacho</A>
+      </main>
+    );
   const titles: Record<string, string> = {
     login: "Iniciar sesión",
     signup: "Crear cuenta",
@@ -400,7 +471,7 @@ export function Access() {
                   Crear expediente
                 </Btn>
                 <A to="/library">Incorporar documentos</A>
-                <A to="/settings/team">Invitar equipo</A>
+                <A to="/settings/team">Añadir integrantes de prueba</A>
               </>
             )
           ) : (

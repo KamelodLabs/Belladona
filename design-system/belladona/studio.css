@@ -1,0 +1,180 @@
+/* ==========================================================================
+   Galeeuz · Cross-surface Apple polish
+   Aligns the editor chrome and floating agent affordances with the new
+   light, hairline-driven product layer without touching editor mechanics.
+   ========================================================================== */
+
+/* Floating agent affordance: a glass circle in the corner, not a side tab. */
+.agentDock {
+  top: auto;
+  right: 20px;
+  bottom: 22px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  padding: 0;
+  border: 1px solid var(--hairline);
+  border-radius: 50%;
+  background: var(--paper);
+  box-shadow: var(--shadow-md);
+}
+
+.agentDock:hover {
+  background: var(--paper);
+  box-shadow: var(--shadow-lg);
+}
+
+.agentDock .orb {
+  width: 26px;
+  height: 26px;
+}
+
+/* Studio chrome: light translucent toolbar instead of the legacy dark bar. */
+.shell:has(.studioHeader) .studioHeader,
+.shell.writingShell:has(.studioHeader) .studioHeader {
+  min-height: 56px;
+  border-bottom: 1px solid var(--hairline);
+  background: var(--material-bar);
+  color: var(--ink);
+  backdrop-filter: saturate(180%) blur(22px);
+  -webkit-backdrop-filter: saturate(180%) blur(22px);
+}
+
+.shell:has(.studioHeader) .studioHeader .documentTitle a,
+.shell.writingShell .studioHeader .documentTitle a {
+  color: var(--muted);
+}
+
+.shell:has(.studioHeader) .studioHeader .documentTitle h1,
+.shell.writingShell .studioHeader .documentTitle h1 {
+  color: var(--ink);
+  font-weight: 600;
+  letter-spacing: -0.02em;
+}
+
+.shell:has(.studioHeader)
+  .studioHeader
+  :is(.documentStart, .flex)
+  > button:not(:hover),
+.shell.writingShell
+  .studioHeader
+  :is(.documentStart, .flex)
+  > button:not(:hover),
+.shell.writingShell main:has(.studioHeader) .deskMenu:not(:hover) {
+  color: var(--ink);
+  background: transparent;
+}
+
+.shell:has(.studioHeader)
+  .studioHeader
+  :is(.documentStart, .flex)
+  > button:hover,
+.shell.writingShell .studioHeader :is(.documentStart, .flex) > button:hover {
+  color: var(--ink);
+  background: var(--material-fill);
+}
+
+.shell:has(.studioHeader) .studioHeader .writingBar,
+.shell.writingShell .studioHeader .writingBar {
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--ink);
+}
+
+.shell:has(.studioHeader) .studioHeader .editorMenu,
+.shell.writingShell .studioHeader .editorMenu {
+  color: var(--ink);
+}
+
+.shell:has(.studioHeader)
+  .studioHeader
+  > .flex
+  > button[aria-label="Compartir"],
+.shell.writingShell
+  .studioHeader
+  > .flex
+  > button[aria-label="Compartir"]:not(:hover) {
+  border-radius: 10px;
+  background: var(--accent);
+  color: var(--on-accent);
+}
+
+.shell:has(.studioHeader)
+  .studioHeader
+  > .flex
+  > button[aria-label="Compartir"]:hover,
+.shell.writingShell
+  .studioHeader
+  > .flex
+  > button[aria-label="Compartir"]:hover {
+  background: color-mix(in srgb, var(--accent) 86%, var(--shade));
+  color: var(--on-accent);
+}
+
+@media screen and (max-width: 900px) {
+  .shell.writingShell .studioHeader {
+    background: var(--material-bar);
+    color: var(--ink);
+  }
+
+  .shell.writingShell .studioHeader .documentTitle h1,
+  .shell.writingShell
+    .studioHeader
+    :is(.documentStart, .flex)
+    > button:not(:hover) {
+    color: var(--ink);
+  }
+
+  .shell.writingShell .studioHeader .documentTitle a {
+    color: var(--muted);
+  }
+
+  .writingShell .mobile:has(+ .studioHeader) > button {
+    background: var(--paper);
+    color: var(--ink);
+  }
+}
+
+/* Editor workbench accents now follow the single blue accent. */
+.desk .workbench nav button[aria-pressed="true"] {
+  background: var(--blush);
+  color: var(--wine);
+}
+
+.desk .formatDesk .markRow button[aria-pressed="true"] {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.desk .mapDock .documentMap > .between b,
+.desk .stageBody h2 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+
+.editorMenu .documentGroup {
+  border-top: 1px solid var(--hairline);
+}
+.documentGroup summary,
+.editorMenu .documentGroup button {
+  width: 100%;
+  padding: var(--space-sm);
+  text-align: start;
+  justify-content: flex-start;
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+.documentGroup summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+.documentGroup summary:hover {
+  background: var(--material-fill);
+}
+@media (pointer: coarse) {
+  .documentGroup summary {
+    min-height: 44px;
+  }
+}

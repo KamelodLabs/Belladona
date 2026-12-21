@@ -5,17 +5,27 @@ import { useState } from "react";
 import { Copy, Link2, ExternalLink, Download } from "lucide-react";
 import {
   acceptsDelivery,
+  isCurrent,
   useApp,
   open,
   go,
   copy,
   save,
+  saveTogether,
   update,
   toast,
   download,
 } from "./store";
-import { publish, day, dateLabel, lines, row, linkStatus } from "./model";
-import { getFile, importFiles } from "./files";
+import {
+  type Item,
+  publish,
+  day,
+  dateLabel,
+  lines,
+  row,
+  linkStatus,
+} from "./model";
+import { discardUploads, getFile, importFiles } from "./files";
 import { Btn, Field, Multi, DialogActions, Modal, opts, Empty } from "./ui";
 export function ShareForm() {
   const { list, get, modal, p } = useApp();
@@ -24,7 +34,17 @@ export function ShareForm() {
   const [selected, set] = useState(
     existing?.ids || (modal?.parent ? [modal.parent] : []),
   );
+  const [previewSummary, showSummary] = useState(!!existing?.summary);
   const [created, done] = useState("");
+  const [preview, previewAs] = useState<{
+    recipient: string;
+    name: string;
+    date: string;
+    questions: string[];
+    request: string;
+    download: boolean;
+    code: boolean;
+  } | null>(null);
   if (p.role === "Lector")
     return <Modal title="Compartir">Tu perfil es de solo lectura.</Modal>;
   if (!matter || matter.kind !== "case" || matter.trash)
@@ -42,9 +62,14 @@ export function ShareForm() {
   return (
     <Modal title="Compartir con el cliente">
       <form
+        onChange={() => previewAs(null)}
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
+          if (existing && !isCurrent(existing))
+            return toast(
+              "El enlace cambió. Revisa los datos antes de actualizar.",
+            );
           const f = new FormData(e.currentTarget),
             v = (k: string) => String(f.get(k) || "");
           const share = {
@@ -86,8 +111,7 @@ export function ShareForm() {
               "Se quitaron documentos no disponibles. Revisa la selección.",
             );
           }
-          save(share, "Enlace preparado");
-          done(share.id);
+          if (save(share, "Enlace preparado")) done(share.id);
         }}
       >
         <b>{matter.name}</b>
@@ -107,7 +131,8 @@ export function ShareForm() {
           <input
             type="checkbox"
             name="summary"
-            defaultChecked={!!existing?.summary}
+            checked={previewSummary}
+            onChange={(e) => showSummary(e.target.checked)}
           />{" "}
           Incluir resumen del asunto
         </label>
@@ -124,7 +149,10 @@ export function ShareForm() {
               !pendingFields(d),
           )}
           selected={selected}
-          set={set}
+          set={(next) => {
+            previewAs(null);
+            set(next);
+          }}
         />
         <div className="pair">
           <label>
@@ -175,6 +203,81 @@ export function ShareForm() {
             ? "Se reemplazará el contenido del enlace existente."
             : "Cualquier persona con el enlace y su código, si lo defines, podrá ver el contenido en este navegador."}
         </small>
+        <Btn
+          className="outline"
+          aria-expanded={!!preview}
+          onClick={(e) => {
+            if (preview) {
+              previewAs(null);
+              return;
+            }
+            const form = e.currentTarget.form;
+            if (!form) return;
+            const values = new FormData(form);
+            const field = (key: string) => String(values.get(key) || "");
+            previewAs({
+              recipient: field("recipient"),
+              name: field("name"),
+              date: field("expires"),
+              questions: lines(get(field("form"))?.text),
+              request: values.has("upload")
+                ? field("request") || "Adjuntar archivos"
+                : "",
+              download: values.has("download"),
+              code: !!field("pin"),
+            });
+          }}
+        >
+          {preview
+            ? "Cerrar vista del cliente"
+            : "Vista del cliente antes de compartir"}
+        </Btn>
+        {preview && (
+          <div className="clientProof stack">
+            <small>
+              Vista previa local · {preview.code ? "Con código" : "Sin código"}{" "}
+              · {preview.download ? "Descarga permitida" : "Solo consulta"}
+            </small>
+            <h2>Hola, {preview.recipient}</h2>
+            <b>{preview.name}</b>
+            <small>Disponible hasta {dateLabel(preview.date)}</small>
+            {previewSummary && <p>{matter.text}</p>}
+            {publish(
+              list("doc").filter(
+                (d) => !pendingFields(d) && d.tag !== "Seguimiento",
+              ),
+              { matter: matter.id, ids: selected },
+            ).map((d) => (
+              <details key={d.id}>
+                <summary>{d.name}</summary>
+                <p className="pre">{d.text}</p>
+              </details>
+            ))}
+            {preview.request && <p>Archivos solicitados · {preview.request}</p>}
+            {preview.questions.map((q, i) => (
+              <p key={i}>
+                {i + 1}. {q}
+              </p>
+            ))}
+          </div>
+        )}
+        {(previewSummary || selected.length > 0) && (
+          <details>
+            <summary>Revisar el texto que verá el cliente</summary>
+            {previewSummary && (
+              <article>{matter.text || "Sin resumen"}</article>
+            )}
+            {publish(
+              list("doc").filter((d) => !pendingFields(d)),
+              { matter: matter.id, ids: selected },
+            ).map((copy) => (
+              <article key={copy.id}>
+                <b>{copy.name}</b>
+                <DocumentReader doc={copy} />
+              </article>
+            ))}
+          </details>
+        )}
         <DialogActions
           label={existing ? "Actualizar y publicar" : "Publicar enlace local"}
         />
@@ -291,47 +394,57 @@ export function Shared({ matter }: { matter: string }) {
             {d.file && (
               <Btn onClick={() => getFile(d, true)}>Descargar original</Btn>
             )}
-            {d.status !== "Aceptado" && (
-              <>
-                <Btn
-                  className="primary"
-                  onClick={() => {
-                    save({
-                      ...d,
-                      id: crypto.randomUUID(),
-                      kind: "doc",
-                      parent: undefined,
-                      status: "Recibido",
-                    });
-                    update(d.id, { status: "Aceptado" }, "Entrega archivada");
-                  }}
-                >
-                  Aceptar y archivar
-                </Btn>
-                <Btn
-                  onClick={async () => {
-                    const review = await askText("Motivo del cambio");
-                    if (review)
-                      update(
-                        d.id,
-                        { status: "Corregir", review },
-                        "Corrección solicitada",
-                      );
-                  }}
-                >
-                  Pedir corrección
-                </Btn>
-              </>
-            )}
-            {d.text && (
+            {p.role !== "Lector" &&
+              !["Aceptado", "Sustituido"].includes(d.status || "") && (
+                <>
+                  <Btn
+                    className="primary"
+                    onClick={() => {
+                      if (!isCurrent(d))
+                        return toast("La entrega cambió. Vuelve a revisarla.");
+                      saveTogether([
+                        {
+                          item: {
+                            ...d,
+                            id: crypto.randomUUID(),
+                            kind: "doc",
+                            parent: undefined,
+                            status: "Recibido",
+                          },
+                          event: "",
+                        },
+                        {
+                          item: { ...d, status: "Aceptado" },
+                          event: "Entrega archivada",
+                        },
+                      ]);
+                    }}
+                  >
+                    Aceptar y archivar
+                  </Btn>
+                  <Btn
+                    onClick={async () => {
+                      const review = await askText("Motivo del cambio");
+                      if (review)
+                        update(
+                          d.id,
+                          { status: "Corregir", review },
+                          "Corrección solicitada",
+                        );
+                    }}
+                  >
+                    Pedir corrección
+                  </Btn>
+                </>
+              )}
+            {p.role !== "Lector" && d.text && (
               <Btn
                 onClick={() => {
                   const doc = row("doc", "Borrador de respuestas", {
                     text: d.text,
                     matter,
                   });
-                  save(doc);
-                  go("/studio/" + doc.id);
+                  if (save(doc)) go("/studio/" + doc.id);
                 }}
               >
                 Preparar borrador
@@ -422,7 +535,9 @@ export function Portal() {
     [busy, set] = useState(false);
   const valid = s?.kind === "share" && !s.trash ? s : undefined,
     status = linkStatus(valid);
-  const deliveries = list("delivery").filter((d) => d.parent === s?.id);
+  const deliveries = list("delivery").filter(
+    (d) => d.parent === s?.id && d.matter === s?.matter,
+  );
   return (
     <main id="main-content" className="portal stack">
       <div className="between">
@@ -456,6 +571,38 @@ export function Portal() {
           <small>
             {status} · Disponible hasta {dateLabel(s.expires)}
           </small>
+          <nav className="portalGuide" aria-label="Contenido compartido">
+            {!!s.copies?.length && (
+              <Btn
+                onClick={() =>
+                  document
+                    .querySelector<HTMLDetailsElement>(
+                      ".portal article details",
+                    )
+                    ?.querySelector("summary")
+                    ?.focus()
+                }
+              >
+                Documentos · {s.copies.length}
+              </Btn>
+            )}
+            {(s.upload || s.questions) && (
+              <Btn
+                onClick={() => {
+                  const target = document.querySelector<HTMLElement>(
+                    ".portal form h2,.portal article[role=status]",
+                  );
+                  target?.scrollIntoView({ block: "center" });
+                  target?.focus();
+                }}
+              >
+                {status === "Completado" &&
+                !deliveries.some((d) => d.status === "Corregir")
+                  ? "Ver confirmación"
+                  : "Ir a la solicitud"}
+              </Btn>
+            )}
+          </nav>
           {s.summary && <article>{s.summary}</article>}
           {s.copies?.map((d) => (
             <article key={d.id}>
@@ -497,50 +644,84 @@ export function Portal() {
                     return toast(
                       invalid.name + " · Revisa el formato o tamaño",
                     );
+                  if (busy) return;
                   set(true);
-                  if (s.upload) {
-                    const ids = await importFiles(
-                      f.getAll("files") as File[],
-                      s.matter,
-                      s.id,
-                      s,
-                    );
-                    if (!ids.length || !acceptsDelivery(s)) {
-                      set(false);
-                      return;
+                  const staged: Item[] = [];
+                  let sent = false;
+                  try {
+                    if (s.upload) {
+                      const ids = await importFiles(
+                        f.getAll("files") as File[],
+                        s.matter,
+                        s.id,
+                        { share: s, staged },
+                      );
+                      if (
+                        !ids.length ||
+                        ids.length !== f.getAll("files").length
+                      )
+                        return;
                     }
+                    if (!acceptsDelivery(s))
+                      return toast(
+                        "La solicitud cambió. Revisa el enlace antes de enviar.",
+                      );
+                    const changes = staged.map((item) => ({
+                      item,
+                      event: "Archivo entregado",
+                    }));
+                    if (s.questions)
+                      changes.push({
+                        event: "",
+                        item: row("delivery", "Respuestas · " + s.name, {
+                          matter: s.matter,
+                          parent: s.id,
+                          text: lines(s.questions)
+                            .map((q, i) => q + "\n" + f.get("q" + i))
+                            .join("\n\n"),
+                          status: "Por revisar",
+                        }),
+                      });
+                    for (const d of deliveries)
+                      if (d.status === "Corregir")
+                        changes.push({
+                          item: { ...d, status: "Sustituido" },
+                          event: "",
+                        });
+                    changes.push({
+                      item: { ...s, status: "Completado" },
+                      event: "Entrega recibida",
+                    });
+                    sent = !!saveTogether(changes, false, true);
+                  } finally {
+                    if (!sent)
+                      await discardUploads(staged).catch(() =>
+                        toast(
+                          "Entrega sin enviar. No se pudieron retirar los archivos temporales.",
+                        ),
+                      );
+                    set(false);
                   }
-                  if (s.questions)
-                    save(
-                      row("delivery", "Respuestas · " + s.name, {
-                        matter: s.matter,
-                        parent: s.id,
-                        text: lines(s.questions)
-                          .map((q, i) => q + "\n" + f.get("q" + i))
-                          .join("\n\n"),
-                        status: "Por revisar",
-                      }),
-                    );
-                  deliveries
-                    .filter((d) => d.status === "Corregir")
-                    .forEach((d) => update(d.id, { status: "Sustituido" }));
-                  update(s.id, { status: "Completado" }, "Entrega recibida");
-                  set(false);
                 }}
               >
-                <h2>Solicitudes pendientes</h2>
-                {s.upload && <Attachments request={s.text} />}
-                {lines(s.questions).map((q, i) => (
-                  <Field key={i} title={q} name={"q" + i} required area />
-                ))}
+                <h2 tabIndex={-1}>Solicitudes pendientes</h2>
+                <fieldset className="stack" disabled={busy}>
+                  {s.upload && <Attachments request={s.text} />}
+                  {lines(s.questions).map((q, i) => (
+                    <Field key={i} title={q} name={"q" + i} required area />
+                  ))}
+                </fieldset>
                 <button className="primary" disabled={busy}>
                   {busy ? "Enviando…" : "Enviar al despacho"}
                 </button>
               </form>
             )}
-          {status === "Completado" && (
-            <article>Gracias. El despacho recibió tu entrega.</article>
-          )}
+          {status === "Completado" &&
+            !deliveries.some((d) => d.status === "Corregir") && (
+              <article role="status" tabIndex={-1}>
+                Gracias. El despacho recibió tu entrega.
+              </article>
+            )}
         </>
       )}
     </main>
