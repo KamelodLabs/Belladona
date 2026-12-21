@@ -912,6 +912,9 @@ function Desk({ d }: { d: Item }) {
           </div>
         )}
         <div className="editing">
+          {mapVisible && ed && headings.length > 0 && !revision && (
+            <SectionBar ed={ed} headings={headings} />
+          )}
           {concentration && (
             <div className="focusBar between">
               <b>{d.name}</b>
@@ -1124,6 +1127,8 @@ function Desk({ d }: { d: Item }) {
         </div>
         {mapVisible && ed?.isEditable && !ribbon.tab && (
           <FormatDesk
+            blocks={blocks}
+            annotate={() => comments.begin()}
             document={d}
             headings={headings}
             ed={ed}
@@ -1312,5 +1317,56 @@ function Desk({ d }: { d: Item }) {
         )}
       </div>
     </>
+  );
+}
+
+function SectionBar({
+  ed,
+  headings,
+}: {
+  ed: Editor;
+  headings: ReturnType<typeof structure>;
+}) {
+  const index = headings.findLastIndex((h) => h.at <= ed.state.selection.from);
+  function move(i: number) {
+    const item = headings[i];
+    if (item)
+      ed.chain().focus().setTextSelection(item.at).scrollIntoView().run();
+  }
+  return (
+    <div className="sectionBar">
+      <span>
+        {index < 0 ? "Inicio" : String(index + 1).padStart(2, "0")} /{" "}
+        {headings.length}
+      </span>
+      <select
+        aria-label="Ir a apartado"
+        value={index}
+        onChange={(e) => move(Number(e.target.value))}
+      >
+        <option value={-1} disabled>
+          Ir a una cláusula
+        </option>
+        {headings.map((h, i) => (
+          <option key={h.at} value={i}>
+            {h.text}
+          </option>
+        ))}
+      </select>
+      <Btn
+        label="Retroceder un apartado"
+        disabled={index < 1}
+        onClick={() => move(index - 1)}
+      >
+        ↑
+      </Btn>
+      <Btn
+        label="Avanzar un apartado"
+        disabled={index === headings.length - 1}
+        onClick={() => move(index + 1)}
+      >
+        ↓
+      </Btn>
+    </div>
   );
 }

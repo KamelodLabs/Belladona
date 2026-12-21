@@ -113,3 +113,29 @@ test("recuperar un hilo desde el teclado y la etapa de revisión", async ({
   );
   await expect(ed.locator("[data-thread]").first()).toContainText("firmaron");
 });
+for (const width of [1440, 390]) {
+  test(
+    "navegar la hoja y comentar un importe desde el inspector " + width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 900 });
+      await page.goto("/studio/doc0");
+      const section = page.getByLabel("Ir a apartado", { exact: true });
+      await section.selectOption("2");
+      await expect(section).toHaveValue("2");
+      await page.getByLabel("Avanzar un apartado").click();
+      await expect(section).toHaveValue("3");
+      if (width < 1360) await page.locator(".mobileFormat").click();
+      await page.getByRole("button", { name: "Cifras y plazos" }).click();
+      const clause = page
+        .locator(".scanList article")
+        .filter({ hasText: "12 %" });
+      await clause.getByText("Comentar fragmento").click();
+      const note = page.getByLabel("Nuevo comentario");
+      await note.fill("Confirmar porcentaje");
+      await note.press("Control+Enter");
+      await expect(page.locator(".sheet [data-thread]").first()).toContainText(
+        "12 %",
+      );
+    },
+  );
+}

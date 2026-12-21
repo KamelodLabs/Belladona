@@ -38,3 +38,11 @@ Las pruebas indicadas viven en apps/web/e2e y tienen sufijo .e2e.ts. Se distingu
 ## Límites
 
 El extracto inicial es texto. El archivo Word tiene formato básico. La inspección del XML y la reimportación local no demuestran paginación idéntica en Word. El pegado usa marcado representativo, sin automatizar Office. Las pruebas del agente usan operaciones locales y respuestas controladas. No se midió preferencia profesional ni se enviaron documentos a un modelo externo. Las capturas de trabajo en .cache/galeeuz son locales y usan perfiles ficticios.
+
+## Revisión de la primera pantalla a partir de 83b75ec
+
+La mesa anterior resolvía transiciones, pero mantenía dos filas de formato, la columna vertical de etapas y el compositor flotante sobre la hoja. A 1440 × 900 se comparó el mismo contrato sin cambiar los estilos del documento. La hoja comenzaba en y=156. Con el inspector a la derecha y el selector de apartado central comienza en y=126. El texto ocupa la misma anchura física a 100 %. El pie concentra agente, zoom y estado. A cambio se reduce el espacio lateral para ampliar. El inspector se puede ocultar y cede su espacio al agente abierto. En el teléfono, Formato abre el inspector y el salto directo permite navegar sin desplegar el índice en ventanas de altura suficiente.
+
+Para comprobar el cambio, abre Contrato de suministro y elige TERCERA en el selector sobre el papel. Avanza un apartado y abre Cifras y plazos. Usa Comentar fragmento en la penalización del 12 %. Comprueba la marca en ese párrafo. La extracción reutiliza las expresiones de la revisión por cláusulas y presenta la primera coincidencia de cada categoría por bloque. El texto del párrafo es la fuente. No ofrece una interpretación jurídica ni un cómputo de vencimientos.
+
+Para futuros módulos, compara también el estado inicial sin abrir menús ni activar funciones opcionales. Si solo se distingue la mejora tras una secuencia especializada, revisa la distribución principal y las acciones más frecuentes antes de dar por terminada la unidad.

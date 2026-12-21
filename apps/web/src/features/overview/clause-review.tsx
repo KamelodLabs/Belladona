@@ -4,9 +4,9 @@ import type { structure } from "./document-map";
 import { Btn } from "./ui";
 
 type Block = ReturnType<typeof structure>[number];
-const terms =
+export const terms =
   /(\b(?:\d+|un|una|dos|tres|seis|doce|treinta|sesenta|noventa)\s+(?:d[ií]as?|semanas?|mes(?:es)?|años?|horas?)\b|\b(?:plazos?|vencimiento|prórroga|d[ií]as?|meses|años)\b)/iu;
-const money =
+export const money =
   /((?:[$€]\s*)?\d[\d.,]*\s*(?:%|pesos?\b|MXN\b|USD\b|EUR\b)|[$€]\s*\d[\d.,]*|\b(?:pesos?|dólares|euros)\b)/iu;
 export function ClauseReview({
   dialog,
