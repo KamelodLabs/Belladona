@@ -1,10 +1,20 @@
 # Instrucción maestra para transformar Belladona
 
+## Mandato de ejecución para /goal
+
+Este archivo es el punto de entrada único. El objetivo cubre las doce unidades 0 a 11 de la plataforma, todas las familias A a G y el editor completo. Ejecuta investigación, diseño, implementación y verificación en la aplicación real. Continúa autónomamente de una unidad a la siguiente sin esperar un nuevo mensaje del usuario. Un informe de progreso no termina la ejecución.
+
+1. Lee [AGENTS.md](../AGENTS.md), [ALCANCE.md](ALCANCE.md) íntegro y [ESTADO.md](ESTADO.md). El alcance forma parte de este mandato. Lee también [el recorrido completo del editor](editor/editor-completo.md) y [el piloto de decisión parcial](editor/piloto-aplicado.md) como antecedentes. Resuelve las rutas desde la raíz del repositorio. La ejecución debe ser posible sin el historial del chat.
+2. Comprueba rama, cambios locales y versión en ejecución. Trabaja en la rama local del piloto o en su continuación autorizada. No cambies de rama automáticamente. Si es la primera ejecución, inventaría la plataforma, recorre una jornada completa para localizar rupturas y empieza por la unidad 0. Si es una reanudación, verifica las evidencias frente al código y retoma el primer trabajo incompleto. No repitas por rutina el piloto del editor.
+3. Relaciona cada requisito de las secciones 3 a 8 del alcance y cada capacidad descubierta con su unidad, entrada, rol, resultado y evidencia. Mantén visibles los pendientes incluso si abarcan varios módulos. La sección 9 es un punto de partida para descubrir referencias. Las pantallas actuales y los ejemplos del piloto no fijan el diseño de las demás unidades.
+4. Trabaja en la ruta que utiliza la persona. Si la interfaz necesita cambios de datos, API, permisos o almacenamiento, implementa también esos cambios dentro del alcance y comprueba compatibilidad. No dejes prototipos desconectados, controles inertes o resultados ficticios como experiencia final.
+5. Después de cada unidad actualiza el estado y empieza la siguiente en la misma ejecución. Si detectas una carencia corregible, resuélvela y vuelve a evaluar. Si falta una autorización real, una credencial o una dependencia externa indispensable, separa lo bloqueado, continúa todo el trabajo independiente y revisa el bloqueo antes de entregar. Esta instrucción no concede permisos adicionales.
+
 ## Objetivo y límites
 
 Ejecuta el rediseño e implementación integral de Belladona para un despacho jurídico. El resultado debe permitir completar una jornada desde la recepción del asunto hasta el seguimiento, con certeza sobre expediente, versión, destinatario y consecuencias de cada acción. Elige de forma autónoma la arquitectura, la interacción y la presentación. Conserva datos, permisos, formatos y capacidades útiles. Puedes reemplazar flujos, pantallas y componentes completos. La interfaz heredada es una hipótesis.
 
-Lee AGENTS.md, [el alcance original](ALCANCE.md), [la ejecución del piloto](editor/piloto-aplicado.md) y el historial local. El alcance contiene requisitos mínimos, pruebas y referencias. Esta instrucción gobierna el método y el cierre. Conserva el nombre real del producto en cada superficie hasta que exista una decisión explícita de marca.
+El alcance contiene requisitos mínimos, pruebas y referencias. Esta instrucción gobierna el método y el cierre. Conserva el nombre real del producto en cada superficie hasta que exista una decisión explícita de marca.
 
 Trabaja en la rama local que contiene el piloto. Verifica HEAD, estado, ruta y servidor que estás observando. Preserva cambios ajenos. Respeta las autorizaciones expresas del usuario y las reglas del repositorio. Usa perfiles de prueba, datos ficticios y servicios temporales en loopback. No publiques, fusiones, despliegues, envíes comunicaciones ni uses datos reales en demostraciones. No actives proveedores de pago. No simules éxito externo. Si una dependencia está bloqueada, busca una vía permitida, avanza en el resto y registra exactamente qué sigue sin demostrarse.
 
@@ -45,6 +55,12 @@ Para cada capacidad del alcance registra dónde se usa, qué fricción tenía, q
 6. **Compara y vuelve a diseñar.** Coloca juntos el referente observado, Belladona anterior y Belladona resultante en cada momento decisivo. Mantén iguales contenido, resolución, zoom, rol y punto de partida de ambas versiones locales. Usa evidencia de interacción para lo que una imagen no demuestra. Ejecuta el caso reservado sin ajustar sus datos a la solución. Aplica el criterio de cierre siguiente. Si falla, identifica el supuesto equivocado y vuelve a la fase que lo originó. Si la misma dificultad persiste, cambia de alternativa o arquitectura antes de añadir controles.
 7. **Verifica la implementación.** Ejecuta pruebas enfocadas y después las verificaciones aplicables de AGENTS.md y del alcance. Incluye teclado, lector de pantalla cuando esté disponible, móvil, zoom, rendimiento, compatibilidad, aislamiento, persistencia y recuperación. Repite la comparación cuando una corrección cambie la experiencia. No debilites pruebas para ocultar regresiones.
 
+## Comprobación visual de la transformación
+
+En cada unidad contrasta la primera pantalla de uso habitual sin desplegar opciones, el estado de trabajo con datos reales de prueba y el resultado desde el destino. Antes de implementar define qué debería poder reconocer y hacer la persona en cada uno. Conserva una comparación con el mismo contenido, tamaño y rol. Si la mejora solo aparece al activar una función secundaria mientras permanece la fricción habitual, reabre la composición principal, la navegación y la relación entre herramientas y contenido. No fuerces cambios cosméticos para que dos capturas difieran. Justifica con evidencia cualquier estructura importante que decidas conservar.
+
+Prueba una jornada sin instrucciones externas. Anota las decisiones que exigen memorizar información, las acciones repetidas y los errores recuperables. Repite la jornada tras los cambios. Distingue siempre tus observaciones de una prueba con profesionales. La falta de un estudio humano no justifica abandonar mejoras reproducibles ni afirmar que los usuarios prefieren el resultado.
+
 ## Criterio de cierre
 
 Registra por separado el resultado de producto y el técnico. Cada uno admite demostrado, fallido o pendiente de evidencia. Para cerrar ambos deben estar demostrados. No promedies fallos críticos con éxitos secundarios.
@@ -69,3 +85,9 @@ Comprueba el resultado en un destino independiente. En el editor se reimportó e
 Mantén product/ESTADO.md con unidad, revisión de código, escenario, hallazgo, decisión, evidencia, riesgo pendiente y siguiente acción reproducible. En cada directorio de unidad conserva referencias, alternativas, implementación y aceptación. Actualiza al cambiar de fase o de hipótesis. Al reanudar, contrasta el registro con el estado real y continúa desde la primera decisión pendiente. Mantén las capturas con datos ficticios en el espacio local de evidencias. No uses la documentación como sustituto de la implementación.
 
 Entrega en español la instrucción de arranque, recorrido de cinco minutos, comparaciones visuales, resultados y limitaciones por unidad, matriz completa, fuentes, archivos, commits locales y comandos exactos. Identifica lo que requiere investigación con profesionales. Termina únicamente con evidencia de cierre o con bloqueos concretos después de agotar el trabajo autorizado.
+
+## Cierre del objetivo global
+
+Antes de marcar el objetivo como terminado, coteja el inventario inicial y ampliado con la aplicación final. Deben estar demostrados los resultados de producto y técnicos de las unidades 0 a 11, las familias A a G, las diez áreas del editor y todas las jornadas de la sección 8. Recorre de nuevo las rutas afectadas por cambios posteriores en componentes compartidos. Comprueba los traspasos con los mismos datos de prueba desde entrada, cliente, expediente y fuentes hasta revisión, entrega y seguimiento. Revisa que el destinatario solo reciba la versión prevista y que los cambios de rol y las revocaciones tengan efecto.
+
+Si una conclusión del informe dice que todavía puedes corregir algo dentro del mandato, vuelve a trabajar antes de entregar. Si queda un bloqueo externo indispensable, registra el objetivo como incompleto con evidencia, intentos realizados y condición precisa para continuar. No reduzcas el alcance ni rebajes los criterios de aceptación para declarar éxito. Mantén separados los límites externos y las mejoras futuras ajenas al encargo.

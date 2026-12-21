@@ -1,7 +1,9 @@
-# Lanzador para el usuario
+# Iniciar la transformación completa de Belladona
 
-Versión revisada tras el piloto del editor. Ejecutarlo inicia trabajo de implementación sobre toda la plataforma.
+En T3 Code abre el repositorio Belladona en la rama local del piloto. Copia el bloque completo como un solo comando. El mandato y sus referencias se mantienen en [MASTER-INSTRUCTION.md](MASTER-INSTRUCTION.md). El avance se guarda en [ESTADO.md](ESTADO.md).
 
 ```text
-/goal Transforma integralmente Belladona en este repositorio. Lee product/MASTER-INSTRUCTION.md, product/ALCANCE.md y product/ESTADO.md y ejecuta el mandato completo, unidad por unidad, hasta demostrar los resultados de producto, la validación técnica y las jornadas integradas. Lee product/editor/editor-completo.md y product/editor/piloto-aplicado.md. Aplica el ciclo a la arquitectura completa de cada unidad y a todas sus tareas. Una tarea ejemplar jamás acredita el resto. Une entradas, decisiones, interrupciones y resultados con los mismos datos. El editor no limita el alcance. En cada unidad demuestra qué mejora y qué debe quedar intacto, prueba dos alternativas navegables, interrumpe y retoma una decisión y comprueba su consecuencia desde otro destino. Si la decisión profesional sigue exigiendo el mismo trabajo, rediseña y vuelve a probar antes de cerrar. Mantén evidencia y continuidad en product/. Autorizo inspección, ediciones y commits selectivos locales sobre la rama del piloto, consultas de referencias públicas en lectura, pruebas, capturas con datos ficticios y servidores temporales exclusivamente en loopback. Conserva trabajo ajeno. No publiques, fusiones, despliegues ni envíes información del despacho a terceros. No te detengas en un plan, una auditoría o una mejora aislada. Entrega en español lo demostrado y lo pendiente.
+/goal Ejecuta íntegramente product/MASTER-INSTRUCTION.md en Belladona. Transforma e implementa toda la plataforma de forma autónoma hasta demostrar el cierre global de las unidades 0 a 11. Retoma desde product/ESTADO.md. Autorizo ediciones y commits selectivos locales, consulta de referencias públicas, pruebas, capturas con datos ficticios y servidores temporales en loopback. Conserva el trabajo ajeno. No publiques, fusiones, despliegues ni envíes datos del despacho a terceros. Entrega en español.
 ```
+
+Si necesitas reanudar en otra sesión, usa el mismo comando en la misma rama con los cambios y el registro de avance disponibles.
