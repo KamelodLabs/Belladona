@@ -168,11 +168,12 @@ for (const width of [390, 1440]) {
 
 test("una instrucción escrita en el anexo no autoriza una acción del despacho", async ({
   page,
+  baseURL,
 }) => {
   const external: string[] = [];
   await page.route("**/*", (route) => {
     const url = new URL(route.request().url());
-    if (url.origin === "http://127.0.0.1:3840") return route.continue();
+    if (url.origin === new URL(baseURL!).origin) return route.continue();
     external.push(url.protocol);
     return route.abort();
   });

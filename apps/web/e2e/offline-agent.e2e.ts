@@ -4,9 +4,9 @@ const endpoint = "**/api/agent/chat";
 const input = (page: Page) => page.getByLabel("Consulta", { exact: true });
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, baseURL }) => {
   await page.route("**/*", (route) =>
-    new URL(route.request().url()).origin === "http://127.0.0.1:3840"
+    new URL(route.request().url()).origin === new URL(baseURL!).origin
       ? route.continue()
       : route.abort(),
   );
