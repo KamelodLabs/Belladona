@@ -411,10 +411,17 @@ export function Calendar({ matter }: { matter?: string }) {
           <Btn
             onClick={() => {
               saveTogether(
-                recoverable.map((t) => ({
-                  item: { ...get(t.id)!, status: t.status },
-                  event: "Tarea reabierta",
-                })),
+                recoverable.flatMap((t) => {
+                  const task = get(t.id);
+                  return task?.kind === "task"
+                    ? [
+                        {
+                          item: { ...task, status: t.status },
+                          event: "Tarea reabierta",
+                        },
+                      ]
+                    : [];
+                }),
               );
               restore([]);
             }}

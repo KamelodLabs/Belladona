@@ -1,6 +1,6 @@
 import { schedule, localZone } from "./schedule";
 import { useRef, useState } from "react";
-import { caseCopy, row, day, stages, type Kind } from "./model";
+import { caseCopy, row, day, stages, type Item, type Kind } from "./model";
 import {
   open,
   useApp,
@@ -51,9 +51,7 @@ export function Dialog() {
         <Btn
           className="primary"
           disabled={p.role === "Lector"}
-          onClick={() => {
-            if (reset()) indexedDB.deleteDatabase("galeeuz-originals");
-          }}
+          onClick={() => void reset()}
         >
           Restablecer datos
         </Btn>
@@ -139,24 +137,31 @@ function RecordForm() {
           delete values.newClient;
           delete values.newEmail;
           delete values.newPhone;
+          // Form field names are the contract field names of the edited kind.
           const result = {
             ...(d || row(kind, values.name, { matter, parent: m.parent })),
             ...values,
             ids,
-          };
-          if (kind === "case") delete result.parent;
-          if (kind === "case" || kind === "tool")
+          } as Item;
+          if (result.kind === "case") delete result.parent;
+          if (result.kind === "case" || result.kind === "tool")
             result.memory = fd.has("memory");
-          if (kind === "task" && !result.status) result.status = "Pendiente";
-          if (kind === "case" && !result.folio)
+          if (result.kind === "task" && !result.status)
+            result.status = "Pendiente";
+          if (result.kind === "case" && !result.folio)
             result.folio =
               "EXP-" +
               new Date().getFullYear() +
               "/" +
               String(list("case").length + 1).padStart(4, "0");
-          if (kind === "task") {
+          if (result.kind === "task") {
             try {
-              const occurrences = schedule(result, d, list("task"), options);
+              const occurrences = schedule(
+                result,
+                d?.kind === "task" ? d : undefined,
+                list("task"),
+                options,
+              );
               saveTogether(
                 occurrences.map((item) => ({
                   item,
@@ -182,7 +187,7 @@ function RecordForm() {
                   ? " creada"
                   : " creado"),
           });
-          if (creatingCase) {
+          if (result.kind === "case" && !d) {
             result.ids = [];
             for (const id of ids) {
               const file = get(id);

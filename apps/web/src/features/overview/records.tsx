@@ -764,7 +764,11 @@ export function Files({ matter }: { matter?: string }) {
   const scope = matter || folder?.matter || requestedScope;
   const base = matter ? "/cases/" + matter + "/docs" : "/library";
   const ancestors: Item[] = [];
-  for (let f = folder; f && !ancestors.includes(f); f = get(f.parent))
+  for (
+    let f: Item | undefined = folder;
+    f && !ancestors.includes(f);
+    f = get(f.parent)
+  )
     ancestors.unshift(f);
   const all = db.items.filter(
     (d) =>

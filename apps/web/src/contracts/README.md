@@ -1,0 +1,144 @@
+# Galeeuz wire contract
+
+This folder is the specification the Go backend implements. It is plain TypeScript with no framework imports, so it can be read as a schema and copied into any client.
+
+The web app already runs on it. `LocalRepository` (`features/overview/repository.ts`) stores these exact shapes in the browser. An HTTP adapter implementing the same `Repository` port replaces it when `NEXT_PUBLIC_GALEEUZ_API` is set. The UI does not change.
+
+| File          | Contains                                                                    |
+| ------------- | --------------------------------------------------------------------------- |
+| `entities.ts` | The 16 entity types, discriminated by `kind`, and their value types         |
+| `api.ts`      | `Page`, `ListQuery`, `ApiError`, `Mutation`, and the `Repository` port      |
+| `agent.ts`    | `AgentEvent`, the event stream of one agent turn                            |
+| `validate.ts` | Runtime guards (`isEntity`, `isPage`, `isApiError`, `isAgentEvent`)         |
+| `fixtures/`   | Example payloads. `contracts.test.ts` validates each one against the guards |
+
+The guards' field tables are checked against the types by the compiler (`satisfies`). A field added to a type and not to its table fails `check-types`.
+
+## Conventions
+
+- JSON over HTTPS under `/v1`. Field names are the ones in `entities.ts`, unchanged.
+- Every entity has `id`, `kind`, `name`, `at`, and optionally `trash` and `permissions`.
+- `at` is the time of the last write in epoch milliseconds. The server assigns it on every write. It is also the version used for optimistic concurrency.
+- `trash: true` is a soft delete. `DELETE` removes the record for good.
+- `permissions` (`canEdit`, `canDelete`, `accessRole`) is computed by the server for the caller. Clients never send it. The local adapter omits it and the UI falls back to the simulated role.
+- Ids are opaque strings. Clients may generate UUIDs for new entities so that optimistic rows keep their id.
+- `kind` values are stable wire names: `case` (Matter), `client`, `doc` (Document), `folder`, `chat`, `task`, `tool`, `template`, `form`, `guide`, `flow`, `review`, `share`, `delivery`, `member`, `event`.
+
+### Errors
+
+Every non-2xx response has an `ApiError` body.
+
+```json
+{
+  "code": "conflict",
+  "message": "El documento cambió.",
+  "requestId": "req_01JGZ3M8Q2"
+}
+```
+
+| `code`         | HTTP | Meaning                                             |
+| -------------- | ---- | --------------------------------------------------- |
+| `invalid`      | 400  | The body or a parameter does not match the contract |
+| `unauthorized` | 401  | No valid session                                    |
+| `forbidden`    | 403  | The caller lacks permission                         |
+| `not_found`    | 404  | The entity does not exist or is not visible         |
+| `conflict`     | 409  | `expectedAt` is stale, or the id already exists     |
+| `too_large`    | 413  | The body or file exceeds a limit                    |
+| `unavailable`  | 503  | Temporary failure. The same request may be retried  |
+| `internal`     | 500  | Anything else                                       |
+
+`message` is written for the user in es-MX. The client keeps unsaved changes and offers a retry on `unavailable`. On any other code it discards the optimistic change and reloads.
+
+### Pagination
+
+List endpoints return `Page<T>`: `{ "items": [...], "nextCursor": "..." }`. The cursor is opaque. Pass it back as `?cursor=`. `nextCursor: null` marks the last page. `limit` defaults to 100 and is capped at 500. Items are ordered by `at`, newest first. Entities written by one batch share an `at` and keep the reverse order of their mutations, so the last `put` comes first.
+
+### Optimistic concurrency
+
+A write that depends on what the client saw carries the `at` it saw. `PATCH` and `DELETE` take it in `If-Match`. A batch takes it per mutation as `expectedAt`. A mismatch returns `conflict` and changes nothing.
+
+## Endpoints
+
+### Entities
+
+| Method   | Path                | Request                                        | Response       |
+| -------- | ------------------- | ---------------------------------------------- | -------------- |
+| `GET`    | `/v1/entities`      | `?kind=&matter=&parent=&trash=&cursor=&limit=` | `Page<Entity>` |
+| `POST`   | `/v1/entities`      | `Entity`                                       | `Entity`       |
+| `GET`    | `/v1/entities/{id}` |                                                | `Entity`       |
+| `PATCH`  | `/v1/entities/{id}` | Partial entity, `If-Match: <at>`               | `Entity`       |
+| `DELETE` | `/v1/entities/{id}` | Optional `If-Match: <at>`                      | `204`          |
+| `POST`   | `/v1/batch`         | `{ "mutations": Mutation[] }`                  | `Entity[]`     |
+
+Every filter is optional. `trash=true` returns only trashed entities, `trash=false` only live ones, and omitting it returns both.
+
+`POST /v1/batch` applies every mutation in order inside one transaction, or none of them. It returns the stored entity of each `put`, in order. The UI saves through this endpoint, because one user action often writes several records, for example a new matter, its client, and their audit events.
+
+One collection serves all kinds, so the client needs one adapter and filters by `kind`. Typed aliases such as `/v1/documents` are optional.
+
+### Preferences and workspace
+
+| Method  | Path                  | Request       | Response      |
+| ------- | --------------------- | ------------- | ------------- |
+| `GET`   | `/v1/preferences`     |               | `Preferences` |
+| `PATCH` | `/v1/preferences`     | `Preferences` | `Preferences` |
+| `POST`  | `/v1/workspace/reset` |               | `204`         |
+
+A `prefs` mutation in a batch is the same merge as `PATCH /v1/preferences`. Reset restores the sample workspace and exists only in demo environments.
+
+### Files
+
+`Document.file` and `Delivery.file` hold the id of an original binary.
+
+| Method   | Path             | Request     | Response |
+| -------- | ---------------- | ----------- | -------- |
+| `PUT`    | `/v1/files/{id}` | Binary body | `204`    |
+| `GET`    | `/v1/files/{id}` |             | Binary   |
+| `DELETE` | `/v1/files/{id}` |             | `204`    |
+
+### Agent turns
+
+One turn is one question and everything the agent does to answer it. The server delivers it as Server-Sent Events.
+
+| Method | Path                                       | Request                                    | Response               |
+| ------ | ------------------------------------------ | ------------------------------------------ | ---------------------- |
+| `POST` | `/v1/chats/{chatId}/turns`                 | `{ "question": string, "ids"?: string[] }` | `{ "turnId": string }` |
+| `GET`  | `/v1/chats/{chatId}/turns/{turnId}/events` | `?from=<seq>`                              | `text/event-stream`    |
+| `POST` | `/v1/chats/{chatId}/turns/{turnId}/stop`   |                                            | `204`                  |
+| `POST` | `/v1/chats/{chatId}/turns/{turnId}/input`  | `{ "inputId": string, "value": string }`   | `204`                  |
+
+Each SSE frame carries one `AgentEvent`:
+
+```text
+id: 12
+event: citation
+data: {"seq":12,"turnId":"turn0","type":"citation","citationId":"c1","docId":"doc0","version":1767261600000,"quote":"…","verified":true,"range":{"from":43,"to":124}}
+```
+
+- `seq` starts at 1 and increases by one. It is the SSE `id`.
+- **Resume.** The server keeps the events of a turn. `?from=<seq>` replays every event with that `seq` or a later one and then continues live. A client that reconnects asks for the last `seq` it rendered plus one. `Last-Event-ID` is honoured the same way. Replaying is idempotent because the client drops any `seq` it already has.
+- **Stop.** `POST …/stop` ends the turn. The stream then emits `turn_done` with `reason: "stopped"`. Text already streamed stays in the chat.
+- A turn always starts with `turn_start` and ends with `turn_done`. `error` is followed by `turn_done` with `reason: "error"`.
+- `ask_input` pauses the turn. The stream emits `turn_done` with `reason: "awaiting_input"`, and the answer to `…/input` starts the continuation as a new turn.
+
+| Event           | Payload                                                           | UI                                  |
+| --------------- | ----------------------------------------------------------------- | ----------------------------------- |
+| `turn_start`    | `chatId`, `question`                                              | Opens the turn                      |
+| `step_start`    | `stepId`, `kind` (`search`, `read`, `tool`, `reasoning`), `label` | Adds a running step to the timeline |
+| `step_done`     | `stepId`, `ok`, `detail?`                                         | Closes the step                     |
+| `content_delta` | `text`                                                            | Appends to the answer               |
+| `citation`      | `citationId`, `docId`, `version`, `quote`, `verified`, `range?`   | Citation pill, verified or not      |
+| `edit_proposal` | `proposalId`, `docId`, `before`, `after`, `rationale`             | Card the user accepts or rejects    |
+| `ask_input`     | `inputId`, `prompt`, `choices?`                                   | Question to the user                |
+| `error`         | `error` (`ApiError`)                                              | Error with retry                    |
+| `turn_done`     | `reason`                                                          | Closes the turn                     |
+
+A citation is `verified` only when the server found `quote` verbatim in version `version` of `docId`. `range` then gives its character offsets in that version's `text`. The UI must show unverified citations as such.
+
+An accepted `edit_proposal` is applied by the client as an ordinary `PATCH` of the document with `If-Match`, so a document that changed in the meantime is never overwritten.
+
+When the turn completes, the server stores the exchange as a `Message` in the chat. The stream is the live view and the chat entity is the record.
+
+## Design sources
+
+The shape follows patterns proven in open legal products such as [mike](https://github.com/open-legal-products/mike) (MIT): resource-style REST with a streamed chat endpoint, citations stored with the message, documents with versions, and tabular reviews as their own resource. No code was copied.
