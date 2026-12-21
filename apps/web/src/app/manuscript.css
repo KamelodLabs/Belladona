@@ -1,53 +1,6 @@
 .deskMenu,
-.commandTrigger {
+.documentTools {
   display: none;
-}
-.studioCommands {
-  padding: 0;
-  width: min(590px, 94vw);
-  max-height: 75dvh;
-  border: 1px solid var(--rule);
-  border-radius: 16px;
-  background: var(--paper);
-  color: var(--ink);
-  box-shadow: 0 24px 90px var(--shadow-deep);
-}
-.studioCommands::backdrop {
-  background: var(--scrim);
-}
-.commandQuery {
-  display: flex;
-  align-items: center;
-  padding: 12px;
-  gap: 9px;
-  border-bottom: 1px solid var(--rule);
-}
-.commandQuery input {
-  min-width: 0;
-  flex: 1;
-  background: none;
-  border: none;
-}
-.studioCommands [role="listbox"] {
-  overflow: auto;
-  max-height: 50dvh;
-  padding: 8px;
-}
-.studioCommands [role="option"] {
-  display: grid;
-  grid-template-columns: 64px 1fr 20px;
-  width: 100%;
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  padding: 12px;
-}
-.studioCommands [aria-selected="true"] {
-  background: var(--blush);
-  color: var(--wine);
-}
-.studioCommands p {
-  padding: 20px;
 }
 @media screen and (min-width: 901px) {
   .shell.writingShell:has(.studioHeader) {
@@ -106,20 +59,13 @@
     background: var(--wine);
     color: var(--paper);
   }
-  .writingShell .commandTrigger {
+  .writingShell .documentTools {
     display: flex;
     gap: 6px;
     font-size: 12px;
   }
-  .commandTrigger kbd,
-  .commandTrigger span {
-    display: none;
-  }
 }
 @media screen and (min-width: 1200px) {
-  .writingShell .commandTrigger span {
-    display: inline;
-  }
   .desk[data-workspace="true"] .documentActions {
     display: flex;
     flex-direction: column;
@@ -217,18 +163,17 @@
   }
 }
 @media print {
-  .deskMenu,
-  .studioCommands {
+  .deskMenu {
     display: none !important;
   }
 }
 
-.mobileCommands,
+.mobileTools,
 .writingShell main:has(.desk[data-concentration="true"]) .deskMenu {
   display: none;
 }
 @media screen and (max-width: 900px) {
-  .mapDock .mobileCommands {
+  .mapDock .mobileTools {
     display: flex;
     position: absolute;
     right: 100px;

@@ -14,18 +14,22 @@ test("retomar conserva pregunta, expediente y documentos", async ({ page }) => {
   await expect(page.locator(".sourceShelf input").first()).toBeChecked();
 });
 
-test("buscar y volver sin perder la consulta", async ({ page }) => {
+test("el lateral da acceso directo al trabajo sin marca ni paleta", async ({
+  page,
+}) => {
   await page.goto("/assistant");
-  const prompt = page.getByLabel("Consulta", { exact: true });
-  await prompt.fill("Borrador");
-  const search = page.locator(".sidebarSearch");
-  await search.click();
-  const dialog = page.getByRole("dialog", { name: "Buscar y navegar" });
-  await expect(dialog).toBeVisible();
-  await page.keyboard.press("Escape");
-  await expect(dialog).toBeHidden();
-  await expect(prompt).toHaveValue("Borrador");
-  await expect(search).toBeFocused();
+  const sidebar = page.locator("aside.sidebar");
+  await expect(
+    sidebar.getByRole("button", { name: "Cambiar barra lateral" }),
+  ).toBeVisible();
+  await expect(sidebar).not.toContainText("Galeeuz");
+  await expect(
+    sidebar.locator(".emblem, .wordmark, .sidebarSearch"),
+  ).toHaveCount(0);
+  await page.keyboard.press("Control+/");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.getByRole("button", { name: "Configurar agente" }).click();
+  await expect(page.getByRole("dialog")).not.toContainText(/Ollama|Modelo|MCP/);
 });
 
 test("consultar el contenido de una fuente sin adjuntarla", async ({

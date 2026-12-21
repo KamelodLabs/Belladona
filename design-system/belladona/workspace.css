@@ -394,71 +394,25 @@ dialog::backdrop {
   gap: 14px;
 }
 
-.shell .brandrow {
-  padding: 0 6px;
+.shell .sidebarControls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
   min-height: 32px;
 }
 
-.shell .sidebar .wordmark {
-  color: var(--ink);
-  font: 650 20px var(--font-display);
-  letter-spacing: -0.035em;
-  gap: 10px;
-}
-
-.shell .sidebar .emblem {
-  width: 28px;
-  height: 28px;
-  color: var(--ink);
-}
-
-.shell .sidebar .brandrow button {
+.shell .sidebar .sidebarControls > button {
   color: var(--muted);
 }
 
-.shell .sidebar .brandrow button:hover {
+.shell .sidebar .sidebarControls > button:hover {
   background: var(--material-fill);
   color: var(--ink);
-}
-
-/* Spotlight-style search trigger in the sidebar */
-.shell .sidebar .sidebarSearch {
-  width: 100%;
-  justify-content: flex-start;
-  gap: 9px;
-  min-height: 36px;
-  padding: 7px 10px;
-  border: 0;
-  border-radius: 10px;
-  background: var(--material-fill);
-  color: var(--muted);
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.shell .sidebar .sidebarSearch:hover {
-  background: var(--material-fill-strong);
-  color: var(--ink);
-}
-
-.shell .sidebar .sidebarSearch svg {
-  width: 16px;
-  height: 16px;
-  color: var(--subtle);
-}
-
-.shell .sidebar .sidebarSearch kbd {
-  margin-left: auto;
-  padding: 2px 6px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--paper) 78%, transparent);
-  box-shadow: 0 0 0 0.5px var(--rule);
-  color: var(--subtle);
-  font: 500 11px var(--font-ui);
 }
 
 .shell .sidebar .navtop {
-  gap: 6px;
+  flex: 1 1 120px;
 }
 
 .shell .sidebar .navtop button {
@@ -642,15 +596,6 @@ dialog::backdrop {
   .shell:not(.writingShell) main > section.stack {
     padding-top: clamp(24px, 3.2vw, 48px);
   }
-
-  .shell.mini:not(.writingShell) .sidebar .sidebarSearch {
-    justify-content: center;
-    padding: 8px;
-  }
-
-  .shell.mini:not(.writingShell) .sidebar .sidebarSearch :is(span, kbd) {
-    display: none;
-  }
 }
 
 /* Keep legacy flat rows clean outside the editor. */
@@ -738,11 +683,11 @@ dialog::backdrop {
 @media (min-width: 901px) {
   .shell.mini
     .sidebar
-    :is(span, kbd, .count, .group, .account button, .account svg, .wordmark) {
+    :is(span, kbd, .count, .group, .account button, .account svg) {
     display: none;
   }
 
-  .mini .sidebar :is(a, button, .brandrow) {
+  .mini .sidebar :is(a, button, .sidebarControls) {
     justify-content: center;
   }
 }
@@ -827,4 +772,20 @@ dialog::backdrop {
       transform: translateY(8px) scale(0.985);
     }
   }
+}
+
+.usageSummary {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.usageSummary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+.usageSummary dd {
+  margin: 0;
+  font-weight: 600;
 }

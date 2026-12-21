@@ -1,3 +1,4 @@
+import { enableAgent } from "./service";
 import { test, expect, type Page } from "@playwright/test";
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).first().click();
@@ -62,11 +63,12 @@ test("mover a carpeta por arrastre, deshacer y abrir con un clic", async ({
   await expect(p).toHaveURL(/library\//);
   await expect(source).toBeVisible();
 });
-test("modelo local pide una herramienta y recibe sus datos", async ({
+test("el agente pide una herramienta y recibe sus datos", async ({
   page: p,
 }) => {
   let calls = 0;
-  await p.route("http://127.0.0.1:11434/api/chat", async (route) => {
+  await enableAgent(p);
+  await p.route("**/api/agent/chat", async (route) => {
     const { messages } = route.request().postDataJSON();
     calls++;
     await route.fulfill({
@@ -82,26 +84,34 @@ test("modelo local pide una herramienta y recibe sus datos", async ({
             : {
                 role: "assistant",
                 content: messages.at(-1).content.includes("30 días")
-                  ? "Aviso verificado"
+                  ? JSON.stringify({
+                      answer: "Aviso verificado",
+                      source: "F1",
+                      quote: "30 días de anticipación",
+                    })
                   : "Faltan datos",
               },
       },
     });
   });
   await p.goto("/assistant/exp0");
-  await click(p, "Configurar agente");
-  await click(p, "Modelo");
-  await p.locator("[name=model]").fill("prueba");
-  await click(p, "Guardar modelo");
   await ask(p, "Determina el aviso requerido");
   await expect(p.locator(".messages")).toContainText("Aviso verificado");
   expect(calls).toBe(2);
+  await p.locator(".messages .source").click();
+  await expect(p.locator("dialog mark").first()).toContainText(
+    "30 días de anticipación",
+  );
 });
 test("MCP descubre y adjunta solo tras autorizar", async ({ page: p }) => {
   let called = 0;
-  await p.route("http://127.0.0.1:3001/mcp", async (route) => {
-    const { id, method } = route.request().postDataJSON();
-    if (method === "tools/call") called++;
+  await enableAgent(p);
+  await p.route("**/api/agent/tools", async (route) => {
+    const { id, method, params } = route.request().postDataJSON();
+    if (method === "tools/call") {
+      expect(params.arguments).toEqual({ folio: "EXP-10" });
+      called++;
+    }
     await route.fulfill({
       json: {
         jsonrpc: "2.0",
@@ -112,7 +122,16 @@ test("MCP descubre y adjunta solo tras autorizar", async ({ page: p }) => {
             : method === "tools/list"
               ? {
                   tools: [
-                    { name: "consultar", inputSchema: { type: "object" } },
+                    {
+                      name: "consultar",
+                      inputSchema: {
+                        type: "object",
+                        required: ["folio"],
+                        properties: {
+                          folio: { type: "string", title: "Folio de consulta" },
+                        },
+                      },
+                    },
                   ],
                 }
               : { content: [{ type: "text", text: "Fuente local" }] },
@@ -121,9 +140,11 @@ test("MCP descubre y adjunta solo tras autorizar", async ({ page: p }) => {
   });
   await p.goto("/");
   await click(p, "Configurar agente");
-  await click(p, "MCP");
+  await click(p, "Integraciones");
   await click(p, "Descubrir herramientas");
   await click(p, "consultar");
+  await click(p, "Autorizar y adjuntar resultado");
+  await p.getByLabel("Folio de consulta").fill("EXP-10");
   expect(called).toBe(0);
   await click(p, "Autorizar y adjuntar resultado");
   await expect(p.locator(".composer > textarea")).toHaveValue(/Fuente local/);
@@ -135,17 +156,14 @@ test("el objetivo continúa al cambiar de vista", async ({ page: p }) => {
   const response = new Promise<void>((resolve) => {
     finish = resolve;
   });
-  await p.route("http://127.0.0.1:11434/api/chat", async (route) => {
+  await enableAgent(p);
+  await p.route("**/api/agent/chat", async (route) => {
     await response;
     await route.fulfill({
       json: { message: { role: "assistant", content: "Informe terminado" } },
     });
   });
   await p.goto("/assistant/exp0");
-  await click(p, "Configurar agente");
-  await click(p, "Modelo");
-  await p.locator("[name=model]").fill("prueba");
-  await click(p, "Guardar modelo");
 
   await ask(p, "Analizar resoluciones");
   await expect(p.locator(".working")).toBeVisible();

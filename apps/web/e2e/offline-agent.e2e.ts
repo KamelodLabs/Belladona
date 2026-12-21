@@ -1,25 +1,21 @@
+import { enableAgent } from "./service";
 import { test, expect, type Page } from "@playwright/test";
-const endpoint = "http://127.0.0.1:11434/api/chat";
+const endpoint = "**/api/agent/chat";
 const input = (page: Page) => page.getByLabel("Consulta", { exact: true });
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
-async function model(page: Page, value: string) {
-  await button(page, "Configurar agente").click();
-  await button(page, "Modelo").click();
-  await page.locator("[name=model]").fill(value);
-  await button(page, "Guardar modelo").click();
-}
 test.beforeEach(async ({ page }) => {
   await page.route("**/*", (route) =>
     new URL(route.request().url()).origin === "http://127.0.0.1:3840"
       ? route.continue()
       : route.abort(),
   );
+  await enableAgent(page);
   await page.goto("/assistant/exp0");
   await expect(input(page)).toBeVisible();
 });
 
-test("sin red, un fallo de Ollama conserva la consulta y permite volver a extracción local", async ({
+test("sin red, un fallo de agente conserva la consulta y permite volver a consultar las fuentes", async ({
   page,
 }) => {
   let calls = 0;
@@ -27,7 +23,7 @@ test("sin red, un fallo de Ollama conserva la consulta y permite volver a extrac
     calls++;
     return route.abort("internetdisconnected");
   });
-  await model(page, "sin-servidor");
+
   const question = "¿Cómo funciona la renovación?";
   await input(page).fill(question);
   await page.reload();
@@ -35,10 +31,12 @@ test("sin red, un fallo de Ollama conserva la consulta y permite volver a extrac
   await page.context().setOffline(true);
   await button(page, "Enviar").click();
   await expect(page.locator(".chatwrap").getByRole("alert")).toContainText(
-    "Ollama",
+    "agente",
   );
   await expect(input(page)).toHaveValue(question);
-  await model(page, "");
+  await page.context().setOffline(false);
+  await page.unroute("**/api/agent/status");
+  await page.reload();
   await button(page, "Enviar").click();
   await expect(page.locator(".messages")).toContainText("30 días");
   await page.locator(".messages .source").first().click();
@@ -46,16 +44,16 @@ test("sin red, un fallo de Ollama conserva la consulta y permite volver a extrac
   expect(calls).toBe(1);
 });
 
-test("respuestas inválidas no filtran detalles y un cambio de modelo recupera la consulta", async ({
+test("respuestas inválidas no filtran detalles y un reintento recupera la consulta", async ({
   page,
 }) => {
-  const models: string[] = [];
+  let attempts = 0;
   await page.route(endpoint, async (route) => {
-    const { model } = route.request().postDataJSON();
-    models.push(model);
-    if (model === "ausente")
+    expect(route.request().postDataJSON()).not.toHaveProperty("model");
+    attempts++;
+    if (attempts === 1)
       return route.fulfill({ status: 404, body: "dato interno" });
-    if (model === "corrupto")
+    if (attempts === 2)
       return route.fulfill({ status: 200, body: "dato interno" });
     return route.fulfill({
       json: { message: { role: "assistant", content: "Respuesta válida" } },
@@ -63,21 +61,20 @@ test("respuestas inválidas no filtran detalles y un cambio de modelo recupera l
   });
   const question = "Determina el aviso requerido";
   await input(page).fill(question);
-  for (const name of ["ausente", "corrupto"]) {
-    await model(page, name);
+  for (let i = 0; i < 2; i++) {
     await button(page, "Enviar").click();
     await expect(page.locator(".chatwrap").getByRole("alert")).toContainText(
-      "Ollama",
+      "agente",
     );
     await expect(
       page.locator(".chatwrap").getByRole("alert"),
     ).not.toContainText("dato interno");
     await expect(input(page)).toHaveValue(question);
   }
-  await model(page, "disponible");
+
   await button(page, "Enviar").click();
   await expect(page.locator(".messages")).toContainText("Respuesta válida");
-  expect(models).toEqual(["ausente", "corrupto", "disponible"]);
+  expect(attempts).toBe(3);
   const draft = "Otra consulta todavía sin enviar";
   await input(page).fill(draft);
   await button(page, "Reintentar").click();
@@ -109,7 +106,7 @@ test("detener libera la selección y una respuesta tardía no borra el reintento
       },
     });
   });
-  await model(page, "demostración");
+
   const question = "Determina el aviso requerido";
   await input(page).fill(question);
   await button(page, "Enviar").click();
@@ -146,7 +143,7 @@ test("si otra pestaña cambia la fuente, la respuesta queda descartada y la cons
       },
     });
   });
-  await model(page, "prueba-local");
+
   const question = "Determina el aviso requerido";
   await input(page).fill(question);
   await button(page, "Enviar").click();

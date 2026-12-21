@@ -1,9 +1,10 @@
 "use client";
 import { DocumentReader, isBinary } from "./reader";
 
+import { AgentService } from "./service";
 import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import {
   PanelLeft,
   Plus,
@@ -26,8 +27,6 @@ import {
   X,
   Bell,
   ArrowRight,
-  Search,
-  FileText,
 } from "lucide-react";
 import {
   inspect,
@@ -39,9 +38,8 @@ import {
   prefs,
   retry,
   toast,
-  go,
 } from "./store";
-import { day, fold } from "./model";
+import { day } from "./model";
 import { Modal, A, Btn, Header, Results, Field, Rows, Question } from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
 import { Records, Library } from "./records";
@@ -260,181 +258,6 @@ function Route() {
       );
   }
 }
-function CommandPalette({ close: dismissPalette }: { close: () => void }) {
-  const { list, get } = useApp();
-  const [q, setQ] = useState("");
-  const [at, setAt] = useState(0);
-  const input = useRef<HTMLInputElement>(null);
-  const modal = useRef<HTMLDialogElement>(null);
-  function close() {
-    modal.current?.close();
-    dismissPalette();
-  }
-  useEffect(() => {
-    const dialog = modal.current!;
-    dialog.showModal();
-    input.current?.focus({ preventScroll: true });
-    return () => dialog.close();
-  }, []);
-  useEffect(() => {
-    modal.current
-      ?.querySelector('[aria-selected="true"]')
-      ?.scrollIntoView({ block: "nearest" });
-  }, [at, q]);
-  const term = fold(q.trim());
-  const navItems = links.map(([key, label, Icon]) => ({
-    id: "nav-" + key,
-    label,
-    sub: "Ir a " + label,
-    Icon,
-    to: "/" + key,
-  }));
-  const records: {
-    id: string;
-    label: string;
-    sub: string;
-    Icon: typeof Menu;
-    to: string;
-  }[] = [];
-  for (const d of list("case"))
-    records.push({
-      id: d.id,
-      label: d.name,
-      sub: ["Expediente", d.folio].filter(Boolean).join(" · "),
-      Icon: BriefcaseBusiness,
-      to: "/cases/" + d.id,
-    });
-  for (const d of list("client"))
-    records.push({
-      id: d.id,
-      label: d.name,
-      sub: "Cliente",
-      Icon: Users,
-      to: "/clients/" + d.id,
-    });
-  for (const d of list("doc"))
-    if (!d.trash && d.type !== "agent-report")
-      records.push({
-        id: d.id,
-        label: d.name,
-        sub: ["Documento", get(d.matter)?.folio].filter(Boolean).join(" · "),
-        Icon: FileText,
-        to: "/studio/" + d.id,
-      });
-  for (const d of list("task"))
-    if (d.status !== "Hecha")
-      records.push({
-        id: d.id,
-        label: d.name,
-        sub: ["Compromiso", get(d.matter)?.folio, d.date]
-          .filter(Boolean)
-          .join(" · "),
-        Icon: CalendarDays,
-        to: "/calendar",
-      });
-  const items = [...navItems, ...records]
-    .filter((x) => !term || fold(x.label + " " + x.sub).includes(term))
-    .slice(0, 14);
-  function pick(i: number) {
-    const item = items[i];
-    if (!item) return;
-    close();
-    const target = get(item.id);
-    if (target?.kind === "task") visit(target);
-    else go(item.to);
-  }
-  return (
-    <dialog
-      ref={modal}
-      onCancel={close}
-      onClick={(e) => {
-        if (e.target === e.currentTarget) close();
-      }}
-      className="palette"
-      aria-modal="true"
-      aria-label="Buscar y navegar"
-
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          e.stopPropagation();
-          close();
-        } else if (e.key === "ArrowDown") {
-          e.preventDefault();
-          setAt((v) => Math.max(0, Math.min(items.length - 1, v + 1)));
-        } else if (e.key === "ArrowUp") {
-          e.preventDefault();
-          setAt((v) => Math.max(0, v - 1));
-        } else if (e.key === "Enter") {
-          e.preventDefault();
-          pick(at);
-        }
-      }}
-    >
-      <div className="paletteInput">
-        <Search />
-        <input
-          ref={input}
-          role="combobox"
-          aria-expanded="true"
-          aria-controls="search-options"
-          aria-activedescendant={
-            items[at] ? "option-" + items[at].id : undefined
-          }
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setAt(0);
-          }}
-          placeholder="Buscar expedientes, documentos o ir a…"
-          aria-label="Buscar y navegar"
-        />
-      </div>
-      <div
-        id="search-options"
-        className="paletteList"
-        role="listbox"
-        aria-label="Resultados"
-      >
-        {items.map((item, i) => {
-          const Icon = item.Icon;
-          return (
-            <button
-              key={item.id}
-              type="button"
-              role="option"
-              id={"option-" + item.id}
-              tabIndex={-1}
-              aria-selected={i === at}
-              className="paletteItem"
-              onMouseEnter={() => setAt(i)}
-              onClick={() => pick(i)}
-            >
-              <span className="paletteIcon">
-                <Icon />
-              </span>
-              <span>
-                <b>{item.label}</b>
-                <small>{item.sub}</small>
-              </span>
-            </button>
-          );
-        })}
-        {!items.length && (
-          <p className="paletteEmpty">Sin resultados para «{q}».</p>
-        )}
-      </div>
-      <div className="paletteFoot">
-        <kbd>↑</kbd>
-        <kbd>↓</kbd>
-        <span>moverse</span>
-        <kbd>↵</kbd>
-        <span>abrir</span>
-        <kbd>esc</kbd>
-        <span>cerrar</span>
-      </div>
-    </dialog>
-  );
-}
 function ContextPanel() {
   const { panel } = useStateDB()!;
   const { get, list, p } = useApp();
@@ -549,8 +372,7 @@ function Workspace() {
   const { page, p, list, path, current } = useApp();
   const running = useStateDB()?.running || [];
   const [mobile, set] = useState(false),
-    [alerts, show] = useState(false),
-    [palette, setPalette] = useState(false);
+    [alerts, show] = useState(false);
   const group = ["reviews", "compare"].includes(page)
     ? "library"
     : ["templates", "flows", "forms", "guides"].includes(page)
@@ -570,28 +392,9 @@ function Workspace() {
       : (links.find((x) => x[0] === page)?.[1] || "Estudio jurídico") +
         " · Galeeuz";
     function key(e: KeyboardEvent) {
-      if (
-        !portal &&
-        !e.defaultPrevented &&
-        !e.repeat &&
-        !document.querySelector("dialog[open]") &&
-        !(
-          e.target instanceof HTMLElement &&
-          e.target.closest("input,textarea,[contenteditable=true]")
-        ) &&
-        (e.metaKey || e.ctrlKey) &&
-        !e.shiftKey &&
-        !e.altKey &&
-        e.key.toLowerCase() === "/"
-      ) {
-        e.preventDefault();
-        setPalette((v) => !v);
-        return;
-      }
       if (e.key === "Escape") {
         set(false);
         show(false);
-        setPalette(false);
       }
     }
     function outside(e: PointerEvent) {
@@ -663,11 +466,7 @@ function Workspace() {
           if ((e.target as Element).closest("a")) set(false);
         }}
       >
-        <div className="between brandrow">
-          <A to="/" className="wordmark">
-            <Brand />
-            <span>Galeeuz</span>
-          </A>
+        <div className="sidebarControls">
           <Btn
             label="Cambiar barra lateral"
             onClick={() => {
@@ -678,36 +477,24 @@ function Workspace() {
           >
             <PanelLeft />
           </Btn>
-        </div>
-        <Btn
-          className="sidebarSearch"
-          title="Buscar"
-          aria-keyshortcuts="Control+/ Meta+/"
-          onClick={() => {
-            set(false);
-            setPalette(true);
-          }}
-        >
-          <Search />
-          <span>Buscar</span>
-          <kbd>Ctrl /</kbd>
-        </Btn>
-        <div className="navtop">
-          <Btn
-            className="primary"
-            label="Crear nuevo"
-            disabled={p.role === "Lector"}
-            onClick={() => {
-              set(false);
-              open("create", {
-                matter: current?.kind === "case" ? current.id : current?.matter,
-                parent: current?.kind === "client" ? current.id : undefined,
-              });
-            }}
-          >
-            <Plus />
-            <span>Crear nuevo</span>
-          </Btn>
+          <div className="navtop">
+            <Btn
+              className="primary"
+              label="Crear nuevo"
+              disabled={p.role === "Lector"}
+              onClick={() => {
+                set(false);
+                open("create", {
+                  matter:
+                    current?.kind === "case" ? current.id : current?.matter,
+                  parent: current?.kind === "client" ? current.id : undefined,
+                });
+              }}
+            >
+              <Plus />
+              <span>Crear nuevo</span>
+            </Btn>
+          </div>
         </div>
         <nav>
           <small className="group">Trabajo</small>
@@ -841,9 +628,6 @@ function Workspace() {
           </Btn>
           <b>Galeeuz</b>
           <div className="flex">
-            <Btn label="Buscar" onClick={() => setPalette(true)}>
-              <Search />
-            </Btn>
             {!["assistant", "studio"].includes(page) && (
               <Btn
                 label="Abrir agente"
@@ -890,7 +674,7 @@ function Workspace() {
           </Btn>
         )}
         <ContextPanel />
-        {palette && <CommandPalette close={() => setPalette(false)} />}
+
         <div className="bottom">
           {links
             .slice(0, 6)
@@ -918,7 +702,12 @@ export function Overview() {
     );
   return (
     <>
-      <Workspace />
+      <AgentService
+        key={state.path.startsWith("/p/") ? "portal" : "workspace"}
+        enabled={!state.path.startsWith("/p/")}
+      >
+        <Workspace />
+      </AgentService>
       <Question />
       {!state.path.startsWith("/p/") && (
         <Dialog key={state.modal?.action + String(state.modal?.id)} />

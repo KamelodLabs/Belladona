@@ -1,3 +1,4 @@
+import { useAgentService } from "./service";
 import { DocumentReader } from "./reader";
 import { context, objective, parseSchedule, visualize } from "./planner";
 import { jobs, persist, Response } from "./actions";
@@ -211,6 +212,7 @@ export function Chat({
   };
 }) {
   const { list, get, p } = useApp();
+  const managed = useAgentService();
   const embedded = inline || !!onQuote;
   const [expanded, expand] = useState(false);
   const [passageOpen, showPassage] = useState(false);
@@ -652,14 +654,13 @@ export function Chat({
         a: remembered.join("\n") || "Sin notas en este ámbito.",
         steps: ["Consultar memoria"],
       };
-    } else if (p.ollama) {
+    } else if (managed) {
       const status = (a: string) => wait({ q: question, a });
       background.current = goal;
       const release = goal ? trackGoal(question, controller) : undefined;
       status("Analizando el objetivo");
       try {
         message = await infer(
-          p.ollama,
           request,
           scope || ids.length || key.includes("todo el despacho") ? docs : [],
           scope || key.includes("todo el despacho") ? tasks : [],
@@ -675,6 +676,7 @@ export function Chat({
           controller.signal,
           status,
         );
+        message.generated = true;
       } catch (e) {
         if (timer.current !== controller) return;
         if (controller.signal.aborted && mounted.current) wait(undefined);
@@ -685,9 +687,9 @@ export function Chat({
               (e instanceof Error
                 ? e.message
                 : "No se pudo completar la consulta.") +
-                " Vuelve a enviar o elige extracción local en Configurar agente → Modelo.",
+                " Conservamos tu consulta. Inténtalo de nuevo.",
             );
-          else toast("Objetivo interrumpido. Comprueba el modelo local.");
+          else toast("Objetivo interrumpido. Inténtalo de nuevo.");
         }
         return;
       } finally {
@@ -749,7 +751,7 @@ export function Chat({
       !remember &&
       !message.tasks &&
       !message.recall &&
-      !p.ollama &&
+      !managed &&
       !message.ui &&
       ui
     ) {
@@ -1000,6 +1002,13 @@ export function Chat({
                   <b className="start answerWho">
                     <Brand />
                     Galeeuz
+                    {msg.generated && (
+                      <small>
+                        {msg.source
+                          ? "Respuesta generada · Verifica la cita"
+                          : "Respuesta generada sin cita verificada"}
+                      </small>
+                    )}
                   </b>
                   {msg === pending ? (
                     <div role="status" className="working">
@@ -1362,12 +1371,6 @@ export function Chat({
               </div>
             )}
           </div>
-          {!editing && (!studio || expanded) && (
-            <small className="center">
-              {p.ollama ? "Ollama · " + p.ollama : "Extracción local"} ·
-              Verifica las fuentes{" "}
-            </small>
-          )}
         </div>
       </div>
       {!embedded && !studio && matter && (

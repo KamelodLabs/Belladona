@@ -28,6 +28,7 @@ export type Version = {
   at: number;
 };
 export type Message = {
+  generated?: boolean;
   recipe?: string;
   scope?: string;
   job?: string;

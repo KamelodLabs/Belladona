@@ -58,7 +58,7 @@ const sections: Record<string, [string, ...[string, string, string?][]]> = {
   team: ["Miembros"],
   activity: ["Actividad y auditoría"],
   integrations: ["Integraciones"],
-  usage: ["Consumo y proveedores"],
+  usage: ["Actividad del despacho"],
   data: ["Privacidad y datos"],
   support: ["Soporte", ["subject", "Asunto"], ["message", "Mensaje"]],
 };
@@ -279,28 +279,31 @@ export function Settings() {
             ))}
           {id === "usage" && (
             <>
-              <article>
-                {list("chat").reduce(
-                  (n, c) => n + (c.messages?.length || 0),
-                  0,
-                )}{" "}
-                consultas simuladas · {list("review").length} revisiones · $0
-                MXN
-              </article>
-              <small>
-                Proveedor simulado. Esta selección no cambia el motor ni las
-                conexiones locales del agente.
-              </small>
-              {["Local", "OpenAI", "Anthropic", "Google"].map((n) => (
-                <Btn
-                  key={n}
-                  aria-pressed={(p.provider || "Local") === n}
-                  disabled={reader}
-                  onClick={() => prefs({ provider: n })}
-                >
-                  {n}
-                </Btn>
-              ))}
+              <dl className="usageSummary">
+                {[
+                  [
+                    "Consultas",
+                    list("chat").reduce(
+                      (total, chat) => total + (chat.messages?.length ?? 0),
+                      0,
+                    ),
+                  ],
+                  ["Conversaciones", list("chat").length],
+                  [
+                    "Informes",
+                    list("doc").filter((doc) => doc.type === "agent-report")
+                      .length,
+                  ],
+                  ["Revisiones", list("review").length],
+                ].map(([label, value]) => (
+                  <div key={label}>
+                    <dt>{label}</dt>
+                    <dd>{value}</dd>
+                  </div>
+                ))}
+              </dl>
+              <A to="/assistant">Abrir agente</A>
+              <A to="/reviews">Ver revisiones</A>
             </>
           )}
           {id === "data" && (

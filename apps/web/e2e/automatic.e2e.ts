@@ -1,3 +1,4 @@
+import { enableAgent } from "./service";
 import { test, expect, type Page } from "@playwright/test";
 async function send(p: Page, q: string) {
   const input = p.locator(".composer > textarea");
@@ -75,7 +76,8 @@ test("automatización por llegada de archivos sin bucles", async ({
 test("el modelo entrega una interfaz validada sin inyectar código", async ({
   page: p,
 }) => {
-  await p.route("http://127.0.0.1:11434/api/chat", (route) =>
+  await enableAgent(p);
+  await p.route("**/api/agent/chat", (route) =>
     route.fulfill({
       json: {
         message: {
@@ -93,10 +95,6 @@ test("el modelo entrega una interfaz validada sin inyectar código", async ({
     }),
   );
   await p.goto("/assistant/exp0");
-  await p.getByLabel("Configurar agente").click();
-  await p.getByRole("button", { name: "Modelo", exact: true }).click();
-  await p.locator("[name=model]").fill("prueba");
-  await p.getByText("Guardar modelo").click();
   await send(p, "¿Qué sigue?");
   await expect(p.locator(".response")).toContainText("Actuaciones");
   await p.getByLabel("Recabar firma").check();

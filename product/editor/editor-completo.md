@@ -32,7 +32,7 @@ Las pruebas indicadas viven en apps/web/e2e y tienen sufijo .e2e.ts. Se distingu
 1. Desde la raíz ejecuta pnpm --filter @belladona/web build y luego pnpm --filter @belladona/web exec next start -H 127.0.0.1 -p 3840. En una ventana privada abre http://127.0.0.1:3840/studio.
 2. Abre Escrito inicial y pulsa la segunda aparición de cliente. Escribe un valor ficticio y comprueba ambas apariciones. Regresa a Estudio y previsualiza Contrato de suministro antes de abrirlo.
 3. Al final escribe un espacio y @clien, confirma y en Datos localiza el campo. Cambia el valor en todo el documento. En Fuentes consulta el anexo. Cierra el panel.
-4. Selecciona la frase de firma, usa Ctrl+Alt+M, escribe una nota y publícala con Ctrl+Enter. Cierra el panel, pulsa Ctrl+Mayús+K y busca «etapa revisar». Abre la nota desde su texto. Guarda una versión con nombre.
+4. Selecciona la frase de firma, usa Ctrl+Alt+M, escribe una nota y publícala con Ctrl+Enter. Cierra el panel, abre Herramientas del documento, despliega Cambiar de etapa y elige «Ir a etapa · Revisar». Abre la nota desde su texto. Guarda una versión con nombre.
 5. En Entregar revisa la vista previa, vuelve a Fuentes si surge una duda y descarga Word. Comprueba el valor y la ausencia de notas internas. Detén el servidor con Ctrl+C.
 
 ## Límites

@@ -9,10 +9,15 @@ for (const width of [1440, 390]) {
       const line = ed.locator("p").filter({ hasText: "La renovación será" });
       await line.click({ clickCount: 3 });
       const original = await line.innerText();
-      await page.keyboard.press("Control+Shift+k");
-      const search = page.getByLabel("Acción o cláusula");
-      await search.fill("comparar anexo");
-      await search.press("Enter");
+      await page
+        .getByRole("button", { name: "Herramientas del documento" })
+        .click();
+      const menu = page.getByRole("group", {
+        name: "Herramientas del documento",
+      });
+      await menu
+        .getByRole("button", { name: /Comparar selección con anexo/ })
+        .click();
       const source = page.getByLabel("Fuente del expediente");
       await expect(source).toBeVisible();
       await expect(source).not.toContainText("Contrato de suministro");

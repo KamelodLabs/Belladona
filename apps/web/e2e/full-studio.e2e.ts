@@ -101,9 +101,12 @@ test("recuperar un hilo desde el teclado y la etapa de revisión", async ({
   await box.press("Control+Enter");
   await page.getByRole("button", { name: "Cerrar panel" }).click();
   await ed.press("Control+Home");
-  await page.keyboard.press("Control+Shift+k");
-  await page.keyboard.type("etapa revisar");
-  await page.keyboard.press("Enter");
+  await page
+    .getByRole("button", { name: "Herramientas del documento" })
+    .click();
+  const menu = page.getByRole("group", { name: "Herramientas del documento" });
+  await menu.getByText("Cambiar de etapa").click();
+  await menu.getByRole("button", { name: /Ir a etapa · Revisar/i }).click();
   await page
     .locator(".reviewJump")
     .getByText("Confirmar fecha de firma")

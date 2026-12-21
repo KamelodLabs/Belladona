@@ -4,7 +4,19 @@
 
 Al preparar una consulta sobre renovación, puede escoger el expediente, comprobar el anexo antes de incluirlo, dejar la pregunta a medias y volver a la misma selección en esa pestaña. El control «Ver» abre el lector sin incluir el archivo. La casilla lo incluye. La respuesta conserva el acceso a las fuentes. En el escritorio, el lateral explica el asunto y su próximo compromiso. En móvil la consulta se puede formular y comprobar sin ese lateral.
 
-El buscador global abre expedientes, documentos y compromisos. Escape devuelve el foco al botón. El atajo Ctrl + / queda reservado a la navegación fuera de campos de escritura. La entrada principal sigue siendo el agente.
+El agente abre el espacio de trabajo. La barra lateral agrupa plegado y creación sin logotipo, nombre ni buscador. Se localizan documentos, contactos y plazos dentro de sus respectivas vistas. El editor comparte el componente de menú de la cinta para las operaciones del documento y el índice de cláusulas.
+
+## Servicio del agente
+
+La conversación y Estudio consultan la misma disponibilidad. No se guarda una elección de proveedor. Al cargar registros antiguos se retiran las preferencias de conexión obsoletas de la copia de trabajo. La configuración de actividad muestra recuentos reales de conversaciones, consultas, informes y revisiones del espacio abierto.
+
+La aplicación consulta GET /api/agent/status. Si el entorno carece de sesión o configuración, siguen disponibles las citas por coincidencia y las transformaciones de texto deterministas. No se presenta una respuesta generada como si fuera una extracción. Un fallo durante una consulta conserva el borrador y requiere un reintento.
+
+El servidor acepta únicamente un origen HTTPS configurado por operaciones mediante GALEEUZ_AGENT_ORIGIN, sin ruta, barra final ni credenciales. El navegador nunca elige el destino o modelo. Las solicitudes POST de chat y herramientas requieren la cookie de sesión __Host-galeeuz y el origen de la aplicación. El intermediario reenvía la sesión como credencial al servicio, sin compartir las otras cookies. El servicio debe validar esa sesión, aislar despachos, autorizar cada operación, aplicar límites de uso y decidir qué modelo utilizar. El estado informa de la presencia de configuración y sesión. No demuestra autorización efectiva ni salud del proveedor.
+
+El contrato de /chat recibe messages y tools y devuelve message con content o tool_calls. Una cita navegable requiere que se haya consultado documentos en ese turno, un identificador F válido y una cita literal única en el texto que se entregó. La versión se conserva para contrastar la respuesta tras editar. Esa comprobación acredita coincidencia literal, no interpretación jurídica. /tools admite inicialización, listado y ejecución de la herramienta autorizada. Los campos simples se presentan como formulario. Una estructura no compatible impide ejecutar la operación.
+
+Las pruebas usan dobles de servicio. En este repositorio la autenticación y los permisos de la demostración se simulan. El inicio de sesión de la demostración no puede emitir la sesión real del servicio. No se conectó un proveedor ni se trasladaron datos del despacho.
 
 ## Evidencia y límites
 

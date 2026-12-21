@@ -106,14 +106,10 @@ for (const role of ["Propietario", "Editor", "Lector"]) {
         page.locator(".settings .line button[aria-pressed=true]"),
       ).toHaveCount(reader ? 0 : 6);
       await page.goto("/settings/usage");
-      for (const provider of ["Google", "Anthropic", "OpenAI", "Local"]) {
-        const option = button(page, provider);
-        await expect(option).toBeEnabled({ enabled: !reader });
-        if (!reader) {
-          await option.click();
-          await expect(option).toHaveAttribute("aria-pressed", "true");
-        }
-      }
+      await expect(page.locator(".usageSummary dd")).toHaveCount(4);
+      await expect(page.locator(".settings")).not.toContainText(
+        /OpenAI|Anthropic|Proveedor simulado/,
+      );
       await page.goto("/settings/support");
       const submit = button(page, "Registrar solicitud");
       await expect(submit).toBeEnabled({ enabled: !reader });

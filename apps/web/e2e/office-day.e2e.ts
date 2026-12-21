@@ -66,10 +66,15 @@ for (const width of [390, 1440]) {
         .locator("p")
         .filter({ hasText: "La renovación será" })
         .click({ clickCount: 3 });
-      await page.keyboard.press("Control+Shift+k");
-      const action = page.getByLabel("Acción o cláusula");
-      await action.fill("comparar anexo");
-      await action.press("Enter");
+      await page
+        .getByRole("button", { name: "Herramientas del documento" })
+        .click();
+      const menu = page.getByRole("group", {
+        name: "Herramientas del documento",
+      });
+      await menu
+        .getByRole("button", { name: /Comparar selección con anexo/ })
+        .click();
       await page
         .getByLabel("Fuente del expediente")
         .selectOption({ label: "Anexo de condiciones.docx" });

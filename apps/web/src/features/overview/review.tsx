@@ -344,7 +344,6 @@ function NewReview({ initial }: { initial?: string }) {
           tag: guide?.kind === "guide" ? "Guía" : "Tabla",
           parent: template,
           access: String(f.get("access")),
-          format: String(f.get("format")),
           type: f.has("group") ? "Carpeta" : "Documento",
           owner: String(f.get("owner")),
         });
@@ -395,14 +394,7 @@ function NewReview({ initial }: { initial?: string }) {
           guide?.text || "Vigencia\nRenovación\nPenalización\nJurisdicción"
         }
       />
-      <div className="pair">
-        <Field
-          title="Modelo simulado"
-          name="format"
-          options={["Jurídico", "Detallado"]}
-        />
-        <Field title="Acceso" name="access" options={["Privado", "Despacho"]} />
-      </div>
+      <Field title="Acceso" name="access" options={["Privado", "Despacho"]} />
       <Field
         name="owner"
         title="Responsable"
@@ -528,7 +520,7 @@ function Matrix({ d }: { d: Item }) {
           checked: [],
           cells: {},
         },
-        "Análisis simulado completado",
+        "Revisión de coincidencias completada",
       );
       run(false);
     }, 500);
@@ -700,9 +692,9 @@ function Matrix({ d }: { d: Item }) {
         />
       )}
       <small>
-        Extracción local por coincidencias · {d.access} · {d.format} ·{" "}
-        {d.checked?.length || 0} celdas revisadas. Ejecutar de nuevo sustituye
-        correcciones y toma las versiones actuales.
+        Coincidencias en el documento · {d.access} · {d.checked?.length || 0}{" "}
+        celdas revisadas. Ejecutar de nuevo sustituye correcciones y toma las
+        versiones actuales.
       </small>
       {!visible.length && (
         <p role="status">

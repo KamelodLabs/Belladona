@@ -51,12 +51,14 @@ import { Btn } from "./ui";
 import { toast } from "./store";
 
 export function EditorMenu({
+  triggerClass,
   title,
   children,
   search = false,
   icon,
   onClose,
 }: {
+  triggerClass?: string;
   title: string;
   children: ReactNode;
   search?: boolean;
@@ -67,6 +69,7 @@ export function EditorMenu({
   return (
     <>
       <Btn
+        className={triggerClass}
         popoverTarget={id}
         label={title}
         onClick={(e) => {

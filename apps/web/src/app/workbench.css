@@ -752,7 +752,7 @@
   .desk .mapDock .mapMobile svg {
     flex: none;
   }
-  .desk .mapDock .mobileCommands {
+  .desk .mapDock .mobileTools {
     top: 4px;
     right: 84px;
     width: 34px;

@@ -1,3 +1,4 @@
+import { useAgentService } from "./service";
 import { jobs, persist, JobCard } from "./actions";
 import { useEffect, useState } from "react";
 import { Clock3, Settings2, X } from "lucide-react";
@@ -111,38 +112,58 @@ function runDue(now: Date) {
   });
 }
 
-function Server({ insert }: { insert: (v: string) => void }) {
-  const { p } = useApp();
-  const [url, set] = useState(p.mcpUrl || "http://127.0.0.1:3001/mcp"),
-    [tools, list] = useState<Remote[]>([]),
+function Integrations({ insert }: { insert: (v: string) => void }) {
+  const [tools, list] = useState<Remote[]>([]),
     [tool, pick] = useState(""),
-    [args, edit] = useState("{}"),
     [status, say] = useState(""),
     [busy, wait] = useState(false);
-  async function run(call: boolean) {
+  const selected = tools.find((item) => item.name === tool);
+  const schema = selected?.inputSchema;
+  const fields = Object.entries(schema?.properties ?? {});
+  const supported =
+    schema?.type === "object" &&
+    fields.every(
+      ([, field]) =>
+        field &&
+        ["string", "integer", "number", "boolean"].includes(field.type) &&
+        (!field.enum ||
+          (Array.isArray(field.enum) &&
+            field.enum.every((value) => typeof value === "string"))),
+    );
+  async function run(args?: Record<string, unknown>) {
+    if (busy) return;
     wait(true);
     say("");
     try {
-      const data = await mcp(
-        url,
-        call ? tool : undefined,
-        call ? JSON.parse(args) : undefined,
-      );
-      if (call) {
-        if (data.isError) throw Error(JSON.stringify(data.content));
+      const data = await mcp(args ? tool : undefined, args);
+      if (args) {
+        if (data.isError) throw Error();
+        const text = Array.isArray(data.content)
+          ? data.content
+              .filter((item: { type: string }) => item?.type === "text")
+              .map((item: { text: string }) => item.text)
+              .join("\n")
+          : "";
+        if (!text && !data.structuredContent) throw Error();
         insert(
-          JSON.stringify(data.content ?? data.structuredContent).slice(
-            0,
-            20000,
-          ),
+          (text || JSON.stringify(data.structuredContent)).slice(0, 20000),
         );
       } else {
-        prefs({ mcpUrl: url });
+        if (!Array.isArray(data.tools)) throw Error();
+        pick("");
         list(data.tools);
-        say(data.tools.length + " herramientas disponibles");
+        say(
+          data.tools.length === 1
+            ? "1 herramienta disponible"
+            : data.tools.length + " herramientas disponibles",
+        );
       }
-    } catch (e) {
-      say(String(e));
+    } catch {
+      say(
+        args
+          ? "No se pudo confirmar el resultado. Comprueba la operación antes de repetirla."
+          : "No se pudieron consultar las integraciones.",
+      );
     } finally {
       wait(false);
     }
@@ -150,45 +171,98 @@ function Server({ insert }: { insert: (v: string) => void }) {
   return (
     <div className="stack">
       <small>
-        Servidor local MCP por HTTP. Solo se envían los argumentos que apruebes.
-        La herramienta puede modificar datos.
+        Revisa los datos antes de autorizar la operación. La herramienta puede
+        modificar datos.
       </small>
-      <label>
-        Dirección MCP
-        <input
-          value={url}
-          onChange={(e) => {
-            set(e.target.value);
-            list([]);
-            pick("");
-            say("");
-          }}
-        />
-      </label>
-      <Btn className="outline" disabled={busy} onClick={() => run(false)}>
+      <Btn className="outline" disabled={busy} onClick={() => run()}>
         Descubrir herramientas
       </Btn>
       {tools.map((t) => (
-        <Btn key={t.name} className="start" onClick={() => pick(t.name)}>
+        <Btn
+          key={t.name}
+          className="start"
+          disabled={busy}
+          aria-pressed={tool === t.name}
+          onClick={() => {
+            pick(t.name);
+            say("");
+          }}
+        >
           {t.name}
         </Btn>
       ))}
-      {tool && (
-        <>
-          <b>{tool}</b>
-          <p>{tools.find((t) => t.name === tool)?.description}</p>
-          <code className="pre">
-            {JSON.stringify(tools.find((t) => t.name === tool)?.inputSchema)}
-          </code>
-          <label>
-            Argumentos JSON
-            <textarea value={args} onChange={(e) => edit(e.target.value)} />
-          </label>
-          <Btn disabled={busy} className="primary" onClick={() => run(true)}>
-            Autorizar y adjuntar resultado
-          </Btn>
-        </>
-      )}
+      {selected &&
+        (supported ? (
+          <form
+            key={tool}
+            className="stack"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const values = new FormData(event.currentTarget);
+              const args = Object.fromEntries(
+                fields.flatMap(([name, field], index) => {
+                  const value = values.get("input-" + index);
+                  if (value === "" || value === null) return [];
+                  return [
+                    [
+                      name,
+                      field.type === "boolean"
+                        ? value === "true"
+                        : field.type === "string"
+                          ? value
+                          : Number(value),
+                    ],
+                  ];
+                }),
+              );
+              void run(args);
+            }}
+          >
+            <b>{tool}</b>
+            <p>{selected.description}</p>
+            {fields.map(([name, field], index) => {
+              const props = {
+                name: "input-" + index,
+                disabled: busy,
+                required: schema?.required?.includes(name),
+              };
+              return (
+                <label key={name}>
+                  {field.title || name}
+                  {field.enum || field.type === "boolean" ? (
+                    <select {...props}>
+                      <option value="">Selecciona una opción</option>
+                      {field.type === "boolean" ? (
+                        <>
+                          <option value="true">Sí</option>
+                          <option value="false">No</option>
+                        </>
+                      ) : (
+                        field.enum?.map((value) => (
+                          <option key={value}>{value}</option>
+                        ))
+                      )}
+                    </select>
+                  ) : (
+                    <input
+                      {...props}
+                      type={field.type === "string" ? "text" : "number"}
+                      step={field.type === "integer" ? 1 : "any"}
+                    />
+                  )}
+                  {field.description && <small>{field.description}</small>}
+                </label>
+              );
+            })}
+            <button type="submit" disabled={busy} className="primary">
+              Autorizar y adjuntar resultado
+            </button>
+          </form>
+        ) : (
+          <p>
+            Esta herramienta necesita un formulario que aún no está disponible.
+          </p>
+        ))}
       <span role="status">{busy ? "Conectando…" : status}</span>
     </div>
   );
@@ -210,6 +284,7 @@ export function Controls({
   busy?: boolean;
   attach: (ids: string[]) => void;
 }) {
+  const managed = useAgentService();
   const { p, list } = useApp();
   const [tab, set] = useState(""),
     [scope, change] = useState(matter),
@@ -252,8 +327,7 @@ export function Controls({
               "Programaciones",
               "Skills",
               "Conectores",
-              "MCP",
-              "Modelo",
+              ...(managed ? ["Integraciones"] : []),
             ].map((t) => (
               <Btn
                 key={t}
@@ -327,8 +401,8 @@ export function Controls({
           {tab === "Programaciones" && (
             <>
               <small>
-                Informes locales de cláusulas y agenda. Se ejecutan con el
-                despacho abierto y recuperan una ejecución pendiente al volver.{" "}
+                Informes de cláusulas y agenda. Se ejecutan con el despacho
+                abierto y recuperan una ejecución pendiente al volver.{" "}
                 {ids.length
                   ? ids.length + " documentos seleccionados."
                   : "Incluye todo el ámbito elegido."}
@@ -419,38 +493,8 @@ export function Controls({
               </label>
             </>
           )}
-          {tab === "MCP" && <Server insert={useText} />}
-          {tab === "Modelo" && (
-            <>
-              <small>
-                El motor local extrae citas y prepara informes sin red. Ollama
-                requiere un modelo con herramientas en 127.0.0.1:11434 y CORS.
-                Puede recibir el historial, las notas y los datos del ámbito
-                seleccionado.
-              </small>
-              <form
-                className="stack"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  prefs({
-                    ollama: String(
-                      new FormData(e.currentTarget).get("model"),
-                    ).trim(),
-                  });
-                  set("");
-                }}
-              >
-                <label>
-                  Modelo Ollama
-                  <input
-                    name="model"
-                    defaultValue={p.ollama}
-                    placeholder="Vacío para usar extracción local"
-                  />
-                </label>
-                <button className="primary">Guardar modelo</button>
-              </form>
-            </>
+          {managed && tab === "Integraciones" && (
+            <Integrations insert={useText} />
           )}
           {tab === "Conectores" && (
             <>

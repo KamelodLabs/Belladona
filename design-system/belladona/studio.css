@@ -153,3 +153,28 @@
   font-weight: 600;
   letter-spacing: -0.025em;
 }
+
+.editorMenu .documentGroup {
+  border-top: 1px solid var(--hairline);
+}
+.documentGroup summary,
+.editorMenu .documentGroup button {
+  width: 100%;
+  padding: var(--space-sm);
+  text-align: start;
+  justify-content: flex-start;
+  border-radius: var(--radius-control);
+  overflow-wrap: anywhere;
+}
+.documentGroup summary {
+  color: var(--muted);
+  cursor: pointer;
+}
+.documentGroup summary:hover {
+  background: var(--material-fill);
+}
+@media (pointer: coarse) {
+  .documentGroup summary {
+    min-height: 44px;
+  }
+}

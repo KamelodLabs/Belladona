@@ -1,3 +1,4 @@
+import { useAgentService } from "./service";
 import { SourcePassages, type Citation } from "./source-passages";
 import { ReviewChoices } from "./review-choices";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
@@ -90,6 +91,7 @@ type Start = { state: Editor["state"]; doc: Item; slash: boolean };
 
 export function useDrafting(ed: Editor | null, doc: Item) {
   const { p, list, get } = useApp();
+  const managed = useAgentService();
   const [citation, cite] = useState<Citation>();
   const [comparing, compare] = useState(false);
   const [start, capture] = useState<Start>();
@@ -181,7 +183,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
     fail("");
     try {
       const result = await draftText(
-        p.ollama,
+        managed,
         text,
         original,
         controller.signal,
@@ -199,7 +201,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       if (!controller.signal.aborted)
         fail(
           e instanceof TypeError
-            ? "No se pudo conectar con Ollama. Revisa la conexión e intenta de nuevo."
+            ? "El agente no está disponible. Revisa la conexión e intenta de nuevo."
             : e instanceof Error
               ? e.message
               : "No se pudo preparar la propuesta.",
@@ -237,7 +239,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
   const warning = reviewing ? revisionWarning(original, preview) : "";
   const localLiteral = isLiteral(instruction);
   const starters = original
-    ? p.ollama
+    ? managed
       ? [
           ["Ortografía", "Corrige solo la ortografía y la puntuación."],
           ["Acortar", "Acorta el texto sin cambiar su alcance jurídico."],
@@ -254,26 +256,26 @@ export function useDrafting(ed: Editor | null, doc: Item) {
     : [
         [
           "Antecedentes",
-          p.ollama
+          managed
             ? "Redacta un antecedente con estos hechos: "
             : "Escribe: Antecedentes. ",
         ],
         [
           "Objeto",
-          p.ollama
+          managed
             ? "Redacta la cláusula de objeto para: "
             : "Escribe: El objeto del presente acuerdo es ",
         ],
         [
           "Vigencia",
-          p.ollama
+          managed
             ? "Redacta una cláusula de vigencia con estos plazos: "
             : "Escribe: La vigencia del acuerdo será de ",
         ],
       ];
   function fill(text: string) {
     fail("");
-    if (original && !p.ollama && !isLiteral(text)) {
+    if (original && !managed && !isLiteral(text)) {
       void propose(text);
       return;
     }
@@ -391,14 +393,12 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       <div className="between">
         <small>
           {localLiteral
-            ? "Texto literal · Sin envío al modelo."
-            : p.ollama
-              ? "Ollama · " +
-                p.ollama +
-                " · Al solicitar la propuesta se enviarán solo la instrucción y la selección."
+            ? "Texto literal · Sin enviar al agente."
+            : managed
+              ? "Al solicitar la propuesta se enviarán solo la instrucción y la selección."
               : original
-                ? "Sin IA · Simplificar cambia expresiones como «con el objeto de» por «para»."
-                : "Sin IA · Usa «Escribe: texto»."}
+                ? "Simplificar cambia expresiones como «con el objeto de» por «para»."
+                : "Usa «Escribe: texto»."}
         </small>
         <Btn
           className="primary"
@@ -431,7 +431,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
             fail("");
             write(value);
           },
-      placeholder: p.ollama
+      placeholder: managed
         ? "Describe el cambio"
         : original
           ? "Escribe: texto de reemplazo"

@@ -3,7 +3,6 @@ import { StudioHome } from "./studio-home";
 import { revisionMarks } from "./review-choices";
 import { AgentPassage } from "./agent-passage";
 import { ClauseReview } from "./clause-review";
-import { StudioCommands } from "./studio-commands";
 import { FormatDesk } from "./format-desk";
 import { DocumentMap, structure } from "./document-map";
 import { useRibbon, LayoutInfo, RibbonPanel } from "./ribbon";
@@ -34,6 +33,7 @@ import {
   MessageSquarePlus,
   PanelLeft,
   ListTree,
+  FileCog,
   Ellipsis,
   Plus,
   Upload,
@@ -356,7 +356,6 @@ function Desk({ d }: { d: Item }) {
   const others = files.filter((f) => f.id !== d.id);
   const active = others.find((f) => f.id === source);
 
-  const openCommands = useRef<(() => void) | null>(null);
   const reviewDialog = useRef<HTMLDialogElement>(null);
   const tree = ed?.state.doc;
   const blocks = useMemo(
@@ -422,6 +421,120 @@ function Desk({ d }: { d: Item }) {
   function concentrate(active: boolean) {
     focusMode(active);
     ed?.commands.focus();
+  }
+  function documentMenu(triggerClass: string) {
+    if (!ed) return null;
+    const actions = [
+      {
+        label: "Revisión por cláusulas",
+        run: () => reviewDialog.current?.showModal(),
+      },
+      { label: "Ver comentarios", run: showComments },
+      {
+        label: "Historial de versiones",
+        run: () => {
+          explore(false);
+          panel("Versiones");
+        },
+      },
+      {
+        label: "Explorar documentos del expediente",
+        run: () => {
+          panel("");
+          explore(true);
+        },
+      },
+      { label: "Concentración", run: () => concentrate(true) },
+      {
+        label: "Consultar al agente",
+        run: () =>
+          document
+            .querySelector<HTMLTextAreaElement>(".studioAgent textarea")
+            ?.focus(),
+      },
+    ];
+    const editing = [
+      ...(ed.isEditable
+        ? [
+            {
+              label: "Comentar selección",
+              run: () => comments.begin(),
+            },
+            { label: "Editar con el agente", run: () => begin() },
+            ...(!ed.state.selection.empty &&
+            d.matter &&
+            others.some((f) => f.text?.trim())
+              ? [
+                  {
+                    label: "Comparar selección con anexo u otro documento",
+                    run: () => begin(false, true),
+                  },
+                ]
+              : []),
+            {
+              label: "Configurar página",
+              run: () => {
+                explore(false);
+                panel("Configurar página");
+              },
+            },
+          ]
+        : []),
+    ];
+    const stages = [
+      ...(mapVisible
+        ? stageNames.map((name) => ({
+            label: "Ir a etapa · " + name,
+            run: () => {
+              setCompactFormat(false);
+              setMap(true);
+              setStage(name);
+              openDrawer(window.innerWidth < 1200);
+            },
+          }))
+        : []),
+    ];
+    const sections = headings.map((h) => ({
+      label: h.text,
+      run: () => {
+        openDrawer(false);
+        setCompactFormat(false);
+        ed.commands.setTextSelection(h.at);
+        ed.view.focus();
+        ed.commands.scrollIntoView();
+      },
+    }));
+    const entries = (items: { label: string; run: () => void }[]) =>
+      items.map((item, index) => (
+        <Btn key={index} onClick={item.run}>
+          {item.label}
+        </Btn>
+      ));
+    return (
+      <EditorMenu
+        title="Herramientas del documento"
+        triggerClass={triggerClass}
+        icon={<FileCog />}
+      >
+        {entries(editing)}
+        {sections.length > 0 && (
+          <details className="documentGroup">
+            <summary>Ir a una cláusula</summary>
+            {entries(sections)}
+          </details>
+        )}
+        {stages.length > 0 && (
+          <details className="documentGroup">
+            <summary>Cambiar de etapa</summary>
+            {entries(stages)}
+          </details>
+        )}
+        <details className="documentGroup">
+          <summary>Documento y versiones</summary>
+          {entries(actions)}
+        </details>
+      </EditorMenu>
+    );
   }
   return (
     <>
@@ -527,88 +640,7 @@ function Desk({ d }: { d: Item }) {
                 if (comment) comments.begin();
               }}
             />
-            <StudioCommands
-              opener={openCommands}
-              actions={[
-                {
-                  label: "Revisión por cláusulas",
-                  run: () => reviewDialog.current?.showModal(),
-                },
-                { label: "Ver comentarios", run: showComments },
-                {
-                  label: "Historial de versiones",
-                  run: () => {
-                    explore(false);
-                    panel("Versiones");
-                  },
-                },
-                {
-                  label: "Explorar documentos del expediente",
-                  run: () => {
-                    panel("");
-                    explore(true);
-                  },
-                },
-                { label: "Concentración", run: () => concentrate(true) },
-                {
-                  label: "Consultar al agente",
-                  run: () =>
-                    document
-                      .querySelector<HTMLTextAreaElement>(
-                        ".studioAgent textarea",
-                      )
-                      ?.focus(),
-                },
-                ...(ed.isEditable
-                  ? [
-                      {
-                        label: "Comentar selección",
-                        run: () => comments.begin(),
-                      },
-                      { label: "Editar con el agente", run: () => begin() },
-                      ...(!ed.state.selection.empty &&
-                      d.matter &&
-                      others.some((f) => f.text?.trim())
-                        ? [
-                            {
-                              label:
-                                "Comparar selección con anexo u otro documento",
-                              run: () => begin(false, true),
-                            },
-                          ]
-                        : []),
-                      {
-                        label: "Configurar página",
-                        run: () => {
-                          explore(false);
-                          panel("Configurar página");
-                        },
-                      },
-                    ]
-                  : []),
-                ...(mapVisible
-                  ? stageNames.map((name) => ({
-                      label: "Ir a etapa · " + name,
-                      run: () => {
-                        setCompactFormat(false);
-                        setMap(true);
-                        setStage(name);
-                        openDrawer(window.innerWidth < 1200);
-                      },
-                    }))
-                  : []),
-              ]}
-              sections={headings.map((h) => ({
-                label: h.text,
-                run: () => {
-                  openDrawer(false);
-                  setCompactFormat(false);
-                  ed.commands.setTextSelection(h.at);
-                  ed.view.focus();
-                  ed.commands.scrollIntoView();
-                },
-              }))}
-            />
+            {documentMenu("documentTools")}
           </>
         )}
         <div className="flex">
@@ -859,13 +891,7 @@ function Desk({ d }: { d: Item }) {
                 Formato
               </Btn>
             )}
-            <Btn
-              className="mobileCommands"
-              label="Buscar comandos y cláusulas"
-              onClick={() => openCommands.current?.()}
-            >
-              <Keyboard />
-            </Btn>
+            {documentMenu("mobileTools")}
             {compactNav && !revision && headings.length > 0 && (
               <SectionBar
                 ed={ed}

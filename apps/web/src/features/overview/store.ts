@@ -49,6 +49,8 @@ function load() {
     persisted = undefined;
     const db: DB = saved !== null ? JSON.parse(saved) : seed();
     if (!Array.isArray(db.items) || !db.prefs) throw Error();
+    // Discard obsolete workstation configuration before the next save or export.
+    for (const key of ["ollama", "mcpUrl", "provider"]) delete db.prefs[key];
     persisted = saved;
     if (saved === null) {
       const initial = JSON.stringify(db);

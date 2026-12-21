@@ -31,7 +31,7 @@ Desde la raíz en codex/galeeuz-integral-ux, ejecutar `pnpm --filter @belladona/
 
 1. En Renovación, seleccionar el párrafo completo, pulsar Ctrl+J y elegir «Editar una copia». Cambiar automática por opcional y 30 por 60. Una alternativa reproducible es introducir la instrucción literal «Escribe: La renovación será opcional salvo aviso por escrito con 60 días de anticipación.»
 2. Ver ambas diferencias sobre la hoja, conservar 30 y comprobar que desaparece el aviso de cifras. Pausar con Escape, retomar, verificar el resultado y aplicar. Deshacer y rehacer. Recargar y descargar Word.
-3. Seleccionar de nuevo la cláusula. Pulsar Ctrl+Mayús+K y buscar «comparar anexo». Elegir Anexo de condiciones.docx y buscar «convenio renovacion». Comparar el pasaje recuperado, comprobar su origen y rechazar si no corresponde. No se infieren obligaciones ni se decide qué versión prevalece.
+3. Seleccionar de nuevo la cláusula. Abrir Herramientas del documento y elegir «Comparar selección con anexo u otro documento». Elegir Anexo de condiciones.docx y buscar «convenio renovacion». Comparar el pasaje recuperado, comprobar su origen y rechazar si no corresponde. No se infieren obligaciones ni se decide qué versión prevalece.
 4. Consultar la jornada automatizada de supply-review.e2e.ts para el recorrido de campo, guardado fallido, comentario privado, versión, restauración, Word, PDF y regreso al expediente.
 
 ## Límites

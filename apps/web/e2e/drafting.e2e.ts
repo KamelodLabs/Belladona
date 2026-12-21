@@ -1,5 +1,5 @@
+import { enableAgent } from "./service";
 import { expect, test } from "@playwright/test";
-import { dataKey } from "../src/features/overview/model";
 
 test("propuesta local conserva el original al rechazar y permite deshacer al aplicar", async ({
   page,
@@ -30,13 +30,9 @@ test("modelo simulado recibe solo la selección y nunca sobrescribe un cambio po
 }) => {
   await page.goto("/studio/doc0");
   await page.locator(".tiptap").waitFor();
-  await page.evaluate((key) => {
-    const db = JSON.parse(localStorage.getItem(key)!);
-    db.prefs.ollama = "test";
-    localStorage.setItem(key, JSON.stringify(db));
-  }, dataKey);
+  await enableAgent(page);
   const requests: string[] = [];
-  await page.route("http://127.0.0.1:11434/**", (route) => {
+  await page.route("**/api/agent/chat", (route) => {
     requests.push(route.request().postData() || "");
     return route.fulfill({ json: { message: { content: "Texto revisado" } } });
   });
@@ -76,7 +72,7 @@ test("una instrucción no compatible conserva el texto; no se reemplazan variabl
   await prompt.fill("Inventa hechos");
   await prompt.press("Control+Enter");
   await expect(page.locator(".studioAgent [role=alert]")).toContainText(
-    "Sin modelo",
+    "Usa «Escribe:",
   );
   await expect(prompt).toHaveValue("Inventa hechos");
   await prompt.press("Escape");
@@ -134,16 +130,12 @@ test("el agente de selección descarta una respuesta tardía al cancelar", async
 }) => {
   await page.goto("/studio/doc0");
   await page.locator(".tiptap").waitFor();
-  await page.evaluate((key) => {
-    const db = JSON.parse(localStorage.getItem(key)!);
-    db.prefs.ollama = "test";
-    localStorage.setItem(key, JSON.stringify(db));
-  }, dataKey);
+  await enableAgent(page);
   let release!: () => void;
   const hold = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("http://127.0.0.1:11434/**", async (route) => {
+  await page.route("**/api/agent/chat", async (route) => {
     await hold;
     await route.fulfill({ json: { message: { content: "No debe aparecer" } } });
   });
@@ -155,12 +147,12 @@ test("el agente de selección descarta una respuesta tardía al cancelar", async
   await expect(question).toBeFocused();
   await expect(page.locator(".revision")).toContainText("Contrato");
   await question.fill("Simplifica");
-  const sent = page.waitForRequest("http://127.0.0.1:11434/**");
+  const sent = page.waitForRequest("**/api/agent/chat");
   await question.press("Enter");
   await sent;
   await expect(question).toHaveAttribute("readonly", "");
   const stopped = page.waitForEvent("requestfailed", (request) =>
-    request.url().startsWith("http://127.0.0.1:11434/"),
+    request.url().endsWith("/api/agent/chat"),
   );
   await page.getByRole("button", { name: "Cancelar", exact: true }).click();
   await stopped;
