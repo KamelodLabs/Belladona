@@ -51,9 +51,7 @@ export function Dialog() {
         <Btn
           className="primary"
           disabled={p.role === "Lector"}
-          onClick={() => {
-            if (reset()) indexedDB.deleteDatabase("galeeuz-originals");
-          }}
+          onClick={() => void reset()}
         >
           Restablecer datos
         </Btn>

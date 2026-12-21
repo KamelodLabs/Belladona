@@ -17,6 +17,9 @@ afterEach(() => {
   vi.resetModules();
 });
 
+// Persistence is asynchronous now: let the repository call finish.
+const settle = () => vi.advanceTimersByTimeAsync(0);
+
 async function workspace() {
   const share = row("share", "Solicitud", { matter: "a", status: "Activo" });
   const initial: DB = { items: [share], prefs: { role: "Editor" } };
@@ -34,9 +37,13 @@ async function workspace() {
   const store = await import("./store");
   const { useStateDB: subscribeToMockStore } = store;
   subscribeToMockStore();
+  // The cache is hydrated through the asynchronous repository.
+  expect(subscribeToMockStore()).toBeUndefined();
+  await settle();
   return {
     share,
     store,
+    state: () => subscribeToMockStore()!,
     revoke() {
       // Simulate a different tab writing before the storage event arrives.
       setItem(
@@ -67,16 +74,73 @@ test("una entrega obsoleta no reactiva la solicitud", async () => {
   const { store, share, revoke, read } = await workspace();
   revoke();
   store.update(share.id, { status: "Completado" });
+  await settle();
   expect(read().items[0].status).toBe("Revocado");
+});
+
+test("un conflicto al guardar deshace el cambio en memoria y avisa", async () => {
+  const { store, share, revoke, state } = await workspace();
+  revoke();
+  store.update(share.id, { status: "Completado" });
+  expect(state().db.items[0].status).toBe("Completado");
+  await settle();
+  expect(state().db.items).toHaveLength(1);
+  expect(state().db.items[0].status).toBe("Revocado");
+  expect(state().error).toBeFalsy();
+  expect(state().notice).toMatch(/No se guardó/);
+});
+
+test("sin espacio el cambio queda en memoria y se ofrece reintentar", async () => {
+  const { store, share, failWrite, state } = await workspace();
+  failWrite();
+  store.update(share.id, { status: "Completado" }, "Entrega recibida");
+  await settle();
+  expect(state().db.items.map((d) => d.kind)).toEqual(["event", "share"]);
+  expect(state().db.items[1].status).toBe("Completado");
+  expect(state().error).toMatch(/Cambios en memoria/);
+  expect(await store.retry()).toBe(true);
+  expect(state().error).toBe("");
+});
+
+test("una entrega que no se guarda no cambia la memoria", async () => {
+  const { store, share, failWrite, state, read } = await workspace();
+  failWrite();
+  const changes = [
+    { item: { ...share, status: "Completado" }, event: "Entrega recibida" },
+  ];
+  expect(await store.deliver(changes)).toBe(false);
+  expect(state().db.items).toEqual([share]);
+  expect(state().error).toBeFalsy();
+  expect(state().notice).toMatch(/No se envió/);
+  expect(await store.deliver(changes)).toBe(true);
+  expect(read().items.map((d) => d.status)).toEqual([undefined, "Completado"]);
+  expect(state().db).toEqual(read());
+});
+
+test("un lote programado guarda registros y preferencias juntos", async () => {
+  const { store, read, state } = await workspace();
+  const task = row("task", "Recordatorio");
+  store.runBatch(() => [
+    { op: "put", entity: task },
+    { op: "prefs", values: { agentJobs: "[]" } },
+  ]);
+  await settle();
+  expect(read().items[0]).toEqual(task);
+  expect(read().prefs).toEqual({ role: "Editor", agentJobs: "[]" });
+  expect(state().notice).toBe("Programación ejecutada");
+  store.runBatch(() => []);
+  await settle();
+  expect(read().items).toHaveLength(2);
 });
 
 test("reintentar después de agotar la cuota respeta la revocación", async () => {
   const { store, share, failWrite, revoke, read } = await workspace();
   failWrite();
   store.update(share.id, { status: "Completado" });
+  await settle();
   expect(read().items[0].status).toBe("Activo");
   revoke();
-  store.retry();
+  expect(await store.retry()).toBe(false);
   expect(read().items[0].status).toBe("Revocado");
 });
 
@@ -84,7 +148,8 @@ test("sin cambios externos se puede reintentar tras liberar espacio", async () =
   const { store, share, failWrite, read } = await workspace();
   failWrite();
   store.update(share.id, { status: "Completado" });
+  await settle();
   expect(read().items[0].status).toBe("Activo");
-  store.retry();
+  expect(await store.retry()).toBe(true);
   expect(read().items[0].status).toBe("Completado");
 });

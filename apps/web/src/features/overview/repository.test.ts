@@ -1,5 +1,6 @@
 import { expect, test, vi } from "vitest";
 import { dataKey, row, seed, type DB } from "./model";
+import { isEntity } from "../../contracts";
 import { httpRepository, localRepository } from "./repository";
 
 function setup(initial?: DB | string) {
@@ -47,6 +48,10 @@ test("un almacenamiento vacío recibe los datos de ejemplo y se pagina con curso
   );
   expect(names).toHaveLength(5);
   expect((await repo.preferences()).name).toBe("Ana Torres");
+});
+
+test("los datos de ejemplo cumplen el contrato", () => {
+  for (const item of seed().items) expect(isEntity(item), item.name).toBe(true);
 });
 
 test("una carga guardada antes del contrato se conserva tal cual", async () => {

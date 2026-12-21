@@ -1,7 +1,8 @@
 import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
+import type { Mutation } from "../../contracts";
+import { apply, repository } from "./repository";
 import {
-  dataKey,
   seed,
   row,
   linkStatus,
@@ -34,30 +35,28 @@ type State = {
   notice?: string;
   error?: string;
 };
+// The reactive snapshot is an optimistic cache. The repository is the source of truth.
 let state: State | undefined;
-let persisted: string | null | undefined;
-function unchanged() {
-  return persisted !== undefined && localStorage.getItem(dataKey) === persisted;
-}
+// Writes the repository has not accepted yet, in order.
+let pending: Mutation[] = [];
+let queue = Promise.resolve(true);
 const listeners = new Set<() => void>();
 const emit = (patch: Partial<State>) => {
   state = { ...state!, ...patch };
   listeners.forEach((l) => l());
 };
-function load() {
+const code = (error: unknown) =>
+  error instanceof Error && "code" in error ? error.code : "internal";
+async function load() {
   try {
-    const saved = localStorage.getItem(dataKey);
-    persisted = undefined;
-    const db: DB = saved !== null ? JSON.parse(saved) : seed();
-    if (!Array.isArray(db.items) || !db.prefs) throw Error();
-    // Discard obsolete workstation configuration before the next save or export.
-    for (const key of ["ollama", "mcpUrl", "provider"]) delete db.prefs[key];
-    persisted = saved;
-    if (saved === null) {
-      const initial = JSON.stringify(db);
-      localStorage.setItem(dataKey, initial);
-      persisted = initial;
-    }
+    const items: Item[] = [];
+    let cursor: string | undefined;
+    do {
+      const page = await repository.list({ cursor, limit: 500 });
+      items.push(...page.items);
+      cursor = page.nextCursor ?? undefined;
+    } while (cursor);
+    const db: DB = { items, prefs: await repository.preferences() };
     const previous = state;
     const [page, id] = location.pathname.split("/").slice(1);
     // A remote edit replaces the ProseMirror state, including its undo history.
@@ -89,18 +88,22 @@ function load() {
     });
   }
 }
+let unwatch = () => {};
 function subscribe(cb: () => void) {
   listeners.add(cb);
-  if (!state) load();
   if (listeners.size === 1) {
+    if (!state) void load();
     window.addEventListener("popstate", back);
-    window.addEventListener("storage", sync);
+    // Unsaved changes stay on screen until the user retries or reloads.
+    unwatch = repository.watch(() => {
+      if (!state?.error) void load();
+    });
   }
   return () => {
     listeners.delete(cb);
     if (!listeners.size) {
       window.removeEventListener("popstate", back);
-      window.removeEventListener("storage", sync);
+      unwatch();
     }
   };
 }
@@ -113,9 +116,6 @@ export function dismiss() {
 function back() {
   if (/^\/(login|p)(\/|$)/.test(location.pathname)) clearViews();
   emit({ path: location.pathname, modal: undefined, panel: undefined });
-}
-function sync(e: StorageEvent) {
-  if ((e.key === dataKey || e.key === null) && !state?.error) load();
 }
 export const useStateDB = () =>
   useSyncExternalStore(
@@ -158,70 +158,70 @@ export function toast(notice: string) {
   clearTimeout(timer);
   timer = setTimeout(() => emit({ notice: "" }), 3400);
 }
-function commit(db: DB, mode: "draft" | "delivery" | "reset" = "draft") {
+// Sends every pending write as one atomic batch.
+async function flush() {
+  // Nothing pending and an error on screen means the load itself failed.
+  if (!pending.length) {
+    if (state?.error) await load();
+    return !state?.error;
+  }
+  const sent = pending;
+  pending = [];
   try {
-    if (!unchanged()) {
-      if (mode === "reset") {
-        toast(
-          "No se restableció la demo. Revisa el almacenamiento y vuelve a intentarlo.",
-        );
-        return false;
-      }
-      if (mode === "delivery") {
-        load();
-        toast("La solicitud cambió. Revisa el enlace antes de enviar.");
-        return false;
-      }
+    await repository.batch(sent);
+    emit({ error: "" });
+    return true;
+  } catch (error) {
+    if (code(error) === "unavailable") {
+      // The same batch can succeed later, so the changes stay on screen.
+      pending = [...sent, ...pending];
       emit({
-        db,
         error:
-          "Los datos locales cambiaron o no se pudieron leer. Copia tus cambios antes de recargar. No se sobrescribió el almacenamiento.",
+          "Cambios en memoria. Libera espacio y vuelve a guardar antes de cerrar.",
       });
       return false;
     }
-    const next = JSON.stringify(db);
-    localStorage.setItem(dataKey, next);
-    persisted = next;
-    emit({ db, error: "" });
-    return true;
-  } catch {
-    if (mode === "reset") {
-      toast(
-        "No se restableció la demo. Revisa el almacenamiento y vuelve a intentarlo.",
-      );
-      return false;
-    }
-    if (mode === "delivery") {
-      toast("No se envió la entrega. Libera espacio y vuelve a intentarlo.");
-      return false;
-    }
-    emit({
-      db,
-      error:
-        "Cambios en memoria. Libera espacio y vuelve a guardar antes de cerrar.",
-    });
+    // The repository refused the write for good: roll back to what it holds.
+    // ponytail: later optimistic writes are dropped with it; rebase them on
+    // the reloaded data once HttpRepository makes long in-flight writes real.
+    pending = [];
+    await load();
+    toast(
+      "No se guardó el cambio porque los datos cambiaron en otra pestaña. Revisa la versión actual.",
+    );
     return false;
   }
 }
-export const retry = () => commit(state!.db);
-export const reset = () => {
+// Applies the change to the cache at once and persists it in the background.
+function commit(mutations: Mutation[]) {
+  emit({ db: apply(state!.db, mutations) });
+  pending.push(...mutations);
+  return (queue = queue.then(flush));
+}
+export const retry = () => (queue = queue.then(flush));
+export async function reset() {
   if (state?.db.prefs.role === "Lector") return false;
-  if (!commit(seed(), "reset")) return false;
+  try {
+    await repository.reset();
+  } catch {
+    toast(
+      "No se restableció la demo. Revisa el almacenamiento y vuelve a intentarlo.",
+    );
+    return false;
+  }
+  pending = [];
   clearViews();
   state?.running?.forEach((r) => r.controller.abort());
   emit({ running: [] });
+  await load();
   go("/");
   return true;
-};
+}
 export function prefs(values: Record<string, string>) {
-  commit({ ...state!.db, prefs: { ...state!.db.prefs, ...values } });
+  void commit([{ op: "prefs", values }]);
 }
 export function acceptsDelivery(share: Item) {
-  try {
-    if (state?.error || !unchanged()) return false;
-  } catch {
-    return false;
-  }
+  if (state?.error || repository.stale()) return false;
   const latest = state?.db.items.find((d) => d.id === share.id);
   return (
     latest?.kind === "share" &&
@@ -234,53 +234,82 @@ export function acceptsDelivery(share: Item) {
 export function save(item: Item, event = "", silent = false) {
   return saveTogether([{ item, event }], silent);
 }
-export function saveTogether(
-  changes: { item: Item; event: string }[],
-  silent = false,
-  delivery = false,
-) {
+type Change = { item: Item; event: string };
+function mutations(changes: Change[], timestamp: number): Mutation[] {
+  const { db, path } = state!;
+  const seen = new Map<string, number>();
+  return changes.flatMap(({ item, event }) => {
+    // Each put names the version it replaces, so a stale cache is refused.
+    const expectedAt =
+      seen.get(item.id) ?? db.items.find((d) => d.id === item.id)?.at;
+    seen.set(item.id, timestamp);
+    const put: Mutation = {
+      op: "put",
+      entity: { ...item, at: timestamp },
+      expectedAt,
+    };
+    return event
+      ? [
+          put,
+          {
+            op: "put",
+            entity: row("event", event + " · " + item.name, {
+              matter: item.kind === "case" ? item.id : item.matter,
+              parent: item.id,
+              owner: path.startsWith("/p/") ? "Cliente" : db.prefs.name,
+            }),
+          },
+        ]
+      : [put];
+  });
+}
+/**
+ * Saves optimistically: the cache changes now and the timestamp is returned.
+ * If the repository later refuses, the cache rolls back and a toast explains it.
+ */
+export function saveTogether(changes: Change[], silent = false) {
   const timestamp = Date.now();
   const { db } = state!;
   if (db.prefs.role === "Lector" && !state!.path.startsWith("/p/")) {
     toast("Tu perfil es de solo lectura");
     return;
   }
-  const items = db.items.filter(
-    (d) => !changes.some(({ item }) => d.id === item.id),
-  );
-  for (const { item, event } of changes) {
-    items.unshift({ ...item, at: timestamp });
-    if (event)
-      items.unshift(
-        row("event", event + " · " + item.name, {
-          matter: item.kind === "case" ? item.id : item.matter,
-          parent: item.id,
-          owner: state!.path.startsWith("/p/") ? "Cliente" : db.prefs.name,
-        }),
-      );
-  }
+  void commit(mutations(changes, timestamp));
   const notice = changes.at(-1)?.event;
-  const ok = commit({ ...db, items }, delivery ? "delivery" : "draft");
-  if (ok && notice && !silent) toast(notice);
-  return ok ? timestamp : undefined;
+  if (notice && !silent) toast(notice);
+  return timestamp;
 }
-export function isCurrent(item: Item) {
+/** Saves a client delivery and waits for the outcome. Nothing changes on failure. */
+export async function deliver(changes: Change[]) {
+  await queue;
+  const batch = mutations(changes, Date.now());
   try {
-    return !state?.error && unchanged() && !!state?.db.items.includes(item);
-  } catch {
+    await repository.batch(batch);
+  } catch (error) {
+    if (code(error) === "unavailable")
+      toast("No se envió la entrega. Libera espacio y vuelve a intentarlo.");
+    else {
+      await load();
+      toast("La solicitud cambió. Revisa el enlace antes de enviar.");
+    }
     return false;
   }
+  await load();
+  const notice = changes.at(-1)?.event;
+  if (notice) toast(notice);
+  return true;
+}
+export function isCurrent(item: Item) {
+  return (
+    !state?.error && !repository.stale() && !!state?.db.items.includes(item)
+  );
 }
 export function canRestore(doc: Item) {
   return doc.tag !== "Seguimiento" && canWriteDocument(doc);
 }
 export function canWriteDocument(doc: Item) {
   // A storage event may still be queued when a confirmation is accepted.
-  try {
-    if (state?.error || !unchanged()) return false;
-  } catch {
-    return false;
-  }
+  if (state?.error || repository.stale()) return false;
   return (
     state?.path === "/studio/" + doc.id &&
     state.db.prefs.role !== "Lector" &&
@@ -348,13 +377,13 @@ export function finishQuestion(value = "") {
   q?.resolve(value);
 }
 
-export function runBatch(apply: (db: DB) => boolean) {
-  if (state?.error) return;
-  const raw = persisted;
-  if (!raw || !unchanged()) return;
-  const db: DB = JSON.parse(raw);
-  if (db.prefs.role !== "Lector" && apply(db) && commit(db))
-    toast("Programación ejecutada");
+/** Runs a scheduled change against a cache known to be current. */
+export function runBatch(plan: (db: DB) => Mutation[]) {
+  if (!state || state.error || pending.length || repository.stale()) return;
+  if (state.db.prefs.role === "Lector") return;
+  const batch = plan(state.db);
+  if (batch.length)
+    return commit(batch).then((ok) => ok && toast("Programación ejecutada"));
 }
 
 export function trackGoal(name: string, controller: AbortController) {

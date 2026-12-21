@@ -4,6 +4,7 @@ import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
 import { row, type Item } from "./model";
 import { pendingFields } from "./legal-fields";
+import { repository } from "./repository";
 import {
   acceptsDelivery,
   currentWorkspace,
@@ -12,31 +13,7 @@ import {
   toast,
 } from "./store";
 
-function fileStore() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("galeeuz-originals", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("files");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-export async function original(id: string, value?: File) {
-  const db = await fileStore();
-  return new Promise<File>((resolve, reject) => {
-    const tx = db.transaction("files", value ? "readwrite" : "readonly");
-    const store = tx.objectStore("files");
-    const r = value ? store.put(value, id) : store.get(id);
-    tx.oncomplete = () => {
-      db.close();
-      if (!r.result) reject(Error("No se encontró el original"));
-      else resolve(value || (r.result as File));
-    };
-    tx.onabort = () => {
-      db.close();
-      reject(tx.error);
-    };
-  });
-}
+export const original = (id: string) => repository.files.get(id);
 export function plain(text: string): JSONContent {
   return {
     type: "doc",
@@ -366,7 +343,7 @@ export async function importFiles(
       });
       d.file = d.id;
       if (delivery && !acceptsDelivery(delivery.share)) break;
-      await original(d.id, f);
+      await repository.files.put(d.id, f);
       if (delivery) delivery.staged.push(d);
       else {
         // The folder, role or sibling names can change while IndexedDB writes.
@@ -400,20 +377,8 @@ export async function importFiles(
   return ids;
 }
 // Only newly allocated, uncommitted upload IDs are eligible for rollback.
-export async function discardUploads(staged: Item[]) {
-  if (!staged.length) return;
-  const db = await fileStore();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction("files", "readwrite");
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
-      for (const file of staged) tx.objectStore("files").delete(file.id);
-    });
-  } finally {
-    db.close();
-  }
-}
+export const discardUploads = (staged: Item[]) =>
+  repository.files.remove(staged.map((file) => file.id));
 export async function downloadOriginal(d: Pick<Item, "name" | "file">) {
   if (!d.file) return;
   try {

@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Copy, Link2, ExternalLink, Download } from "lucide-react";
 import {
   acceptsDelivery,
+  deliver,
   isCurrent,
   useApp,
   open,
@@ -695,7 +696,7 @@ export function Portal() {
                       item: { ...s, status: "Completado" },
                       event: "Entrega recibida",
                     });
-                    sent = !!saveTogether(changes, false, true);
+                    sent = await deliver(changes);
                   } finally {
                     if (!sent)
                       await discardUploads(staged).catch(() =>
