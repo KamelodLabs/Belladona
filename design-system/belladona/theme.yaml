@@ -1,8 +1,8 @@
-# Product theme status for Belladona. The pinned KDL Native base is the only palette in use.
+# Galeeuz product roles in theme.css extend the pinned KDL Native base.
 schema: kdl-product-theme/1
 product:
-  id: belladona
-  name: Belladona
+  id: galeeuz
+  name: Galeeuz
 kdl:
   version: 2.0.0-dev.1
   commit: 6cd17aac8506272f8413b7bb396633d7d1e8ab51
@@ -12,24 +12,24 @@ appearance:
   default: light
   supported:
     - light
+    - dark
   deferred:
     - system
-    - dark
     - amoled
 density:
   default: standard
   supported:
     - standard
-theme-status: base-palette
-custom-visual-identity: deferred
+theme-status: product
+custom-visual-identity: implemented
 resolver:
-  affinity: A0
-  brand-theme: native
-  result: accepted
+  affinity: A2
+  brand-theme: galeeuz
+  result: product-layer
   limitations:
     - KDL 2.0.0-dev.1 resolves only the A0/Native preview.
     - System appearance is deferred; light is declared explicitly.
-    - Dark and amoled blocks exist in native.css but are not enabled by this product.
+    - The product stylesheet resolves light and dark. AMOLED is disabled.
 license:
   status: internal-use
   note: KDL LICENSE.md grants no public license or redistribution rights.

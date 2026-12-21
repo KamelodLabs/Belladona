@@ -1,5 +1,5 @@
 import { jobs, persist, JobCard } from "./actions";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Clock3, Settings2, X } from "lucide-react";
 import { day, row, type Item } from "./model";
 import { prefs, useApp, save, download, runBatch } from "./store";
@@ -14,62 +14,7 @@ import {
 } from "./engine";
 import { importFiles } from "./files";
 export function Orb() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!,
-      ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const media = matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0,
-      last = -100;
-    function draw(t: number) {
-      if (!media.matches && !canvas.closest(".agentDock"))
-        frame = requestAnimationFrame(draw);
-      if (t - last < 60 || !ctx) return;
-      last = t;
-      ctx.clearRect(0, 0, 320, 320);
-      for (let i = 0; i < 2600; i++) {
-        const y = 1 - (2 * i) / 2600,
-          r = Math.sqrt(1 - y * y),
-          a = i * 2.399963 + t * 0.00027;
-        const z = Math.sin(a) * r,
-          x = Math.cos(a) * r;
-        const radius =
-          116 +
-          Math.sin(5 * a + y * 8 + t * 0.001) * 3 +
-          (i % 19 === 0 ? 21 * Math.sin(i) : 0);
-        const light = (1 - y * 0.59 - x * 0.45 + z * 0.35) / 2;
-        ctx.fillStyle =
-          "hsla(" +
-          (328 + 38 * y) +
-          ",52%," +
-          (29 + light * 53) +
-          "%," +
-          (z < 0 ? 0.17 : 0.86) +
-          ")";
-        ctx.beginPath();
-        ctx.arc(
-          160 + x * radius,
-          160 + y * radius,
-          z < 0 ? 1 : 1.8,
-          0,
-          Math.PI * 2,
-        );
-        ctx.fill();
-      }
-    }
-    draw(0);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return (
-    <canvas
-      className="orb"
-      aria-hidden="true"
-      width="320"
-      height="320"
-      ref={ref}
-    />
-  );
+  return <span className="orb" aria-hidden="true" />;
 }
 export function notes(p: Record<string, string>, scope: string): string[] {
   return JSON.parse(p["notes-" + scope] || "[]");

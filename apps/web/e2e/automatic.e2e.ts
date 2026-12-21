@@ -9,7 +9,10 @@ test("continúa desde una cita hasta un informe y una programación", async ({
   page: p,
 }) => {
   await p.goto("/");
-  await expect(p.locator(".composer select")).toHaveCount(0);
+  const scope = p.locator(".composer select");
+  await expect(scope).toHaveCount(1);
+  await expect(scope).toHaveAccessibleName("Alcance de la consulta");
+  await expect(scope).toHaveValue("");
   await send(p, "¿Cómo se renueva el contrato de suministro?");
   await expect(p.locator(".messages")).toContainText("30 días");
   await p.reload();

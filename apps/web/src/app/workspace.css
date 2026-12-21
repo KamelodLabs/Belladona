@@ -72,8 +72,8 @@
   box-shadow: 0 0 0 1px var(--rule);
 }
 .dateRail button:first-child:not(:disabled) {
-  background: #234d47;
-  color: white;
+  background: var(--ink);
+  color: var(--paper);
 }
 .dateRail button:first-child:not(:disabled) small {
   color: inherit;

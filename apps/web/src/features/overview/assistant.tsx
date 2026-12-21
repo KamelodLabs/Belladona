@@ -45,18 +45,15 @@ import { importFiles } from "./files";
 export function Brand() {
   return (
     <svg className="emblem" viewBox="0 0 44 44" aria-hidden="true">
-      <g fill="none" stroke="currentColor" strokeWidth="2.6">
-        {[0, 45, 90, 135].map((a) => (
-          <ellipse
-            key={a}
-            rx="7.3"
-            ry="19"
-            cx="22"
-            cy="22"
-            transform={"rotate(" + a + " 22 22)"}
-          />
-        ))}
-      </g>
+      <rect x="2" y="2" width="40" height="40" rx="12" fill="currentColor" />
+      <path
+        d="M29.6 16.6c-1.8-2.3-4.4-3.6-7.3-3.6-5.3 0-9.4 4-9.4 8.9s4.1 8.9 9.4 8.9c2.9 0 5.5-1.3 7.3-3.5v-5.2h-6.1"
+        fill="none"
+        stroke="var(--paper, #fff)"
+        strokeWidth="3.4"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
     </svg>
   );
 }
@@ -175,6 +172,7 @@ export function Assistant() {
       </Header>
       <Chat
         key={page + id + tab}
+        draftId={id === "new" && tab ? "new-" + tab : undefined}
         initial={context}
         chat={chat}
         prompt={tool?.text}
@@ -188,6 +186,7 @@ export function Assistant() {
   );
 }
 export function Chat({
+  draftId,
   initial,
   chat,
   prompt = "",
@@ -203,6 +202,7 @@ export function Chat({
   document?: Item;
   onQuote?: (q: string) => void;
   inline?: boolean;
+  draftId?: string;
   initialIds?: string[];
   studio?: {
     passage?: React.ReactNode;
@@ -227,16 +227,40 @@ export function Chat({
     : [];
   const [draftKey, setDraftKey] = useState(
     "draft:" +
-      (chat?.id ||
+      (draftId ||
+        chat?.id ||
         document?.id ||
         initialIds?.join("-") ||
         initial ||
         "general"),
   );
-  const [activeMatter, setMatter] = useState(initial || ""),
+  const rememberScope = !studio && !embedded && !initialIds && !prompt;
+  const contextKey = draftKey + ":context";
+  const [restored] = useState(() => {
+    if (!rememberScope || !sessionStorage.getItem(draftKey)) return;
+    const raw = sessionStorage.getItem(contextKey);
+    if (!raw) return;
+    try {
+      const data = JSON.parse(raw);
+      if (
+        typeof data?.matter === "string" &&
+        (!(chat || initial) || data.matter === (initial || "")) &&
+        Array.isArray(data.ids) &&
+        data.ids.every((id: unknown) => typeof id === "string")
+      )
+        return { matter: data.matter as string, ids: data.ids as string[] };
+    } catch {
+      // Preserve the text when the accompanying context cannot be read.
+    }
+    return { matter: initial || "", ids: [] as string[], invalid: true };
+  });
+  const [activeMatter, setMatter] = useState(initial || restored?.matter || ""),
     matter = studio ? document?.matter || "" : activeMatter,
     [ids, choose] = useState(
-      chat?.ids || initialIds || (document ? [document.id] : []),
+      restored?.ids ||
+        chat?.ids ||
+        initialIds ||
+        (document ? [document.id] : []),
     ),
     [q, write] = useState(
       () => prompt || sessionStorage.getItem(draftKey) || "",
@@ -246,6 +270,15 @@ export function Chat({
     [source, view] = useState<Message>(),
     [chatId, identify] = useState(chat?.id),
     [choices, clarify] = useState<string[]>([]);
+  const [invalidScope, confirmScope] = useState(!!restored?.invalid);
+  useEffect(() => {
+    if (!rememberScope || (chatId && !chat) || invalidScope) return;
+    if (q.trim())
+      sessionStorage.setItem(contextKey, JSON.stringify({ matter, ids }));
+    else sessionStorage.removeItem(contextKey);
+  }, [rememberScope, chatId, chat, invalidScope, q, contextKey, matter, ids]);
+  const missingMatter =
+    !!matter && !list("case").some((item) => item.id === matter);
   const current = studio ? threads.find((c) => c.id === chatId) : get(chatId),
     messages = (current?.messages || []).filter(
       (m) =>
@@ -257,6 +290,12 @@ export function Chat({
   const unassigned = studio && !matter;
   const all = list("doc").filter((d) =>
     studio ? (d.matter || "") === matter : !matter || d.matter === matter,
+  );
+  const [sourceQuery, setSourceQuery] = useState("");
+  const matches = all.filter((file) =>
+    fold(file.name + " " + (get(file.matter)?.folio || "")).includes(
+      fold(sourceQuery.trim()),
+    ),
   );
   const selected = all.filter((d) => ids.includes(d.id));
   const timer = useRef<AbortController | null>(null);
@@ -301,7 +340,11 @@ export function Chat({
   }, [pending, messages.length, expanded, editing, chatId]);
   const fresh = !messages.length && !pending;
   async function ask(question: string, forced?: string, retry = false) {
-    if (!question.trim() || pending) return;
+    if (!question.trim() || pending || invalidScope) return;
+    if (rememberScope && missingMatter) {
+      fail("El expediente ya no está disponible. Elige otro alcance.");
+      return;
+    }
     if (p.role === "Lector") {
       fail("Tu perfil es de solo lectura.");
       return;
@@ -754,8 +797,10 @@ export function Chat({
       message.artifact = doc.id;
     }
     if (!retry) {
-      if (sessionStorage.getItem(draftKey) === question)
+      if (sessionStorage.getItem(draftKey)?.trim() === question.trim()) {
         sessionStorage.removeItem(draftKey);
+        sessionStorage.removeItem(contextKey);
+      }
       write("");
     }
     save(
@@ -805,6 +850,13 @@ export function Chat({
       ? cited?.versions?.[source.revision]?.text
       : cited?.text) ??
     "";
+  const caseItem = matter ? get(matter) : undefined;
+  const client = caseItem?.client ? get(caseItem.client) : undefined;
+  const nextTask = matter
+    ? list("task")
+        .filter((t) => t.matter === matter && t.status !== "Hecha")
+        .sort((a, b) => (a.date || "").localeCompare(b.date || ""))[0]
+    : undefined;
 
   return (
     <div
@@ -942,93 +994,96 @@ export function Chat({
         ) : (
           <div className="messages">
             {[...messages, ...(pending ? [pending] : [])].map((msg, i) => (
-              <div key={i} className="stack">
+              <div key={i} className="stack turn">
                 <div className="question pre">{msg.q}</div>
-                <b className="start">
-                  <Brand />
-                  Galeeuz
-                </b>
-                {msg === pending ? (
-                  <div role="status" className="working">
-                    <Orb />
-                    {msg.a}
-                  </div>
-                ) : (
-                  <Response
-                    msg={msg}
-                    identity={msg.key || "reply-" + chatId + "-" + i}
-                  />
-                )}
-                {msg.steps?.length ? (
-                  <details>
-                    <summary>Actividad · {msg.steps.length} pasos</summary>
-                    {msg.steps.map((v, j) => (
-                      <small key={j}>{v}</small>
-                    ))}
-                  </details>
-                ) : null}
-
-                {msg !== pending && (
-                  <>
-                    <div className="flex">
-                      {msg.source && (
-                        <Btn
-                          className="source"
-                          onClick={() => {
-                            if (get(msg.source)?.kind === "task")
-                              visit(get(msg.source)!);
-                            else if (
-                              onQuote &&
-                              document &&
-                              msg.source === document.id &&
-                              msg.sourceText !== undefined &&
-                              msg.sourceText === document.text &&
-                              msg.revision === (document.versions?.length || 0)
-                            )
-                              onQuote(msg.quote || "");
-                            else view(msg);
-                          }}
-                        >
-                          <BookOpen />
-                          {get(msg.source)?.name} · {(msg.revision || 0) + 1}
-                        </Btn>
-                      )}
+                <div className="answer">
+                  <b className="start answerWho">
+                    <Brand />
+                    Galeeuz
+                  </b>
+                  {msg === pending ? (
+                    <div role="status" className="working">
+                      <Orb />
+                      {msg.a}
                     </div>
-                    {!msg.job && !msg.tasks && !msg.recall && (
+                  ) : (
+                    <Response
+                      msg={msg}
+                      identity={msg.key || "reply-" + chatId + "-" + i}
+                    />
+                  )}
+                  {msg.steps?.length ? (
+                    <details>
+                      <summary>Actividad · {msg.steps.length} pasos</summary>
+                      {msg.steps.map((v, j) => (
+                        <small key={j}>{v}</small>
+                      ))}
+                    </details>
+                  ) : null}
+
+                  {msg !== pending && (
+                    <>
                       <div className="flex">
-                        <Btn
-                          label="Copiar respuesta"
-                          onClick={() => copy(msg.a)}
-                        >
-                          <Copy />
-                        </Btn>
-                        <Btn
-                          label="Reintentar"
-                          disabled={!!pending}
-                          onClick={() => ask(msg.q, msg.scope, true)}
-                        >
-                          <RotateCcw />
-                        </Btn>
-                        {!msg.artifact && (
+                        {msg.source && (
                           <Btn
+                            className="source"
                             onClick={() => {
-                              const d = row(
-                                "doc",
-                                "Borrador · " + msg.q.slice(0, 35),
-                                { matter: msg.scope ?? matter, text: msg.a },
-                              );
-                              save(d, "Borrador creado");
-                              visit(d);
+                              if (get(msg.source)?.kind === "task")
+                                visit(get(msg.source)!);
+                              else if (
+                                onQuote &&
+                                document &&
+                                msg.source === document.id &&
+                                msg.sourceText !== undefined &&
+                                msg.sourceText === document.text &&
+                                msg.revision ===
+                                  (document.versions?.length || 0)
+                              )
+                                onQuote(msg.quote || "");
+                              else view(msg);
                             }}
                           >
-                            <FilePenLine />
-                            Crear borrador
+                            <BookOpen />
+                            {get(msg.source)?.name} · {(msg.revision || 0) + 1}
                           </Btn>
                         )}
                       </div>
-                    )}
-                  </>
-                )}
+                      {!msg.job && !msg.tasks && !msg.recall && (
+                        <div className="flex">
+                          <Btn
+                            label="Copiar respuesta"
+                            onClick={() => copy(msg.a)}
+                          >
+                            <Copy />
+                          </Btn>
+                          <Btn
+                            label="Reintentar"
+                            disabled={!!pending}
+                            onClick={() => ask(msg.q, msg.scope, true)}
+                          >
+                            <RotateCcw />
+                          </Btn>
+                          {!msg.artifact && (
+                            <Btn
+                              onClick={() => {
+                                const d = row(
+                                  "doc",
+                                  "Borrador · " + msg.q.slice(0, 35),
+                                  { matter: msg.scope ?? matter, text: msg.a },
+                                );
+                                save(d, "Borrador creado");
+                                visit(d);
+                              }}
+                            >
+                              <FilePenLine />
+                              Crear borrador
+                            </Btn>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  )}
+                </div>
               </div>
             ))}
             <div ref={end} />
@@ -1068,6 +1123,118 @@ export function Chat({
               ]);
             }}
           >
+            {!pending && !embedded && !studio && (
+              <div className="agentContext">
+                {invalidScope && (
+                  <div role="alert">
+                    No se pudo recuperar el alcance del borrador. Revisa el
+                    expediente y las fuentes.
+                    <Btn onClick={() => confirmScope(false)}>
+                      Confirmar alcance
+                    </Btn>
+                  </div>
+                )}
+                <div className="scopeRow">
+                  <label>
+                    <span className="visually-hidden">
+                      Alcance de la consulta
+                    </span>
+                    <select
+                      value={matter}
+                      disabled={
+                        !!chatId ||
+                        !!initial ||
+                        (!!ids.length && !missingMatter)
+                      }
+                      onChange={(e) => {
+                        setSourceQuery("");
+                        if (missingMatter) choose([]);
+                        setMatter(e.target.value);
+                        clarify([]);
+                        fail("");
+                      }}
+                    >
+                      {missingMatter && (
+                        <option disabled value={matter}>
+                          Expediente no disponible
+                        </option>
+                      )}
+                      <option value="">Sin expediente</option>
+                      {list("case").map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.folio} · {m.name}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {matter && !missingMatter && (
+                    <A to={"/cases/" + matter}>
+                      Ver expediente <ArrowUpRight />
+                    </A>
+                  )}
+                </div>
+                <details className="sourceShelf">
+                  <summary>
+                    {ids.length
+                      ? ids.length === 1
+                        ? "1 fuente seleccionada"
+                        : ids.length + " fuentes seleccionadas"
+                      : matter
+                        ? "Fuentes del expediente"
+                        : "Fuentes del despacho"}
+                  </summary>
+                  <p>
+                    Sin selección, la consulta puede usar los documentos del
+                    ámbito indicado.
+                  </p>
+                  {(all.length > 4 || sourceQuery) && (
+                    <input
+                      type="search"
+                      aria-label="Filtrar fuentes"
+                      placeholder="Nombre o folio"
+                      value={sourceQuery}
+                      onChange={(e) => setSourceQuery(e.target.value)}
+                    />
+                  )}
+                  {matches.map((d) => (
+                    <div key={d.id} className="sourceChoice">
+                      <label>
+                        <input
+                          type="checkbox"
+                          checked={ids.includes(d.id)}
+                          onChange={(e) =>
+                            choose(
+                              e.target.checked
+                                ? [...ids, d.id]
+                                : ids.filter((i) => i !== d.id),
+                            )
+                          }
+                        />
+                        <span>
+                          {d.name}
+                          <small>
+                            {get(d.matter)?.folio || "Sin expediente"}
+                          </small>
+                        </span>
+                      </label>
+                      <Btn
+                        label={"Ver " + d.name}
+                        onClick={() => inspect("doc", d.id)}
+                      >
+                        Ver
+                      </Btn>
+                    </div>
+                  ))}
+                  {!matches.length && (
+                    <p>
+                      {sourceQuery
+                        ? "No hay coincidencias."
+                        : "No hay documentos disponibles."}
+                    </p>
+                  )}
+                </details>
+              </div>
+            )}
             {studio && !editing && !expanded && <Brand />}
             {revision?.header}
             {!editing && (!studio || expanded) && selected.length > 0 && (
@@ -1177,7 +1344,7 @@ export function Chat({
                   <Btn
                     label={pending ? "Detener" : "Enviar"}
                     className="send primary"
-                    disabled={!pending && !q.trim()}
+                    disabled={!pending && (!q.trim() || invalidScope)}
                     onClick={() => {
                       if (pending) {
                         timer.current?.abort();
@@ -1194,80 +1361,6 @@ export function Chat({
                 </div>
               </div>
             )}
-            {fresh && !embedded && !studio && (
-              <div className="agentContext">
-                {" "}
-                <div className="scopeRow">
-                  <label>
-                    <span className="visually-hidden">
-                      Alcance de la consulta
-                    </span>
-                    <select
-                      value={matter}
-                      disabled={!!chatId || !!initial || !!ids.length}
-                      onChange={(e) => {
-                        setMatter(e.target.value);
-                        clarify([]);
-                        fail("");
-                      }}
-                    >
-                      <option value="">Sin expediente</option>
-                      {list("case").map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.folio} · {m.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {matter && (
-                    <A to={"/cases/" + matter}>
-                      Ver expediente <ArrowUpRight />
-                    </A>
-                  )}
-                </div>
-                <details className="sourceShelf">
-                  <summary>
-                    {ids.length
-                      ? ids.length === 1
-                        ? "1 fuente seleccionada"
-                        : ids.length + " fuentes seleccionadas"
-                      : matter
-                        ? "Fuentes del expediente"
-                        : "Fuentes del despacho"}
-                  </summary>
-                  <p>
-                    Sin selección, la consulta puede usar los documentos del
-                    ámbito indicado.
-                  </p>
-                  {all
-                    .filter((d) => !matter || d.matter === matter)
-                    .map((d) => (
-                      <label key={d.id}>
-                        <input
-                          type="checkbox"
-                          checked={ids.includes(d.id)}
-                          onChange={(e) =>
-                            choose(
-                              e.target.checked
-                                ? [...ids, d.id]
-                                : ids.filter((i) => i !== d.id),
-                            )
-                          }
-                        />
-                        <span>
-                          {d.name}
-                          <small>
-                            {get(d.matter)?.folio || "Sin expediente"}
-                          </small>
-                        </span>
-                      </label>
-                    ))}
-                  {!all.some((d) => !matter || d.matter === matter) && (
-                    <p>No hay documentos en este expediente.</p>
-                  )}
-                </details>
-              </div>
-            )}
           </div>
           {!editing && (!studio || expanded) && (
             <small className="center">
@@ -1277,6 +1370,69 @@ export function Chat({
           )}
         </div>
       </div>
+      {!embedded && !studio && matter && (
+        <aside className="agentRail" aria-label="Contexto del expediente">
+          <div className="railHead">
+            <span>Expediente</span>
+            <A to={"/cases/" + matter}>
+              Abrir <ArrowUpRight />
+            </A>
+          </div>
+          <h3>{caseItem?.name}</h3>
+          <p className="railMeta">
+            {[caseItem?.folio, caseItem?.status].filter(Boolean).join(" · ")}
+          </p>
+          <dl className="railFacts">
+            {client && (
+              <div>
+                <dt>Cliente</dt>
+                <dd>{client.name}</dd>
+              </div>
+            )}
+            {caseItem?.owner && (
+              <div>
+                <dt>Responsable</dt>
+                <dd>{caseItem.owner}</dd>
+              </div>
+            )}
+            {nextTask && (
+              <div>
+                <dt>Próximo compromiso</dt>
+                <dd>
+                  {nextTask.name}
+                  {nextTask.date ? " · " + dateLabel(nextTask.date) : ""}
+                </dd>
+              </div>
+            )}
+          </dl>
+          <div className="railSection">
+            <b>{ids.length ? "Fuentes elegidas" : "Documentos del asunto"}</b>
+            {all
+              .filter(
+                (file) =>
+                  file.matter === matter &&
+                  (!ids.length || ids.includes(file.id)),
+              )
+              .map((file) => (
+                <Btn
+                  key={file.id}
+                  className="railDoc"
+                  onClick={() => inspect("doc", file.id)}
+                >
+                  <span>
+                    {file.name}
+                    <small>Ver documento</small>
+                  </span>
+                </Btn>
+              ))}
+            {!all.some(
+              (file) =>
+                file.matter === matter &&
+                (!ids.length || ids.includes(file.id)),
+            ) && <p className="railMeta">Sin documentos disponibles.</p>}
+          </div>
+        </aside>
+      )}
 
       {pick && (
         <Modal title={pick} exit={() => show("")}>

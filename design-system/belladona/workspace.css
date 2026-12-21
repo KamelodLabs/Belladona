@@ -1,312 +1,830 @@
-/* KDL A2 · Galeeuz. Product aliases apply to chrome, never document content. */
-:root[data-theme] {
-  --wine: #24262b;
-  --accent: #225992;
-  --blush: #e9eff6;
-  --focus: #1265bc;
-  --soft: #f5f5f7;
-  --ink: #1d1d1f;
-  --muted: #62646a;
-  --hover: #ededf0;
-  --rule: #e4e4e8;
-  --shadow: 0 8px 32px #161b2510, 0 2px 6px #161b2508;
-  --ui-family:
-    -apple-system, BlinkMacSystemFont, "Segoe UI Variable", "Segoe UI",
-    system-ui, sans-serif;
-  --chrome-radius: calc(var(--radius-control) + 2px);
-}
-:root[data-theme="dark"] {
-  --wine: #f1f1f4;
-  --accent: #98c7ff;
-  --blush: #243549;
-  --focus: #8dc6ff;
-  --soft: #161618;
-  --ink: #f5f5f7;
-  --muted: #b5b5bd;
-  --hover: #343438;
-  --rule: #39393e;
-  --paper: #202023;
-}
+@import "./theme.css";
+@import "./agent.css";
+@import "./studio.css";
+
+/* Base ------------------------------------------------------------------ */
 .shell {
-  font-family: var(--ui-family);
+  font-family: var(--font-ui);
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
 }
+
 .shell :is(button, input, select, textarea) {
   font-family: inherit;
 }
-.shell .primary:not(:disabled) {
-  background: var(--wine);
-  color: var(--paper);
-  border-color: transparent;
+
+body {
+  font-family: var(--font-ui);
+  font-size: 15px;
+  background: var(--soft);
+  color: var(--ink);
+  letter-spacing: -0.01em;
 }
-.shell .primary:hover:not(:disabled) {
+
+h1,
+h2,
+h3,
+h4 {
+  font-family: var(--font-display);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+h1 {
+  font-size: 26px;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+h3 {
+  font-size: 17px;
+}
+
+small {
+  font-size: 12.5px;
+  font-weight: 450;
+  color: var(--muted);
+  letter-spacing: -0.005em;
+}
+
+svg {
+  width: 18px;
+  height: 18px;
+  stroke-width: 1.7;
+}
+
+a {
+  font-weight: 500;
+  color: var(--ink);
+}
+
+a:hover {
+  color: var(--wine);
+}
+
+::selection {
+  background: var(--blush);
+  color: var(--ink);
+}
+
+/* Controls -------------------------------------------------------------- */
+button,
+.primary,
+.outline {
+  min-height: 34px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  transition:
+    background-color 0.16s ease,
+    color 0.16s ease,
+    box-shadow 0.16s ease,
+    border-color 0.16s ease,
+    transform 0.12s ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.98);
+}
+
+button:hover:not(:disabled),
+.outline:hover,
+nav a:hover,
+.account a:hover {
+  background: var(--material-fill);
+}
+
+.primary,
+.primary:hover:not(:disabled) {
   background: var(--ink);
   color: var(--paper);
+  border-color: transparent;
+  box-shadow: var(--button-depth);
 }
+
+.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 86%, var(--soft));
+  color: var(--paper);
+}
+
+.outline {
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  box-shadow: var(--shadow-xs);
+}
+
+.outline:hover {
+  background: var(--soft);
+}
+
+button[aria-pressed="true"],
+.active {
+  background: var(--blush);
+  color: var(--wine);
+  font-weight: 600;
+}
+
+button:disabled {
+  opacity: 0.42;
+}
+
+input,
+textarea,
+select {
+  border: 1px solid var(--rule);
+  border-radius: 10px;
+  background: var(--paper);
+  padding: 8px 10px;
+  font-size: 14px;
+  color: var(--ink);
+  transition:
+    border-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--subtle);
+}
+
+input:hover:not(:disabled),
+textarea:hover:not(:disabled),
+select:hover:not(:disabled) {
+  border-color: color-mix(in srgb, var(--ink) 24%, transparent);
+}
+
+:is(input, textarea, select):focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 1px;
+  border-color: var(--accent);
+}
+
+label {
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink);
+  gap: 6px;
+}
+
+/* Surfaces -------------------------------------------------------------- */
+.panel,
+article {
+  background: var(--paper);
+  border: 0;
+  border-radius: 18px;
+  box-shadow: var(--shadow-xs);
+  padding: 18px;
+}
+
+article {
+  padding: 24px;
+}
+
+.cards .file {
+  border: 0;
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+  padding: 16px;
+}
+
+.cards .file:hover {
+  box-shadow: var(--shadow-sm);
+}
+
+.line,
+.file {
+  border-bottom: 1px solid var(--hairline);
+  padding: 11px 4px;
+}
+
+.file:hover,
+.directRow:hover {
+  background: var(--soft);
+}
+
+.pill,
+.source {
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 550;
+  color: var(--wine);
+  background: var(--blush);
+}
+
+.tile {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--soft);
+  color: var(--muted);
+}
+
+.tile.doc,
+.tile.folder,
+.tile.chat {
+  color: var(--wine);
+  background: var(--blush);
+}
+
+.tile.client {
+  color: var(--green);
+  background: color-mix(in srgb, var(--green) 12%, transparent);
+}
+
+.find {
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: var(--material-fill);
+  color: var(--muted);
+  transition:
+    background-color 0.16s ease,
+    border-color 0.16s ease;
+}
+
+.find:hover {
+  background: var(--material-fill-strong);
+}
+
+.find:has(> input:focus-visible) {
+  background: var(--paper);
+  border-color: var(--accent);
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+
+.find > input {
+  background: transparent;
+  border: 0;
+  min-height: 40px;
+}
+
+.find > input:focus-visible {
+  outline: none;
+}
+
+/* Tabs become a quiet segmented control outside the editor. */
+.shell:not(.writingShell) .tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px;
+  border: 0;
+  border-radius: 12px;
+  background: var(--soft);
+  max-width: 100%;
+  align-self: flex-start;
+}
+
+.shell:not(.writingShell) .tabs a,
+.shell:not(.writingShell) .tabs button {
+  padding: 6px 12px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.shell:not(.writingShell) .tabs a:hover,
+.shell:not(.writingShell) .tabs button:hover {
+  color: var(--ink);
+  background: transparent;
+}
+
+.shell:not(.writingShell) .tabs .active {
+  background: var(--paper);
+  color: var(--ink);
+  border: 0;
+  border-radius: 9px;
+  font-weight: 600;
+  box-shadow: var(--shadow-xs);
+}
+
+/* Tables ---------------------------------------------------------------- */
+table {
+  font-size: 14px;
+}
+
+th {
+  background: transparent;
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: 0;
+  border-bottom: 1px solid var(--rule);
+  padding: 10px 12px;
+}
+
+td {
+  border-bottom: 1px solid var(--hairline);
+  padding: 14px 12px;
+}
+
+tr:hover td {
+  background: var(--soft);
+}
+
+/* Dialogs, sheets and overlays ----------------------------------------- */
+dialog {
+  border: 0;
+  border-radius: 24px;
+  background: var(--paper);
+  box-shadow: var(--shadow-lg);
+  color: var(--ink);
+}
+
+dialog::backdrop {
+  background: var(--scrim);
+  backdrop-filter: blur(6px) saturate(120%);
+}
+
+.drawer {
+  border-radius: 24px 0 0 24px;
+}
+
+.toast {
+  border-radius: 999px;
+  padding: 11px 18px;
+  background: color-mix(in srgb, var(--ink) 92%, transparent);
+  color: var(--paper);
+  backdrop-filter: blur(18px) saturate(160%);
+  box-shadow: var(--shadow-md);
+  font-size: 13px;
+}
+
+.notices {
+  border-radius: 18px;
+  background: var(--material-sheet);
+  backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: var(--shadow-md);
+}
+
+.empty,
+.boot {
+  color: var(--muted);
+  gap: 12px;
+}
+
+.empty svg {
+  width: 28px;
+  height: 28px;
+  color: var(--subtle);
+}
+
+/* Shell and sidebar ----------------------------------------------------- */
+.shell {
+  background: var(--soft);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  padding: 0;
+  gap: 0;
+}
+
+.shell .sidebar {
+  background: var(--material-sidebar);
+  backdrop-filter: saturate(180%) blur(24px);
+  -webkit-backdrop-filter: saturate(180%) blur(24px);
+  border-right: 1px solid var(--hairline);
+  padding: 20px 14px 12px;
+  gap: 14px;
+}
+
+.shell .brandrow {
+  padding: 0 6px;
+  min-height: 32px;
+}
+
+.shell .sidebar .wordmark {
+  color: var(--ink);
+  font: 650 20px var(--font-display);
+  letter-spacing: -0.035em;
+  gap: 10px;
+}
+
+.shell .sidebar .emblem {
+  width: 28px;
+  height: 28px;
+  color: var(--ink);
+}
+
+.shell .sidebar .brandrow button {
+  color: var(--muted);
+}
+
+.shell .sidebar .brandrow button:hover {
+  background: var(--material-fill);
+  color: var(--ink);
+}
+
+/* Spotlight-style search trigger in the sidebar */
+.shell .sidebar .sidebarSearch {
+  width: 100%;
+  justify-content: flex-start;
+  gap: 9px;
+  min-height: 36px;
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--material-fill);
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.shell .sidebar .sidebarSearch:hover {
+  background: var(--material-fill-strong);
+  color: var(--ink);
+}
+
+.shell .sidebar .sidebarSearch svg {
+  width: 16px;
+  height: 16px;
+  color: var(--subtle);
+}
+
+.shell .sidebar .sidebarSearch kbd {
+  margin-left: auto;
+  padding: 2px 6px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--paper) 78%, transparent);
+  box-shadow: 0 0 0 0.5px var(--rule);
+  color: var(--subtle);
+  font: 500 11px var(--font-ui);
+}
+
+.shell .sidebar .navtop {
+  gap: 6px;
+}
+
+.shell .sidebar .navtop button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 38px;
+  padding: 8px 12px;
+  gap: 10px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 550;
+  box-shadow: var(--shadow-xs);
+}
+
+.shell .sidebar .navtop button:hover {
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+}
+
+.shell .sidebar .navtop button svg {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+
+.shell .sidebar nav {
+  gap: 1px;
+}
+
+.shell .sidebar nav a,
+.shell .sidebar nav > button {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: 9px;
+  gap: 10px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.shell .sidebar nav a svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.shell .sidebar nav a:not(.active) {
+  color: var(--ink);
+}
+
+.shell .sidebar nav a:hover:not(.active) {
+  background: var(--material-fill);
+}
+
 .shell .sidebar nav a.active {
-  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  background: var(--material-fill-strong);
   color: var(--ink);
   font-weight: 600;
   box-shadow: none;
 }
+
+.shell .sidebar nav a.active svg {
+  color: var(--ink);
+}
+
 .shell .sidebar .group {
-  font-size: 12px;
+  padding: 18px 10px 6px;
+  font-size: 11.5px;
+  font-weight: 600;
   letter-spacing: 0;
   text-transform: none;
+  color: var(--subtle);
+}
+
+.shell .sidebar .count {
+  margin-left: auto;
+  background: var(--blush);
+  color: var(--wine);
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: 999px;
+}
+
+.shell .account {
+  border-top: 1px solid var(--hairline);
+  padding-top: 8px;
+  margin-top: auto;
+  gap: 2px;
+}
+
+.shell .account a {
+  gap: 9px;
+  padding: 6px;
+  border-radius: 10px;
+}
+
+.shell .avatar {
+  width: 34px;
+  height: 34px;
+  background: var(--muted);
+  color: var(--paper);
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.shell .account .clip {
+  font-weight: 600;
+  font-size: 13.5px;
+}
+
+.shell .account small {
+  font-size: 11.5px;
   color: var(--muted);
-  font-weight: 500;
 }
-.shell .sidebar .wordmark {
-  font: 600 19px var(--ui-family);
-  letter-spacing: -0.65px;
+
+.shell .account svg {
+  color: var(--muted);
 }
-.shell .sidebar .emblem {
-  width: 25px;
-  height: 25px;
-}
-.shell .sidebar svg:not(.emblem) {
-  stroke-width: 1.65;
-}
-.shell .sidebar .navtop button {
-  background: transparent;
-  color: var(--ink);
-  border: 1px solid var(--rule);
-  border-radius: var(--chrome-radius);
+
+/* Main workspace -------------------------------------------------------- */
+.shell main {
+  background: var(--paper);
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  border-radius: 0;
   box-shadow: none;
 }
-.shell .sidebar .navtop button:hover {
-  background: var(--hover);
-}
-.shell .sidebar .avatar,
-.shell .count {
-  background: var(--hover);
-  color: var(--ink);
-}
+
 @media (min-width: 901px) {
   .shell:not(.writingShell) {
     padding: 0;
   }
-  .shell:not(.mini, .writingShell) {
-    grid-template-columns: 220px minmax(0, 1fr);
+
+  .shell:not(.writingShell) {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   }
+
+  .shell.mini:not(.writingShell) {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+
   .shell:not(.writingShell) main {
-    border: none;
-    border-left: 1px solid var(--rule);
+    border: 0;
+    border-left: 1px solid var(--hairline);
     border-radius: 0;
     box-shadow: none;
   }
+
   .shell:not(.writingShell) .sidebar {
-    padding: 21px 12px 10px;
-    gap: 18px;
+    padding: 20px 14px 12px;
+    gap: 14px;
   }
+
   .shell:not(.writingShell) header {
-    border-bottom-color: transparent;
-    padding-block: 20px;
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    min-height: 68px;
+    padding: 16px clamp(24px, 3vw, 44px);
+    border-bottom: 1px solid var(--hairline);
+    background: var(--material-bar);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
   }
+
   .shell:not(.writingShell) header h1 {
-    font-size: 22px;
-    letter-spacing: -0.045em;
+    font-size: 23px;
+    font-weight: 650;
+    letter-spacing: -0.035em;
   }
-  .shell .sidebar nav a,
-  .shell .sidebar nav button {
-    min-height: 37px;
-    padding-block: 7px;
-    font-size: 14px;
+
+  .shell:not(.writingShell) main > section {
+    width: min(100%, 1500px);
+    padding: clamp(24px, 3.2vw, 48px);
   }
+
   .shell:not(.writingShell) main > section.stack {
-    padding-top: 14px;
+    padding-top: clamp(24px, 3.2vw, 48px);
+  }
+
+  .shell.mini:not(.writingShell) .sidebar .sidebarSearch {
+    justify-content: center;
+    padding: 8px;
+  }
+
+  .shell.mini:not(.writingShell) .sidebar .sidebarSearch :is(span, kbd) {
+    display: none;
   }
 }
+
+/* Keep legacy flat rows clean outside the editor. */
 .shell:not(.writingShell)
   :is(.line, .file, .task):not(.cards > *, .board *, .week *) {
   border: 0;
   border-radius: 0;
-  border-bottom: 1px solid var(--rule);
+  border-bottom: 1px solid var(--hairline);
   box-shadow: none;
 }
+
 .shell:not(.writingShell) .caseBrief {
-  background: transparent;
-  padding-inline: 0;
-  border-radius: 0;
-  border-bottom: 1px solid var(--rule);
-}
-.shell:not(.writingShell) .tabs .active {
-  color: var(--ink);
-  border-color: var(--ink);
-}
-.shell:not(.writingShell) .agentDock {
-  border-radius: 50%;
-  padding: 4px;
-  right: 16px;
-  top: auto;
-  bottom: 20px;
-}
-.shell :is(.agentDock, .mobileAgent, .agentStart) .orb {
-  filter: grayscale(1);
-  box-shadow: none;
-}
-.shell .conversation.fresh:has(.agentStart) {
-  background: var(--paper);
-  align-items: center;
-  justify-content: safe center;
-  gap: 26px;
-  padding-block: 32px clamp(36px, 13vh, 140px);
-}
-.agentStart {
-  display: flex;
-  align-items: center;
-  flex-direction: column;
-  gap: 20px;
-  text-align: center;
-  flex: none;
-  max-width: 100%;
-}
-.agentStart .orb {
-  width: 52px;
-  height: 52px;
-  margin: 0;
-}
-.agentStart h2 {
-  font:
-    500 clamp(30px, 3.2vw, 44px)/1.12 Georgia,
-    serif;
-  letter-spacing: -0.045em;
-  text-wrap: balance;
-}
-.agentStart + .composeArea {
-  width: min(100%, 690px);
-}
-.agentStart + .composeArea .composer {
+  background: var(--soft);
   padding: 16px;
-  border-radius: 22px;
-  border-color: var(--rule);
-  box-shadow: var(--shadow);
-}
-.agentStart + .composeArea .composer:focus-within {
-  border-color: var(--focus);
-}
-.agentStart + .composeArea .composer > textarea {
-  min-height: 82px;
-  font-size: 17px;
-}
-.agentContext {
-  width: 100%;
-  display: flex;
-  justify-content: center;
-  align-items: baseline;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-block: 12px 8px;
-}
-.scopeRow,
-.scopeRow label {
-  max-width: 100%;
-  min-width: 0;
-}
-.agentContext .scopeRow select,
-.agentContext .scopeRow a,
-.agentContext summary {
-  background: transparent;
-  color: var(--muted);
   border: 0;
-  font-size: 13px;
-  padding: 8px;
-  cursor: pointer;
-  max-width: 100%;
+  border-radius: 16px;
 }
-.agentContext .scopeRow select {
-  width: auto;
-  max-width: min(350px, 100%);
-  text-overflow: ellipsis;
-}
-.agentContext :is(summary, select):hover {
+
+.shell:not(.writingShell) .settingsContext {
   background: var(--soft);
-  border-radius: var(--chrome-radius);
+  border: 0;
+  border-left: 0;
+  border-radius: 16px;
+  padding: 16px;
 }
-.agentContext .sourceShelf[open] {
-  flex-basis: 100%;
-  padding: 12px 16px;
+
+.shell:not(.writingShell) .dateRail {
   background: var(--soft);
-  border-radius: var(--radius-container);
+  border-radius: 16px;
 }
-.agentContext .sourceShelf label span {
-  display: grid;
-  gap: 3px;
-  overflow-wrap: anywhere;
-}
-.agentContext .sourceShelf label {
-  cursor: pointer;
-  border-top: 1px solid var(--rule);
-}
-.agentContext .sourceShelf input {
-  flex: none;
-}
-@media (max-width: 600px) {
-  .shell .conversation.fresh:has(.agentStart) {
-    padding: 24px 16px 40px;
-    gap: 22px;
-  }
-  .agentStart .orb {
-    width: 42px;
-    height: 42px;
-  }
-  .agentContext {
-    gap: 4px;
-  }
-  .agentContext .scopeRow select,
-  .agentContext summary {
-    min-height: 44px;
-  }
-  .agentStart + .composeArea .composer {
-    padding: 12px;
-  }
-  .agentStart + .composeArea .composer > textarea {
-    font-size: 16px;
-  }
-}
-.shell .agentContext {
-  justify-content: flex-start;
-  margin: 10px 0 0;
-  border-top: 1px solid var(--rule);
-  padding-top: 7px;
-  gap: 6px;
-}
-.shell .agentContext .scopeRow select {
-  width: auto;
-  field-sizing: content;
-  max-width: min(100%, 320px);
-  background: transparent;
-}
-.shell .agentContext .sourceShelf:not([open]) summary {
-  list-style: none;
-}
-.shell .agentContext summary::after {
-  content: " ⌄";
-  padding-left: 4px;
-}
-.shell .agentContext .sourceShelf[open] summary::after {
-  content: " ⌃";
-}
-.shell .composer .send.primary:disabled {
-  background: var(--rule);
-  border: 0;
-  color: var(--muted);
-  opacity: 1;
-}
-.shell .agentStart + .composeArea .composer {
-  padding-bottom: 8px;
-}
-.shell .sidebar .navtop button {
-  border: 0;
+
+.shell:not(.writingShell) .dateRail button:not(:disabled) {
   background: var(--paper);
+  box-shadow: var(--shadow-xs);
 }
-@media (max-width: 600px) {
-  .shell .agentContext {
-    justify-content: space-between;
+
+.shell:not(.writingShell) .dateRail button:first-child:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.shell:not(.writingShell) .dateRail button[aria-pressed="true"] {
+  background: var(--blush);
+  color: var(--wine);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Boards, cards and lanes ---------------------------------------------- */
+.board .lane,
+.week .lane {
+  background: var(--soft);
+  border-radius: 16px;
+  padding: 12px;
+}
+
+.board .task,
+.week .task {
+  background: var(--paper);
+  border-radius: 12px;
+  box-shadow: var(--shadow-xs);
+}
+
+.directCard {
+  border: 0;
+  box-shadow: var(--shadow-xs);
+  border-radius: 16px;
+}
+
+.directCard:hover,
+.directCard:focus-within {
+  border-color: transparent;
+  box-shadow: var(--shadow-sm);
+}
+
+.file.target,
+.target,
+.fileGhost {
+  background: var(--blush);
+  color: var(--wine);
+  outline: 2px solid var(--accent);
+  border-radius: 14px;
+}
+
+/* Sidebar collapse (existing .mini toggle) ------------------------------ */
+@media (min-width: 901px) {
+  .shell.mini
+    .sidebar
+    :is(span, kbd, .count, .group, .account button, .account svg, .wordmark) {
+    display: none;
   }
-  .shell .agentContext .scopeRow select,
-  .shell .agentContext summary {
-    padding: 8px 3px;
-    font-size: 12px;
+
+  .mini .sidebar :is(a, button, .brandrow) {
+    justify-content: center;
+  }
+}
+
+/* Mobile chrome --------------------------------------------------------- */
+@media (max-width: 900px) {
+  .shell,
+  .shell.mini {
+    grid-template-columns: 100%;
+    padding: 0;
+  }
+
+  .shell .sidebar {
+    background: var(--material-sidebar);
+    border-right: 1px solid var(--hairline);
+  }
+
+  .shell.opened .sidebar {
+    background: var(--soft);
+    width: min(304px, 88vw);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .scrim {
+    background: var(--scrim);
+    backdrop-filter: blur(4px);
+  }
+
+  .mobile {
+    background: var(--material-bar);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    border-bottom: 1px solid var(--hairline);
+    padding: 8px 12px;
+  }
+
+  .mobile b {
+    font: 650 17px var(--font-display);
+    letter-spacing: -0.03em;
+  }
+
+  .bottom {
+    background: var(--material-bar);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    border-top: 1px solid var(--hairline);
+    padding: 6px 4px max(env(safe-area-inset-bottom), 8px);
+    gap: 2px;
+  }
+
+  .bottom a {
+    font-size: 10.5px;
+    font-weight: 500;
+    gap: 3px;
+    padding: 6px 4px;
+    border-radius: 10px;
+    color: var(--muted);
+  }
+
+  .bottom a.active {
+    background: transparent;
+    color: var(--accent);
+  }
+
+  .shell:not(.writingShell) header {
+    background: var(--material-bar);
+    backdrop-filter: saturate(180%) blur(22px);
+    -webkit-backdrop-filter: saturate(180%) blur(22px);
+    border-bottom: 1px solid var(--hairline);
+  }
+}
+
+/* Motion ---------------------------------------------------------------- */
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] {
+    animation: galeeuz-sheet-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+
+  @keyframes galeeuz-sheet-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.985);
+    }
   }
 }

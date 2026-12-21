@@ -2,7 +2,7 @@
 
 ## Decisión de producto vigente
 
-El agente es la primera pantalla. El despacho consulta expedientes por contacto en Expedientes y gestiona encargos en Programaciones. Se retiraron el tablero alternativo, las estrellas y las listas de accesos personales. Conservar historial, actividad y versiones. La capa KDL de interfaz reside en design-system/belladona/workspace.css. Los resultados posteriores a este apartado corresponden al ciclo anterior.
+El agente es la primera pantalla. El despacho consulta expedientes por contacto en Expedientes y gestiona encargos en Programaciones. Se retiraron el tablero alternativo, las estrellas y las listas de accesos personales. Conservar historial, actividad y versiones. La identidad A2 de Kamelod se define en [theme.css](../design-system/belladona/theme.css). [workspace.css](../design-system/belladona/workspace.css) carga esa identidad y los componentes de agente y estudio. Consulta [decisiones, referencias y límites](agente/kamelod.md). Los resultados posteriores a este apartado corresponden al ciclo anterior.
 
 ## Registro histórico de /goal
 

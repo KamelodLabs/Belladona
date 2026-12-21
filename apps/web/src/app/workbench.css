@@ -436,8 +436,8 @@
   }
   .desk[data-workspace="true"] .editing .sheet {
     box-shadow:
-      0 3px 12px #25132212,
-      0 0 0 1px #25132212;
+      0 3px 12px var(--shadow-ink),
+      0 0 0 1px var(--shadow-ink);
   }
   .desk[data-workspace="true"] .stageBody {
     padding: 20px 16px;
@@ -526,30 +526,6 @@
   color: var(--ink);
 }
 @media screen and (min-width: 901px) {
-  .shell.writingShell:has(.studioHeader) .studioHeader {
-    background: #202c38;
-    color: #fff;
-    border: 0;
-  }
-  .writingShell .studioHeader .documentTitle h1,
-  .writingShell .studioHeader :is(.documentStart, .flex) > button:not(:hover),
-  .writingShell main:has(.studioHeader) .deskMenu:not(:hover) {
-    color: #fff;
-  }
-  .writingShell .studioHeader .documentTitle a {
-    color: #adcbd1;
-  }
-  .writingShell
-    .studioHeader
-    > .flex
-    > button[aria-label="Compartir"]:not(:hover) {
-    background: #bfe4da;
-    color: #163530;
-  }
-  .writingShell .studioHeader .writingBar {
-    background: var(--paper);
-    border-radius: 6px;
-  }
   .sectionBar {
     display: flex;
     align-items: center;
@@ -581,7 +557,7 @@
     padding: 3px 8px;
   }
   .desk[data-workspace="true"] .editing .canvas[data-continuous="false"] {
-    background: color-mix(in srgb, var(--soft) 83%, #637f91);
+    background: color-mix(in srgb, var(--soft) 83%, var(--muted));
     padding-top: 26px;
   }
 }
@@ -602,8 +578,8 @@
     min-height: 52px;
   }
   .desk .workbench nav button[aria-pressed="true"] {
-    background: #23594f;
-    color: white;
+    background: var(--ink);
+    color: var(--paper);
     box-shadow: none;
   }
   .desk .mapDock .documentMap > .between b,
@@ -672,8 +648,8 @@
     margin: 16px 0;
   }
   .desk .formatDesk .markRow button[aria-pressed="true"] {
-    background: #23594f;
-    color: white;
+    background: var(--ink);
+    color: var(--paper);
   }
   .desk .formatDesk .styleGallery button {
     border: 1px solid var(--rule);
@@ -689,27 +665,7 @@
     top: 6px;
   }
 }
-@media screen and (max-width: 900px) {
-  .shell.writingShell .studioHeader {
-    background: #202c38;
-    color: white;
-  }
-  .shell.writingShell .studioHeader .documentTitle h1,
-  .shell.writingShell
-    .studioHeader
-    :is(.documentStart, .flex)
-    > button:not(:hover) {
-    color: white;
-  }
-  .shell.writingShell .studioHeader .documentTitle a {
-    color: #bfe4da;
-  }
-}
 @media screen and (max-width: 900px) and (min-height: 680px) {
-  .writingShell .mobile:has(+ .studioHeader) > button {
-    background: #202c38;
-    color: white;
-  }
   .sectionBar {
     display: flex;
     align-items: center;

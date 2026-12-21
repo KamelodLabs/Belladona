@@ -10,10 +10,10 @@
   border-radius: 16px;
   background: var(--paper);
   color: var(--ink);
-  box-shadow: 0 24px 90px #16172140;
+  box-shadow: 0 24px 90px var(--shadow-deep);
 }
 .studioCommands::backdrop {
-  background: #11152152;
+  background: var(--scrim);
 }
 .commandQuery {
   display: flex;
@@ -68,7 +68,7 @@
     position: fixed;
     inset: 0;
     z-index: 49;
-    background: #11152145;
+    background: var(--scrim);
   }
   .writingShell main:has(.studioHeader) {
     position: relative;
@@ -176,7 +176,7 @@
   }
   .desk[data-workspace="true"] .sheet {
     box-shadow:
-      0 1px 3px #18151b16,
+      0 1px 3px var(--shadow-ink),
       0 0 0 1px var(--rule);
   }
 }
@@ -254,7 +254,7 @@
   box-shadow: var(--shadow);
 }
 .clauseReview::backdrop {
-  background: #18152066;
+  background: var(--scrim);
 }
 .reviewTitle,
 .reviewFilters {
@@ -274,7 +274,7 @@
   font-size: 13px;
 }
 .clauseReview button[aria-pressed="true"] {
-  background: var(--wash, #f7eaee);
+  background: var(--wash, var(--blush));
   color: var(--wine);
 }
 .reviewSplit {
@@ -319,8 +319,8 @@
   margin: 20px 0;
 }
 .reviewSplit mark {
-  background: #ffe5a1;
-  color: #312306;
+  background: var(--print-highlight);
+  color: var(--print-highlight-ink);
 }
 .reviewSplit > div:last-child button {
   display: inline-flex;
@@ -427,14 +427,14 @@
 }
 @media screen {
   .sheet .pendingRemoval {
-    color: #952637;
-    background: #ffe5e7;
+    color: var(--print-remove);
+    background: var(--print-remove-bg);
     text-decoration: line-through;
   }
   .sheet .pendingInsertion::after {
     content: attr(data-insert);
-    color: #075c43;
-    background: #d9f5e7;
+    color: var(--print-insert);
+    background: var(--print-insert-bg);
     text-decoration: underline;
     white-space: pre-wrap;
     overflow-wrap: anywhere;

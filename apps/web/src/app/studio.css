@@ -198,7 +198,7 @@
   color: var(--ink);
   box-shadow:
     var(--shadow),
-    0 8px 24px #1b0d1e14;
+    0 8px 24px var(--shadow-ink);
   font-size: 14px;
 }
 .editorMenu:popover-open {
@@ -445,7 +445,7 @@
   border-radius: 22px;
   box-shadow:
     var(--shadow),
-    0 3px 10px #2a203008;
+    0 3px 10px var(--shadow-faint);
 }
 .studioAgent[data-open="false"] .composer .emblem {
   width: 24px;
@@ -499,12 +499,12 @@
   min-height: 1035px;
   margin: auto;
   padding: clamp(36px, 6cqw, 72px) clamp(32px, 8cqw, 88px);
-  background: white;
-  color: #26242a;
+  background: var(--stock);
+  color: var(--print-ink);
   box-shadow:
-    0 1px 2px #18101509,
-    0 8px 30px #18101509;
-  border: 1px solid #211a201a;
+    0 1px 2px var(--shadow-faint),
+    0 8px 30px var(--shadow-faint);
+  border: 1px solid var(--shadow-ink);
   color-scheme: light;
   line-height: 1.65;
   overflow-wrap: anywhere;
@@ -537,8 +537,8 @@
 }
 .sheet .tiptap::selection,
 .sheet .tiptap *::selection {
-  background: #f0dce4;
-  color: #251821;
+  background: var(--print-field);
+  color: var(--print-ink);
 }
 .sheet .tiptap > :first-child {
   margin-top: 0;
@@ -564,18 +564,18 @@
   table-layout: fixed;
   white-space: normal;
   margin: 12px auto;
-  color: #26242a;
+  color: var(--print-ink);
 }
 .sheet td,
 .sheet tr:hover td {
-  border: 1px solid #999;
+  border: 1px solid var(--print-grid);
   min-width: 45px;
   padding: 5px;
-  background: white;
+  background: var(--stock);
 }
 .sheet a,
 .sheet [data-reference] {
-  color: #72304c;
+  color: var(--print-link);
   text-decoration: underline;
 }
 .sheet [data-reference="footnote"] {
@@ -584,7 +584,7 @@
 }
 .sheet [data-field] {
   cursor: pointer;
-  background: #f6ebee;
+  background: var(--print-field);
   text-decoration: none;
   padding: 1px 3px;
   border-radius: 4px;
@@ -632,12 +632,12 @@
 .sheet [data-page] {
   break-after: page;
   border: 0;
-  border-bottom: 5px dashed #ccc;
+  border-bottom: 5px dashed var(--print-guide);
   margin: 32px 0;
 }
 .sheet .hit,
 .sheet .selectedCell {
-  background: #ffeaac;
+  background: var(--print-highlight);
 }
 .sheet .ProseMirror-selectednode {
   outline: 2px solid var(--wine);
@@ -791,7 +791,7 @@ blockquote {
     position: fixed;
     inset: 0;
     z-index: 10;
-    background: #16161b66;
+    background: var(--scrim);
   }
   .mobile {
     display: flex;
@@ -1097,7 +1097,7 @@ blockquote {
     box-shadow: none;
     border: 0;
     padding: 0;
-    background: white;
+    background: var(--stock);
   }
   .sheet [data-page] {
     border: 0;
@@ -1555,7 +1555,7 @@ dialog:has(.confirmationDetails) button {
     background: transparent;
     box-shadow:
       var(--shadow),
-      0 8px 30px #25142317;
+      0 8px 30px var(--shadow-ink);
     border-radius: 16px;
     font-size: 13px;
   }
@@ -1672,7 +1672,7 @@ dialog:has(.confirmationDetails) button {
 .paperSample svg {
   width: 42%;
   height: 92px;
-  filter: drop-shadow(0 2px 3px #0002);
+  filter: drop-shadow(0 2px 3px var(--shadow-ink));
 }
 .paperSample b,
 .paperSample output,
@@ -1778,7 +1778,7 @@ dialog:has(.confirmationDetails) button {
     margin: auto;
   }
   .canvas[data-continuous="true"] {
-    background: white;
+    background: var(--stock);
     padding: 0;
     scroll-padding: 16px;
   }
@@ -1881,19 +1881,19 @@ dialog.pageDialog[open] {
   position: relative;
   overflow: clip;
   margin: auto;
-  filter: drop-shadow(0 2px 5px #24101b1c);
+  filter: drop-shadow(0 2px 5px var(--shadow-ink));
 }
 .pageTrack {
   position: absolute;
   inset: 0 auto auto 0;
   transform-origin: top left;
-  color: #26242a;
+  color: var(--print-ink);
   pointer-events: none;
 }
 .pageFrame {
   position: absolute;
   top: 0;
-  background: white;
+  background: var(--stock);
   display: flex;
   flex-direction: column;
   justify-content: space-between;
@@ -2219,7 +2219,7 @@ dialog.pageDialog[open] {
   display: none;
 }
 .ribbonActions > .upload:hover {
-  background: var(--hover);
+  background: var(--material-fill);
   border-radius: 8px;
 }
 .ribbonPanel .viewOptions {
@@ -2398,8 +2398,8 @@ dialog.pageDialog[open] {
   }
   .desk:has(.mapDock) .sheet {
     box-shadow:
-      0 2px 4px #23131c10,
-      0 10px 36px #23131c0d;
+      0 2px 4px var(--shadow-faint),
+      0 10px 36px var(--shadow-faint);
   }
 }
 @media screen and (max-width: 1199px) and (min-height: 540px) {
@@ -2671,34 +2671,8 @@ dialog.pageDialog[open] {
     border: 0;
     border-radius: 0;
   }
-  .shell:has(.studioHeader) .studioHeader {
-    background: #3b1e30;
-    color: white;
-    border: none;
-    min-height: 60px;
-  }
-  .studioHeader .documentTitle a {
-    color: #f4c9d8;
-  }
   .studioHeader .documentTitle h1 {
     font-size: 15px;
-    color: white;
-  }
-  .studioHeader :is(.documentStart, .flex) > button:not(:hover) {
-    color: white;
-    background: transparent;
-  }
-  .studioHeader :is(.documentStart, .flex) > button:hover {
-    background: #694259;
-    color: white;
-  }
-  .studioHeader .writingBar {
-    background: var(--paper);
-    color: var(--ink);
-    border-radius: 8px;
-  }
-  .studioHeader .editorMenu {
-    color: var(--ink);
   }
   .desk .editing {
     --canvas: color-mix(in srgb, var(--soft) 82%, var(--muted));
@@ -2856,30 +2830,11 @@ dialog.pageDialog[open] {
     grid-template-columns: 62px minmax(0, 1fr);
   }
   .shell.mini:has(.studioHeader) .sidebar {
-    background: #291724;
-    color: #fcf3f7;
     padding: 12px 9px;
     gap: 16px;
   }
-  .shell.mini:has(.studioHeader) .sidebar :is(button, a):not(:hover) {
-    color: #f7e7ed;
-  }
-  .shell.mini:has(.studioHeader) .sidebar :is(button, a):hover {
-    background: #583148;
-    color: white;
-  }
-  .shell.mini:has(.studioHeader) .sidebar .active {
-    background: #7b3854;
-  }
-  .shell.mini:has(.studioHeader) .sidebar .avatar {
-    color: #54223a;
-  }
   .shell:has(.studioHeader) .studioHeader .writingBar {
     padding: 3px 5px;
-  }
-  .studioHeader > .flex > button[aria-label="Compartir"]:not(:hover) {
-    background: #fff;
-    color: #672a44;
   }
   .desk .mapDock[data-open="true"] {
     width: clamp(220px, 16.5vw, 290px);
@@ -2982,10 +2937,6 @@ dialog.pageDialog[open] {
   .studioHeader .documentStart {
     min-height: 49px;
   }
-  .mobile:has(+ .studioHeader) > button {
-    color: white;
-    background: #3b1e30;
-  }
   .desk .studioAgent[data-open="false"] {
     padding: 4px 8px;
   }
@@ -3065,7 +3016,7 @@ dialog.pageDialog[open] {
     border: 0;
     border-top: 1px solid var(--rule);
     border-radius: 16px 16px 0 0;
-    box-shadow: 0 -8px 28px #21131c18;
+    box-shadow: 0 -8px 28px var(--shadow-ink);
     padding-top: 0;
   }
   .formatDesk > .between {
