@@ -81,10 +81,8 @@ export function DocumentMap({
       ? (blocks.findLast((x) => !next || x.at < next.at)?.end ?? b.end)
       : b.at;
     close();
-    ed.chain()
-      .focus()
-      .setTextSelection({ from: b.at, to: Math.max(b.at, end) })
-      .run();
+    ed.commands.setTextSelection({ from: b.at, to: Math.max(b.at, end) });
+    ed.view.focus();
 
     const node = ed.view.nodeDOM(b.at - 1);
     if (node instanceof HTMLElement)

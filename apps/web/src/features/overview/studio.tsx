@@ -11,6 +11,7 @@ import { useStateDB, inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
+import { Selection } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
   Maximize2,
@@ -218,6 +219,14 @@ function Desk({ d }: { d: Item }) {
         },
         handleKeyDown(view, e) {
           if (view.composing || e.isComposing) return false;
+          if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key === "Home") {
+            view.dispatch(
+              view.state.tr
+                .setSelection(Selection.atStart(view.state.doc))
+                .scrollIntoView(),
+            );
+            return true;
+          }
           if (
             view.editable &&
             (e.ctrlKey || e.metaKey) &&

@@ -96,7 +96,17 @@ test("el índice sigue al cursor hasta la última cláusula y vuelve al inicio",
   await expect(current).toBeInViewport();
   await page.getByRole("button", { name: "Sección anterior" }).click();
   await expect(current).toContainText("Artículo 54.");
+  await expect(ed).toBeFocused();
   await ed.press("Control+Home");
+  await expect
+    .poll(() =>
+      ed.evaluate((el) =>
+        el
+          .querySelector("h1")
+          ?.contains(window.getSelection()?.anchorNode ?? null),
+      ),
+    )
+    .toBe(true);
   await expect(current).toHaveCount(0);
   await page.getByRole("button", { name: "Sección siguiente" }).click();
   await expect(current).toContainText("PRIMERA.");
