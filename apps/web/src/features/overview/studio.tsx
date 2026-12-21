@@ -368,6 +368,16 @@ function Desk({ d }: { d: Item }) {
   const [compactFormat, setCompactFormat] = useState(false);
   const [map, setMap] = useView<boolean>("map", true);
   const [stage, setStage] = useView<Stage>("stage", "Escribir");
+  const [compactNav, setCompactNav] = useState(false);
+  useEffect(() => {
+    const media = window.matchMedia(
+      "(max-width: 900px) and (min-height: 540px)",
+    );
+    const sync = () => setCompactNav(media.matches);
+    sync();
+    media.addEventListener("change", sync);
+    return () => media.removeEventListener("change", sync);
+  }, []);
   const [drawer, openDrawer] = useState(false);
   const mapVisible = !left && !right && !concentration && !binary;
   function togglePanel(name: string) {
@@ -827,10 +837,14 @@ function Desk({ d }: { d: Item }) {
               }}
             >
               <ListTree />{" "}
-              {stage === "Escribir"
-                ? "Índice del texto y etapas"
-                : stage + " · Etapas"}{" "}
-              {drawer && <X />}
+              {compactNav
+                ? stage === "Escribir"
+                  ? "Índice"
+                  : stage
+                : stage === "Escribir"
+                  ? "Índice del texto y etapas"
+                  : stage + " · Etapas"}{" "}
+              {drawer && !compactNav && <X />}
             </Btn>
             {ed.isEditable && (
               <Btn
@@ -852,6 +866,13 @@ function Desk({ d }: { d: Item }) {
             >
               <Keyboard />
             </Btn>
+            {compactNav && !revision && headings.length > 0 && (
+              <SectionBar
+                ed={ed}
+                headings={headings}
+                close={() => openDrawer(false)}
+              />
+            )}
             <Workbench
               activate={comments.activate}
               preview={views.openPreview}
@@ -912,9 +933,11 @@ function Desk({ d }: { d: Item }) {
           </div>
         )}
         <div className="editing">
-          {mapVisible && ed && headings.length > 0 && !revision && (
-            <SectionBar ed={ed} headings={headings} />
-          )}
+          {!compactNav &&
+            mapVisible &&
+            ed &&
+            headings.length > 0 &&
+            !revision && <SectionBar ed={ed} headings={headings} />}
           {concentration && (
             <div className="focusBar between">
               <b>{d.name}</b>
@@ -1321,14 +1344,17 @@ function Desk({ d }: { d: Item }) {
 }
 
 function SectionBar({
+  close,
   ed,
   headings,
 }: {
   ed: Editor;
   headings: ReturnType<typeof structure>;
+  close?: () => void;
 }) {
   const index = headings.findLastIndex((h) => h.at <= ed.state.selection.from);
   function move(i: number) {
+    close?.();
     const item = headings[i];
     if (item)
       ed.chain().focus().setTextSelection(item.at).scrollIntoView().run();

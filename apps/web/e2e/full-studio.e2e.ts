@@ -139,3 +139,42 @@ for (const width of [1440, 390]) {
     },
   );
 }
+for (const width of [390, 1440]) {
+  test(
+    "el agente alterna entre la consulta y el pasaje sin perder el borrador " +
+      width,
+    async ({ page }) => {
+      await page.setViewportSize({ width, height: 844 });
+      await page.goto("/studio/doc0");
+      const section = page.getByLabel("Ir a apartado", { exact: true });
+      await section.selectOption("2");
+      const q = page.getByLabel("Consulta", { exact: true });
+      await q.fill("Contrastar el aviso");
+      const agent = page.locator(".studioAgent");
+      await agent
+        .getByRole("button", { name: "Fragmento", exact: true })
+        .click();
+      await expect(agent.locator("blockquote")).toContainText("30 días");
+      await agent.getByLabel("Párrafo siguiente").click();
+      await expect(agent.locator("blockquote")).toContainText("12 %");
+      await agent
+        .getByRole("button", { name: "Consulta", exact: true })
+        .click();
+      await expect(q).toHaveValue("Contrastar el aviso");
+      await agent.getByLabel("Minimizar agente").click();
+      await expect(section).toHaveValue("3");
+    },
+  );
+}
+test("el agente explica cómo empezar en una hoja vacía", async ({ page }) => {
+  await page.goto("/studio/doc0");
+  const ed = page.locator(".sheet .tiptap");
+  await ed.press("Control+a");
+  await ed.press("Backspace");
+  await page.getByLabel("Abrir agente", { exact: true }).click();
+  await page.getByRole("button", { name: "Fragmento", exact: true }).click();
+  await expect(page.locator(".passageWorkspace")).toContainText(
+    "Escribe un párrafo",
+  );
+  await expect(page.locator(".passageWorkspace button")).toHaveCount(0);
+});

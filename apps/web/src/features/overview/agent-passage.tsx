@@ -23,7 +23,12 @@ export function AgentPassage({
     (b, i) =>
       !b.level && (i > 0 || ed.state.doc.firstChild?.type.name !== "heading"),
   );
-  if (!paragraphs.length) return null;
+  if (!paragraphs.length)
+    return (
+      <p>
+        Escribe un párrafo en la hoja para poder comentarlo o proponer cambios.
+      </p>
+    );
   const next = paragraphs.findIndex((b) => b.end >= from);
   const index = next < 0 ? paragraphs.length - 1 : next;
   const block = paragraphs[index];

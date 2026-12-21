@@ -213,6 +213,9 @@ export function Chat({
   const { list, get, p } = useApp();
   const embedded = inline || !!onQuote;
   const [expanded, expand] = useState(false);
+  const [passageOpen, showPassage] = useState(false);
+  const readingPassage =
+    !!studio?.passage && passageOpen && expanded && !studio.revision;
   const revision = studio?.revision;
   const editing = !!revision;
   const threads = studio
@@ -805,6 +808,7 @@ export function Chat({
         ((expanded && !editing) || (revision?.hasSelection && !revision.parked))
       }
       data-open={editing || expanded}
+      data-passage={readingPassage}
       ref={revision?.panel}
       data-command={editing && !revision?.parked}
       data-reviewing={revision?.reviewing}
@@ -822,6 +826,7 @@ export function Chat({
         e.stopPropagation();
         if (revision) revision.escape();
         else {
+          showPassage(false);
           expand(false);
           area.current?.blur();
         }
@@ -842,7 +847,10 @@ export function Chat({
               aria-label="Conversaciones del documento"
               disabled={!!pending}
               value={current?.id || ""}
-              onChange={(e) => switchThread(e.target.value)}
+              onChange={(e) => {
+                showPassage(false);
+                switchThread(e.target.value);
+              }}
             >
               <option value="">Nueva conversación</option>
               {threads.map((t) => (
@@ -851,12 +859,30 @@ export function Chat({
                 </option>
               ))}
             </select>
-            <Btn label="Minimizar agente" onClick={() => expand(false)}>
+            {studio.passage && (
+              <Btn
+                className="passageSwitch"
+                aria-pressed={readingPassage}
+                onClick={() => showPassage(!readingPassage)}
+              >
+                {readingPassage ? "Consulta" : "Fragmento"}
+              </Btn>
+            )}
+            <Btn
+              label="Minimizar agente"
+              onClick={() => {
+                showPassage(false);
+                expand(false);
+              }}
+            >
               <X />
             </Btn>
           </div>
         )}
-        {studio && expanded && fresh && !editing && (
+        {readingPassage && (
+          <div className="passageWorkspace">{studio?.passage}</div>
+        )}
+        {studio && expanded && fresh && !editing && !readingPassage && (
           <div className="documentPrompts">
             <h3>Agente de redacción</h3>
             {studio.passage}
@@ -885,7 +911,8 @@ export function Chat({
             )}
           </div>
         )}
-        {studio && (editing || !expanded || fresh) ? null : fresh ? (
+        {studio &&
+        (editing || !expanded || fresh || readingPassage) ? null : fresh ? (
           <div className="greet">
             <Orb />
             <h2>
@@ -990,7 +1017,7 @@ export function Chat({
             <div ref={end} />
           </div>
         )}
-        <div className="composeArea">
+        <div className="composeArea" hidden={readingPassage}>
           {!editing && (!studio || expanded) && choices.length > 0 && (
             <div className="actionBox stack">
               <b>¿A qué asunto te refieres?</b>

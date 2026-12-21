@@ -776,3 +776,133 @@
     padding: 0;
   }
 }
+@media screen and (max-width: 900px) and (min-height: 540px) {
+  .writingShell main:has(.studioHeader) > .bottom {
+    display: none;
+  }
+  .writingShell .desk:has(.mapDock) {
+    padding-top: 44px;
+  }
+  .desk .mapDock .mapMobile {
+    height: 43px;
+    min-height: 43px;
+    width: 78px;
+    white-space: nowrap;
+    overflow: hidden;
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 12px;
+  }
+  .desk .mapDock .mapMobile svg {
+    flex: none;
+  }
+  .desk .mapDock .mobileCommands {
+    top: 4px;
+    right: 84px;
+    width: 34px;
+  }
+  .desk .mapDock .mobileFormat {
+    top: 4px;
+    right: 3px;
+    width: 79px;
+    font-size: 12px;
+    padding: 0 4px;
+  }
+  .mapDock .sectionBar {
+    position: absolute;
+    top: 4px;
+    left: 78px;
+    right: 120px;
+    display: flex;
+    align-items: center;
+    background: transparent;
+    border: 0;
+    padding: 0;
+    gap: 1px;
+  }
+  .mapDock .sectionBar span,
+  .mapDock .sectionBar button {
+    display: none;
+  }
+  .mapDock .sectionBar select {
+    width: 100%;
+    min-width: 0;
+    background: var(--soft);
+    border: 1px solid var(--rule);
+    height: 35px;
+    font-size: 12px;
+    padding-inline: 6px;
+  }
+  .mapDock .sectionBar button:last-child {
+    display: flex;
+    flex: none;
+    width: 27px;
+    padding: 0;
+  }
+  .writingShell .status {
+    padding-bottom: max(2px, env(safe-area-inset-bottom));
+  }
+}
+.studioAgent .threadBar select {
+  flex: 1;
+  min-width: 0;
+}
+.studioAgent .threadBar .passageSwitch {
+  font-size: 12px;
+  background: var(--soft);
+  padding: 6px 9px;
+  flex: none;
+}
+.studioAgent[data-passage="true"] .composeArea {
+  display: none;
+}
+.passageWorkspace {
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+  padding: 6px;
+}
+.passageWorkspace .agentPassage {
+  background: var(--soft);
+  border-radius: 10px;
+  padding: 10px;
+}
+.passageWorkspace strong {
+  display: block;
+  font-size: 14px;
+  color: var(--wine);
+}
+.passageWorkspace blockquote {
+  margin: 8px 0 12px;
+  font:
+    16px/1.45 Georgia,
+    serif;
+  white-space: pre-wrap;
+  max-height: 24dvh;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.passageWorkspace .agentPassage > .flex {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.passageWorkspace .agentPassage > .flex button {
+  font-size: 12px;
+  padding: 6px;
+  background: var(--paper);
+}
+.passageWorkspace .agentPassage > .flex button:first-child {
+  background: var(--wine);
+  color: var(--paper);
+}
+@media screen and (max-width: 1359px) {
+  .desk .studioAgent[data-passage="true"] .conversation {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .studioAgent[data-passage="true"] .threadBar {
+    flex: none;
+  }
+}

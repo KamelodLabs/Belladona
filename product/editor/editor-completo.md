@@ -46,3 +46,21 @@ La mesa anterior resolvía transiciones, pero mantenía dos filas de formato, la
 Para comprobar el cambio, abre Contrato de suministro y elige TERCERA en el selector sobre el papel. Avanza un apartado y abre Cifras y plazos. Usa Comentar fragmento en la penalización del 12 %. Comprueba la marca en ese párrafo. La extracción reutiliza las expresiones de la revisión por cláusulas y presenta la primera coincidencia de cada categoría por bloque. El texto del párrafo es la fuente. No ofrece una interpretación jurídica ni un cómputo de vencimientos.
 
 Para futuros módulos, compara también el estado inicial sin abrir menús ni activar funciones opcionales. Si solo se distingue la mejora tras una secuencia especializada, revisa la distribución principal y las acciones más frecuentes antes de dar por terminada la unidad.
+
+## Continuidad entre consulta y fragmento
+
+Sobre 5185458 se comparó el contrato en 390 × 844. La versión previa mostraba cuatro filas encima del texto y tres debajo, incluida la navegación del despacho. Ahora el índice, el selector de cláusula y el formato comparten una fila. El menú superior conserva el acceso a las demás áreas. En la muestra se alcanza el título de firma sin desplazarse. La reducción de ancho del selector en 320 px implica que algunos títulos se leen completos al desplegarlo.
+
+En TERCERA. Renovación escribe una pregunta sin enviarla. Abre Fragmento, avanza desde los 30 días hasta la penalización del 12 %, vuelve a Consulta y comprueba la pregunta y la posición de la hoja. La selección queda disponible para comentar o preparar una propuesta. Este recorrido local no envía texto a modelos externos. El recorrido de hoja vacía debe explicar la ausencia de párrafos y evitar acciones sin destino.
+
+Archivos de esta iteración en apps/web. En src/features/overview se modificaron studio.tsx, assistant.tsx y agent-passage.tsx. Los estilos están en src/app/workbench.css y los recorridos en e2e/full-studio.e2e.ts.
+
+```powershell
+$env:CHROMIUM_PATH="C:/Program Files/Google/Chrome/Application/chrome.exe"
+pnpm --filter @belladona/web build
+pnpm --filter @belladona/web test:e2e --reporter=list full-studio drafting selection-agent workspace-writing manuscript format-desk document-map accessibility partial-review zoom-access
+pnpm --filter @belladona/web lint
+pnpm --filter @belladona/web test
+pnpm --filter @belladona/web build
+pnpm --filter @belladona/web test:e2e --reporter=list full-studio
+```
