@@ -50,11 +50,11 @@ The feature exceeds 400 lines, so the strategy is `feature-branch-chain`: one wo
 
 ## Progress
 
-- [ ] T1
-- [ ] T2
-- [ ] T3
-- [ ] T4
-- [ ] T5
-- [ ] T6
+- [x] T1 · merge `f1b7bbf` (typed data contract)
+- [x] T2 · merge `9ea87fa` (Kamelod overhaul)
+- [x] T3 · merge `361cdc2` (agent)
+- [x] T4 · merge `67c453c` (Studio)
+- [x] T5 · merge `7d049d4` (review grid)
+- [x] T6 · merge `474db64` (shell polish)
 - [ ] T7
-- [ ] T8
+- [x] T8 · branch `feature/galeeuz-t8-docs` (merge SHA not yet assigned)
