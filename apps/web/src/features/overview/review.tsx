@@ -1,7 +1,7 @@
 import { ReadButton } from "./reader";
 import { useView } from "./view";
-import { askText } from "./store";
-import { useState } from "react";
+import { askText, isCurrent } from "./store";
+import { useState, useRef, useEffect } from "react";
 import { diffWordsWithSpace } from "diff";
 import { Plus, Download, X, ArrowRight } from "lucide-react";
 import { useApp, visit, save, update, toast } from "./store";
@@ -402,7 +402,8 @@ function formatResult(text: string, rule: string) {
   return pattern[fmt] ? text.match(pattern[fmt])?.[0] || "Sin evidencia" : text;
 }
 function Matrix({ d }: { d: Item }) {
-  const { get, list } = useApp();
+  const { get, list, p } = useApp();
+  const readOnly = p.role === "Lector";
   const [column, editColumn] = useState<number>();
   const [selected, pick] = useState(""),
     [q, set] = useView<string>("q", ""),
@@ -461,6 +462,13 @@ function Matrix({ d }: { d: Item }) {
         ).includes(fold(q.trim()))) &&
       (risk === "Todos" || columns.some((_, i) => flag(doc, i) === risk)),
   );
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  function cancel() {
+    window.clearTimeout(timer.current);
+    run(false);
+    toast("Se canceló el análisis. Se conservan las correcciones.");
+  }
   async function execute() {
     if (
       (d.checked?.length || Object.keys(d.cells || {}).length) &&
@@ -473,7 +481,12 @@ function Matrix({ d }: { d: Item }) {
       return;
     pick("");
     run(true);
-    setTimeout(() => {
+    timer.current = window.setTimeout(() => {
+      if (!isCurrent(d)) {
+        run(false);
+        toast("La revisión cambió. Vuelve a revisar antes de ejecutar.");
+        return;
+      }
       update(
         d.id,
         {
@@ -553,10 +566,10 @@ function Matrix({ d }: { d: Item }) {
           <Btn onClick={() => show(!chat)}>Chat</Btn>
           <Btn
             className="primary"
-            disabled={running || !ids.length}
-            onClick={execute}
+            disabled={readOnly || (!running && !ids.length)}
+            onClick={running ? cancel : execute}
           >
-            {running ? "Procesando…" : "Ejecutar"}
+            {running ? "Cancelar análisis" : "Ejecutar"}
           </Btn>
         </div>
       </div>
@@ -672,7 +685,7 @@ function Matrix({ d }: { d: Item }) {
                 <th>Documento</th>
                 {columns.map((c, i) => (
                   <th key={i}>
-                    <Btn onClick={() => editColumn(i)}>
+                    <Btn disabled={readOnly} onClick={() => editColumn(i)}>
                       {c.split("|")[0].split(" · ")[0]}
                     </Btn>
                   </th>
@@ -750,19 +763,40 @@ function Matrix({ d }: { d: Item }) {
                 }
               />
               <Btn
+                disabled={readOnly}
                 onClick={async () => {
                   const v = await askText(
                     "Corregir resultado",
                     content(active, idx),
                   );
-                  if (v) update(d.id, { cells: { ...d.cells, [selected]: v } });
+                  if (v && isCurrent(d))
+                    update(d.id, {
+                      checked: d.checked?.filter((k) => k !== selected),
+                      cells: { ...d.cells, [selected]: v },
+                    });
                 }}
               >
                 Corregir
               </Btn>
               <Btn
-                onClick={() =>
+                disabled={readOnly}
+                onClick={async () => {
+                  if (
+                    (d.cells?.[selected] !== undefined ||
+                      d.checked?.includes(selected)) &&
+                    !(await askText(
+                      "¿Sustituir el resultado y retirar la verificación de esta celda?",
+                      "Se conservará tu comentario.",
+                      true,
+                    ))
+                  )
+                    return;
+                  if (!isCurrent(d))
+                    return toast(
+                      "La revisión cambió. Vuelve a abrir la celda.",
+                    );
                   update(d.id, {
+                    checked: d.checked?.filter((k) => k !== selected),
                     cells: {
                       ...d.cells,
                       [selected]: formatResult(
@@ -770,8 +804,8 @@ function Matrix({ d }: { d: Item }) {
                         columns[idx],
                       ),
                     },
-                  })
-                }
+                  });
+                }}
               >
                 Reprocesar
               </Btn>
@@ -779,6 +813,7 @@ function Matrix({ d }: { d: Item }) {
                 Comentario
                 <input
                   key={selected}
+                  readOnly={readOnly}
                   name="comment"
                   defaultValue={d.cells?.[selected + "-note"]}
                   onBlur={(e) => {
@@ -795,14 +830,15 @@ function Matrix({ d }: { d: Item }) {
                 />
               </label>
               <Btn
+                disabled={readOnly}
                 className="primary"
                 onClick={(e) =>
                   update(
                     d.id,
                     {
-                      checked: Array.from(
-                        new Set([...(d.checked || []), selected]),
-                      ),
+                      checked: d.checked?.includes(selected)
+                        ? d.checked.filter((k) => k !== selected)
+                        : Array.from(new Set([...(d.checked || []), selected])),
                       cells: {
                         ...d.cells,
                         [selected + "-note"]:
@@ -810,11 +846,15 @@ function Matrix({ d }: { d: Item }) {
                             .value,
                       },
                     },
-                    "Celda verificada",
+                    d.checked?.includes(selected)
+                      ? "Celda pendiente"
+                      : "Celda verificada",
                   )
                 }
               >
-                Marcar verificada
+                {d.checked?.includes(selected)
+                  ? "Retirar verificación"
+                  : "Marcar verificada"}
               </Btn>
               {visible.some((doc) =>
                 columns.some(

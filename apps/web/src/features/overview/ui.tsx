@@ -237,6 +237,9 @@ export function Field({
     </label>
   );
 }
+function optionLabel(d: Item) {
+  return d.kind === "case" && d.folio ? d.name + " · " + d.folio : d.name;
+}
 export function Picker({
   kind,
   value,
@@ -260,7 +263,7 @@ export function Picker({
       {empty && <option value="">{empty}</option>}
       {(data || list(kind)).map((d) => (
         <option key={d.id} value={d.id}>
-          {d.name}
+          {optionLabel(d)}
         </option>
       ))}
     </select>
@@ -276,7 +279,7 @@ export function DialogActions({ label = "Guardar" }: { label?: string }) {
 }
 export const opts = (a: Item[]): [string, string][] => [
   ["", "Sin asignar"],
-  ...a.map((d): [string, string] => [d.id, d.name]),
+  ...a.map((d): [string, string] => [d.id, optionLabel(d)]),
 ];
 export function Find({
   value,
@@ -419,9 +422,14 @@ export function Multi({
   const [q, setQ] = useState("");
   const { get } = useApp();
   const visible = items.filter((d) =>
-    fold([d.name, get(d.matter)?.name, get(d.parent)?.name].join(" ")).includes(
-      fold(q.trim()),
-    ),
+    fold(
+      [
+        d.name,
+        get(d.matter)?.folio,
+        get(d.matter)?.name,
+        get(d.parent)?.name,
+      ].join(" "),
+    ).includes(fold(q.trim())),
   );
   return (
     <>
@@ -453,7 +461,11 @@ export function Multi({
             <Icon kind={d.kind} />
             <span>
               {d.name}
-              <small>{get(d.matter)?.name}</small>
+              <small>
+                {[get(d.matter)?.folio, get(d.matter)?.name]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
             </span>
             {selected.includes(d.id) && <Check />}
           </button>

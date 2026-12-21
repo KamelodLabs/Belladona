@@ -37,6 +37,7 @@ import {
   open,
   prefs,
   retry,
+  toast,
 } from "./store";
 import { day } from "./model";
 import {
@@ -86,7 +87,13 @@ function Route() {
     current &&
     ((page === "studio" && !["doc", "case"].includes(current.kind)) ||
       (page === "clients" && current.kind !== "client") ||
-      (page === "cases" && current.kind !== "case"))
+      (page === "library" && current.kind !== "folder") ||
+      (page === "cases" && current.kind !== "case") ||
+      (["forms", "templates", "tools", "guides", "flows", "reviews"].includes(
+        page,
+      ) &&
+        page !== current.kind + "s") ||
+      (page === "assistant" && !["chat", "case"].includes(current.kind)))
   )
     return (
       <section>
@@ -96,8 +103,12 @@ function Route() {
     );
   if (
     id &&
-    !current &&
+    (!current || current.trash) &&
+    !(id === "new" && ["reviews", "assistant"].includes(page)) &&
     [
+      "assistant",
+      "reviews",
+      "library",
       "clients",
       "cases",
       "studio",
@@ -164,8 +175,18 @@ function Route() {
           <section className="stack">
             <h2>Controles</h2>
             <div className="flex">
-              <Btn className="primary">Principal</Btn>
-              <Btn className="outline">Secundario</Btn>
+              <Btn
+                className="primary"
+                onClick={() => toast("Acción principal de prueba")}
+              >
+                Principal
+              </Btn>
+              <Btn
+                className="outline"
+                onClick={() => toast("Acción secundaria de prueba")}
+              >
+                Secundario
+              </Btn>
               <Btn disabled>Desactivado</Btn>
               <span className="pill">Revisión</span>
               <Btn onClick={() => open("create")}>Diálogo</Btn>
