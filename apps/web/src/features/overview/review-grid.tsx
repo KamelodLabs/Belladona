@@ -44,7 +44,7 @@ import {
 } from "./review-columns";
 import { analyze, runReview } from "./review-engine";
 
-export function Flag({ flag }: { flag: ReviewFlag }) {
+function Flag({ flag }: { flag: ReviewFlag }) {
   return (
     <span className="flag" data-flag={flag}>
       {flagLabel[flag]}
@@ -86,6 +86,7 @@ export function Matrix({ d }: { d: Item }) {
   const [run, setRun] = useState(idle);
   const [at, move] = useState<[number, number]>([0, 0]);
   const stop = useRef<AbortController | undefined>(undefined);
+  const undo = useRef<Partial<Item> | undefined>(undefined);
   const grid = useRef<HTMLTableSectionElement>(null);
   const panel = useRef<HTMLElement>(null);
   const byKeyboard = useRef(false);
@@ -149,6 +150,7 @@ export function Matrix({ d }: { d: Item }) {
   function cancel() {
     stop.current?.abort();
     stop.current = undefined;
+    if (undo.current) update(d.id, undo.current, "", true);
     setRun(idle);
     toast("Se canceló el análisis. Se conservan las correcciones.");
   }
@@ -163,10 +165,33 @@ export function Matrix({ d }: { d: Item }) {
       ? d.checked?.length || Object.keys(d.cells || {}).length
       : keys.some((k) => d.cells?.[k] !== undefined || d.checked?.includes(k));
     if (dirty && !(await askText(ask, "", true))) return;
+    if (!isCurrent(d))
+      return toast("La revisión cambió. Vuelve a revisar antes de ejecutar.");
     pick("");
     const fresh = list("doc").filter((x) => ids.includes(x.id));
     const latest =
       d.type === "Carpeta" ? group(fresh, (id) => get(id)?.name) : fresh;
+    // The run captures the documents up front, so a reload mid-run keeps a
+    // complete review; cancelling restores what was there before.
+    undo.current = { copies: d.copies, checked: d.checked, cells: d.cells };
+    update(
+      d.id,
+      full
+        ? { copies: fresh, checked: [], cells: {} }
+        : {
+            copies: d.copies?.map((c) =>
+              refresh.includes(groupKey(c))
+                ? (fresh.find((x) => x.id === c.id) ?? c)
+                : c,
+            ),
+            checked: d.checked?.filter((k) => !keys.includes(k)),
+            cells: Object.fromEntries(
+              Object.entries(d.cells || {}).filter(([k]) => !keys.includes(k)),
+            ),
+          },
+      "",
+      true,
+    );
     const control = new AbortController();
     stop.current = control;
     const plan = targets.map(([doc, i]) => ({
@@ -185,31 +210,10 @@ export function Matrix({ d }: { d: Item }) {
     }
     stop.current = undefined;
     if (control.signal.aborted) return;
-    if (!isCurrent(d)) {
-      setRun(idle);
-      toast("La revisión cambió. Vuelve a revisar antes de ejecutar.");
-      return;
-    }
-    const forget = (record: Record<string, string>) =>
-      Object.fromEntries(
-        Object.entries(record).filter(([k]) => !keys.includes(k)),
-      );
-    update(
-      d.id,
-      full
-        ? { copies: fresh, checked: [], cells: {} }
-        : {
-            copies: d.copies?.map((c) =>
-              refresh.includes(groupKey(c))
-                ? (fresh.find((x) => x.id === c.id) ?? c)
-                : c,
-            ),
-            checked: d.checked?.filter((k) => !keys.includes(k)),
-            cells: forget(d.cells || {}),
-          },
+    setRun(idle);
+    toast(
       full ? "Revisión de coincidencias completada" : "Celdas actualizadas",
     );
-    setRun(idle);
   }
   const everyColumn = (doc: Item) =>
     columns.map((_, i): [Item, number] => [doc, i]);

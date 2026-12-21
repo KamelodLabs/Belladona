@@ -55,10 +55,7 @@ export function guidePositions(column: string) {
 
 const keyPattern = /^(.+):(\d+)(-[a-z]+)?$/;
 /** Rewrites `doc:column` keys; `undefined` from `to` drops the key. */
-export function remapKey(
-  key: string,
-  to: (column: number) => number | undefined,
-) {
+function remapKey(key: string, to: (column: number) => number | undefined) {
   const [, doc, column, suffix = ""] = key.match(keyPattern) || [];
   if (!doc) return key;
   const next = to(Number(column));

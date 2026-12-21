@@ -229,8 +229,27 @@ test("volver a ejecutar una columna o una fila, filtrar por estado y exportar", 
   expect(text).toMatch(/"(Conforme|Revisar|Riesgo|Sin dato)"/);
 });
 
+test("cancelar un análisis restaura la revisión anterior con sus correcciones", async ({
+  page: p,
+}) => {
+  await review(p);
+  await run(p);
+  await p.locator(".reviewCell.open").first().click();
+  await press(p, "Corregir");
+  await p.locator("dialog textarea").fill("Corregida");
+  await press(p, "Guardar");
+  await press(p, "Cerrar");
+  await press(p, "Ejecutar");
+  await press(p, "Confirmar");
+  await press(p, "Cancelar análisis");
+  await expect(p.locator(".reviewCell").first()).toContainText("Corregida");
+  await p.reload();
+  await expect(p.locator(".reviewCell").first()).toContainText("Corregida");
+});
+
 test("una celda con error se reintenta y se completa", async ({ page: p }) => {
   await p.goto("/library");
+  await p.locator(".files").waitFor();
   await edit(p, (db) => {
     db.items.push({
       id: "vacio",
