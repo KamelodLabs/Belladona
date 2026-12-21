@@ -1,0 +1,416 @@
+/* ==========================================================================
+   Galeeuz · Tabular review, guides and comparison
+   The review grid (sticky header and first column, per-cell states), its
+   cell panel, the guide position cards, the comparison cards and first-run
+   empty states. Tones and motion come from Kamelod tokens; a cell that fills
+   in only fades, so reduced motion keeps the same meaning.
+   ========================================================================== */
+
+/* First run ------------------------------------------------------------- */
+.firstRun {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--space-3);
+  max-inline-size: 46ch;
+  margin-inline: auto;
+  padding: var(--space-12) var(--space-4);
+  text-align: center;
+}
+
+.firstRun h2 {
+  font-size: var(--text-3xl);
+  letter-spacing: var(--tracking-title);
+}
+
+.firstRun p {
+  margin: 0;
+  color: var(--muted);
+  line-height: var(--leading-body);
+}
+
+/* Grid -------------------------------------------------------------------- */
+.reviewBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.reviewWork {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: start;
+}
+
+.reviewWork[data-open="true"] {
+  grid-template-columns: minmax(0, 1fr) minmax(300px, 380px);
+}
+
+.reviewScroll {
+  max-block-size: 70dvh;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border: var(--hairline-width) solid var(--hairline);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+}
+
+.reviewGrid {
+  inline-size: max-content;
+  min-inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.reviewGrid :is(th, td) {
+  vertical-align: top;
+  white-space: normal;
+}
+
+.reviewGrid thead th {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 2;
+  background: var(--paper);
+}
+
+.reviewGrid tbody th {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  min-inline-size: 170px;
+  max-inline-size: 220px;
+  border-inline-end: var(--hairline-width) solid var(--hairline);
+  background: var(--paper);
+  color: var(--ink);
+  font-size: var(--text-base);
+  text-align: start;
+}
+
+.reviewGrid thead th:first-child {
+  inset-inline-start: 0;
+  z-index: 3;
+}
+
+.reviewGrid tr:hover td {
+  background: transparent;
+}
+
+.reviewHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.reviewHead > :first-child {
+  flex: 1;
+  justify-content: flex-start;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+  text-align: start;
+}
+
+.reviewGrid td[role="gridcell"] {
+  padding: var(--space-1);
+}
+
+.reviewGrid td[role="gridcell"]:focus-visible {
+  outline: var(--ring-width) solid var(--focus);
+  outline-offset: -2px;
+}
+
+.cell.reviewCell {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: var(--space-1);
+  inline-size: 220px;
+  min-block-size: 88px;
+  padding: var(--space-2);
+  border-radius: var(--radius-md);
+  line-height: var(--leading-ui);
+  text-align: start;
+}
+
+.reviewCell .cellAnswer {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.reviewCell .cellMeta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: auto;
+}
+
+.reviewCell small {
+  margin: 0;
+  color: var(--muted);
+}
+
+.reviewCell[data-status="pending"] .cellAnswer {
+  color: var(--muted);
+}
+
+.reviewCell[data-status="generating"] {
+  justify-content: center;
+}
+
+.reviewCell .skeleton {
+  inline-size: 100%;
+  min-block-size: 10px;
+  block-size: 10px;
+}
+
+.reviewCell .skeleton.short {
+  inline-size: 60%;
+}
+
+.reviewCell[data-status="error"] .cellAnswer {
+  color: var(--danger);
+}
+
+.reviewCell[data-status="error"] .retry {
+  margin-block-start: auto;
+}
+
+.reviewCell.open {
+  cursor: pointer;
+}
+
+.reviewCell[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--accent) 10%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reviewCell.open:hover {
+    background: var(--soft);
+  }
+}
+
+/* A cell that finishes during a run fades in; the lift is zero when motion is
+   reduced, so only the fade remains. */
+@keyframes review-fill {
+  from {
+    opacity: 0;
+    transform: translateY(calc(var(--enter-lift) / 2));
+  }
+}
+
+.reviewGrid[aria-busy="true"]
+  .reviewCell:is([data-status="done"], [data-status="error"]) {
+  animation: review-fill var(--dur-overlay) var(--ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .reviewGrid .skeleton::after {
+    animation: none;
+  }
+}
+
+/* Cell panel --------------------------------------------------------------- */
+.reviewPanel {
+  position: sticky;
+  inset-block-start: var(--space-2);
+  max-block-size: 78dvh;
+  min-inline-size: 0;
+  overflow: auto;
+  padding: var(--space-5);
+  border-radius: var(--radius-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+  overflow-wrap: anywhere;
+}
+
+.reviewPanel h3 {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.panelField h4 {
+  margin: 0 0 var(--space-1);
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.panelField p,
+.panelField blockquote {
+  margin: 0;
+}
+
+.reviewPanel blockquote {
+  padding-inline-start: var(--space-3);
+  border-inline-start: 3px solid var(--rule);
+  color: var(--muted);
+}
+
+.corrections {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.corrections li {
+  display: grid;
+  gap: 2px;
+}
+
+@media (max-width: 900px) {
+  .reviewWork[data-open="true"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .reviewPanel {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    max-block-size: 72dvh;
+    padding-block-end: calc(var(--space-5) + var(--safe-bottom));
+    border-end-end-radius: 0;
+    border-end-start-radius: 0;
+    box-shadow: var(--shadow-lg);
+  }
+}
+
+/* Guide: firm position against the contract -------------------------------- */
+.guideCompare,
+.positionGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
+  gap: var(--space-3);
+}
+
+.positionGrid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+}
+
+.positionCard {
+  --tone: var(--rule);
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border-radius: var(--radius-lg);
+  background: var(--soft);
+  box-shadow: none;
+}
+
+.positionCard h3,
+.positionCard h4 {
+  margin: 0;
+  font-size: var(--text-base);
+}
+
+.positionCard p {
+  margin: 0;
+}
+
+.positionCard dl {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+}
+
+.positionCard dt {
+  color: var(--muted);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-medium);
+}
+
+.positionCard dd {
+  margin: 0;
+}
+
+.positionCard[data-flag] {
+  border-inline-start: 3px solid var(--tone);
+}
+
+.positionCard[data-flag="green"] {
+  --tone: var(--green);
+}
+
+.positionCard[data-flag="yellow"] {
+  --tone: var(--warning);
+}
+
+.positionCard[data-flag="red"] {
+  --tone: var(--danger);
+}
+
+.positionCard[data-flag="grey"] {
+  --tone: var(--muted);
+}
+
+/* Comparison: one card per change ------------------------------------------ */
+.compareProgress {
+  display: grid;
+  gap: var(--space-1);
+}
+
+.changeCards {
+  display: grid;
+  gap: var(--space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.changeCard {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border-inline-start: 3px solid var(--green);
+  border-radius: var(--radius-lg);
+  background: var(--soft);
+}
+
+.changeCard[data-kind="remove"] {
+  border-inline-start-color: var(--danger);
+}
+
+.changeCard a {
+  flex: 1 1 220px;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.changeCard[data-decision] a {
+  color: var(--muted);
+}
+
+.decision {
+  display: inline-flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--radius-lg);
+  background: var(--material-fill);
+}
+
+.decision button[aria-pressed="true"] {
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+  font-weight: var(--weight-semibold);
+}

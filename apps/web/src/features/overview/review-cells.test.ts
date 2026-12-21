@@ -10,7 +10,6 @@ import {
   pushHistory,
   readHistory,
   reduce,
-  splitQuote,
 } from "./review-cells";
 
 const start: ReviewEvent = {
@@ -138,14 +137,4 @@ test("el historial de correcciones se lee, se acumula y tolera datos dañados", 
     "12 meses",
     "Doce meses",
   ]);
-});
-
-test("la cita se resalta dentro del documento o no se resalta nada", () => {
-  expect(splitQuote("Uno.\nDos meses.\nTres.", "Dos meses.")).toEqual([
-    "Uno.\n",
-    "Dos meses.",
-    "\nTres.",
-  ]);
-  expect(splitQuote("Uno.", "Sin evidencia")).toEqual(["Uno.", "", ""]);
-  expect(splitQuote("Uno.", "")).toEqual(["Uno.", "", ""]);
 });

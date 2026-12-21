@@ -26,6 +26,8 @@ import {
 } from "./store";
 import { lines, row, fold, type Kind, type Item } from "./model";
 import { Header, A, Btn, Edit, Rows, Find, Picker } from "./ui";
+import { FirstRun } from "./review-empty";
+import { GuidePositions } from "./guide-positions";
 const kinds: Record<string, [Kind, string]> = {
   tools: ["tool", "Herramientas"],
   forms: ["form", "Cuestionarios"],
@@ -38,6 +40,7 @@ export function Tools() {
   const [kind, title] = kinds[page];
   const [q, set] = useView<string>("q", ""),
     [type, filter] = useView<string>("type", "");
+  const first = kind === "guide" && !list(kind).length;
   const shown = list(kind).filter(
     (t) =>
       (!type || t.tag === type) &&
@@ -69,10 +72,12 @@ export function Tools() {
             )}
           </>
         ) : (
-          <Btn className="primary" onClick={() => open("edit", { kind })}>
-            <Plus />
-            Crear
-          </Btn>
+          !first && (
+            <Btn className="primary" onClick={() => open("edit", { kind })}>
+              <Plus />
+              Crear
+            </Btn>
+          )
         )}
       </Header>
       <section className="stack">
@@ -91,51 +96,70 @@ export function Tools() {
                 </A>
               ))}
             </nav>
-            <div className="flex">
-              <Find value={q} set={set} />
-              {kind === "tool" && (
-                <select
-                  value={type}
-                  onChange={(e) => filter(e.target.value)}
-                  aria-label="Tipo"
-                >
-                  <option value="">Todas</option>
-                  <option>Asistente</option>
-                  <option>Redacción</option>
-                  <option>Tabular</option>
-                </select>
-              )}
-            </div>
-            <div className="cards">
-              {!shown.length && (
-                <article>
-                  Sin resultados{" "}
-                  {(q || type) && (
-                    <Btn
-                      onClick={() => {
-                        set("");
-                        filter("");
-                      }}
+            {first ? (
+              <FirstRun
+                title="Crea tu primera guía"
+                action={
+                  <Btn
+                    className="primary"
+                    onClick={() => open("edit", { kind })}
+                  >
+                    Crear guía
+                  </Btn>
+                }
+              >
+                Define las posiciones del despacho y compáralas con cada
+                contrato.
+              </FirstRun>
+            ) : (
+              <>
+                <div className="flex">
+                  <Find value={q} set={set} />
+                  {kind === "tool" && (
+                    <select
+                      value={type}
+                      onChange={(e) => filter(e.target.value)}
+                      aria-label="Tipo"
                     >
-                      Limpiar filtros
-                    </Btn>
+                      <option value="">Todas</option>
+                      <option>Asistente</option>
+                      <option>Redacción</option>
+                      <option>Tabular</option>
+                    </select>
                   )}
-                </article>
-              )}
-              {shown.map((t) => (
-                <article className="stack directCard" key={t.id}>
-                  <div className="between">
-                    <small>
-                      {t.tag || title} · {t.place || "Despacho"}
-                    </small>
-                  </div>
-                  <h2>
-                    <A to={"/" + page + "/" + t.id}>{t.name}</A>
-                  </h2>
-                  <p className="cut">{t.text}</p>
-                </article>
-              ))}
-            </div>
+                </div>
+                <div className="cards">
+                  {!shown.length && (
+                    <article>
+                      Sin resultados{" "}
+                      {(q || type) && (
+                        <Btn
+                          onClick={() => {
+                            set("");
+                            filter("");
+                          }}
+                        >
+                          Limpiar filtros
+                        </Btn>
+                      )}
+                    </article>
+                  )}
+                  {shown.map((t) => (
+                    <article className="stack directCard" key={t.id}>
+                      <div className="between">
+                        <small>
+                          {t.tag || title} · {t.place || "Despacho"}
+                        </small>
+                      </div>
+                      <h2>
+                        <A to={"/" + page + "/" + t.id}>{t.name}</A>
+                      </h2>
+                      <p className="cut">{t.text}</p>
+                    </article>
+                  ))}
+                </div>
+              </>
+            )}
             {kind === "template" && (
               <>
                 <h2>Modelos jurídicos</h2>
@@ -227,22 +251,7 @@ function Tool({ d }: { d: Item }) {
           />
         </div>
         {type === "guide" ? (
-          entries.map((line, i) => (
-            <article key={i} className="stack">
-              <h3>
-                {i + 1}. {line.split("|")[0]}
-              </h3>
-              {line
-                .split("|")
-                .slice(1)
-                .map((x, j) => (
-                  <p key={j}>
-                    <b>{["Preferida", "Alternativa", "Escalamiento"][j]}</b> ·{" "}
-                    {x}
-                  </p>
-                ))}
-            </article>
-          ))
+          <GuidePositions rules={entries} />
         ) : filled ? (
           <div
             className="assemblyPaper"

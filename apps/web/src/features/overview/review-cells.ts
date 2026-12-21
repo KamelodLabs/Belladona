@@ -82,11 +82,11 @@ export function reduce(state: RunState, event: ReviewEvent): RunState {
   };
 }
 
-export function csvRows(
+export function csvRows<T extends { id: string; name: string }>(
   columns: string[],
-  docs: { id: string; name: string }[],
+  docs: T[],
   cell: (
-    doc: { id: string; name: string },
+    doc: T,
     column: number,
   ) => {
     answer: string;
@@ -123,14 +123,3 @@ export function readHistory(raw?: string): Correction[] {
 }
 export const pushHistory = (raw: string | undefined, entry: Correction) =>
   JSON.stringify([entry, ...readHistory(raw)].slice(0, 20));
-
-/** Splits `text` around the first occurrence of `quote`: [before, match, after]. */
-export function splitQuote(
-  text: string,
-  quote: string,
-): [string, string, string] {
-  const at = quote && quote !== "Sin evidencia" ? text.indexOf(quote) : -1;
-  return at < 0
-    ? [text, "", ""]
-    : [text.slice(0, at), quote, text.slice(at + quote.length)];
-}
