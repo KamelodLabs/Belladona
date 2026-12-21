@@ -137,3 +137,21 @@ test("only the linked client is eligible and missing data stays pending", () => 
   expect(prefill("cliente")).toBe("");
   expect(prefill("__proto__")).toBe("");
 });
+
+test("los campos conservan falso y el formato de fecha al reabrir", () => {
+  const date: LegalField = {
+    name: "Firma",
+    kind: "date",
+    dateStyle: "short",
+    value: "2026-12-01",
+  };
+  const no: LegalField = { name: "Renovable", kind: "boolean", value: "false" };
+  const fields = fieldsOf({
+    type: "doc",
+    content: [fieldNode(date), fieldNode(no)],
+  });
+  expect(fields).toEqual([date, no]);
+  expect(formatField(fields[1])).toBe("No");
+  expect(formatField(fields[0])).toMatch(/^0?1\/12\/26$/);
+  expect(prefill("Despacho", undefined, undefined, "Firma A")).toBe("Firma A");
+});

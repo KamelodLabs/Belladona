@@ -369,13 +369,27 @@ function Desk({ d }: { d: Item }) {
   const headings: { text: string; at: number; level: number }[] = [];
   if (left && !binary)
     ed?.state.doc.descendants((node, pos) => {
-      if (node.type.name !== "heading") return;
+      const heading = node.type.name === "heading";
+      if (!heading && node.type.name !== "paragraph") return;
       const text = node.textContent.trim();
+      // Plain-text contracts often have unstyled clause headings.
+      if (
+        !heading &&
+        (text.length > 100 ||
+          !/^(?:primera|segunda|tercera|cuarta|quinta|sexta|séptima|octava|novena|décima|vigésima|cláusula +[0-9ivxlcdm]+|artículo +[0-9]+)[.ª:–—-]+\s*\S/iu.test(
+            text,
+          ))
+      )
+        return;
       if (
         text &&
         (pos !== 0 || fold(text) !== fold(d.name.replace(/\.[^.]+$/, "")))
       )
-        headings.push({ text, at: pos + 1, level: Number(node.attrs.level) });
+        headings.push({
+          text,
+          at: pos + 1,
+          level: heading ? Number(node.attrs.level) : 1,
+        });
     });
   function togglePanel(name: string) {
     explore(false);
@@ -594,6 +608,12 @@ function Desk({ d }: { d: Item }) {
                 <X />
               </Btn>
             </div>
+            {matter && (
+              <div style={{ overflowWrap: "anywhere" }}>
+                <small>{matter.folio} · </small>
+                <A to={"/cases/" + matter.id}>{matter.name}</A>
+              </div>
+            )}
             {p.role !== "Lector" && (
               <>
                 <Btn className="start" onClick={newDoc}>
@@ -651,7 +671,8 @@ function Desk({ d }: { d: Item }) {
                 <strong>Índice del documento</strong>
                 {!headings.length && (
                   <small>
-                    Aplica un estilo de título a cada sección para verla aquí.
+                    Usa títulos o encabezados como «PRIMERA. Objeto» para
+                    navegar por cláusula.
                   </small>
                 )}
                 {headings.map((h) => (

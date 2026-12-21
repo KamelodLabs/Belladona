@@ -199,7 +199,7 @@ function Tool({ d }: { d: Item }) {
           ...f,
           value:
             drafts[matter]?.["field:" + f.name] ??
-            prefill(f.name, m, get(m?.client)),
+            prefill(f.name, m, get(m?.client), p.firm),
         }))
       : [];
   const filled = source && replaceFields(source, fields);

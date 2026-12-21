@@ -7,6 +7,7 @@ import { useApp } from "./store";
 import { lines, type Item } from "./model";
 import {
   fieldFrom,
+  fieldIdentity,
   fieldKey,
   fieldNode,
   fieldsOf,
@@ -30,9 +31,15 @@ export function FieldValue({
   return (
     <label>
       {title}
-      {field.kind === "choice" ? (
+      {field.kind === "choice" || field.kind === "boolean" ? (
         <select {...input} onChange={(e) => change(e.target.value)}>
           <option value="">Sin completar</option>
+          {field.kind === "boolean" && (
+            <>
+              <option value="true">Sí</option>
+              <option value="false">No</option>
+            </>
+          )}
           {field.options?.map((v) => (
             <option key={v}>{v}</option>
           ))}
@@ -129,7 +136,7 @@ export function FieldPicker({
       .map((name): LegalField => ({
         name,
         kind: name === "Fecha" ? "date" : "text",
-        value: prefill(name, matter, get(matter?.client)),
+        value: prefill(name, matter, get(matter?.client), p.firm),
       })),
   ];
   const matches = available.filter((f) =>
@@ -146,7 +153,7 @@ export function FieldPicker({
       state.doc.descendants((node, pos) => {
         if (
           node.type.name === "templateVariable" &&
-          fieldKey(fieldFrom(node.attrs).name) === fieldKey(field.name)
+          fieldIdentity(fieldFrom(node.attrs)) === fieldIdentity(edit)
         ) {
           tr.setNodeMarkup(
             pos,
@@ -326,8 +333,11 @@ export function FieldPicker({
             if (!name || /[{}]/.test(name))
               return fail("Escribe un nombre sin llaves.");
             if (
-              !edit &&
-              available.some((f) => fieldKey(f.name) === fieldKey(name))
+              available.some(
+                (f) =>
+                  (!edit || fieldIdentity(f) !== fieldIdentity(edit)) &&
+                  fieldKey(f.name) === fieldKey(name),
+              )
             )
               return fail("Ya existe este campo. Selecciónalo en la lista.");
             if (
@@ -341,19 +351,27 @@ export function FieldPicker({
                   ? "Usa un importe con punto decimal y hasta dos decimales."
                   : "Revisa el valor del campo.",
               );
-            apply({ ...draft, name });
+            apply({ ...draft, name, id: draft.id || crypto.randomUUID() });
           }}
         >
           <strong>{title}</strong>
+          <small>
+            Valor fijo en este documento. No modifica el expediente ni el
+            cliente.
+          </small>
+          {(!edit ||
+            !linkedFields.some((f) => fieldKey(f) === fieldKey(edit.name))) && (
+            <label>
+              Nombre del campo
+              <input
+                value={draft.name}
+                onChange={(e) => set({ ...draft, name: e.target.value })}
+              />
+            </label>
+          )}
           {!edit && (
             <>
-              <label>
-                Nombre del campo
-                <input
-                  value={draft.name}
-                  onChange={(e) => set({ ...draft, name: e.target.value })}
-                />
-              </label>
+              {" "}
               <label>
                 Tipo de campo
                 <select
@@ -390,6 +408,23 @@ export function FieldPicker({
                 </label>
               )}
             </>
+          )}
+          {draft.kind === "date" && (
+            <label>
+              Formato de fecha
+              <select
+                value={draft.dateStyle || "long"}
+                onChange={(e) =>
+                  set({
+                    ...draft,
+                    dateStyle: e.target.value === "short" ? "short" : "long",
+                  })
+                }
+              >
+                <option value="long">Con mes en letras</option>
+                <option value="short">Numérica</option>
+              </select>
+            </label>
           )}
           <FieldValue
             field={draft}
