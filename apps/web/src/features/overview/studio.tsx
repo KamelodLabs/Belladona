@@ -1,3 +1,4 @@
+import { revisionMarks } from "./review-choices";
 import { AgentPassage } from "./agent-passage";
 import { ClauseReview } from "./clause-review";
 import { StudioCommands } from "./studio-commands";
@@ -196,7 +197,7 @@ function Desk({ d }: { d: Item }) {
   const editWithAgent = useRef<(slash?: boolean) => boolean>(() => false);
   const ed = useEditor(
     {
-      extensions: [...extensions, commentAnchors],
+      extensions: [...extensions, commentAnchors, revisionMarks],
       content: d.json || plain(d.text || d.name),
       editable: mode === "Edición",
       immediatelyRender: false,

@@ -800,7 +800,10 @@ export function Chat({
         (embedded ? "embedded" : "") +
         (studio ? " studioAgent" : "")
       }
-      data-side={!!studio && expanded && !editing}
+      data-side={
+        !!studio &&
+        ((expanded && !editing) || (revision?.hasSelection && !revision.parked))
+      }
       data-open={editing || expanded}
       ref={revision?.panel}
       data-command={editing && !revision?.parked}

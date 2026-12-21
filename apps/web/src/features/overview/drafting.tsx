@@ -1,3 +1,4 @@
+import { ReviewChoices } from "./review-choices";
 import { useState, useRef, useEffect, useLayoutEffect } from "react";
 import type { Editor } from "@tiptap/react";
 import { closeHistory } from "@tiptap/pm/history";
@@ -304,13 +305,23 @@ export function useDrafting(ed: Editor | null, doc: Item) {
           formato.
         </small>
       ) : null}
-      {safe && original && (
+      {safe && original && !reviewing && (
         <div className="pre">
           <small>Original</small>
-          {reviewing ? <del>{original}</del> : original}
+          {original}
         </div>
       )}
-      {reviewing && <small>Propuesta · puedes editarla</small>}
+      {reviewing && !stale && safe && original && (
+        <ReviewChoices
+          parked={parked}
+          editor={editor}
+          from={from}
+          original={original}
+          value={preview}
+          update={show}
+        />
+      )}
+      {reviewing && <small>Resultado editable · sin aplicar</small>}
     </div>
   );
   const footer = reviewing ? (
@@ -324,7 +335,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
         <Btn onClick={() => adjust(true)}>Ajustar instrucción</Btn>
         <Btn
           className="primary"
-          disabled={stale || !preview.trim()}
+          disabled={stale || !preview.trim() || preview === original}
           onClick={apply}
         >
           Aplicar propuesta
@@ -340,6 +351,9 @@ export function useDrafting(ed: Editor | null, doc: Item) {
           role="group"
           aria-label={original ? "Acciones de selección" : "Iniciar texto"}
         >
+          {original && !busy && (
+            <Btn onClick={() => show(original)}>Editar una copia</Btn>
+          )}
           {starters.map(([name, text]) => (
             <Btn key={name} onClick={() => fill(text)}>
               {name}
@@ -381,6 +395,7 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       close,
       busy,
       reviewing,
+      hasSelection: !!original,
       propose,
       value: reviewing ? preview : instruction,
       change: reviewing
