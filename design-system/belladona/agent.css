@@ -1,0 +1,764 @@
+/* ==========================================================================
+   Galeeuz · Agent workspace
+   The agent is the product's front door: one calm canvas, a single floating
+   composer, provenance beside the conversation and no dashboard noise.
+   ========================================================================== */
+
+.chatwrap {
+  position: relative;
+  min-width: 0;
+}
+
+.chatwrap > .conversation {
+  min-width: 0;
+}
+
+/* The intelligence mark: a quiet, luminous sphere instead of a noisy field. */
+.orb {
+  display: block;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  border-radius: 50%;
+  background: var(--agent-mark);
+}
+.agentStart .orb {
+  width: 46px;
+  height: 46px;
+  margin: 0 0 2px;
+}
+
+.agentDock .orb,
+.working .orb {
+  width: 30px;
+  height: 30px;
+  animation: none;
+}
+
+.embedded .orb {
+  width: 52px;
+  height: 52px;
+}
+
+/* Empty state ----------------------------------------------------------- */
+.conversation.fresh {
+  align-items: center;
+  justify-content: safe center;
+  gap: 22px;
+  padding: 40px 24px 64px;
+  background: var(--paper);
+}
+.agentStart {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  max-width: 720px;
+  text-align: center;
+}
+
+.agentStart h2 {
+  font-family: var(--font-display);
+  font-size: clamp(28px, 3vw, 40px);
+  font-weight: 550;
+  line-height: 1.04;
+  letter-spacing: -0.045em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+/* Embedded agent (matter drawer, editor) */
+.greet {
+  text-align: center;
+}
+
+.greet .orb {
+  margin: 0 auto 10px;
+}
+
+.greet h2 {
+  font-family: var(--font-display);
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 600;
+  letter-spacing: -0.035em;
+}
+
+.greet p {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Composer -------------------------------------------------------------- */
+.composeArea {
+  width: min(100%, 760px);
+  flex: none;
+}
+
+.agentStart + .composeArea {
+  width: min(100%, 760px);
+}
+
+.composer {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 14px 14px 10px;
+  border: 1px solid var(--rule);
+  border-radius: 22px;
+  background: var(--paper);
+  box-shadow: var(--shadow-md);
+  transition:
+    border-color 0.18s ease,
+    box-shadow 0.18s ease;
+}
+
+.studioAgent[data-open="false"] .composer {
+  flex-direction: row;
+}
+
+.composer:focus-within {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--rule));
+  box-shadow:
+    var(--shadow-md),
+    0 0 0 4px color-mix(in srgb, var(--accent) 12%, transparent);
+}
+
+.composer:has(> textarea:focus-visible) {
+  outline: 2px solid var(--focus);
+  outline-offset: -1px;
+}
+
+.composer > textarea {
+  width: 100%;
+  min-height: 64px;
+  max-height: 24vh;
+  padding: 4px 6px 2px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  font-size: 16px;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+  field-sizing: content;
+  resize: none;
+}
+
+.agentStart + .composeArea .composer > textarea {
+  min-height: 82px;
+  font-size: 17px;
+}
+
+.composer > textarea:focus-visible {
+  outline: none;
+}
+
+.composer .between {
+  row-gap: 6px;
+  align-items: center;
+  margin-top: 2px;
+}
+
+.composer .flex {
+  gap: 2px;
+}
+
+.composer > .between button:has(> svg:only-child) {
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  border-radius: 50%;
+  color: var(--muted);
+}
+
+.composer > .between button:has(> svg:only-child):hover:not(:disabled) {
+  background: var(--material-fill);
+  color: var(--ink);
+}
+
+.composer .pill {
+  max-width: 100%;
+  background: var(--soft);
+  color: var(--ink);
+  font-weight: 500;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.composer .pill svg {
+  width: 13px;
+  height: 13px;
+}
+
+.composer .send.primary {
+  width: 36px;
+  height: 36px;
+  min-height: 36px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--paper);
+  box-shadow: var(--shadow-sm);
+}
+
+.composer .send.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--ink) 86%, var(--soft));
+  color: var(--paper);
+}
+
+.composer .send.primary:disabled {
+  background: var(--soft);
+  color: var(--subtle);
+  box-shadow: none;
+  opacity: 1;
+}
+
+.composer .send svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* Scope and sources read as quiet pills inside the composer. */
+.shell .agentContext {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 4px 6px;
+  margin: 0 0 6px;
+  padding: 0 0 6px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.shell .agentContext .scopeRow select,
+.shell .agentContext .scopeRow a,
+.shell .agentContext summary {
+  min-height: 36px;
+  padding: 6px 11px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--soft);
+  color: var(--muted);
+  font-size: 12.5px;
+  font-weight: 500;
+}
+
+.shell .agentContext .scopeRow select {
+  width: auto;
+  max-width: min(320px, 100%);
+  field-sizing: content;
+}
+
+.shell .agentContext :is(summary, select):hover {
+  background: var(--material-fill);
+  color: var(--ink);
+}
+
+.shell .agentContext .sourceShelf:not([open]) summary {
+  list-style: none;
+}
+
+.shell .agentContext summary::after {
+  content: "⌄";
+  padding-left: 4px;
+  font-size: 11px;
+}
+
+.shell .agentContext .sourceShelf[open] summary::after {
+  content: "⌃";
+}
+
+.shell .agentContext .sourceShelf[open] {
+  flex-basis: 100%;
+  max-height: min(30dvh, 260px);
+  overflow: auto;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: var(--soft);
+}
+
+.shell .agentContext .sourceShelf p {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.sourceChoice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+  border-top: 1px solid var(--hairline);
+}
+
+.sourceChoice label {
+  min-width: 0;
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.sourceChoice button {
+  color: var(--wine);
+  min-height: 36px;
+}
+
+.shell .agentContext .sourceShelf label {
+  font-weight: 500;
+}
+
+.shell .agentContext .sourceShelf input {
+  accent-color: var(--accent);
+}
+
+.composeArea > small.center {
+  margin-top: 12px;
+  font-size: 11.5px;
+  color: var(--subtle);
+}
+
+/* Conversation ---------------------------------------------------------- */
+.conversation:not(.fresh) {
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+.conversation:not(.fresh) .messages {
+  flex: 1;
+  min-height: 0;
+  width: min(100%, 780px);
+  margin: 0 auto;
+  padding: 28px 24px 16px;
+  overflow: auto;
+  font-size: 15.5px;
+  scrollbar-width: thin;
+}
+
+.conversation:not(.fresh) .composeArea {
+  width: min(100%, 780px);
+  margin: 0 auto;
+  padding: 6px 24px 14px;
+  background: linear-gradient(to bottom, transparent, var(--paper) 18%);
+}
+
+.messages > .stack {
+  margin-bottom: 36px;
+  gap: 8px;
+}
+
+.messages .turn {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.messages .question {
+  align-self: flex-end;
+  max-width: 78%;
+  margin: 0 0 4px auto;
+  padding: 10px 16px;
+  border-radius: 20px 20px 6px 20px;
+  background: var(--soft);
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 450;
+  line-height: 1.5;
+  letter-spacing: -0.01em;
+}
+
+.messages .answer {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.messages .answerWho {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.messages .answerWho .emblem {
+  width: 20px;
+  height: 20px;
+}
+
+.messages .response {
+  align-items: flex-start;
+  gap: 8px;
+}
+
+.messages .response .pre {
+  font-size: 15.5px;
+  line-height: 1.68;
+  letter-spacing: -0.005em;
+  color: var(--ink);
+}
+
+.messages .response .trail {
+  align-self: flex-start;
+  gap: 2px;
+  padding: 0;
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.messages .response .trail svg {
+  width: 14px;
+  height: 14px;
+}
+
+.messages details {
+  width: 100%;
+}
+
+.messages details summary {
+  font-size: 12.5px;
+  color: var(--muted);
+}
+
+.messages details small {
+  padding: 4px 0;
+}
+
+.messages .flex {
+  gap: 2px;
+}
+
+.messages .flex button:not(.source) {
+  padding: 7px;
+  border-radius: 9px;
+  color: var(--muted);
+}
+
+.messages .flex button:not(.source):hover:not(:disabled) {
+  background: var(--material-fill);
+  color: var(--ink);
+}
+
+.messages .flex button:not(:has(> svg:only-child)) {
+  gap: 6px;
+  padding: 6px 10px;
+  font-size: 12.5px;
+}
+
+.messages .flex button:not(:has(> svg:only-child)) svg {
+  width: 15px;
+  height: 15px;
+}
+
+.messages .source {
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--blush);
+  color: var(--wine);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.messages .source svg {
+  width: 14px;
+  height: 14px;
+}
+
+.working {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+/* Matter context rail (Harvey-style provenance beside the thread) ------- */
+.agentRail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 18px;
+  width: 300px;
+  padding: 28px 22px 32px;
+  overflow: auto;
+  border-left: 1px solid var(--hairline);
+  background: color-mix(in srgb, var(--soft) 72%, var(--paper));
+}
+
+.agentRail .railHead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.agentRail .railHead a {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  color: var(--wine);
+  font-size: 12px;
+  font-weight: 550;
+}
+
+.agentRail .railHead svg {
+  width: 13px;
+  height: 13px;
+}
+
+.agentRail h3 {
+  font-size: 17px;
+  line-height: 1.25;
+}
+
+.agentRail .railMeta {
+  color: var(--muted);
+  font-size: 12.5px;
+}
+
+.agentRail .railFacts {
+  display: grid;
+  gap: 10px;
+  margin: 0;
+}
+
+.agentRail .railFacts div {
+  display: grid;
+  gap: 2px;
+}
+
+.agentRail .railFacts dt {
+  color: var(--subtle);
+  font-size: 11.5px;
+}
+
+.agentRail .railFacts dd {
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+}
+
+.agentRail .railSection {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--hairline);
+}
+
+.agentRail .railSection > b {
+  color: var(--muted);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.agentRail .railDoc {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 9px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  font-size: 13px;
+  font-weight: 450;
+  cursor: pointer;
+  justify-content: flex-start;
+  text-align: start;
+}
+
+.agentRail .railDoc:hover {
+  background: var(--material-fill);
+}
+
+.agentRail .railDoc span {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.agentRail .railDoc small {
+  font-size: 11.5px;
+}
+
+@media (max-width: 1100px) {
+  .agentRail {
+    display: none;
+  }
+}
+
+/* Mobile ---------------------------------------------------------------- */
+@media (max-width: 900px) {
+  .conversation.fresh {
+    gap: 18px;
+    padding: 28px 16px 44px;
+  }
+
+  .agentStart h2 {
+    font-size: clamp(30px, 9vw, 40px);
+  }
+
+  .agentStart + .composeArea .composer {
+    padding: 12px 12px 8px;
+    border-radius: 20px;
+  }
+
+  .conversation:not(.fresh) .messages {
+    padding: 20px 14px 12px;
+  }
+
+  .conversation:not(.fresh) .composeArea {
+    padding: 6px 12px 12px;
+  }
+
+  .messages .question {
+    max-width: 88%;
+  }
+}
+
+@media (pointer: coarse) {
+  .shell .agentContext :is(summary, select, a) {
+    min-height: 44px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .composer {
+    transition: none;
+  }
+}
+
+.agentIntents {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.agentIntents button {
+  border-radius: 99px;
+  background: var(--soft);
+  padding: 8px 15px;
+  color: var(--ink);
+}
+.agentIntents button:hover {
+  background: var(--material-fill);
+}
+.agentSheet {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  width: 48%;
+  min-width: 0;
+  padding: 24px;
+  background: var(--paper);
+  border-left: 1px solid var(--rule);
+  overflow: auto;
+}
+.agentSheet small {
+  color: var(--muted);
+  overflow-wrap: anywhere;
+}
+.agentSheet input:not([type="range"]),
+.agentSheet textarea {
+  color: var(--ink);
+  background: var(--paper);
+  border: 0;
+  border-radius: 0;
+  width: 100%;
+  padding: 12px 4px;
+}
+.agentSheet input:not([type="range"]) {
+  font: 600 21px/1.4 var(--font-display);
+  border-bottom: 1px solid var(--hairline);
+}
+.agentSheet textarea {
+  flex: 1;
+  resize: none;
+  min-height: 140px;
+  font: 17px/1.7 var(--font-display);
+}
+@media (max-width: 1000px) {
+  .chatwrap > .conversation[data-writing="true"] {
+    display: none;
+  }
+  .agentSheet .sheetWidth {
+    display: none;
+  }
+  .agentSheet {
+    flex-grow: 1;
+    width: 100%;
+    padding: 16px;
+    border: 0;
+  }
+}
+
+.agentSheet .sheetWidth {
+  width: 90px;
+  accent-color: var(--accent);
+  cursor: ew-resize;
+}
+.sheetQuotes {
+  font-size: 13px;
+  color: var(--accent);
+  max-height: 26%;
+  overflow: auto;
+  flex: none;
+}
+.sheetQuotes summary {
+  cursor: pointer;
+  padding: 6px 0;
+}
+.sheetQuotes button {
+  display: block;
+  height: auto;
+  white-space: normal;
+  text-align: left;
+  overflow-wrap: anywhere;
+  line-height: 1.55;
+  background: var(--soft);
+  color: var(--ink);
+  margin-block: 6px;
+  padding: 10px;
+}
+.sessionFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+  gap: 12px;
+}
+.sessionFilters select,
+.memoryEntry textarea {
+  width: 100%;
+}
+.memoryEntry {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.memoryEntry summary {
+  cursor: pointer;
+  padding-block: 8px;
+}
+.operationReview {
+  padding: 16px;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.operationReview dl {
+  margin: 0;
+}
+.operationReview dt {
+  color: var(--muted);
+  font-size: 13px;
+}
+.operationReview dd {
+  margin: 4px 0 10px;
+  white-space: pre-wrap;
+}

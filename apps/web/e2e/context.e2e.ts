@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
-import { dataKey, type DB } from "../src/features/overview/model";
+import { readFile } from "node:fs/promises";
 
-test("una actualización externa excluye la fila oculta del lote y de deshacer", async ({
+test("una actualización externa excluye la fila oculta del CSV seleccionado", async ({
   page,
 }) => {
   await page.goto("/cases");
@@ -16,22 +16,13 @@ test("una actualización externa excluye la fila oculta del lote y de deshacer",
     .selectOption("Sentencia");
   await expect(page.locator("tbody tr")).toHaveCount(1);
   await expect(page.getByText("1 seleccionado", { exact: true })).toBeVisible();
-  await page.getByText("Marcar favoritos").click();
-  await page.getByText("Restablecer").click();
-  await page.getByLabel("Seleccionar Contrato de suministro").check();
-  await page.getByLabel("Seleccionar Sucesión intestamentaria").check();
-  await page.getByText("Marcar favoritos").click();
-  const favorites = () =>
-    page.evaluate((key) => {
-      const db: DB = JSON.parse(localStorage.getItem(key)!);
-      return db.items
-        .filter((d) => d.kind === "case" && d.star)
-        .map((d) => d.id)
-        .sort();
-    }, dataKey);
-  expect(await favorites()).toEqual(["exp0", "exp1"]);
-  await page.getByText("Deshacer").click();
-  expect(await favorites()).toEqual(["exp0"]);
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Exportar CSV" }).click();
+  const text = await readFile(await (await pending).path(), "utf8");
+  expect(text).toContain("Contrato de suministro");
+  expect(text).not.toContain("Arrendamiento comercial");
+  await page.getByText("Cancelar", { exact: true }).click();
+  await expect(page.getByLabel("Seleccionar todos")).not.toBeChecked();
 });
 
 test("móvil: un cambio de etapa no oculta el filtro activo y se puede deshacer", async ({

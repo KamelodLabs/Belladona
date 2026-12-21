@@ -1,68 +1,21 @@
-import { jobs, persist, JobCard } from "./actions";
-import { useEffect, useRef, useState } from "react";
+import { useAgentService } from "./service";
+import { jobs, persist, JobCard, jobStatus } from "./actions";
+import { useEffect, useState } from "react";
 import { Clock3, Settings2, X } from "lucide-react";
 import { day, row, type Item } from "./model";
 import { prefs, useApp, save, download, runBatch } from "./store";
 import { Modal, Btn, Picker } from "./ui";
-import { advance, mcp, report, type Job, type Remote } from "./engine";
+import {
+  missingScope,
+  advance,
+  mcp,
+  report,
+  type Job,
+  type Remote,
+} from "./engine";
 import { importFiles } from "./files";
 export function Orb() {
-  const ref = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const canvas = ref.current!,
-      ctx = canvas.getContext("2d");
-    if (!ctx) return;
-    const media = matchMedia("(prefers-reduced-motion: reduce)");
-    let frame = 0,
-      last = -100;
-    function draw(t: number) {
-      if (!media.matches && !canvas.closest(".agentDock"))
-        frame = requestAnimationFrame(draw);
-      if (t - last < 60 || !ctx) return;
-      last = t;
-      ctx.clearRect(0, 0, 320, 320);
-      for (let i = 0; i < 2600; i++) {
-        const y = 1 - (2 * i) / 2600,
-          r = Math.sqrt(1 - y * y),
-          a = i * 2.399963 + t * 0.00027;
-        const z = Math.sin(a) * r,
-          x = Math.cos(a) * r;
-        const radius =
-          116 +
-          Math.sin(5 * a + y * 8 + t * 0.001) * 3 +
-          (i % 19 === 0 ? 21 * Math.sin(i) : 0);
-        const light = (1 - y * 0.59 - x * 0.45 + z * 0.35) / 2;
-        ctx.fillStyle =
-          "hsla(" +
-          (328 + 38 * y) +
-          ",52%," +
-          (29 + light * 53) +
-          "%," +
-          (z < 0 ? 0.17 : 0.86) +
-          ")";
-        ctx.beginPath();
-        ctx.arc(
-          160 + x * radius,
-          160 + y * radius,
-          z < 0 ? 1 : 1.8,
-          0,
-          Math.PI * 2,
-        );
-        ctx.fill();
-      }
-    }
-    draw(0);
-    return () => cancelAnimationFrame(frame);
-  }, []);
-  return (
-    <canvas
-      className="orb"
-      aria-hidden="true"
-      width="320"
-      height="320"
-      ref={ref}
-    />
-  );
+  return <span className="orb" aria-hidden="true" />;
 }
 export function notes(p: Record<string, string>, scope: string): string[] {
   return JSON.parse(p["notes-" + scope] || "[]");
@@ -105,6 +58,8 @@ function runDue(now: Date) {
     const updated = jobs(db.prefs).map((j) => {
       if (!due(j, db.items, now)) return j;
       changed = true;
+      if (missingScope(j, db.items))
+        return { ...j, manual: false, paused: true };
       const items = db.items.filter(
         (i) => !i.trash && (!j.matter || i.matter === j.matter),
       );
@@ -157,38 +112,59 @@ function runDue(now: Date) {
   });
 }
 
-function Server({ insert }: { insert: (v: string) => void }) {
-  const { p } = useApp();
-  const [url, set] = useState(p.mcpUrl || "http://127.0.0.1:3001/mcp"),
-    [tools, list] = useState<Remote[]>([]),
+function Integrations({ insert }: { insert: (v: string) => void }) {
+  const [tools, list] = useState<Remote[]>([]),
     [tool, pick] = useState(""),
-    [args, edit] = useState("{}"),
     [status, say] = useState(""),
     [busy, wait] = useState(false);
-  async function run(call: boolean) {
+  const [review, prepare] = useState<Record<string, unknown>>();
+  const selected = tools.find((item) => item.name === tool);
+  const schema = selected?.inputSchema;
+  const fields = Object.entries(schema?.properties ?? {});
+  const supported =
+    schema?.type === "object" &&
+    fields.every(
+      ([, field]) =>
+        field &&
+        ["string", "integer", "number", "boolean"].includes(field.type) &&
+        (!field.enum ||
+          (Array.isArray(field.enum) &&
+            field.enum.every((value) => typeof value === "string"))),
+    );
+  async function run(args?: Record<string, unknown>) {
+    if (busy) return;
     wait(true);
     say("");
     try {
-      const data = await mcp(
-        url,
-        call ? tool : undefined,
-        call ? JSON.parse(args) : undefined,
-      );
-      if (call) {
-        if (data.isError) throw Error(JSON.stringify(data.content));
+      const data = await mcp(args ? tool : undefined, args);
+      if (args) {
+        if (data.isError) throw Error();
+        const text = Array.isArray(data.content)
+          ? data.content
+              .filter((item: { type: string }) => item?.type === "text")
+              .map((item: { text: string }) => item.text)
+              .join("\n")
+          : "";
+        if (!text && !data.structuredContent) throw Error();
         insert(
-          JSON.stringify(data.content ?? data.structuredContent).slice(
-            0,
-            20000,
-          ),
+          (text || JSON.stringify(data.structuredContent)).slice(0, 20000),
         );
       } else {
-        prefs({ mcpUrl: url });
+        if (!Array.isArray(data.tools)) throw Error();
+        pick("");
         list(data.tools);
-        say(data.tools.length + " herramientas disponibles");
+        say(
+          data.tools.length === 1
+            ? "1 herramienta disponible"
+            : data.tools.length + " herramientas disponibles",
+        );
       }
-    } catch (e) {
-      say(String(e));
+    } catch {
+      say(
+        args
+          ? "No se pudo confirmar el resultado. Comprueba la operación antes de repetirla."
+          : "No se pudieron consultar las integraciones.",
+      );
     } finally {
       wait(false);
     }
@@ -196,50 +172,153 @@ function Server({ insert }: { insert: (v: string) => void }) {
   return (
     <div className="stack">
       <small>
-        Servidor local MCP por HTTP. Solo se envían los argumentos que apruebes.
-        La herramienta puede modificar datos.
+        Revisa los datos antes de autorizar la operación. La herramienta puede
+        modificar datos.
       </small>
-      <label>
-        Dirección MCP
-        <input
-          value={url}
-          onChange={(e) => {
-            set(e.target.value);
-            list([]);
-            pick("");
-            say("");
-          }}
-        />
-      </label>
-      <Btn className="outline" disabled={busy} onClick={() => run(false)}>
+      <Btn
+        className="outline"
+        disabled={busy}
+        onClick={() => {
+          prepare(undefined);
+          void run();
+        }}
+      >
         Descubrir herramientas
       </Btn>
       {tools.map((t) => (
-        <Btn key={t.name} className="start" onClick={() => pick(t.name)}>
+        <Btn
+          key={t.name}
+          className="start"
+          disabled={busy}
+          aria-pressed={tool === t.name}
+          onClick={() => {
+            prepare(undefined);
+            pick(t.name);
+            say("");
+          }}
+        >
           {t.name}
         </Btn>
       ))}
-      {tool && (
-        <>
-          <b>{tool}</b>
-          <p>{tools.find((t) => t.name === tool)?.description}</p>
-          <code className="pre">
-            {JSON.stringify(tools.find((t) => t.name === tool)?.inputSchema)}
-          </code>
-          <label>
-            Argumentos JSON
-            <textarea value={args} onChange={(e) => edit(e.target.value)} />
-          </label>
-          <Btn disabled={busy} className="primary" onClick={() => run(true)}>
-            Autorizar y adjuntar resultado
-          </Btn>
-        </>
-      )}
+      {selected &&
+        (supported ? (
+          <form
+            key={tool}
+            onChange={() => prepare(undefined)}
+            className="stack"
+            onSubmit={(event) => {
+              event.preventDefault();
+              const values = new FormData(event.currentTarget);
+              const args = Object.fromEntries(
+                fields.flatMap(([name, field], index) => {
+                  const value = values.get("input-" + index);
+                  if (value === "" || value === null) return [];
+                  return [
+                    [
+                      name,
+                      field.type === "boolean"
+                        ? value === "true"
+                        : field.type === "string"
+                          ? value
+                          : Number(value),
+                    ],
+                  ];
+                }),
+              );
+              if (!busy) prepare(args);
+            }}
+          >
+            <b>{tool}</b>
+            <p>{selected.description}</p>
+            {fields.map(([name, field], index) => {
+              const props = {
+                name: "input-" + index,
+                disabled: busy,
+                required: schema?.required?.includes(name),
+              };
+              return (
+                <label key={name}>
+                  {field.title || name}
+                  {field.enum || field.type === "boolean" ? (
+                    <select {...props}>
+                      <option value="">Selecciona una opción</option>
+                      {field.type === "boolean" ? (
+                        <>
+                          <option value="true">Sí</option>
+                          <option value="false">No</option>
+                        </>
+                      ) : (
+                        field.enum?.map((value) => (
+                          <option key={value}>{value}</option>
+                        ))
+                      )}
+                    </select>
+                  ) : (
+                    <input
+                      {...props}
+                      type={field.type === "string" ? "text" : "number"}
+                      step={field.type === "integer" ? 1 : "any"}
+                    />
+                  )}
+                  {field.description && <small>{field.description}</small>}
+                </label>
+              );
+            })}
+            {!review ? (
+              <button type="submit" disabled={busy} className="primary">
+                Revisar operación
+              </button>
+            ) : (
+              <section
+                className="operationReview stack"
+                aria-label="Solicitud de autorización"
+              >
+                <strong>Autorizar una ejecución de {tool}</strong>
+                {Object.keys(review).length ? (
+                  <dl>
+                    {Object.entries(review).map(([key, value]) => (
+                      <div key={key}>
+                        <dt>{key}</dt>
+                        <dd>{String(value)}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                ) : (
+                  <small>Sin argumentos</small>
+                )}
+                <small>
+                  Se enviarán estos argumentos a la herramienta. El resultado se
+                  añadirá a tu consulta sin enviarla.
+                </small>
+                <div className="flex">
+                  <Btn disabled={busy} onClick={() => prepare(undefined)}>
+                    Cancelar solicitud
+                  </Btn>
+                  <Btn
+                    className="primary"
+                    disabled={busy}
+                    onClick={() => {
+                      prepare(undefined);
+                      void run(review);
+                    }}
+                  >
+                    Autorizar y adjuntar resultado
+                  </Btn>
+                </div>
+              </section>
+            )}
+          </form>
+        ) : (
+          <p>
+            Esta herramienta necesita un formulario que aún no está disponible.
+          </p>
+        ))}
       <span role="status">{busy ? "Conectando…" : status}</span>
     </div>
   );
 }
 export function Controls({
+  busy,
   matter,
   ids,
   goal,
@@ -252,9 +331,11 @@ export function Controls({
   goal: string;
   insert: (v: string) => void;
   skill: (d: Item) => void;
+  busy?: boolean;
   attach: (ids: string[]) => void;
 }) {
-  const { p, list } = useApp();
+  const managed = useAgentService();
+  const { p, list, get } = useApp();
   const [tab, set] = useState(""),
     [scope, change] = useState(matter),
     [error, say] = useState("");
@@ -264,13 +345,27 @@ export function Controls({
     insert(v);
     set("");
   }
-  const pending = plan.filter((j) => !j.paused).length;
+  const [status, filter] = useState("");
+  const scoped = plan.filter((j) => !matter || j.matter === matter);
+  const pending = scoped.filter((j) => !j.paused).length;
+  const visible = scoped.filter(
+    (j) =>
+      !status ||
+      (status === "reports"
+        ? !j.reminder &&
+          j.result &&
+          get(j.result)?.kind === "doc" &&
+          !get(j.result)?.trash
+        : jobStatus(j) === status),
+  );
   return (
     <>
       <Btn
         label="Programaciones"
+        disabled={busy}
         onClick={() => {
           change(matter);
+          filter("");
           set("Programaciones");
         }}
       >
@@ -279,6 +374,7 @@ export function Controls({
       </Btn>
       <Btn
         label="Configurar agente"
+        disabled={busy}
         onClick={() => {
           change(matter);
           set("Memoria");
@@ -294,8 +390,7 @@ export function Controls({
               "Programaciones",
               "Skills",
               "Conectores",
-              "MCP",
-              "Modelo",
+              ...(managed ? ["Integraciones"] : []),
             ].map((t) => (
               <Btn
                 key={t}
@@ -324,6 +419,7 @@ export function Controls({
                 «Recuerda que…».
               </small>
               <form
+                key={scope}
                 className="flex"
                 onSubmit={(e) => {
                   e.preventDefault();
@@ -349,7 +445,35 @@ export function Controls({
               </form>
               {memories.map((m) => (
                 <div key={m} className="between line">
-                  {m}
+                  <details className="memoryEntry">
+                    <summary>{m}</summary>
+                    <form
+                      onSubmit={(event) => {
+                        event.preventDefault();
+                        const value = String(
+                          new FormData(event.currentTarget).get("value"),
+                        ).trim();
+                        if (value && value !== m)
+                          prefs({
+                            ["notes-" + scope]: JSON.stringify([
+                              ...new Set(
+                                memories.map((note) =>
+                                  note === m ? value : note,
+                                ),
+                              ),
+                            ]),
+                          });
+                      }}
+                    >
+                      <textarea
+                        name="value"
+                        aria-label="Editar memoria"
+                        defaultValue={m}
+                        required
+                      />
+                      <button>Guardar memoria</button>
+                    </form>
+                  </details>
                   <Btn
                     label="Olvidar"
                     onClick={() =>
@@ -369,8 +493,8 @@ export function Controls({
           {tab === "Programaciones" && (
             <>
               <small>
-                Informes locales de cláusulas y agenda. Se ejecutan con el
-                despacho abierto y recuperan una ejecución pendiente al volver.{" "}
+                Informes de cláusulas y agenda. Se ejecutan con el despacho
+                abierto y recuperan una ejecución pendiente al volver.{" "}
                 {ids.length
                   ? ids.length + " documentos seleccionados."
                   : "Incluye todo el ámbito elegido."}
@@ -416,7 +540,20 @@ export function Controls({
                   Programar
                 </button>
               </form>
-              {plan.map((j) => (
+              <label>
+                Encargos · {matter ? get(matter)?.name : "Todo el despacho"}
+                <select value={status} onChange={(e) => filter(e.target.value)}>
+                  <option value="">Todos ({scoped.length})</option>
+                  <option value="Programada">Programadas ({pending})</option>
+                  <option value="En pausa">En pausa</option>
+                  <option value="Completada">Completadas</option>
+                  <option value="reports">Con informe</option>
+                </select>
+              </label>
+              {!visible.length && (
+                <small role="status">Sin encargos en esta vista.</small>
+              )}
+              {visible.map((j) => (
                 <JobCard key={j.id} id={j.id} />
               ))}
             </>
@@ -461,38 +598,8 @@ export function Controls({
               </label>
             </>
           )}
-          {tab === "MCP" && <Server insert={useText} />}
-          {tab === "Modelo" && (
-            <>
-              <small>
-                El motor local extrae citas y prepara informes sin red. Ollama
-                requiere un modelo con herramientas en 127.0.0.1:11434 y CORS.
-                Puede recibir el historial, las notas y los datos del ámbito
-                seleccionado.
-              </small>
-              <form
-                className="stack"
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  prefs({
-                    ollama: String(
-                      new FormData(e.currentTarget).get("model"),
-                    ).trim(),
-                  });
-                  set("");
-                }}
-              >
-                <label>
-                  Modelo Ollama
-                  <input
-                    name="model"
-                    defaultValue={p.ollama}
-                    placeholder="Vacío para usar extracción local"
-                  />
-                </label>
-                <button className="primary">Guardar modelo</button>
-              </form>
-            </>
+          {managed && tab === "Integraciones" && (
+            <Integrations insert={useText} />
           )}
           {tab === "Conectores" && (
             <>

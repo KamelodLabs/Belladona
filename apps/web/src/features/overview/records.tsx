@@ -33,7 +33,6 @@ import {
   update,
   prefs,
   toast,
-  setRecordStars,
 } from "./store";
 import {
   day,
@@ -44,18 +43,7 @@ import {
   matchesRecord,
   type Item,
 } from "./model";
-import {
-  A,
-  Btn,
-  Edit,
-  Empty,
-  Favorite,
-  Find,
-  Header,
-  Icon,
-  Rows,
-  Picker,
-} from "./ui";
+import { A, Btn, Edit, Empty, Find, Header, Icon, Rows, Picker } from "./ui";
 import { importFiles, csv } from "./files";
 import { Shared } from "./sharing";
 import { Calendar } from "./tasks";
@@ -70,10 +58,12 @@ export function Records() {
     [order, sort] = useView<string>("order", ""),
     [checked, check] = useState<string[]>([]),
     [status, stage] = useView<string>("stage", "");
-  const [last, remember] = useState<
-    | { type: "stage"; id: string; before?: string; after: string }
-    | { type: "favorites"; changed: Item[] }
-  >();
+  const [last, remember] = useState<{
+    type: "stage";
+    id: string;
+    before?: string;
+    after: string;
+  }>();
   if (id && current?.kind === kind) return <Detail d={current} />;
   const all = list(kind);
   const upcoming = new Map<string, Item>();
@@ -96,9 +86,7 @@ export function Records() {
   // A storage event in another tab can remove rows without changing our filters.
   if (selected.length !== checked.length) check(selected.map((d) => d.id));
   const canUndo =
-    last?.type === "stage"
-      ? all.some((d) => d.id === last.id && d.status === last.after)
-      : last?.changed.every((d) => arr.includes(d));
+    last && all.some((d) => d.id === last.id && d.status === last.after);
   if (order)
     arr.sort((a, b) =>
       (order === "name" ? a.name : deadline(a) || "z").localeCompare(
@@ -205,7 +193,7 @@ export function Records() {
                 ? "Vencimiento"
                 : order
                   ? "Nombre"
-                  : "Recientes"}
+                  : "Por fecha"}
             </Btn>
           </div>
           <div className="flex">
@@ -270,18 +258,15 @@ export function Records() {
         )}
         {last && canUndo && p.role !== "Lector" && (
           <div className="flex" role="status">
-            {last.type === "stage"
-              ? get(last.id)?.name + " · " + last.after
-              : "Favoritos añadidos: " + last.changed.length}
+            {get(last.id)?.name + " · " + last.after}
             <Btn
               onClick={() => {
-                if (last.type === "stage")
-                  update(
-                    last.id,
-                    { status: last.before },
-                    "Cambio de etapa deshecho",
-                  );
-                else setRecordStars(last.changed, false);
+                update(
+                  last.id,
+                  { status: last.before },
+                  "Cambio de etapa deshecho",
+                );
+
                 remember(undefined);
               }}
             >
@@ -295,17 +280,6 @@ export function Records() {
               {selected.length}{" "}
               {selected.length === 1 ? "seleccionado" : "seleccionados"}
             </span>
-            <Btn
-              disabled={p.role === "Lector"}
-              onClick={() => {
-                const changed = setRecordStars(selected, true);
-                if (changed.length) remember({ type: "favorites", changed });
-                else toast("La selección ya está en favoritos");
-                check([]);
-              }}
-            >
-              Marcar favoritos
-            </Btn>
             <Btn onClick={() => check([])}>Cancelar</Btn>
           </div>
         )}
@@ -328,7 +302,6 @@ export function Records() {
                 {columns.map((x) => (
                   <th key={x}>{x}</th>
                 ))}
-                <th />
               </tr>
             </thead>
             <tbody>
@@ -438,9 +411,6 @@ export function Records() {
                         )}
                       </td>
                     ))}
-                  <td>
-                    <Favorite d={d} />
-                  </td>
                 </tr>
               ))}
             </tbody>
@@ -479,7 +449,6 @@ function Detail({ d }: { d: Item }) {
         title={d.name}
         back={client ? ["/clients", "Clientes"] : ["/cases", "Expedientes"]}
       >
-        <Favorite d={d} />
         <Edit d={d} />
         {!client && (
           <>
@@ -541,6 +510,42 @@ function Detail({ d }: { d: Item }) {
               ))}
             </nav>
             {tab === "summary" && (
+              <div className="caseBrief">
+                <div>
+                  <small>Cliente</small>
+                  {d.client && get(d.client) && !get(d.client)?.trash ? (
+                    <A to={"/clients/" + d.client}>{get(d.client)?.name}</A>
+                  ) : (
+                    <b>Sin cliente</b>
+                  )}
+                  <small>{d.owner || "Sin responsable"}</small>
+                </div>
+                <div>
+                  <small>Siguiente compromiso</small>
+                  {tasks[0] ? (
+                    <Btn onClick={() => visit(tasks[0])}>
+                      {dateLabel(tasks[0].date)} · {tasks[0].date?.slice(11)}
+                      <br />
+                      {tasks[0].name}
+                    </Btn>
+                  ) : (
+                    <span>Sin compromisos pendientes</span>
+                  )}
+                </div>
+                <div>
+                  <small>Revisión del cliente</small>
+                  <A to={base + "/shared"}>
+                    {
+                      list("delivery").filter(
+                        (x) => x.matter === d.id && x.status === "Por revisar",
+                      ).length
+                    }{" "}
+                    entregas pendientes
+                  </A>
+                </div>
+              </div>
+            )}
+            {tab === "summary" && (
               <div className="columns">
                 <div className="stack">
                   <article>
@@ -556,7 +561,7 @@ function Detail({ d }: { d: Item }) {
                     </Btn>
                   </article>
                   <div className="between">
-                    <h2>Documentos recientes</h2>
+                    <h2>Archivos del expediente</h2>
                     <Btn
                       disabled={p.role === "Lector"}
                       onClick={() =>
@@ -573,20 +578,12 @@ function Detail({ d }: { d: Item }) {
                 </div>
                 <div className="stack">
                   <article className="stack">
-                    <small>Próximo vencimiento</small>
-                    {tasks[0] ? (
-                      <Btn className="start" onClick={() => visit(tasks[0])}>
-                        <b>
-                          {tasks[0].name}
-                          <small>
-                            {dateLabel(tasks[0].date)} ·{" "}
-                            {tasks[0].date?.slice(11)}
-                          </small>
-                        </b>
+                    <small>Agenda del asunto</small>
+                    {tasks.slice(1, 4).map((t) => (
+                      <Btn key={t.id} onClick={() => visit(t)}>
+                        {dateLabel(t.date)} · {t.name}
                       </Btn>
-                    ) : (
-                      "Sin tareas pendientes"
-                    )}
+                    ))}
                     <Btn
                       className="outline"
                       disabled={p.role === "Lector"}
@@ -778,10 +775,16 @@ export function Files({ matter }: { matter?: string }) {
         (q && ancestors.length && under(d))) &&
       (folder || !d.parent || q || filter !== "Todos") &&
       fold(
-        [d.name, d.text, get(d.matter)?.name, get(d.parent)?.name].join(" "),
+        [
+          d.name,
+          d.text,
+          get(d.matter)?.name,
+          get(d.matter)?.folio,
+          get(get(d.matter)?.client)?.name,
+          get(d.parent)?.name,
+        ].join(" "),
       ).includes(fold(q)) &&
       (filter === "Papelera" ? d.trash : !d.trash) &&
-      (filter !== "Favoritos" || d.star) &&
       (filter !== "Compartidos" ||
         list("share").some(
           (s) => s.ids?.includes(d.id) && s.status !== "Revocado",
@@ -798,7 +801,12 @@ export function Files({ matter }: { matter?: string }) {
     }
     return false;
   }
-  if (filter === "Recientes") all.sort((a, b) => b.at - a.at);
+  const [order, sort] = useView<string>("fileOrder", "Original");
+  if (order === "Nombre")
+    all.sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }));
+  else if (order === "Versiones")
+    all.sort((a, b) => (b.versions?.length || 0) - (a.versions?.length || 0));
+  else if (order === "Modificación") all.sort((a, b) => b.at - a.at);
   const visible = ids.filter((id) => all.some((d) => d.id === id));
   if (visible.length !== ids.length) select(visible);
   const upload = async (files: File[]) => {
@@ -860,15 +868,9 @@ export function Files({ matter }: { matter?: string }) {
       remember([]);
       restore(filter === "Papelera" ? [] : ids);
     }
-    if (command === "trash" || command === "star")
+    if (command === "trash")
       ids.forEach((i) =>
-        update(
-          i,
-          command === "trash"
-            ? { trash: filter !== "Papelera" }
-            : { star: true },
-          "Biblioteca actualizada",
-        ),
+        update(i, { trash: filter !== "Papelera" }, "Biblioteca actualizada"),
       );
     select([]);
   };
@@ -1004,6 +1006,15 @@ export function Files({ matter }: { matter?: string }) {
             />
           )}
           <select
+            aria-label="Orden de archivos"
+            value={order}
+            onChange={(e) => sort(e.target.value)}
+          >
+            {["Original", "Nombre", "Modificación", "Versiones"].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+          <select
             aria-label="Vista"
             value={filter}
             onChange={(e) => {
@@ -1011,11 +1022,9 @@ export function Files({ matter }: { matter?: string }) {
               select([]);
             }}
           >
-            {["Todos", "Recientes", "Favoritos", "Compartidos", "Papelera"].map(
-              (t) => (
-                <option key={t}>{t}</option>
-              ),
-            )}
+            {["Todos", "Compartidos", "Papelera"].map((t) => (
+              <option key={t}>{t}</option>
+            ))}
           </select>
         </div>
         {ids.length > 0 && (
@@ -1028,7 +1037,6 @@ export function Files({ matter }: { matter?: string }) {
             )}
             {filter !== "Papelera" && (
               <>
-                <Btn onClick={() => run("star")}>Favoritos</Btn>
                 <Btn disabled={!docs.length} onClick={() => run("chat")}>
                   Consultar
                 </Btn>
@@ -1148,7 +1156,20 @@ export function Files({ matter }: { matter?: string }) {
                 <Icon kind={d.kind} />
                 <b className="clip">
                   {d.name}
-                  <small>{get(d.matter)?.name || "Biblioteca general"}</small>
+                  <small>
+                    {get(d.matter)?.name || "Biblioteca general"}
+                    {get(d.matter)?.folio ? " · " + get(d.matter)?.folio : ""}
+                  </small>
+                  {q.trim() &&
+                    d.text &&
+                    fold(d.text).includes(fold(q.trim())) && (
+                      <small className="matchLine">
+                        {d.text
+                          .split("\n")
+                          .find((line) => fold(line).includes(fold(q.trim())))
+                          ?.slice(0, 160)}
+                      </small>
+                    )}
                 </b>
               </button>
               <small>
@@ -1171,7 +1192,6 @@ export function Files({ matter }: { matter?: string }) {
                   </Btn>
                 ) : (
                   <>
-                    <Favorite d={d} />
                     {d.kind === "doc" && <DeliveryMenu d={d} />}
                     <Edit d={d} />
                   </>

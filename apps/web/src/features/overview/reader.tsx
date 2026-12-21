@@ -7,7 +7,7 @@ import { fieldFrom, formatField } from "./legal-fields";
 import { downloadOriginal, original } from "./files";
 import { Btn, Modal } from "./ui";
 
-type Copy = Pick<Item, "name" | "text" | "json" | "file">;
+type Copy = Pick<Item, "name" | "text" | "json" | "file" | "format">;
 export function isBinary(d: Copy) {
   return !!d.file && /\.(pdf|png|jpg|jpeg)$/i.test(d.name);
 }
@@ -39,11 +39,29 @@ export function Viewer({ d }: { d: Copy }) {
   }, [d.file, d.name]);
   if (url === undefined) return <p role="status">Abriendo archivo…</p>;
   if (!url) return <p>No se pudo abrir el archivo original.</p>;
-  return /\.pdf$/i.test(d.name) ? (
-    <iframe className="viewer" src={url} title={d.name} />
-  ) : (
-    // eslint-disable-next-line @next/next/no-img-element -- Private object URLs must never go through an image server.
-    <img className="viewer" src={url} alt={d.name} />
+  const pdf = /\.pdf$/i.test(d.name);
+  return (
+    <>
+      {(!d.text?.trim() ||
+        d.format === "PDF con texto parcial" ||
+        d.format === "Primeras 120 páginas") && (
+        <small>
+          {d.format === "Primeras 120 páginas"
+            ? "La extracción abarca solo las primeras 120 páginas. "
+            : ""}
+          {!d.text?.trim()
+            ? "Sin texto disponible. "
+            : "Puede faltar texto en algunas páginas. "}
+          La demo no incluye OCR. Revisa el original antes de citar.
+        </small>
+      )}
+      {pdf ? (
+        <iframe className="viewer" src={url} title={d.name} />
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element -- Private object URLs must never go through an image server.
+        <img className="viewer" src={url} alt={d.name} />
+      )}
+    </>
   );
 }
 
@@ -119,7 +137,11 @@ export function rich(node: JSONContent): ReactNode {
       );
     case "templateVariable": {
       const field = fieldFrom(attrs);
-      body = formatField(field) || "{{" + field.name + "}}";
+      body = (
+        <span data-reader-field={field.name}>
+          {formatField(field) || "{{" + field.name + "}}"}
+        </span>
+      );
       break;
     }
     case "footnote":

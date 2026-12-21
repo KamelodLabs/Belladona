@@ -25,17 +25,7 @@ import {
   toast,
 } from "./store";
 import { lines, row, fold, type Kind, type Item } from "./model";
-import {
-  Header,
-  A,
-  Btn,
-  Edit,
-  Rows,
-  Field,
-  Favorite,
-  Find,
-  Picker,
-} from "./ui";
+import { Header, A, Btn, Edit, Rows, Find, Picker } from "./ui";
 const kinds: Record<string, [Kind, string]> = {
   tools: ["tool", "Herramientas"],
   forms: ["form", "Cuestionarios"],
@@ -63,7 +53,6 @@ export function Tools() {
       >
         {current ? (
           <>
-            <Favorite d={current} />
             {!(current.kind === "template" && current.json) && (
               <Edit d={current} />
             )}
@@ -139,7 +128,6 @@ export function Tools() {
                     <small>
                       {t.tag || title} · {t.place || "Despacho"}
                     </small>
-                    <Favorite d={t} />
                   </div>
                   <h2>
                     <A to={"/" + page + "/" + t.id}>{t.name}</A>
@@ -199,7 +187,7 @@ function Tool({ d }: { d: Item }) {
           ...f,
           value:
             drafts[matter]?.["field:" + f.name] ??
-            prefill(f.name, m, get(m?.client)),
+            prefill(f.name, m, get(m?.client), p.firm),
         }))
       : [];
   const filled = source && replaceFields(source, fields);
@@ -219,7 +207,7 @@ function Tool({ d }: { d: Item }) {
     go("/assistant/" + chat.id + "/" + t.id);
   }
   return (
-    <div className="columns">
+    <div className="columns" data-assembly={!!filled}>
       <div className="stack">
         <div className="between">
           <small>
@@ -256,13 +244,83 @@ function Tool({ d }: { d: Item }) {
             </article>
           ))
         ) : filled ? (
-          <DocumentReader doc={{ name: d.name, json: filled }} expand />
+          <div
+            className="assemblyPaper"
+            onClick={(e) => {
+              const target = (e.target as HTMLElement).closest<HTMLElement>(
+                "[data-reader-field]",
+              );
+              if (target) {
+                const i = fields.findIndex(
+                  (f) => f.name === target.dataset.readerField,
+                );
+                e.currentTarget
+                  .closest(".columns")
+                  ?.querySelectorAll<HTMLElement>(
+                    "[data-assembly-field] input,[data-assembly-field] select",
+                  )
+                  [i]?.focus();
+              }
+            }}
+          >
+            <DocumentReader
+              doc={{ name: d.name, json: filled }}
+              caption="Vista del borrador"
+              expand
+            />
+          </div>
+        ) : type === "flow" ? (
+          <ol className="flowPath">
+            {entries.map((entry, i) => (
+              <li key={i} aria-current={i === step ? "step" : undefined}>
+                <small>
+                  {i < step
+                    ? "Completado"
+                    : i === step
+                      ? "En curso"
+                      : "Siguiente"}
+                </small>
+                {entry}
+              </li>
+            ))}
+          </ol>
+        ) : type === "form" ? (
+          <div className="formProof stack">
+            <small>Vista del borrador · {m?.name || "Sin expediente"}</small>
+            {entries.map((question, i) => (
+              <div key={i}>
+                <b>{question}</b>
+                <p className="pre">
+                  {drafts[matter]?.["answer:" + i] || "Sin respuesta"}
+                </p>
+              </div>
+            ))}
+          </div>
         ) : (
           <article className="pre">{text}</article>
         )}
         {type === "flow" ? (
           <div className="stack">
-            <progress value={step} max={entries.length} />
+            <progress
+              aria-label="Progreso del flujo"
+              value={step}
+              max={Math.max(1, entries.length)}
+            />
+            {step > 0 && (
+              <Btn
+                disabled={p.role === "Lector"}
+                onClick={() => {
+                  next(step - 1);
+                  update(
+                    d.id,
+                    { status: String(step - 1), matter },
+                    "Paso reabierto",
+                  );
+                }}
+              >
+                Reabrir paso anterior
+              </Btn>
+            )}
             <b>{entries[step] || "Flujo completado"}</b>
             {tool && (
               <Btn
@@ -276,6 +334,7 @@ function Tool({ d }: { d: Item }) {
               </Btn>
             )}
             <Btn
+              disabled={p.role === "Lector" || !entries.length}
               onClick={() => {
                 const i = step === entries.length ? 0 : step + 1;
                 next(i);
@@ -312,9 +371,66 @@ function Tool({ d }: { d: Item }) {
               visit(doc);
             }}
           >
+            {filled && (
+              <div className="assemblyProgress">
+                <b>Datos del borrador</b>
+                <small>
+                  {fields.filter((f) => formatField(f)).length} de{" "}
+                  {fields.length} completos
+                </small>
+                {fields.length > 0 && (
+                  <progress
+                    value={fields.filter((f) => formatField(f)).length}
+                    max={fields.length}
+                  />
+                )}
+              </div>
+            )}
+            {filled && fields.some((x) => !formatField(x)) && (
+              <Btn
+                className="outline"
+                onClick={(e) => {
+                  const index = fields.findIndex((x) => !formatField(x));
+                  e.currentTarget.form
+                    ?.querySelectorAll<HTMLElement>("[data-assembly-field]")
+                    [index]?.querySelector<HTMLElement>("input,select,textarea")
+                    ?.focus();
+                }}
+              >
+                Ir al primer dato pendiente
+              </Btn>
+            )}
             {filled
               ? fields.map((field) => (
-                  <div key={field.name}>
+                  <div
+                    key={field.name}
+                    data-assembly-field={field.name}
+                    onFocus={(e) => {
+                      const paper = e.currentTarget
+                        .closest(".columns")
+                        ?.querySelector(".assemblyPaper");
+                      const matches = Array.from(
+                        paper?.querySelectorAll<HTMLElement>(
+                          "[data-reader-field]",
+                        ) ?? [],
+                      );
+                      matches.forEach((node) =>
+                        node.toggleAttribute(
+                          "data-selected",
+                          node.dataset.readerField === field.name,
+                        ),
+                      );
+                      const hit = matches.find(
+                        (node) => node.dataset.readerField === field.name,
+                      );
+                      const area = paper?.querySelector(".readerPaper");
+                      if (hit && area)
+                        area.scrollTop +=
+                          hit.getBoundingClientRect().top -
+                          area.getBoundingClientRect().top -
+                          area.clientHeight / 3;
+                    }}
+                  >
                     <FieldValue
                       title={field.name}
                       field={field}
@@ -334,7 +450,24 @@ function Tool({ d }: { d: Item }) {
                   </div>
                 ))
               : entries.map((key, i) => (
-                  <Field key={i} title={key} name={"x" + i} area required />
+                  <label key={i}>
+                    {key}
+                    <textarea
+                      required
+                      rows={4}
+                      name={"x" + i}
+                      value={drafts[matter]?.["answer:" + i] ?? ""}
+                      onChange={(e) =>
+                        remember({
+                          ...drafts,
+                          [matter]: {
+                            ...drafts[matter],
+                            ["answer:" + i]: e.target.value,
+                          },
+                        })
+                      }
+                    />
+                  </label>
                 ))}
             <button className="primary" disabled={p.role === "Lector"}>
               Preparar borrador
