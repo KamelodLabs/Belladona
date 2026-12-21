@@ -1,7 +1,7 @@
 import { expect, test, vi } from "vitest";
 import { dataKey, row, seed, type DB } from "./model";
 import { isEntity } from "../../contracts";
-import { httpRepository, localRepository } from "./repository";
+import { localRepository } from "./repository";
 
 function setup(initial?: DB | string) {
   let raw =
@@ -182,12 +182,4 @@ test("restablecer devuelve los datos de ejemplo salvo que otra pestaña haya esc
   expect(read().items.some((d) => d.id === "exp0")).toBe(true);
   expect(indexedDB.deleteDatabase).toHaveBeenCalledWith("galeeuz-originals");
   vi.unstubAllGlobals();
-});
-
-test("sin servidor implementado el adaptador HTTP rechaza cada llamada", async () => {
-  const repo = httpRepository("https://api.example.test");
-  expect(await code(repo.list())).toBe("unavailable");
-  expect(await code(repo.batch([]))).toBe("unavailable");
-  expect(await code(repo.files.get("x"))).toBe("unavailable");
-  expect(repo.stale()).toBe(false);
 });

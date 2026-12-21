@@ -1,7 +1,13 @@
 import { expect, test } from "vitest";
 import fixture from "../../contracts/fixtures/turn.json";
 import type { AgentEvent } from "../../contracts";
-import { frameToEvent, httpTurns, parseSSE, type SSEFrame } from "./sse";
+import {
+  frameToEvent,
+  httpTurns,
+  parseSSE,
+  remoteTurn,
+  type SSEFrame,
+} from "./sse";
 
 const events = fixture as AgentEvent[];
 const wire = (list: AgentEvent[]) =>
@@ -112,4 +118,66 @@ test("iniciar, detener y responder usan los puntos del contrato", async () => {
       JSON.stringify({ inputId: "i1", value: "Aplicar" }),
     ],
   ]);
+});
+
+test("un turno remoto reanuda tras cortarse la conexión y termina completo", async () => {
+  const urls: string[] = [];
+  const answer = (list: AgentEvent[]) =>
+    new Response(bytes(wire(list), 33), {
+      headers: { "content-type": "text/event-stream" },
+    });
+  const fake = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    urls.push(String(input));
+    expect(init?.credentials).toBe("include");
+    if (init?.method === "POST")
+      return new Response(JSON.stringify({ turnId: "turn0" }));
+    return urls.length === 2
+      ? answer(events.slice(0, 4))
+      : answer(events.slice(3));
+  }) as typeof fetch;
+  const turns = httpTurns("https://api.test", fake, { delay: async () => {} });
+  const got = await collect(
+    remoteTurn(turns, "chat0", "¿Y?", [], new AbortController().signal),
+  );
+  expect(got).toEqual(events);
+  expect(urls.at(-1)).toBe(
+    "https://api.test/v1/chats/chat0/turns/turn0/events?from=5",
+  );
+});
+
+test("detener un turno remoto avisa al servidor y cierra como detenido", async () => {
+  const calls: string[] = [];
+  const controller = new AbortController();
+  const fake = (async (input: RequestInfo | URL, init?: RequestInit) => {
+    calls.push(`${init?.method ?? "GET"} ${String(input).slice(16)}`);
+    if (init?.method === "POST" && calls.length === 1)
+      return new Response(JSON.stringify({ turnId: "t1" }));
+    if (init?.method === "POST") return new Response(null, { status: 204 });
+    controller.abort();
+    throw new DOMException("aborted", "AbortError");
+  }) as typeof fetch;
+  const turns = httpTurns("https://api.test", fake, { delay: async () => {} });
+  const got = await collect(
+    remoteTurn(turns, "c1", "¿Y?", [], controller.signal),
+  );
+  expect(got).toEqual([
+    { seq: 1, turnId: "t1", type: "turn_done", reason: "stopped" },
+  ]);
+  expect(calls).toEqual([
+    "POST /v1/chats/c1/turns",
+    "GET /v1/chats/c1/turns/t1/events?from=1",
+    "POST /v1/chats/c1/turns/t1/stop",
+  ]);
+});
+
+test("si no se puede iniciar el turno remoto se informa el error del contrato", async () => {
+  const body = { code: "forbidden", message: "Sin permiso.", requestId: "r1" };
+  const fake = (async () =>
+    new Response(JSON.stringify(body), { status: 403 })) as typeof fetch;
+  const turns = httpTurns("https://api.test", fake);
+  const got = await collect(
+    remoteTurn(turns, "c", "?", [], new AbortController().signal),
+  );
+  expect(got.map((e) => e.type)).toEqual(["error", "turn_done"]);
+  expect(got[0]).toMatchObject({ error: body });
 });

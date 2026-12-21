@@ -5,6 +5,8 @@ import {
   type Mutation,
   type Repository,
 } from "../../contracts";
+import { apiBase } from "./config";
+import { httpRepository } from "./http-repository";
 import { dataKey, seed, type DB } from "./model";
 
 const fail = (code: ErrorCode, message: string) =>
@@ -193,34 +195,5 @@ export function localRepository(
   };
 }
 
-/**
- * Placeholder for the Go backend adapter. It will map each method to the
- * endpoint listed in `contracts/README.md`; until then every call is rejected.
- */
-export function httpRepository(baseUrl: string): Repository {
-  const no = () =>
-    Promise.reject(
-      fail(
-        "unavailable",
-        "El servicio de datos aún no está configurado para " + baseUrl + ".",
-      ),
-    );
-  return {
-    list: no,
-    get: no,
-    create: no,
-    update: no,
-    remove: no,
-    batch: no,
-    preferences: no,
-    reset: no,
-    files: { put: no, get: no, remove: no },
-    stale: () => false,
-    watch: () => () => {},
-  };
-}
-
 /** The single place that selects the adapter. Unset means local storage. */
-export const repository = process.env.NEXT_PUBLIC_GALEEUZ_API
-  ? httpRepository(process.env.NEXT_PUBLIC_GALEEUZ_API)
-  : localRepository();
+export const repository = apiBase ? httpRepository(apiBase) : localRepository();

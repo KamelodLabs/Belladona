@@ -2,7 +2,7 @@
 
 This folder is the specification the Go backend implements. It is plain TypeScript with no framework imports, so it can be read as a schema and copied into any client.
 
-The web app already runs on it. `LocalRepository` (`features/overview/repository.ts`) stores these exact shapes in the browser. An HTTP adapter implementing the same `Repository` port replaces it when `NEXT_PUBLIC_GALEEUZ_API` is set. The UI does not change.
+The web app already runs on it. `LocalRepository` (`features/overview/repository.ts`) stores these exact shapes in the browser. `features/overview/http-repository.ts` implements the same `Repository` port over the endpoints below and replaces it when `NEXT_PUBLIC_GALEEUZ_API` (the API origin) is set. In that mode agent turns also run over SSE (`remoteTurn` in `features/overview/sse.ts`). `features/overview/config.ts` is the only place that reads the variable. The UI does not change.
 
 | File          | Contains                                                                    |
 | ------------- | --------------------------------------------------------------------------- |
@@ -16,7 +16,7 @@ The guards' field tables are checked against the types by the compiler (`satisfi
 
 ## Conventions
 
-- JSON over HTTPS under `/v1`. Field names are the ones in `entities.ts`, unchanged.
+- JSON over HTTPS under `/v1`. Every request is sent with `credentials: "include"`, so the session cookie must be allowed by CORS (`Access-Control-Allow-Credentials: true` and an explicit origin). Field names are the ones in `entities.ts`, unchanged.
 - Every entity has `id`, `kind`, `name`, `at`, and optionally `trash` and `permissions`.
 - `at` is the time of the last write in epoch milliseconds. The server assigns it on every write. It is also the version used for optimistic concurrency.
 - `trash: true` is a soft delete. `DELETE` removes the record for good.

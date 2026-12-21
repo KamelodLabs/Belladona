@@ -16,3 +16,7 @@ next-env.d.ts
 .DS_Store
 Thumbs.db
 apps/web/test-results/
+
+# Local agent worktrees and ad-hoc Playwright configs
+.claude/worktrees/
+apps/web/playwright.*.config.ts
