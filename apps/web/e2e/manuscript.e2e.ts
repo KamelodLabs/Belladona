@@ -50,3 +50,23 @@ for (const width of [1440, 390]) {
     },
   );
 }
+
+test("el agente recorre párrafos y prepara cambios sin modificar el original", async ({
+  page,
+}) => {
+  await page.goto("/studio/doc0");
+  const ed = page.locator(".sheet .tiptap");
+  await expect(ed).toBeVisible();
+  const original = await ed.innerText();
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("TERCERA. Renovación");
+  await click("Abrir agente");
+  const passage = page.locator(".agentPassage");
+  await expect(passage).toContainText("30 días");
+  await click("Párrafo siguiente");
+  await expect(passage).toContainText("12 %");
+  await click("Proponer cambio");
+  await expect(page.getByLabel("Instrucción de redacción")).toBeFocused();
+  expect(await ed.innerText()).toBe(original);
+});

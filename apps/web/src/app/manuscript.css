@@ -467,3 +467,76 @@
     padding: 5px;
   }
 }
+@media screen and (min-width: 1360px) {
+  .desk:not(:has(.inspector, .explorer))[data-concentration="false"]
+    .studioAgent[data-side="true"]
+    .conversation {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .desk:not(:has(.inspector, .explorer)) .studioAgent .documentPrompts {
+    align-items: stretch;
+    overflow: auto;
+    min-height: 0;
+    flex: 1;
+    padding: 16px 3px;
+    gap: 6px;
+  }
+  .documentPrompts h3 {
+    font-size: 18px;
+    letter-spacing: -0.4px;
+    margin-bottom: 10px;
+  }
+  .documentPrompts > small {
+    margin: 18px 0 4px;
+    color: var(--muted);
+  }
+  .documentPrompts > .outline {
+    justify-content: space-between;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+    padding: 11px 2px;
+  }
+  .documentPrompts > .outline svg {
+    color: var(--wine);
+    flex: none;
+  }
+  .agentPassage {
+    background: var(--soft);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .agentPassage strong {
+    display: block;
+    font-size: 13px;
+    color: var(--wine);
+    margin: 8px 0;
+  }
+  .agentPassage blockquote {
+    font:
+      16px/1.55 Georgia,
+      serif;
+    max-height: 22vh;
+    overflow: auto;
+    margin: 10px 0 16px;
+    white-space: pre-wrap;
+  }
+  .agentPassage > .flex {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .agentPassage > .flex button {
+    background: var(--paper);
+    font-size: 12px;
+    padding: 8px;
+  }
+  .agentPassage > .flex button:first-child {
+    background: var(--wine);
+    color: var(--paper);
+  }
+  .agentPassage button:hover {
+    filter: brightness(0.92);
+  }
+}

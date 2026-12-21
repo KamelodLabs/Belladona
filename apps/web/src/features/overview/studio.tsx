@@ -1,3 +1,4 @@
+import { AgentPassage } from "./agent-passage";
 import { ClauseReview } from "./clause-review";
 import { StudioCommands } from "./studio-commands";
 import { FormatDesk } from "./format-desk";
@@ -1026,6 +1027,15 @@ function Desk({ d }: { d: Item }) {
 
           <Chat
             studio={{
+              passage:
+                ed && !binary ? (
+                  <AgentPassage
+                    ed={ed}
+                    blocks={blocks}
+                    edit={ed.isEditable ? () => begin() : undefined}
+                    comment={ed.isEditable ? () => comments.begin() : undefined}
+                  />
+                ) : null,
               revision,
               begin:
                 !binary && mode === "Edición" && p.role !== "Lector"

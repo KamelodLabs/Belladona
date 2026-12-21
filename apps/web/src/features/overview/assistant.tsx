@@ -7,6 +7,7 @@ import { infer, report } from "./engine";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowUp,
+  ArrowUpRight,
   ChevronUp,
   Paperclip,
   Plus,
@@ -203,7 +204,11 @@ export function Chat({
   onQuote?: (q: string) => void;
   inline?: boolean;
   initialIds?: string[];
-  studio?: { revision?: Revision; begin?: () => void };
+  studio?: {
+    passage?: React.ReactNode;
+    revision?: Revision;
+    begin?: () => void;
+  };
 }) {
   const { list, get, p } = useApp();
   const embedded = inline || !!onQuote;
@@ -848,28 +853,33 @@ export function Chat({
             </Btn>
           </div>
         )}
-        {studio && expanded && fresh && !editing && !q && (
+        {studio && expanded && fresh && !editing && (
           <div className="documentPrompts">
-            <Brand />
-            <h3>Consulta el documento</h3>
-            <small>{document?.name}</small>
-            {[
-              "Resumen de este documento",
-              "Identifica las obligaciones de cada parte",
-              "Busca fechas y plazos",
-            ].map((prompt) => (
-              <Btn
-                key={prompt}
-                className="outline"
-                onClick={() => {
-                  write(prompt);
-                  sessionStorage.setItem(draftKey, prompt);
-                  area.current?.focus();
-                }}
-              >
-                {prompt}
-              </Btn>
-            ))}
+            <h3>Agente de redacción</h3>
+            {studio.passage}
+            {!q && (
+              <>
+                <small>Consultar el documento completo</small>
+                {[
+                  "Resumen de este documento",
+                  "Identifica las obligaciones de cada parte",
+                  "Busca fechas y plazos",
+                ].map((prompt) => (
+                  <Btn
+                    key={prompt}
+                    className="outline"
+                    onClick={() => {
+                      write(prompt);
+                      sessionStorage.setItem(draftKey, prompt);
+                      area.current?.focus();
+                    }}
+                  >
+                    {prompt}
+                    <ArrowUpRight />
+                  </Btn>
+                ))}
+              </>
+            )}
           </div>
         )}
         {studio && (editing || !expanded || fresh) ? null : fresh ? (
