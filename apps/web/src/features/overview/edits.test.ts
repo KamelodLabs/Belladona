@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { RichText } from "../../contracts";
-import { applyEdit, diffWords } from "./edits";
+import { applyEdit, contextOf, diffWords } from "./edits";
 
 const json: RichText = {
   type: "doc",
@@ -57,4 +57,13 @@ test("el contraste marca solo las palabras que cambian", () => {
   expect(diffWords("igual", "igual")).toEqual([
     { type: "same", text: "igual" },
   ]);
+});
+
+test("muestra la frase que rodea al cambio", () => {
+  expect(contextOf(text, "30 días")).toEqual({
+    head: "Aviso con ",
+    tail: " de anticipación.",
+  });
+  expect(contextOf(text, "inexistente")).toBeUndefined();
+  expect(contextOf(undefined, "x")).toBeUndefined();
 });

@@ -1,12 +1,18 @@
 import { useAgentService } from "./service";
-import { DocumentReader } from "./reader";
-import { context, objective, parseSchedule, visualize } from "./planner";
+import {
+  context,
+  objective,
+  parseSchedule,
+  proposeEdits,
+  visualize,
+} from "./planner";
 import { jobs, persist, Response } from "./actions";
 import { Controls, notes, Orb } from "./agent";
 import type { Revision } from "./drafting";
 import { infer, report } from "./engine";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import {
+  ArrowDown,
   ArrowUp,
   ArrowUpRight,
   ChevronUp,
@@ -14,12 +20,41 @@ import {
   Plus,
   Copy,
   FilePenLine,
-  RotateCcw,
+  Lock,
+  PanelRight,
+  RefreshCw,
   Square,
-  BookOpen,
   Clock3,
   X,
+  ChevronRight,
 } from "lucide-react";
+import type { StoredCitation } from "../../contracts";
+import {
+  newTurn,
+  reduceTurn,
+  turnOf,
+  type Turn,
+  type TurnProposal,
+} from "./agent-turn";
+import { turnEvents, type Body, type Outcome } from "./turn-stream";
+import { legacyCitation, verifyQuote, versionOf } from "./citations";
+import { applyEdit, contextOf } from "./edits";
+import { useStickToBottom } from "./stick";
+import {
+  AgentTurn,
+  IconAction,
+  type ProposalView,
+  type SourceView,
+} from "./agent-view";
+import { SourcePanel, type PanelSource } from "./source-panel";
+import {
+  Attachments,
+  DropOverlay,
+  SlashMenu,
+  intents,
+  slashToken,
+  type SlashItem,
+} from "./agent-composer";
 import {
   toast,
   trackGoal,
@@ -28,6 +63,7 @@ import {
   useApp,
   go,
   save,
+  update,
   visit,
   prefs,
   copy,
@@ -64,6 +100,8 @@ export function answer(
   docs: Item[],
   tasks: Item[],
   matter?: Item,
+  // "Según el texto seleccionado" is only true when the user picked sources.
+  selection = false,
 ): Message {
   const key = fold(q);
   const task = tasks
@@ -140,7 +178,11 @@ export function answer(
             l
           : match.score < 10
             ? "No encontré una coincidencia precisa. Prueba con una cláusula, por ejemplo «renovación»."
-            : "Según el texto seleccionado,\n\n" + l;
+            : (selection
+                ? "Según el texto seleccionado,"
+                : "Según " + d.name + ",") +
+              "\n\n" +
+              l;
   if (a.startsWith("No encontré")) return { q, a };
   return {
     q,
@@ -269,10 +311,28 @@ export function Chat({
       () => prompt || sessionStorage.getItem(draftKey) || "",
     ),
     [pick, show] = useState(""),
-    [pending, wait] = useState<Message>(),
-    [source, view] = useState<Message>(),
+    [live, setLive] = useState<{
+      key: string;
+      turn: Turn;
+      message?: Message;
+    }>(),
+    [source, view] = useState<{ items: PanelSource[]; index: number }>(),
     [chatId, identify] = useState(chat?.id),
-    [choices, clarify] = useState<string[]>([]);
+    [caret, setCaret] = useState(0),
+    [slashPick, pickSlash] = useState(0),
+    [slashClosed, closeSlash] = useState(-1),
+    [dragging, drag] = useState(false);
+  // Matters behind the question the agent is asking, in the order of its choices.
+  const choices = useRef<string[]>([]);
+  const pending = live?.turn.phase === "running" ? live : undefined;
+  const slashId = useId();
+  const dragDepth = useRef(0);
+  const { ref: scroller, away, jump } = useStickToBottom();
+  function clarify(ids: string[]) {
+    choices.current = ids;
+    if (!ids.length)
+      setLive((l) => (l?.turn.phase === "awaiting_input" ? undefined : l));
+  }
   const [invalidScope, confirmScope] = useState(!!restored?.invalid);
   useEffect(() => {
     if (!rememberScope || (chatId && !chat) || invalidScope) return;
@@ -308,7 +368,6 @@ export function Chat({
   const selected = all.filter((d) => ids.includes(d.id));
   const timer = useRef<AbortController | null>(null);
   const [error, fail] = useState("");
-  const end = useRef<HTMLDivElement>(null);
   const area = useRef<HTMLTextAreaElement>(null);
   useEffect(() => {
     if (editing && !revision?.parked)
@@ -328,26 +387,65 @@ export function Chat({
     area.current?.focus();
   }
   const mounted = useRef(true),
-    background = useRef(false);
+    background = useRef(false),
+    fetching = useRef(false);
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      if (!background.current) timer.current?.abort();
+      // A local answer finishes by itself; only a model request is cut short.
+      if (fetching.current && !background.current) timer.current?.abort();
     };
   }, []);
+  const fresh = !messages.length && !live;
+  // A finished turn belongs to its thread: leaving for another one drops it.
+  const savedKeys = useRef<(string | undefined)[]>([]);
   useEffect(() => {
-    const last = end.current?.previousElementSibling;
-    if (last)
-      last.scrollIntoView({
-        block:
-          last.clientHeight > (last.parentElement?.clientHeight || 0)
-            ? "start"
-            : "nearest",
-      });
-  }, [pending, messages.length, expanded, editing, chatId]);
-  const fresh = !messages.length && !pending;
-  async function ask(question: string, forced?: string, retry = false) {
+    savedKeys.current = messages.map((m) => m.key);
+  });
+  useEffect(() => {
+    setLive((l) =>
+      l && l.turn.phase !== "running" && !savedKeys.current.includes(l.key)
+        ? undefined
+        : l,
+    );
+  }, [chatId]);
+  /** Runs one turn: its events go through the reducer and the view follows. */
+  async function play(
+    key: string,
+    controller: AbortController,
+    question: string,
+    holder: { message?: Message },
+    work: (emit: (body: Body) => void) => Promise<Outcome | undefined>,
+  ) {
+    timer.current = controller;
+    let turn = newTurn(question);
+    const events = turnEvents({
+      turnId: crypto.randomUUID(),
+      chatId: chatId || "",
+      question,
+      signal: controller.signal,
+      // Reduced motion, or nobody watching: no pauses.
+      pace: () =>
+        !mounted.current ||
+        matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? 0
+          : 1,
+      work,
+    });
+    for await (const event of events) {
+      turn = reduceTurn(turn, event);
+      if (mounted.current && timer.current === controller)
+        setLive({ key, turn, message: holder.message });
+    }
+    return turn;
+  }
+  async function ask(
+    question: string,
+    forced?: string,
+    retry = false,
+    replace?: Message,
+  ) {
     if (!question.trim() || pending || invalidScope) return;
     if (rememberScope && missingMatter) {
       fail("El expediente ya no está disponible. Elige otro alcance.");
@@ -383,8 +481,22 @@ export function Chat({
       ids,
     );
     if (!studio && !forced && inferred.choices.length) {
-      clarify(inferred.choices);
       write(question);
+      const names = inferred.choices.map(
+        (id) => get(id)?.name + " · " + get(id)?.folio,
+      );
+      await play(
+        "ask-" + crypto.randomUUID(),
+        new AbortController(),
+        question,
+        {},
+        async () => {
+          choices.current = inferred.choices;
+          return {
+            ask: { prompt: "¿A qué asunto te refieres?", choices: names },
+          };
+        },
+      );
       return;
     }
     clarify([]);
@@ -410,7 +522,9 @@ export function Chat({
       .filter((t) => !unassigned && (scope ? t.matter === scope : !ids.length))
       .sort((a, b) => (a.date || "").localeCompare(b.date || ""));
     const history = messages.filter(
-      (m) => m.scope === scope || (m.scope === undefined && matter === scope),
+      (m) =>
+        m !== replace &&
+        (m.scope === scope || (m.scope === undefined && matter === scope)),
     );
     const prior = history.at(-1);
     const learned = list("tool").find(
@@ -428,7 +542,11 @@ export function Chat({
       .filter(Boolean)
       .join("\n");
     const controller = new AbortController();
-    timer.current = controller;
+    // A regenerated answer takes over the row of the one it replaces.
+    const replyKey = replace
+      ? replace.key || "m" + messages.indexOf(replace)
+      : "reply-" + crypto.randomUUID();
+    const holder: { message?: Message } = {};
     const item =
       (current && (current.matter || "") === scope ? current : undefined) ||
       row("chat", question.slice(0, 52), {
@@ -436,7 +554,6 @@ export function Chat({
         ids,
         parent: document?.id,
       });
-    let message: Message;
     const remember = question
       .trim()
       .match(
@@ -465,357 +582,448 @@ export function Chat({
       learned ? learned.text + " " + question : question,
       docs,
     );
-    if (/^olvida (?:que |mi preferencia )?/.test(key)) {
-      const term = key.replace(/^olvida (?:que |mi preferencia )?/, "").trim();
-      const matches = remembered.filter((n) => fold(n).includes(term));
-      if (term.length < 3 || matches.length !== 1) {
-        fail("Especifica una única nota guardada para olvidarla.");
-        return;
-      }
-      prefs({
-        ["notes-" + scope]: JSON.stringify(
-          remembered.filter((n) => n !== matches[0]),
-        ),
-      });
-      message = {
-        q: question,
-        a: "Nota eliminada de la memoria.",
-        steps: ["Actualizar memoria"],
-      };
-    } else if (operation && !last) {
-      fail("Abre Programaciones para elegir la tarea que quieres cambiar.");
-      return;
-    } else if (operation && last) {
-      if (
-        last.seen &&
-        !/^(pausa|cancela|deten|suspende|reactiva|reanuda)/.test(key)
-      ) {
-        fail(
-          "Esta regla responde a documentos nuevos. Puedes pausarla o reanudarla.",
-        );
-        return;
-      }
-      if (
-        schedule?.next &&
-        last.repeat === "Semanal" &&
-        schedule.repeat === "Una vez" &&
-        !/lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana|hoy|una vez/.test(
-          key,
-        )
-      ) {
-        const d = new Date(last.next);
-        d.setHours(
-          Number(schedule.next.slice(11, 13)),
-          Number(schedule.next.slice(14, 16)),
-        );
-        while (d <= new Date()) d.setDate(d.getDate() + 7);
-        schedule.next = day(0, d) + "T" + schedule.next.slice(11);
-      }
-      const patch = /^(cancela|pausa|deten|suspende)/.test(key)
-        ? { paused: true }
-        : /^(reactiva|reanuda)/.test(key)
-          ? { paused: false }
-          : /^ejecuta/.test(key)
-            ? { manual: true }
-            : schedule?.next
-              ? {
-                  ...schedule,
-                  repeat:
-                    schedule.repeat === "Una vez" &&
-                    last.repeat !== "Una vez" &&
-                    !/una vez/.test(key)
-                      ? last.repeat
-                      : schedule.repeat,
-                  paused: false,
-                }
-              : undefined;
-      if (!patch) {
-        fail("Indica la nueva fecha y hora.");
-        return;
-      }
-      persist(plan.map((j) => (j.id === last.id ? { ...j, ...patch } : j)));
-      message = { q: question, a: "Programación actualizada", job: last.id };
-    } else if (schedule && !remember) {
-      if (unassigned && !ids.length) {
-        fail("Adjunta un documento para programar el informe.");
-        return;
-      }
-      if (!schedule.next) {
-        fail(
-          "¿Cuándo? Añade una hora y una fecha futura, por ejemplo «mañana a las 9».",
-        );
-        area.current?.focus();
-        return;
-      }
-      const reference = history.findLast((m) => !m.job);
-      const task =
-        reference &&
-        /programalo|repitelo|hazlo|lo mismo|ese informe|este informe|^cada /.test(
-          key,
-        )
-          ? reference.recipe || reference.q
-          : question;
-      const existing = plan.find(
-        (j) =>
-          j.goal === task &&
-          JSON.stringify(j.ids) === JSON.stringify(ids) &&
-          j.next === schedule.next &&
-          j.matter === scope &&
-          j.repeat === schedule.repeat &&
-          !j.paused,
-      );
-      const j = existing || {
-        id: crypto.randomUUID(),
-        matter: scope,
-        goal: task,
-        reminder: /recuerdame|avisame|notificame|recordatorio|alertame/.test(
-          key,
-        ),
-        seen:
-          schedule.repeat === "Documento nuevo"
-            ? list("doc").map((d) => d.id)
-            : undefined,
-        chat: item.id,
-        ids,
-        ...schedule,
-      };
-      if (!existing) persist([j, ...plan]);
-      message = {
-        q: question,
-        job: j.id,
-        a: j.goal + " · " + j.next,
-        steps: [
-          existing
-            ? "Programación existente"
-            : "Programación guardada en este navegador",
-        ],
-      };
-    } else if (
-      /(busca|recupera|encuentra|retoma|recuerda).*(conversacion|sesion|hablamos|chat)/.test(
-        key,
-      )
-    ) {
-      const terms = key
-        .split(/\W+/)
-        .filter(
-          (w) =>
-            w.length > 3 &&
-            !/^(busca|recupera|encuentra|retoma|conversacion|sesion|hablamos|chat|sobre|donde|anterior|recuerda)/.test(
-              w,
-            ),
-        );
-      const matches = (studio ? threads : list("chat"))
-        .filter(
-          (c) =>
-            c.id !== chatId &&
-            (!scope || scope === c.matter) &&
-            terms.every((w) =>
-              fold(c.name + " " + JSON.stringify(c.messages)).includes(w),
-            ),
-        )
-        .slice(0, 6);
-      message = {
-        q: question,
-        a: matches.length
-          ? matches.map((m) => m.name).join("\n")
-          : "Sin conversaciones coincidentes.",
-        recall: matches.length ? matches.map((m) => m.id) : undefined,
-      };
-    } else if (!goal && calendar && !ui) {
-      const date = key.includes("manana")
-        ? day(1)
-        : key.includes("hoy")
-          ? day()
-          : undefined;
-      const results = tasks.filter(
-        (t) =>
-          (!date || t.date?.startsWith(date)) &&
-          (!/pendiente|vence/.test(key) || t.status !== "Hecha"),
-      );
-      message = {
-        q: question,
-        a:
-          results.map((t) => t.name + " · " + t.date).join("\n") ||
-          "Sin tareas",
-        tasks: results.map((t) => t.id),
-        steps: ["Consultar agenda"],
-      };
-    } else if (remember) {
-      prefs({
-        ["notes-" + scope]: JSON.stringify([
-          ...new Set([...remembered, remember[1]]),
-        ]),
-      });
-      message = {
-        q: question,
-        a:
-          "Guardado en la memoria de " +
-          (get(scope)?.name || "este despacho") +
-          ".",
-        steps: ["Guardar nota"],
-      };
-    } else if (/que recuerdas|mis notas|mi memoria/.test(key)) {
-      message = {
-        q: question,
-        a: remembered.join("\n") || "Sin notas en este ámbito.",
-        steps: ["Consultar memoria"],
-      };
-    } else if (managed) {
-      const status = (a: string) => wait({ q: question, a });
-      background.current = goal;
-      const release = goal ? trackGoal(question, controller) : undefined;
-      status("Analizando el objetivo");
-      try {
-        message = await infer(
-          request,
-          scope || ids.length || key.includes("todo el despacho") ? docs : [],
-          scope || key.includes("todo el despacho") ? tasks : [],
-          [
-            ...remembered,
-            p.instructions || "",
-            ...history
-              .slice(0, -4)
-              .slice(-40)
-              .map((m) => m.q + " · " + m.a.slice(0, 240)),
-          ],
-          history,
-          controller.signal,
-          status,
-        );
-        message.generated = true;
-      } catch (e) {
-        if (timer.current !== controller) return;
-        if (controller.signal.aborted && mounted.current) wait(undefined);
-        if (!controller.signal.aborted) {
-          wait(undefined);
-          if (mounted.current)
-            fail(
-              (e instanceof Error
-                ? e.message
-                : "No se pudo completar la consulta.") +
-                " Conservamos tu consulta. Inténtalo de nuevo.",
-            );
-          else toast("Objetivo interrumpido. Inténtalo de nuevo.");
+    const edits =
+      learned || remember || schedule || operation || goal
+        ? []
+        : proposeEdits(question, docs);
+    const work = async (
+      emit: (body: Body) => void,
+    ): Promise<Outcome | undefined> => {
+      let message: Message;
+      if (/^olvida (?:que |mi preferencia )?/.test(key)) {
+        const term = key
+          .replace(/^olvida (?:que |mi preferencia )?/, "")
+          .trim();
+        const matches = remembered.filter((n) => fold(n).includes(term));
+        if (term.length < 3 || matches.length !== 1) {
+          fail("Especifica una única nota guardada para olvidarla.");
+          return;
         }
+        prefs({
+          ["notes-" + scope]: JSON.stringify(
+            remembered.filter((n) => n !== matches[0]),
+          ),
+        });
+        message = {
+          q: question,
+          a: "Nota eliminada de la memoria.",
+          steps: ["Actualizar memoria"],
+        };
+      } else if (operation && !last) {
+        fail("Abre Programaciones para elegir la tarea que quieres cambiar.");
         return;
-      } finally {
-        release?.();
-        if (timer.current === controller) background.current = false;
-      }
-      if (timer.current !== controller) return;
-      if (controller.signal.aborted) {
-        if (mounted.current) wait(undefined);
-        return;
-      }
-      if (mounted.current) wait(undefined);
-      if (
-        (current && !isCurrent(current)) ||
-        (get(scope) && !isCurrent(get(scope)!)) ||
-        docs.some((doc) => !isCurrent(doc))
-      ) {
-        const notice =
-          "La conversación o sus fuentes cambiaron. Revisa el contexto y vuelve a enviar.";
-        if (mounted.current) fail(notice);
-        else toast(notice);
-        return;
-      }
-    } else if (goal || /agenda|pendientes|vencimientos/.test(key)) {
-      message = {
-        q: question,
-        a: report(request, docs, tasks, remembered),
-        steps: [
-          "Leer " + docs.length + " documentos",
-          "Comprobar agenda",
-          "Preparar informe",
-        ],
-      };
-    } else {
-      message = answer(request, docs, tasks, get(scope));
-      message.steps = [
-        "Buscar en " + docs.length + " documentos",
-        "Contrastar la cita",
-      ];
-      if (remembered.length && message.a.startsWith("No encontr")) {
-        const related = remembered.filter((n) =>
-          key.split(/\s+/).some((w) => w.length > 4 && fold(n).includes(w)),
+      } else if (operation && last) {
+        if (
+          last.seen &&
+          !/^(pausa|cancela|deten|suspende|reactiva|reanuda)/.test(key)
+        ) {
+          fail(
+            "Esta regla responde a documentos nuevos. Puedes pausarla o reanudarla.",
+          );
+          return;
+        }
+        if (
+          schedule?.next &&
+          last.repeat === "Semanal" &&
+          schedule.repeat === "Una vez" &&
+          !/lunes|martes|miercoles|jueves|viernes|sabado|domingo|manana|hoy|una vez/.test(
+            key,
+          )
+        ) {
+          const d = new Date(last.next);
+          d.setHours(
+            Number(schedule.next.slice(11, 13)),
+            Number(schedule.next.slice(14, 16)),
+          );
+          while (d <= new Date()) d.setDate(d.getDate() + 7);
+          schedule.next = day(0, d) + "T" + schedule.next.slice(11);
+        }
+        const patch = /^(cancela|pausa|deten|suspende)/.test(key)
+          ? { paused: true }
+          : /^(reactiva|reanuda)/.test(key)
+            ? { paused: false }
+            : /^ejecuta/.test(key)
+              ? { manual: true }
+              : schedule?.next
+                ? {
+                    ...schedule,
+                    repeat:
+                      schedule.repeat === "Una vez" &&
+                      last.repeat !== "Una vez" &&
+                      !/una vez/.test(key)
+                        ? last.repeat
+                        : schedule.repeat,
+                    paused: false,
+                  }
+                : undefined;
+        if (!patch) {
+          fail("Indica la nueva fecha y hora.");
+          return;
+        }
+        persist(plan.map((j) => (j.id === last.id ? { ...j, ...patch } : j)));
+        message = { q: question, a: "Programación actualizada", job: last.id };
+      } else if (schedule && !remember) {
+        if (unassigned && !ids.length) {
+          fail("Adjunta un documento para programar el informe.");
+          return;
+        }
+        if (!schedule.next) {
+          fail(
+            "¿Cuándo? Añade una hora y una fecha futura, por ejemplo «mañana a las 9».",
+          );
+          area.current?.focus();
+          return;
+        }
+        const reference = history.findLast((m) => !m.job);
+        const task =
+          reference &&
+          /programalo|repitelo|hazlo|lo mismo|ese informe|este informe|^cada /.test(
+            key,
+          )
+            ? reference.recipe || reference.q
+            : question;
+        const existing = plan.find(
+          (j) =>
+            j.goal === task &&
+            JSON.stringify(j.ids) === JSON.stringify(ids) &&
+            j.next === schedule.next &&
+            j.matter === scope &&
+            j.repeat === schedule.repeat &&
+            !j.paused,
         );
-        if (related.length)
-          message = {
-            q: question,
-            a: related.join("\n"),
-            steps: ["Consultar memoria"],
-          };
-      }
-      if (p.tone === "Conciso")
-        message.a = message.a.split("\n\n").slice(0, 2).join("\n\n");
-    }
-    message.q = question;
-    message.scope = scope;
-    message.key = "reply-" + crypto.randomUUID();
-    if (
-      !message.job &&
-      !remember &&
-      !message.tasks &&
-      !message.recall &&
-      !managed &&
-      !message.ui &&
-      ui
-    ) {
-      if (
-        ui.kind === "table" ||
-        ui.kind === "timeline" ||
-        ui.kind === "checklist"
+        const j = existing || {
+          id: crypto.randomUUID(),
+          matter: scope,
+          goal: task,
+          reminder: /recuerdame|avisame|notificame|recordatorio|alertame/.test(
+            key,
+          ),
+          seen:
+            schedule.repeat === "Documento nuevo"
+              ? list("doc").map((d) => d.id)
+              : undefined,
+          chat: item.id,
+          ids,
+          ...schedule,
+        };
+        if (!existing) persist([j, ...plan]);
+        message = {
+          q: question,
+          job: j.id,
+          a: j.goal + " · " + j.next,
+          steps: [
+            existing
+              ? "Programación existente"
+              : "Programación guardada en este navegador",
+          ],
+        };
+      } else if (
+        /(busca|recupera|encuentra|retoma|recuerda).*(conversacion|sesion|hablamos|chat)/.test(
+          key,
+        )
       ) {
-        delete message.source;
-        delete message.quote;
-        delete message.sourceText;
+        const terms = key
+          .split(/\W+/)
+          .filter(
+            (w) =>
+              w.length > 3 &&
+              !/^(busca|recupera|encuentra|retoma|conversacion|sesion|hablamos|chat|sobre|donde|anterior|recuerda)/.test(
+                w,
+              ),
+          );
+        const matches = (studio ? threads : list("chat"))
+          .filter(
+            (c) =>
+              c.id !== chatId &&
+              (!scope || scope === c.matter) &&
+              terms.every((w) =>
+                fold(c.name + " " + JSON.stringify(c.messages)).includes(w),
+              ),
+          )
+          .slice(0, 6);
+        message = {
+          q: question,
+          a: matches.length
+            ? matches.map((m) => m.name).join("\n")
+            : "Sin conversaciones coincidentes.",
+          recall: matches.length ? matches.map((m) => m.id) : undefined,
+        };
+      } else if (!goal && calendar && !ui) {
+        const date = key.includes("manana")
+          ? day(1)
+          : key.includes("hoy")
+            ? day()
+            : undefined;
+        const results = tasks.filter(
+          (t) =>
+            (!date || t.date?.startsWith(date)) &&
+            (!/pendiente|vence/.test(key) || t.status !== "Hecha"),
+        );
+        message = {
+          q: question,
+          a:
+            results.map((t) => t.name + " · " + t.date).join("\n") ||
+            "Sin tareas",
+          tasks: results.map((t) => t.id),
+          steps: ["Consultar agenda"],
+        };
+      } else if (remember) {
+        prefs({
+          ["notes-" + scope]: JSON.stringify([
+            ...new Set([...remembered, remember[1]]),
+          ]),
+        });
+        message = {
+          q: question,
+          a:
+            "Guardado en la memoria de " +
+            (get(scope)?.name || "este despacho") +
+            ".",
+          steps: ["Guardar nota"],
+        };
+      } else if (/que recuerdas|mis notas|mi memoria/.test(key)) {
+        message = {
+          q: question,
+          a: remembered.join("\n") || "Sin notas en este ámbito.",
+          steps: ["Consultar memoria"],
+        };
+      } else if (edits.length) {
+        const doc = docs.find((d) => d.id === edits[0].docId)!;
+        const around = contextOf(doc.text, edits[0].before);
+        message = {
+          q: question,
+          a:
+            edits.length === 1
+              ? "Propongo un cambio en «" +
+                doc.name +
+                "». Revisa la comparación y decide si aplicarlo."
+              : "Propongo " +
+                edits.length +
+                " cambios. Revisa cada comparación y decide si aplicarlos.",
+          steps: [
+            "Buscar en " + docs.length + " documentos",
+            "Preparar cambios propuestos",
+          ],
+          source: doc.id,
+          quote: (
+            (around?.head ?? "") +
+            edits[0].before +
+            (around?.tail ?? "")
+          ).trim(),
+          sourceText: doc.text,
+          revision: doc.versions?.length || 0,
+          proposals: edits.map((edit, i) => ({
+            proposalId: "p" + (i + 1),
+            ...edit,
+          })),
+        };
+      } else if (managed) {
+        background.current = goal;
+        fetching.current = true;
+        const release = goal ? trackGoal(question, controller) : undefined;
+        let step = "";
+        let count = 0;
+        const begin = (label: string, kind: "read" | "tool" | "reasoning") => {
+          if (step) emit({ type: "step_done", stepId: step, ok: true });
+          step = "w" + ++count;
+          emit({ type: "step_start", stepId: step, kind, label });
+        };
+        begin("Analizar el objetivo", "reasoning");
+        try {
+          message = await infer(
+            request,
+            scope || ids.length || key.includes("todo el despacho") ? docs : [],
+            scope || key.includes("todo el despacho") ? tasks : [],
+            [
+              ...remembered,
+              p.instructions || "",
+              ...history
+                .slice(0, -4)
+                .slice(-40)
+                .map((m) => m.q + " · " + m.a.slice(0, 240)),
+            ],
+            history,
+            controller.signal,
+            (label) =>
+              begin(
+                label.replace("Consultando", "Consultar"),
+                label.includes("documentos") ? "read" : "tool",
+              ),
+          );
+          message.generated = true;
+          message.steps = ["Analizar el objetivo", ...(message.steps ?? [])];
+          if (step) emit({ type: "step_done", stepId: step, ok: true });
+        } finally {
+          release?.();
+          fetching.current = false;
+          if (timer.current === controller) background.current = false;
+        }
+        if (timer.current !== controller || controller.signal.aborted) return;
+        if (
+          (current && !isCurrent(current)) ||
+          (get(scope) && !isCurrent(get(scope)!)) ||
+          docs.some((doc) => !isCurrent(doc))
+        ) {
+          const notice =
+            "La conversación o sus fuentes cambiaron. Revisa el contexto y vuelve a enviar.";
+          if (mounted.current) fail(notice);
+          else toast(notice);
+          return;
+        }
+      } else if (goal || /agenda|pendientes|vencimientos/.test(key)) {
+        message = {
+          q: question,
+          a: report(request, docs, tasks, remembered),
+          steps: [
+            "Leer " + docs.length + " documentos",
+            "Comprobar agenda",
+            "Preparar informe",
+          ],
+        };
+      } else {
+        message = answer(request, docs, tasks, get(scope), ids.length > 0);
         message.steps = [
-          "Revisar " + docs.length + " documentos",
-          "Organizar resultados",
+          "Buscar en " + docs.length + " documentos",
+          "Contrastar la cita",
         ];
+        if (remembered.length && message.a.startsWith("No encontr")) {
+          const related = remembered.filter((n) =>
+            key.split(/\s+/).some((w) => w.length > 4 && fold(n).includes(w)),
+          );
+          if (related.length)
+            message = {
+              q: question,
+              a: related.join("\n"),
+              steps: ["Consultar memoria"],
+            };
+        }
+        if (p.tone === "Conciso")
+          message.a = message.a.split("\n\n").slice(0, 2).join("\n\n");
       }
-      message.ui = ui;
-      message.a = ui.rows.map((r) => r.join(" · ")).join("\n");
-    }
-    if (learned)
-      message.steps = [
-        ...(message.steps || []),
-        "Aplicar skill · " + learned.name,
-      ];
-    if (!studio && !current && !scope && !ids.length && message.source)
-      message.scope = get(message.source)?.matter || scope;
-    if (!studio && mounted.current) setMatter(message.scope || "");
-    if (
-      goal &&
-      !message.job &&
-      !remember &&
-      !/que recuerdas|mis notas|mi memoria/.test(key)
-    ) {
-      const title =
-        follow && get(scope) ? get(scope)!.name : question.slice(0, 58);
-      message.recipe = follow
-        ? "Informe · " + title + " — " + prior.q
-        : question;
-      const doc = row("doc", "Informe · " + title, {
-        matter: scope,
-        text: message.a,
-        type: "agent-report",
-      });
-      save(doc, "Informe preparado", mounted.current);
-      message.artifact = doc.id;
-    }
-    if (!retry) {
-      if (sessionStorage.getItem(draftKey)?.trim() === question.trim()) {
-        sessionStorage.removeItem(draftKey);
-        sessionStorage.removeItem(contextKey);
+      message.q = question;
+      message.scope = scope;
+      message.key = "reply-" + crypto.randomUUID();
+      if (
+        !message.job &&
+        !remember &&
+        !message.tasks &&
+        !message.recall &&
+        !managed &&
+        !message.ui &&
+        ui
+      ) {
+        if (
+          ui.kind === "table" ||
+          ui.kind === "timeline" ||
+          ui.kind === "checklist"
+        ) {
+          delete message.source;
+          delete message.quote;
+          delete message.sourceText;
+          message.steps = [
+            "Revisar " + docs.length + " documentos",
+            "Organizar resultados",
+          ];
+        }
+        message.ui = ui;
+        message.a = ui.rows.map((r) => r.join(" · ")).join("\n");
       }
-      write("");
+      if (learned)
+        message.steps = [
+          ...(message.steps || []),
+          "Aplicar skill · " + learned.name,
+        ];
+      if (!studio && !current && !scope && !ids.length && message.source)
+        message.scope = get(message.source)?.matter || scope;
+      if (!studio && mounted.current) setMatter(message.scope || "");
+      if (
+        goal &&
+        !message.job &&
+        !remember &&
+        !/que recuerdas|mis notas|mi memoria/.test(key)
+      ) {
+        const title =
+          follow && get(scope) ? get(scope)!.name : question.slice(0, 58);
+        message.recipe = follow
+          ? "Informe · " + title + " — " + prior.q
+          : question;
+        const doc = row("doc", "Informe · " + title, {
+          matter: scope,
+          text: message.a,
+          type: "agent-report",
+        });
+        save(doc, "Informe preparado", mounted.current);
+        message.artifact = doc.id;
+      }
+      message.citations = legacyCitation(message, get(message.source));
+      if (!retry) {
+        if (sessionStorage.getItem(draftKey)?.trim() === question.trim()) {
+          sessionStorage.removeItem(draftKey);
+          sessionStorage.removeItem(contextKey);
+        }
+        write("");
+      }
+      // The live row and the saved message share one key, so React keeps the node.
+      message.key = replyKey;
+      holder.message = message;
+      return { message };
+    };
+    const turn = await play(replyKey, controller, question, holder, work);
+    if (mounted.current && timer.current === controller) {
+      if (turn.phase === "error" || (turn.phase === "stopped" && !turn.text))
+        setLive(undefined);
     }
+    if (turn.phase === "error") {
+      // A refusal already told the user why; a failure keeps the question.
+      if (turn.error)
+        if (mounted.current)
+          fail(
+            turn.error.message +
+              " Conservamos tu consulta. Inténtalo de nuevo.",
+          );
+        else toast("Objetivo interrumpido. Inténtalo de nuevo.");
+      return;
+    }
+    const produced = holder.message;
+    if (turn.phase === "awaiting_input" || !produced) return;
+    if (!turn.text && turn.phase === "stopped") {
+      if (mounted.current && !retry) {
+        write((now) => now || question);
+        if (!sessionStorage.getItem(draftKey))
+          sessionStorage.setItem(draftKey, question);
+      }
+      return;
+    }
+    const whole = turn.phase === "complete";
+    const saved: Message = {
+      ...produced,
+      a: whole ? produced.a : turn.text,
+      ...(whole
+        ? {}
+        : {
+            stopped: true,
+            source: undefined,
+            quote: undefined,
+            sourceText: undefined,
+            revision: undefined,
+          }),
+      citations: turn.citations.length ? turn.citations : undefined,
+      proposals: turn.proposals.length
+        ? turn.proposals.map(({ state, ...proposal }) =>
+            state === "pending" ? proposal : { ...proposal, state },
+          )
+        : undefined,
+    };
+    const earlier = item === current ? item.messages || [] : [];
+    const at = replace ? earlier.indexOf(replace) : -1;
     save(
       {
         ...item,
-        messages: [...(item === current ? item.messages || [] : []), message],
-        matter: studio ? matter : message.scope,
+        messages:
+          at < 0
+            ? [...earlier, saved]
+            : earlier.map((m, i) => (i === at ? saved : m)),
+        matter: studio ? matter : saved.scope,
         ids,
         tag:
           current?.tag === "Secundario"
@@ -832,7 +1040,7 @@ export function Chat({
     if (studio) setDraftKey("draft:" + item.id);
     if (!embedded && item !== current) visit(item);
   }
-  function applyTool(d: Item) {
+  function applyTool(d: Item, base = q) {
     show("");
     if (d.tag === "Tabular") {
       const r = row("review", d.name, {
@@ -844,20 +1052,192 @@ export function Chat({
       visit(r);
       return;
     }
-    const next = [d.text || d.name, q].filter(Boolean).join("\n\n");
+    const next = [d.text || d.name, base].filter(Boolean).join("\n\n");
     write(next);
     sessionStorage.setItem(draftKey, next);
     area.current?.focus();
   }
-  const cited = all.find((doc) => doc.id === source?.source);
-  const quote = source?.quote || "";
-  const citedText =
-    source?.sourceText ??
-    (source?.revision !== undefined &&
-    source.revision !== (cited?.versions?.length || 0)
-      ? cited?.versions?.[source.revision]?.text
-      : cited?.text) ??
-    "";
+  const citationsOf = (m: Message) =>
+    m.citations ?? legacyCitation(m, get(m.source));
+  function sourceView(m: Message, c: StoredCitation): SourceView {
+    const doc = get(c.docId);
+    if (!doc) return { name: "Documento no disponible", label: 1 };
+    const exact = m.source === c.docId && m.revision !== undefined;
+    return {
+      name: doc.name,
+      label: exact ? m.revision! + 1 : versionOf(doc, c.version).label,
+    };
+  }
+  function panelOf(m: Message, c: StoredCitation): PanelSource {
+    const doc = get(c.docId);
+    const text =
+      c.text ??
+      (m.source === c.docId ? m.sourceText : undefined) ??
+      (doc ? versionOf(doc, c.version).text : "");
+    const found = verifyQuote(text, c.quote);
+    return {
+      docId: c.docId,
+      ...sourceView(m, c),
+      text,
+      verified: c.verified && found.verified,
+      quote: found.range
+        ? text.slice(found.range.from, found.range.to)
+        : c.quote,
+    };
+  }
+  function openSource(m: Message, i: number) {
+    const all = citationsOf(m);
+    const cite = all[i];
+    if (get(cite.docId)?.kind === "task") return visit(get(cite.docId)!);
+    // Tasks open in their own view; the panel steps through documents.
+    const docs = all.filter((c) => get(c.docId)?.kind !== "task");
+    view({ items: docs.map((c) => panelOf(m, c)), index: docs.indexOf(cite) });
+  }
+  function proposalView(proposal: TurnProposal): ProposalView {
+    const doc = get(proposal.docId);
+    return {
+      name: doc?.name ?? "Documento no disponible",
+      ...contextOf(doc?.text, proposal.before),
+      canApply: doc?.kind === "doc" && !doc.trash && p.role !== "Lector",
+    };
+  }
+  function viewProposal(proposal: TurnProposal) {
+    const doc = get(proposal.docId);
+    if (doc?.kind !== "doc") return;
+    view({
+      items: [
+        {
+          docId: doc.id,
+          name: doc.name,
+          text: doc.text ?? "",
+          quote: proposal.before,
+          verified: (doc.text ?? "").includes(proposal.before),
+          label: (doc.versions?.length ?? 0) + 1,
+        },
+      ],
+      index: 0,
+    });
+  }
+  /** Accepting writes the change into the document; both outcomes are remembered. */
+  function decide(
+    m: Message | undefined,
+    action: "accept" | "reject",
+    only?: string,
+  ) {
+    if (!m || !current) return;
+    const open = (m.proposals ?? []).filter(
+      (pr) => !pr.state && (!only || pr.proposalId === only),
+    );
+    const done = new Map<string, "accepted" | "rejected">();
+    if (action === "reject")
+      for (const pr of open) done.set(pr.proposalId, "rejected");
+    else {
+      const edited = new Map<string, Item>();
+      for (const pr of open) {
+        const doc = edited.get(pr.docId) ?? get(pr.docId);
+        const next = doc?.kind === "doc" && applyEdit(doc, pr.before, pr.after);
+        if (!doc || !next) {
+          toast("El texto cambió. Abre el documento para revisar este cambio.");
+          continue;
+        }
+        edited.set(pr.docId, {
+          ...doc,
+          text: next.text,
+          json: next.json ?? doc.json,
+        });
+        done.set(pr.proposalId, "accepted");
+      }
+      for (const [id, doc] of edited) {
+        const before = get(id);
+        if (before?.kind !== "doc") continue;
+        update(
+          id,
+          {
+            text: doc.text,
+            json: doc.json,
+            // The replaced text keeps the version the citations point to.
+            versions: [
+              ...(before.versions ?? []),
+              {
+                name: before.name,
+                text: before.text ?? "",
+                json: before.json,
+                paper: before.paper,
+                at: before.at,
+                author: p.name,
+                label: "Antes del cambio del agente",
+              },
+            ],
+          },
+          "Cambio del agente aplicado",
+        );
+      }
+    }
+    if (!done.size) return;
+    save(
+      {
+        ...current,
+        messages: (current.messages ?? []).map((x) =>
+          x === m
+            ? {
+                ...x,
+                proposals: x.proposals?.map((pr) =>
+                  done.has(pr.proposalId)
+                    ? { ...pr, state: done.get(pr.proposalId) }
+                    : pr,
+                ),
+              }
+            : x,
+        ),
+      },
+      "",
+      true,
+    );
+  }
+  const scopeLocked = !!chatId || !!initial || (!!ids.length && !missingMatter);
+  const scopeWhy =
+    chatId || initial
+      ? "El expediente queda fijo mientras dure la conversación, para que cada respuesta use sus propias fuentes."
+      : "Con fuentes elegidas, la consulta usa su expediente. Quítalas para elegir otro.";
+  const slash = !studio ? slashToken(q, caret) : undefined;
+  const slashItems: SlashItem[] =
+    slash && slash.from !== slashClosed
+      ? [
+          ...intents.map((intent) => ({
+            id: intent.label,
+            label: intent.label,
+            hint: "Acción",
+            run: () => insertLead(intent.lead),
+          })),
+          ...list("tool").map((tool) => ({
+            id: tool.id,
+            label: tool.name,
+            hint: "Skill",
+            run: () => applyTool(tool, withoutToken()),
+          })),
+        ]
+          .filter((item) => fold(item.label).includes(fold(slash.query)))
+          .slice(0, 8)
+      : [];
+  const slashOpen = slashItems.length > 0;
+  const slashActive = Math.min(slashPick, slashItems.length - 1);
+  function withoutToken() {
+    return slash ? q.slice(0, slash.from) + q.slice(caret) : q;
+  }
+  function insertLead(lead: string) {
+    const next =
+      withoutToken().slice(0, slash?.from ?? 0) +
+      lead +
+      withoutToken().slice(slash?.from ?? 0);
+    const at = (slash?.from ?? 0) + lead.length;
+    write(next);
+    sessionStorage.setItem(draftKey, next);
+    setCaret(at);
+    requestAnimationFrame(() => {
+      area.current?.focus();
+      area.current?.setSelectionRange(at, at);
+    });
+  }
   const sheetKey = JSON.stringify([chatId, matter]);
   const [sheets, setSheets] = useState<
     Record<string, { title: string; text: string; open: boolean }>
@@ -1085,139 +1465,202 @@ export function Chat({
             </div>
           )
         ) : (
-          <div className="messages">
-            {[...messages, ...(pending ? [pending] : [])].map((msg, i) => (
-              <div key={i} className="stack turn">
-                <div className="question pre">{msg.q}</div>
-                <div className="answer">
-                  <b className="start answerWho">
-                    <Brand />
-                    Galeeuz
-                    {msg.generated && (
-                      <small>
-                        {msg.source
-                          ? "Respuesta generada · Verifica la cita"
-                          : "Respuesta generada sin cita verificada"}
-                      </small>
-                    )}
-                  </b>
-                  {msg === pending ? (
-                    <div role="status" className="working">
-                      <Orb />
-                      {msg.a}
-                    </div>
-                  ) : (
-                    <Response
-                      msg={msg}
-                      identity={msg.key || "reply-" + chatId + "-" + i}
-                    />
-                  )}
-                  {msg.steps?.length ? (
-                    <details>
-                      <summary>Actividad · {msg.steps.length} pasos</summary>
-                      {msg.steps.map((v, j) => (
-                        <small key={j}>{v}</small>
-                      ))}
-                    </details>
-                  ) : null}
-
-                  {msg !== pending && (
-                    <>
-                      <div className="flex">
-                        {msg.source && (
-                          <Btn
-                            className="source"
-                            onClick={() => {
-                              if (get(msg.source)?.kind === "task")
-                                visit(get(msg.source)!);
-                              else if (
-                                onQuote &&
-                                document &&
-                                msg.source === document.id &&
-                                msg.sourceText !== undefined &&
-                                msg.sourceText === document.text &&
-                                msg.revision ===
-                                  (document.versions?.length || 0)
-                              )
-                                onQuote(msg.quote || "");
-                              else view(msg);
-                            }}
-                          >
-                            <BookOpen />
-                            {get(msg.source)?.name} · {(msg.revision || 0) + 1}
-                          </Btn>
+          <div className="messages" ref={scroller}>
+            {[
+              ...messages.map((msg, i) => ({
+                msg,
+                key: msg.key || "m" + i,
+                i,
+              })),
+            ]
+              .concat(
+                live &&
+                  !messages.some((m, i) => (m.key || "m" + i) === live.key)
+                  ? [{ msg: undefined!, key: live.key, i: messages.length }]
+                  : [],
+              )
+              .map(({ msg, key, i }) => {
+                const here = live?.key === key ? live : undefined;
+                const rerun = here?.turn.phase === "running";
+                const shown = rerun || !msg ? here?.message : msg;
+                const turn = here
+                  ? {
+                      ...here.turn,
+                      proposals:
+                        msg && !rerun
+                          ? turnOf(msg).proposals
+                          : here.turn.proposals,
+                    }
+                  : turnOf(msg!, legacyCitation(msg!, get(msg!.source)));
+                const special =
+                  shown &&
+                  (shown.job ||
+                    shown.tasks ||
+                    shown.recall ||
+                    shown.ui ||
+                    shown.artifact);
+                const last = i === messages.length - 1 && !!msg;
+                return (
+                  <div key={key} className="stack turn">
+                    <div className="question pre">{turn.question}</div>
+                    <div className="answer">
+                      <b className="start answerWho">
+                        <Brand />
+                        Galeeuz
+                        {shown?.generated && (
+                          <small>
+                            {shown.source
+                              ? "Respuesta generada · Verifica la cita"
+                              : "Respuesta generada sin cita verificada"}
+                          </small>
                         )}
-                      </div>
-                      {!msg.job && !msg.tasks && !msg.recall && (
-                        <div className="flex">
-                          <Btn
-                            label="Copiar respuesta"
-                            onClick={() => copy(msg.a)}
-                          >
-                            <Copy />
-                          </Btn>
-                          <Btn
-                            label="Reintentar"
-                            disabled={!!pending}
-                            onClick={() => ask(msg.q, msg.scope, true)}
-                          >
-                            <RotateCcw />
-                          </Btn>
-                          {!embedded &&
-                            !studio &&
-                            !msg.artifact &&
-                            (msg.scope ?? matter) === matter && (
-                              <Btn onClick={() => openSheet(msg)}>
-                                {sheet
-                                  ? "Añadir al borrador"
-                                  : "Redactar en paralelo"}
-                              </Btn>
-                            )}
-                          {!sheet && !msg.artifact && (
-                            <Btn
-                              onClick={() => {
-                                const d = row(
-                                  "doc",
-                                  "Borrador · " + msg.q.slice(0, 35),
-                                  { matter: msg.scope ?? matter, text: msg.a },
-                                );
-                                save(d, "Borrador creado");
-                                visit(d);
-                              }}
-                            >
-                              <FilePenLine />
-                              Crear borrador
-                            </Btn>
-                          )}
-                        </div>
+                      </b>
+                      {!special && shown?.scope && get(shown.scope) && (
+                        <Btn
+                          className="start trail"
+                          onClick={() => inspect("case", shown.scope)}
+                        >
+                          {get(shown.scope)?.name}
+                          <ChevronRight />
+                        </Btn>
                       )}
-                    </>
-                  )}
-                </div>
-              </div>
-            ))}
-            <div ref={end} />
+                      <AgentTurn
+                        turn={turn}
+                        animate={!!here}
+                        special={
+                          special && shown ? (
+                            <Response
+                              msg={shown}
+                              identity={
+                                shown.key || "reply-" + chatId + "-" + i
+                              }
+                            />
+                          ) : undefined
+                        }
+                        source={(c) => sourceView(shown!, c)}
+                        openSource={(n) => msg && openSource(msg, n)}
+                        proposal={proposalView}
+                        decide={(proposal, action) =>
+                          decide(msg, action, proposal.proposalId)
+                        }
+                        decideAll={(action) => decide(msg, action)}
+                        viewProposal={viewProposal}
+                        choose={(label) => {
+                          const matterId =
+                            choices.current[
+                              turn.ask?.choices?.indexOf(label) ?? -1
+                            ];
+                          if (matterId) ask(turn.question, matterId);
+                        }}
+                        actions={
+                          msg &&
+                          !msg.job &&
+                          !msg.tasks &&
+                          !msg.recall && (
+                            <>
+                              <IconAction
+                                label="Copiar respuesta"
+                                onClick={() => copy(msg.a)}
+                              >
+                                <Copy />
+                              </IconAction>
+                              {last && (
+                                <IconAction
+                                  label={
+                                    msg.stopped
+                                      ? "Reintentar"
+                                      : "Regenerar respuesta"
+                                  }
+                                  disabled={!!pending}
+                                  onClick={() =>
+                                    ask(msg.q, msg.scope, true, msg)
+                                  }
+                                >
+                                  <RefreshCw />
+                                </IconAction>
+                              )}
+                              {!embedded &&
+                                !studio &&
+                                !msg.artifact &&
+                                (msg.scope ?? matter) === matter && (
+                                  <IconAction
+                                    label={
+                                      sheet
+                                        ? "Añadir al borrador"
+                                        : "Redactar en paralelo"
+                                    }
+                                    onClick={() => openSheet(msg)}
+                                  >
+                                    <PanelRight />
+                                  </IconAction>
+                                )}
+                              {!sheet && !msg.artifact && (
+                                <IconAction
+                                  label="Crear borrador"
+                                  onClick={() => {
+                                    const d = row(
+                                      "doc",
+                                      "Borrador · " + msg.q.slice(0, 35),
+                                      {
+                                        matter: msg.scope ?? matter,
+                                        text: msg.a,
+                                      },
+                                    );
+                                    save(d, "Borrador creado");
+                                    visit(d);
+                                  }}
+                                >
+                                  <FilePenLine />
+                                </IconAction>
+                              )}
+                            </>
+                          )
+                        }
+                      />
+                    </div>
+                  </div>
+                );
+              })}
           </div>
         )}
         <div className="composeArea" hidden={readingPassage}>
-          {!editing && (!studio || expanded) && choices.length > 0 && (
-            <div className="actionBox stack">
-              <b>¿A qué asunto te refieres?</b>
-              {choices.map((id) => (
-                <Btn className="outline" key={id} onClick={() => ask(q, id)}>
-                  {get(id)?.name} · {get(id)?.folio}
-                </Btn>
-              ))}
-            </div>
+          {away && !fresh && (
+            <button
+              type="button"
+              className="jumpEnd"
+              onClick={() => jump(true)}
+            >
+              <ArrowDown aria-hidden="true" />
+              Ir al final
+            </button>
           )}
           {!editing && (!studio || expanded) && error && (
             <p role="alert">{error}</p>
           )}
           <div
             className="composer"
+            data-dragging={dragging || undefined}
+            onDragEnter={(e) => {
+              if (
+                editing ||
+                pending ||
+                !Array.from(e.dataTransfer.types).some(
+                  (t) => t === "Files" || t === "doc",
+                )
+              )
+                return;
+              dragDepth.current++;
+              drag(true);
+            }}
+            onDragLeave={() => {
+              dragDepth.current = Math.max(0, dragDepth.current - 1);
+              if (!dragDepth.current) drag(false);
+            }}
             onDragOver={(e) => e.preventDefault()}
             onDrop={async (e) => {
               e.preventDefault();
+              dragDepth.current = 0;
+              drag(false);
               if (editing || pending) return;
               const id = e.dataTransfer.getData("doc");
               choose([
@@ -1233,6 +1676,7 @@ export function Chat({
               ]);
             }}
           >
+            {dragging && <DropOverlay />}
             {!pending && !embedded && !studio && (
               <div className="agentContext">
                 {invalidScope && (
@@ -1244,18 +1688,21 @@ export function Chat({
                     </Btn>
                   </div>
                 )}
-                <div className="scopeRow">
-                  <label>
+                <div
+                  className="scopeRow"
+                  data-locked={scopeLocked || undefined}
+                >
+                  <label data-tip={scopeLocked ? scopeWhy : undefined}>
+                    {scopeLocked && <Lock aria-hidden="true" />}
                     <span className="visually-hidden">
                       Alcance de la consulta
                     </span>
                     <select
                       value={matter}
-                      disabled={
-                        !!chatId ||
-                        !!initial ||
-                        (!!ids.length && !missingMatter)
+                      aria-describedby={
+                        scopeLocked ? slashId + "-lock" : undefined
                       }
+                      disabled={scopeLocked}
                       onChange={(e) => {
                         setSourceQuery("");
                         if (missingMatter) choose([]);
@@ -1281,6 +1728,26 @@ export function Chat({
                     <A to={"/cases/" + matter}>
                       Ver expediente <ArrowUpRight />
                     </A>
+                  )}
+                  {scopeLocked && (
+                    <>
+                      <span id={slashId + "-lock"} className="visually-hidden">
+                        {scopeWhy}
+                      </span>
+                      <button
+                        type="button"
+                        className="scopeChange"
+                        onClick={() =>
+                          chatId || initial
+                            ? go("/assistant/new/" + crypto.randomUUID())
+                            : choose([])
+                        }
+                      >
+                        {chatId || initial
+                          ? "Nueva conversación para cambiar de expediente"
+                          : "Quitar fuentes para cambiar de expediente"}
+                      </button>
+                    </>
                   )}
                 </div>
                 <details className="sourceShelf">
@@ -1348,19 +1815,19 @@ export function Chat({
             {studio && !editing && !expanded && <Brand />}
             {revision?.header}
             {!editing && (!studio || expanded) && selected.length > 0 && (
-              <div className="flex">
-                {selected.map((d) => (
-                  <Btn
-                    key={d.id}
-                    className="pill"
-                    disabled={!!pending}
-                    onClick={() => choose(ids.filter((x) => x !== d.id))}
-                  >
-                    {d.name}
-                    <X />
-                  </Btn>
-                ))}
-              </div>
+              <Attachments
+                files={selected}
+                disabled={!!pending}
+                remove={(id) => choose(ids.filter((x) => x !== id))}
+              />
+            )}
+            {!revision && slashOpen && (
+              <SlashMenu
+                id={slashId}
+                items={slashItems}
+                active={slashActive}
+                choose={(item) => item.run()}
+              />
             )}
             <textarea
               readOnly={revision ? revision.busy : !!pending}
@@ -1385,19 +1852,55 @@ export function Chat({
                 if (studio && !editing) expand(true);
               }}
               value={revision?.value ?? q}
+              role={!revision && slashOpen ? "combobox" : undefined}
+              aria-expanded={!revision && slashOpen ? true : undefined}
+              aria-controls={!revision && slashOpen ? slashId : undefined}
+              aria-activedescendant={
+                !revision && slashOpen ? slashId + "-" + slashActive : undefined
+              }
+              onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
               onChange={(e) => {
                 if (revision) return revision.change(e.target.value);
                 clarify([]);
                 fail("");
                 write(e.target.value);
+                setCaret(e.target.selectionStart);
+                pickSlash(0);
+                closeSlash(-1);
                 sessionStorage.setItem(draftKey, e.target.value);
               }}
               onKeyDown={(e) => {
+                // Safari reports 229 for the Enter that confirms an IME phrase.
+                const composing =
+                  e.nativeEvent.isComposing || e.keyCode === 229;
+                if (!revision && slashOpen && !composing) {
+                  const step =
+                    e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
+                  if (step) {
+                    e.preventDefault();
+                    pickSlash(
+                      (slashActive + step + slashItems.length) %
+                        slashItems.length,
+                    );
+                    return;
+                  }
+                  if (e.key === "Enter" || e.key === "Tab") {
+                    e.preventDefault();
+                    slashItems[slashActive].run();
+                    return;
+                  }
+                  if (e.key === "Escape") {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    closeSlash(slash!.from);
+                    return;
+                  }
+                }
                 if (
                   e.key === "Enter" &&
                   (!revision?.reviewing || e.ctrlKey || e.metaKey) &&
                   !e.shiftKey &&
-                  !e.nativeEvent.isComposing
+                  !composing
                 ) {
                   e.preventDefault();
                   if (revision) {
@@ -1456,14 +1959,9 @@ export function Chat({
                     className="send primary"
                     disabled={!pending && (!q.trim() || invalidScope)}
                     onClick={() => {
-                      if (pending) {
-                        timer.current?.abort();
-                        if (!q) {
-                          write(pending.q);
-                          sessionStorage.setItem(draftKey, pending.q);
-                        }
-                        wait(undefined);
-                      } else ask(q);
+                      // Stopping keeps what was written; with nothing yet, the question returns to the field.
+                      if (pending) timer.current?.abort();
+                      else ask(q);
                     }}
                   >
                     {pending ? <Square /> : <ArrowUp />}
@@ -1475,17 +1973,7 @@ export function Chat({
         </div>
         {fresh && !embedded && !studio && !q && (
           <div className="agentIntents">
-            {[
-              [
-                "Analizar",
-                "Identifica las obligaciones, los plazos y las cláusulas que los sustentan en ",
-              ],
-              [
-                "Comparar",
-                "Compara las diferencias de alcance, plazo y responsabilidad entre ",
-              ],
-              ["Redactar", "Prepara un borrador para "],
-            ].map(([label, lead]) => (
+            {intents.map(({ label, lead }) => (
               <Btn
                 key={label}
                 onClick={() => {
@@ -1681,17 +2169,13 @@ export function Chat({
           </Btn>
         </Modal>
       )}
-      {source && cited && (
-        <Modal drawer title={cited.name} exit={() => view(undefined)}>
-          <div className="between">
-            <small>Versión citada · {(source.revision || 0) + 1}</small>
-            <A to={"/studio/" + cited.id}>Abrir documento actual</A>
-          </div>
-          <DocumentReader
-            doc={{ name: cited.name, text: citedText }}
-            quote={quote}
-          />
-        </Modal>
+      {source && (
+        <SourcePanel
+          sources={source.items}
+          index={source.index}
+          go={(index) => view({ ...source, index })}
+          close={() => view(undefined)}
+        />
       )}
     </div>
   );

@@ -99,3 +99,15 @@ export function diffWords(before: string, after: string): Part[] {
   }
   return parts;
 }
+
+/** The line around `before`, split at the passage, to show a change in its sentence. */
+export function contextOf(text: string | undefined, before: string) {
+  const at = text?.indexOf(before) ?? -1;
+  if (!text || at < 0) return undefined;
+  const from = text.lastIndexOf("\n", at) + 1;
+  const to = text.indexOf("\n", at + before.length);
+  return {
+    head: text.slice(from, at),
+    tail: text.slice(at + before.length, to < 0 ? undefined : to),
+  };
+}

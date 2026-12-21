@@ -1,5 +1,5 @@
 // Verifying that a quoted passage exists in the cited version of a document.
-import type { StoredCitation, Version } from "../../contracts";
+import type { Message, StoredCitation, Version } from "../../contracts";
 
 type Range = { from: number; to: number };
 const space = /\s/;
@@ -51,4 +51,26 @@ export function sourceOf(citation: StoredCitation, doc: Source | undefined) {
   const found = versionOf(doc, citation.version);
   const text = citation.text ?? found.text;
   return { ...found, text, ...verifyQuote(text, citation.quote) };
+}
+
+/** Messages saved before citations were stored carry one in their source fields. */
+export function legacyCitation(
+  msg: Pick<Message, "a" | "source" | "quote" | "sourceText" | "revision">,
+  doc: (Source & { id: string; kind: string }) | undefined,
+): StoredCitation[] {
+  if (!doc || !msg.source || !msg.quote) return [];
+  const task = doc.kind !== "doc";
+  const check = task
+    ? { verified: true }
+    : verifyQuote(msg.sourceText, msg.quote);
+  return [
+    {
+      citationId: "c1",
+      docId: doc.id,
+      version: doc.versions?.[msg.revision ?? -1]?.at ?? doc.at ?? 0,
+      quote: msg.quote,
+      ...check,
+      at: msg.a.length,
+    },
+  ];
 }

@@ -8,7 +8,12 @@ async function collect(source: AsyncIterable<AgentEvent>) {
   for await (const item of source) out.push(item);
   return out;
 }
-const base = { turnId: "t", chatId: "c", question: "¿Qué dice?", pace: 0 };
+const base = {
+  turnId: "t",
+  chatId: "c",
+  question: "¿Qué dice?",
+  pace: () => 0,
+};
 
 test("una respuesta local produce el flujo completo y válido", async () => {
   const events = await collect(
@@ -126,7 +131,7 @@ test("detener a mitad del texto conserva lo ya emitido", async () => {
   const long = "palabra ".repeat(200);
   for await (const e of turnEvents({
     ...base,
-    pace: 1,
+    pace: () => 1,
     signal: controller.signal,
     work: async () => ({ message: { q: "", a: long } }),
   })) {

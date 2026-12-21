@@ -1,5 +1,5 @@
 import { expect, test } from "vitest";
-import { verifyQuote, versionOf } from "./citations";
+import { legacyCitation, verifyQuote, versionOf } from "./citations";
 
 const text =
   "Cláusula 4.\nLa renovación será automática salvo aviso por escrito\ncon 30 días de anticipación.";
@@ -40,4 +40,34 @@ test("la versión citada se localiza por su marca y se nombra", () => {
   expect(versionOf(doc, 200)).toEqual({ text: "segunda", label: 2 });
   expect(versionOf(doc, 300)).toEqual({ text: "actual", label: 3 });
   expect(versionOf(doc, 5)).toEqual({ text: "actual", label: 3, stale: true });
+});
+
+test("un mensaje antiguo se lee como una cita verificada contra su texto", () => {
+  const doc = {
+    id: "d",
+    kind: "doc",
+    at: 300,
+    versions: [{ name: "a", text: "x", at: 100 }],
+  };
+  const msg = {
+    a: "Respuesta",
+    source: "d",
+    quote: "La renovación",
+    sourceText: "La renovación es automática",
+    revision: 1,
+  };
+  expect(legacyCitation(msg, doc)).toEqual([
+    expect.objectContaining({
+      docId: "d",
+      version: 300,
+      verified: true,
+      at: 9,
+    }),
+  ]);
+  expect(legacyCitation({ ...msg, revision: 0 }, doc)[0].version).toBe(100);
+  expect(legacyCitation({ ...msg, quote: "otra cosa" }, doc)[0].verified).toBe(
+    false,
+  );
+  expect(legacyCitation(msg, undefined)).toEqual([]);
+  expect(legacyCitation({ a: "x" }, doc)).toEqual([]);
 });

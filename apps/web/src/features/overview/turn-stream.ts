@@ -35,18 +35,18 @@ const STREAM_MS = 3500;
 
 /**
  * One turn as an async iterable. `work` decides the outcome and may emit steps
- * while it runs. `pace` scales the pauses: 0 is instant (reduced motion, or a
- * turn nobody is watching). Aborting `signal` ends the turn as stopped.
+ * while it runs. `pace()` scales the pauses and is read before each pause: 0 is
+ * instant (reduced motion, or a turn nobody is watching). Aborting `signal` ends the turn as stopped.
  */
 export async function* turnEvents(options: {
   turnId: string;
   chatId: string;
   question: string;
-  pace: number;
+  pace: () => number;
   signal?: AbortSignal;
   work: (emit: (body: Body) => void) => Promise<Outcome | undefined>;
 }): AsyncGenerator<AgentEvent> {
-  const { turnId, signal, pace } = options;
+  const { turnId, signal } = options;
   let seq = 0;
   const stamp = (body: Body) => ({ ...body, seq: ++seq, turnId }) as AgentEvent;
   const stop = () => stamp({ type: "turn_done", reason: "stopped" });
@@ -114,21 +114,21 @@ export async function* turnEvents(options: {
     return yield stamp({ type: "turn_done", reason: "awaiting_input" });
   }
   const message = outcome.message;
-  await pause(STEP_MS * pace);
+  await pause(STEP_MS * options.pace());
   // Steps the work already emitted are not played again.
   for (const [i, label] of live ? [] : (message.steps ?? []).entries()) {
     if (signal?.aborted) return yield stop();
     const stepId = "s" + i;
     yield stamp({ type: "step_start", stepId, kind: stepKind(label), label });
-    await pause(STEP_MS * pace);
+    await pause(STEP_MS * options.pace());
     yield stamp({ type: "step_done", stepId, ok: true });
   }
   const pieces = chunks(message.a);
-  const gap = Math.min(CHUNK_MS, STREAM_MS / Math.max(1, pieces.length)) * pace;
+  const gap = Math.min(CHUNK_MS, STREAM_MS / Math.max(1, pieces.length));
   for (const text of pieces) {
     if (signal?.aborted) return yield stop();
     yield stamp({ type: "content_delta", text });
-    await pause(gap);
+    await pause(gap * options.pace());
   }
   if (signal?.aborted) return yield stop();
   for (const c of message.citations ?? [])
