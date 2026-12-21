@@ -45,7 +45,7 @@ import {
 import { useApp, go, open, update, visit, toast } from "./store";
 import { DeliveryMenu } from "./delivery";
 import { VersionHistory } from "./version-history";
-import { snapshot, row, type Item } from "./model";
+import { snapshot, row, type EntityOf } from "./model";
 import { plain, importFiles } from "./files";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
@@ -81,11 +81,13 @@ function locate(ed: Editor, quote: string) {
 }
 export default function Studio() {
   const { current, editorRevision, p } = useApp();
-  if (!current || current.trash || current.kind === "case")
+  if (!current || current.trash || current.kind !== "doc")
     return (
       <StudioHome
         key={current?.id}
-        matter={current?.trash ? undefined : current}
+        matter={
+          current?.trash || current?.kind !== "case" ? undefined : current
+        }
       />
     );
   return (
@@ -102,7 +104,7 @@ const selectionPosition = {
   shift: { padding: 10 },
   flip: true,
 } as const;
-function Desk({ d }: { d: Item }) {
+function Desk({ d }: { d: EntityOf<"doc"> }) {
   const { p, list, get } = useApp();
   const matter = get(d.matter),
     files = list("doc").filter((x) => x.matter === d.matter);

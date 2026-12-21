@@ -678,7 +678,7 @@ function Matrix({ d }: { d: Item }) {
               d.copies &&
               v.flatMap((id) => {
                 const doc = d.copies?.find((c) => c.id === id) || get(id);
-                return doc ? [doc] : [];
+                return doc?.kind === "doc" ? [doc] : [];
               });
             update(d.id, {
               ids: v,
@@ -758,7 +758,15 @@ function Matrix({ d }: { d: Item }) {
           <div className="side">
             <Chat
               initial={d.matter}
-              chat={{ ...d, id: d.id + "-chat", kind: "chat" }}
+              chat={{
+                id: d.id + "-chat",
+                kind: "chat",
+                name: d.name,
+                at: d.at,
+                matter: d.matter,
+                parent: d.parent,
+                ids: d.ids,
+              }}
               onQuote={(v) => toast(v)}
             />
           </div>

@@ -1,5 +1,6 @@
 import { day, fold, type Item, type Message } from "./model";
 import type { Job } from "./engine";
+import type { Presentation } from "../../contracts";
 const days = [
   "domingo",
   "lunes",
@@ -266,11 +267,7 @@ export function nextRun(job: Job, now: Date) {
     monthDay: job.monthDay || new Date(job.next).getDate(),
   };
 }
-export type Presentation = {
-  kind: "table" | "checklist" | "timeline";
-  title: string;
-  rows: string[][];
-};
+export type { Presentation };
 export function presentation(input: unknown): Presentation | undefined {
   if (!input || typeof input !== "object") return;
   const x = input as Presentation;

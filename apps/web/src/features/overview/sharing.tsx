@@ -29,7 +29,8 @@ import { discardUploads, getFile, importFiles } from "./files";
 import { Btn, Field, Multi, DialogActions, Modal, opts, Empty } from "./ui";
 export function ShareForm() {
   const { list, get, modal, p } = useApp();
-  const existing = get(modal?.id);
+  const record = get(modal?.id);
+  const existing = record?.kind === "share" ? record : undefined;
   const matter = get(modal?.matter || existing?.matter)!;
   const [selected, set] = useState(
     existing?.ids || (modal?.parent ? [modal.parent] : []),
@@ -404,13 +405,15 @@ export function Shared({ matter }: { matter: string }) {
                         return toast("La entrega cambió. Vuelve a revisarla.");
                       saveTogether([
                         {
-                          item: {
-                            ...d,
-                            id: crypto.randomUUID(),
-                            kind: "doc",
-                            parent: undefined,
+                          item: row("doc", d.name, {
+                            matter: d.matter,
+                            text: d.text,
+                            json: d.json,
+                            file: d.file,
+                            size: d.size,
+                            format: d.format,
                             status: "Recibido",
-                          },
+                          }),
                           event: "",
                         },
                         {

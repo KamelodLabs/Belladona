@@ -38,6 +38,7 @@ import {
   fold,
   lines,
   dateLabel,
+  type EntityOf,
   type Item,
   type Message,
 } from "./model";
@@ -198,9 +199,9 @@ export function Chat({
   studio,
 }: {
   initial?: string;
-  chat?: Item;
+  chat?: EntityOf<"chat">;
   prompt?: string;
-  document?: Item;
+  document?: EntityOf<"doc">;
   onQuote?: (q: string) => void;
   inline?: boolean;
   draftId?: string;
@@ -281,7 +282,12 @@ export function Chat({
   }, [rememberScope, chatId, chat, invalidScope, q, contextKey, matter, ids]);
   const missingMatter =
     !!matter && !list("case").some((item) => item.id === matter);
-  const current = studio ? threads.find((c) => c.id === chatId) : get(chatId),
+  const opened = get(chatId);
+  const current = studio
+      ? threads.find((c) => c.id === chatId)
+      : opened?.kind === "chat"
+        ? opened
+        : undefined,
     messages = (current?.messages || []).filter(
       (m) =>
         !studio ||

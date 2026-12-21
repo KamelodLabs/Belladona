@@ -1,4 +1,6 @@
-import { row, type Item } from "./model";
+import { row, type EntityOf } from "./model";
+
+type Task = EntityOf<"task">;
 
 export const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const formatters = new Map<string, Intl.DateTimeFormat>();
@@ -40,9 +42,9 @@ export function shift(date: string, days: number, months = 0) {
   return value.toISOString().slice(0, 16);
 }
 export function schedule(
-  task: Item,
-  previous: Item | undefined,
-  all: Item[],
+  task: Task,
+  previous: Task | undefined,
+  all: Task[],
   options: {
     repeat: string;
     count: number;
@@ -52,7 +54,7 @@ export function schedule(
   },
 ) {
   const { repeat, count, scope, fold, allow } = options;
-  const tasks: Item[] = [task];
+  const tasks: Task[] = [task];
   if (!previous && repeat) {
     if (!Number.isInteger(count) || count < 2 || count > 52)
       throw Error("Elige entre 2 y 52 fechas.");

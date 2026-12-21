@@ -7,6 +7,7 @@ import {
   linkStatus,
   type DB,
   type Item,
+  type ItemOf,
   type Kind,
 } from "./model";
 type DialogState = {
@@ -126,7 +127,8 @@ export function useApp() {
   const { db, path, modal, editorRevision } = useStateDB()!;
   const [page = "assistant", id, tab, sub] = path.split("/").filter(Boolean);
   const get = (key?: string) => db.items.find((d) => d.id === key);
-  const list = (k: Kind) => db.items.filter((d) => d.kind === k && !d.trash);
+  const list = <K extends Kind>(k: K): ItemOf<K>[] =>
+    db.items.filter((d): d is Item & ItemOf<K> => d.kind === k && !d.trash);
   return {
     db,
     editorRevision,
@@ -293,7 +295,8 @@ export function update(
   silent = false,
 ) {
   const d = state!.db.items.find((i) => i.id === id);
-  if (d) save({ ...d, ...fields }, event, silent);
+  // The one generic patch: callers pass fields of the kind they are editing.
+  if (d) save({ ...d, ...fields } as Item, event, silent);
 }
 export const routes: Partial<Record<Kind, string>> = {
   case: "cases",
