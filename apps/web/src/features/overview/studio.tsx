@@ -1,3 +1,4 @@
+import { DocumentMap, structure } from "./document-map";
 import { useRibbon, LayoutInfo, RibbonPanel } from "./ribbon";
 import { usePageViews } from "./page-views";
 import { printStyle, templatePaper } from "./paper";
@@ -8,15 +9,22 @@ import { useComments } from "./comments";
 import { useView } from "./view";
 import { useStateDB, inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
-import { useState, useEffect, useLayoutEffect, useRef } from "react";
+import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { BubbleMenu } from "@tiptap/react/menus";
 import {
   Maximize2,
+  PencilLine,
+  BookOpenCheck,
+  GitCompare,
+  ScanText,
+  MessageSquareText,
+  FilePenLine,
   Minimize2,
   Keyboard,
   MessageSquarePlus,
   PanelLeft,
+  ListTree,
   Ellipsis,
   Plus,
   Upload,
@@ -393,31 +401,16 @@ function Desk({ d }: { d: Item }) {
   const newDoc = () => open("edit", { kind: "doc", matter: d.matter });
   const others = files.filter((f) => f.id !== d.id);
   const active = others.find((f) => f.id === source);
-  const headings: { text: string; at: number; level: number }[] = [];
-  if (left && !binary)
-    ed?.state.doc.descendants((node, pos) => {
-      const heading = node.type.name === "heading";
-      if (!heading && node.type.name !== "paragraph") return;
-      const text = node.textContent.trim();
-      // Plain-text contracts often have unstyled clause headings.
-      if (
-        !heading &&
-        (text.length > 100 ||
-          !/^(?:primera|segunda|tercera|cuarta|quinta|sexta|séptima|octava|novena|décima|vigésima|cláusula +[0-9ivxlcdm]+|artículo +[0-9]+)[.ª:–—-]+\s*\S/iu.test(
-            text,
-          ))
-      )
-        return;
-      if (
-        text &&
-        (pos !== 0 || fold(text) !== fold(d.name.replace(/\.[^.]+$/, "")))
-      )
-        headings.push({
-          text,
-          at: pos + 1,
-          level: heading ? Number(node.attrs.level) : 1,
-        });
-    });
+
+  const tree = ed?.state.doc;
+  const blocks = useMemo(
+    () => (tree && !binary ? structure(tree, d.name) : []),
+    [tree, binary, d.name],
+  );
+  const headings = blocks.filter((b) => b.level);
+  const [map, setMap] = useView<boolean>("map", true);
+  const [drawer, openDrawer] = useState(false);
+  const mapVisible = !left && !right && !concentration && !binary;
   function togglePanel(name: string) {
     explore(false);
     panel(right === name ? "" : name);
@@ -451,6 +444,12 @@ function Desk({ d }: { d: Item }) {
     />
   );
   const pending = pendingFields(d);
+  function switchMode(value: string) {
+    if (!ed || p.role === "Lector") return;
+    revision?.close();
+    setMode(value);
+    ed.setEditable(value === "Edición", false);
+  }
   function concentrate(active: boolean) {
     focusMode(active);
     ed?.commands.focus();
@@ -508,11 +507,7 @@ function Desk({ d }: { d: Item }) {
                 aria-label="Modo de edición"
                 value={mode}
                 disabled={p.role === "Lector"}
-                onChange={(e) => {
-                  revision?.close();
-                  setMode(e.target.value);
-                  ed.setEditable(e.target.value === "Edición", false);
-                }}
+                onChange={(e) => switchMode(e.target.value)}
               >
                 <option>Lectura</option>
                 <option>Edición</option>
@@ -734,6 +729,43 @@ function Desk({ d }: { d: Item }) {
             />
           </aside>
         )}
+        {ed && mapVisible && (
+          <div
+            className="mapDock"
+            data-open={map}
+            data-drawer={drawer}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                openDrawer(false);
+                ed.view.focus();
+              }
+            }}
+          >
+            <Btn
+              className="mapSwitch"
+              label={map ? "Ocultar índice" : "Mostrar índice"}
+              aria-expanded={map}
+              onClick={() => setMap(!map)}
+            >
+              <ListTree />
+            </Btn>
+            <Btn
+              className="mapMobile"
+              aria-expanded={drawer}
+              onClick={() => openDrawer(!drawer)}
+            >
+              <ListTree /> Índice del texto {drawer && <X />}
+            </Btn>
+            <DocumentMap
+              notes={d.notes || []}
+              activate={comments.activate}
+              comment={ed.isEditable ? () => comments.begin() : undefined}
+              ed={ed}
+              blocks={blocks}
+              close={() => openDrawer(false)}
+            />
+          </div>
+        )}
         <div className="editing">
           {concentration && (
             <div className="focusBar between">
@@ -744,6 +776,58 @@ function Desk({ d }: { d: Item }) {
               >
                 <Minimize2 />
                 Salir de concentración <kbd>Esc</kbd>
+              </Btn>
+            </div>
+          )}
+
+          {ed && !binary && !concentration && !ribbon.tab && (
+            <div
+              className="documentActions"
+              role="group"
+              aria-label="Trabajo con el documento"
+            >
+              <div className="modePair">
+                {p.role !== "Lector" && (
+                  <Btn
+                    aria-pressed={mode === "Edición"}
+                    onClick={() => switchMode("Edición")}
+                  >
+                    <PencilLine />
+                    Redactar
+                  </Btn>
+                )}
+                <Btn
+                  aria-pressed={mode === "Lectura"}
+                  disabled={p.role === "Lector"}
+                  onClick={() => switchMode("Lectura")}
+                >
+                  <BookOpenCheck />
+                  Leer
+                </Btn>
+              </div>
+              {ed.isEditable && (
+                <>
+                  <Btn onClick={() => comments.begin()}>
+                    <MessageSquareText />
+                    Anotar
+                  </Btn>
+                  <Btn
+                    title="Selecciona un fragmento con un solo formato para sugerir un cambio"
+                    disabled={historyMode || ed.state.selection.empty}
+                    onClick={() => comments.begin(true)}
+                  >
+                    <FilePenLine />
+                    Sugerir
+                  </Btn>
+                  <Btn onClick={tracking} aria-pressed={historyMode}>
+                    <ScanText />
+                    {historyMode ? "Ver seguimiento" : "Registrar cambios"}
+                  </Btn>
+                </>
+              )}
+              <Btn onClick={() => inspect("compare", undefined, [d.id])}>
+                <GitCompare />
+                Cotejar
               </Btn>
             </div>
           )}

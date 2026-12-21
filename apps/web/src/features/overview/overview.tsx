@@ -406,7 +406,9 @@ function Workspace() {
   const portal = page === "p";
   const firmLabel =
     p.firm + " · " + (p.role === "Lector" ? "Solo lectura" : "Demo");
-  const tiny = p.sidebar === "mini";
+  const [compactDesk, compact] = useState(true);
+  const writing = page === "studio" && current?.kind === "doc";
+  const tiny = writing ? compactDesk : p.sidebar === "mini";
   useEffect(() => {
     document.documentElement.dataset.theme = p.theme;
     document.documentElement.dataset.density = p.density;
@@ -493,7 +495,8 @@ function Workspace() {
             label="Cambiar barra lateral"
             onClick={() => {
               set(false);
-              prefs({ sidebar: tiny ? "full" : "mini" });
+              if (writing) compact(!tiny);
+              else prefs({ sidebar: tiny ? "full" : "mini" });
             }}
           >
             <PanelLeft />

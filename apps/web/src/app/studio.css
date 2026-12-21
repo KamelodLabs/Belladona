@@ -2357,3 +2357,308 @@ dialog.pageDialog[open] {
     padding-block: 4px;
   }
 }
+.mapDock,
+.mapMobile,
+.mapSwitch {
+  display: none;
+}
+@media screen and (min-width: 1200px) {
+  .mapDock {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    width: 46px;
+    flex: none;
+    background: var(--paper);
+    border-right: 1px solid var(--rule);
+  }
+  .mapDock[data-open="true"] {
+    width: clamp(232px, 19vw, 312px);
+  }
+  .mapDock .mapSwitch {
+    display: flex;
+    margin: 10px 5px 0;
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .mapDock[data-open="false"] .documentMap {
+    display: none;
+  }
+  .shell:has(.mapDock) .studioHeader {
+    padding-inline: 16px;
+    background: var(--paper);
+    border-bottom: 1px solid var(--rule);
+  }
+  .studioHeader .documentTitle h1 {
+    font-weight: 600;
+  }
+  .studioHeader .writingBar {
+    background: var(--soft);
+    padding: 3px 8px;
+    border-radius: 9px;
+  }
+  .desk:has(.mapDock) .canvas[data-continuous="false"] {
+    background: color-mix(in srgb, var(--soft) 88%, var(--muted));
+  }
+  .desk:has(.mapDock) .sheet {
+    box-shadow:
+      0 2px 4px #23131c10,
+      0 10px 36px #23131c0d;
+  }
+}
+@media screen and (max-width: 1199px) and (min-height: 540px) {
+  .desk:has(.mapDock) {
+    padding-top: 36px;
+  }
+  .mapDock {
+    display: flex;
+    position: absolute;
+    inset: 0 0 auto;
+    flex-direction: column;
+    background: var(--paper);
+    z-index: 5;
+    border-bottom: 1px solid var(--rule);
+    max-height: 90%;
+  }
+  .mapDock .mapMobile {
+    display: flex;
+    height: 35px;
+    justify-content: flex-start;
+    padding-inline: 16px;
+    color: var(--wine);
+    font-size: 13px;
+  }
+  .mapDock[data-drawer="false"] .documentMap {
+    display: none;
+  }
+  .mapDock[data-drawer="true"] {
+    box-shadow: var(--shadow);
+  }
+}
+.documentMap {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  padding: 16px 14px;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--ink);
+}
+.documentMap > .between b {
+  font-size: 19px;
+  letter-spacing: -0.5px;
+}
+.mapSearch {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--rule);
+  border-radius: 8px;
+  background: var(--soft);
+  padding-inline: 10px;
+  color: var(--muted);
+}
+.mapSearch:focus-within {
+  outline: 2px solid var(--focus);
+}
+.mapSearch input {
+  background: transparent;
+  border: none;
+  width: 100%;
+  min-width: 0;
+  padding-inline: 0;
+  font-size: 13px;
+  outline: none;
+  box-shadow: none;
+}
+.mapSearch button {
+  padding: 3px;
+}
+.mapList {
+  min-height: 0;
+  overflow: auto;
+  flex: 1;
+}
+.mapList button {
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  width: 100%;
+  min-height: 42px;
+  justify-content: flex-start;
+  text-align: left;
+  gap: 10px;
+  margin-bottom: 3px;
+}
+.mapList button small {
+  flex: none;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  color: var(--muted);
+}
+.mapList button[aria-current] {
+  background: var(--blush);
+  color: var(--wine);
+  font-weight: 600;
+  box-shadow: inset 3px 0 var(--wine);
+}
+.sectionTools {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+}
+.sectionTools > .outline {
+  width: 100%;
+  font-size: 13px;
+  margin-top: 6px;
+}
+.sectionTools .flex {
+  gap: 0;
+}
+.sectionTools .flex button {
+  padding: 6px;
+}
+@media screen and (max-width: 1199px) {
+  .mapDock[data-drawer="true"] .documentMap {
+    flex: auto;
+    max-height: 52dvh;
+  }
+  .mapList {
+    flex: auto;
+  }
+}
+.mapDock .mapSwitch {
+  position: absolute;
+  right: 3px;
+  top: 5px;
+  z-index: 1;
+}
+.documentMap > .between {
+  padding-right: 36px;
+  min-height: 32px;
+}
+.mapModes {
+  display: flex;
+  border-bottom: 1px solid var(--rule);
+  gap: 8px;
+}
+.mapModes button {
+  padding: 8px 5px;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  font-size: 13px;
+  color: var(--muted);
+}
+.mapModes button[aria-pressed="true"] {
+  color: var(--wine);
+  border-color: currentColor;
+  font-weight: 600;
+}
+.mapModes small {
+  font-size: 11px;
+  background: var(--soft);
+  border-radius: 6px;
+  padding: 2px 5px;
+}
+.mapList mark {
+  background: var(--blush);
+  color: var(--wine);
+  font-weight: 600;
+}
+.mapReview {
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.mapReview button:not(.outline) {
+  display: grid;
+  text-align: left;
+  justify-content: stretch;
+  gap: 6px;
+  height: auto;
+  white-space: normal;
+  padding: 12px;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--rule);
+}
+.mapReview button span {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.mapReview p,
+.mapList p {
+  font-size: 13px;
+  color: var(--muted);
+  line-height: 1.6;
+}
+@media screen and (max-width: 1199px) {
+  .documentMap > .between {
+    display: none;
+  }
+}
+@media print {
+  .mapDock {
+    display: none !important;
+  }
+}
+.mapDock[data-drawer="false"] {
+  z-index: 1;
+}
+.documentActions {
+  display: none;
+}
+@media screen and (min-width: 1200px) and (min-height: 650px) {
+  @container (min-width: 680px) {
+    .documentActions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--paper);
+      padding: 6px 15px;
+      border-bottom: 1px solid var(--rule);
+    }
+    .documentActions button {
+      font-size: 13px;
+      min-height: 32px;
+      padding: 5px 10px;
+      gap: 7px;
+    }
+    .documentActions svg {
+      width: 16px;
+      height: 16px;
+    }
+    .documentActions .modePair {
+      display: flex;
+      background: var(--soft);
+      padding: 2px;
+      border-radius: 8px;
+      margin-right: auto;
+    }
+    .documentActions .modePair button[aria-pressed="true"] {
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      border-color: var(--rule);
+      color: var(--wine);
+      font-weight: 600;
+    }
+  }
+}
+.mapModes button[aria-pressed="true"] {
+  border-color: transparent transparent var(--wine);
+  box-shadow: none;
+  background: none;
+}
+@media screen and (min-width: 1300px) {
+  .studioHeader > .flex > button[aria-label="Compartir"] {
+    background: var(--wine);
+    color: var(--paper);
+    padding-inline: 12px;
+  }
+  .studioHeader > .flex > button[aria-label="Compartir"]::after {
+    content: "Compartir";
+  }
+}
