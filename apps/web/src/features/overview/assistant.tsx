@@ -852,6 +852,87 @@ export function Chat({
       ? cited?.versions?.[source.revision]?.text
       : cited?.text) ??
     "";
+  const sheetKey = JSON.stringify([chatId, matter]);
+  const [sheets, setSheets] = useState<
+    Record<string, { title: string; text: string; open: boolean }>
+  >(() => {
+    if (!chat || embedded || studio) return {};
+    try {
+      const stored = JSON.parse(
+        sessionStorage.getItem("sheet:" + sheetKey) || "null",
+      );
+      if (
+        typeof stored?.title === "string" &&
+        typeof stored?.text === "string"
+      ) {
+        return {
+          [sheetKey]: {
+            title: stored.title,
+            text: stored.text,
+            open: stored.open === true,
+          },
+        };
+      }
+    } catch {
+      /* A malformed draft must never block access to a conversation. */
+    }
+    return {};
+  });
+  const [sheetWidth, resizeSheet] = useState(48);
+  const sheet = sheets[sheetKey];
+  useEffect(() => {
+    if (sheet && chatId)
+      sessionStorage.setItem("sheet:" + sheetKey, JSON.stringify(sheet));
+  }, [sheet, chatId, sheetKey]);
+  const excerpts = messages.flatMap((msg) => {
+    if (
+      !sheet ||
+      !msg.source ||
+      !msg.quote?.trim() ||
+      (msg.scope ?? matter) !== matter
+    )
+      return [];
+    const doc = all.find((d) => d.id === msg.source);
+    if (
+      !doc ||
+      !doc.text?.includes(msg.quote) ||
+      doc.text !== msg.sourceText ||
+      msg.revision !== (doc.versions?.length || 0)
+    )
+      return [];
+    const citation =
+      "«" + msg.quote + "» — " + doc.name + ", versión " + (msg.revision + 1);
+    return sheet.text.includes(citation) ? [] : [citation];
+  });
+  const writing = !!sheet?.open && !embedded && !studio;
+  const sheetArea = useRef<HTMLTextAreaElement>(null);
+  function updateSheet(change: Partial<NonNullable<typeof sheet>>) {
+    setSheets((old) => ({
+      ...old,
+      [sheetKey]: {
+        ...(old[sheetKey] ?? { title: "", text: "", open: true }),
+        ...change,
+      },
+    }));
+  }
+  function openSheet(reply?: Message) {
+    updateSheet({
+      open: true,
+      ...(reply
+        ? {
+            title: sheet?.title ?? reply.q.slice(0, 70),
+            text: [sheet?.text, reply.a].filter(Boolean).join("\n\n"),
+          }
+        : {}),
+    });
+    requestAnimationFrame(() => {
+      const el = sheetArea.current;
+      if (el) {
+        el.focus();
+        el.setSelectionRange(el.value.length, el.value.length);
+      }
+    });
+  }
   const caseItem = matter ? get(matter) : undefined;
   const client = caseItem?.client ? get(caseItem.client) : undefined;
   const nextTask = matter
@@ -903,8 +984,12 @@ export function Chat({
       ) : null}
       <div
         hidden={revision?.parked}
+        data-writing={writing}
         className={"conversation " + (fresh ? "fresh" : "")}
       >
+        {!embedded && !studio && sheet && !writing && (
+          <Btn onClick={() => openSheet()}>Retomar borrador</Btn>
+        )}
         {studio && !editing && expanded && (
           <div className="between threadBar">
             <select
@@ -1072,7 +1157,17 @@ export function Chat({
                           >
                             <RotateCcw />
                           </Btn>
-                          {!msg.artifact && (
+                          {!embedded &&
+                            !studio &&
+                            !msg.artifact &&
+                            (msg.scope ?? matter) === matter && (
+                              <Btn onClick={() => openSheet(msg)}>
+                                {sheet
+                                  ? "Añadir al borrador"
+                                  : "Redactar en paralelo"}
+                              </Btn>
+                            )}
+                          {!sheet && !msg.artifact && (
                             <Btn
                               onClick={() => {
                                 const d = row(
@@ -1372,8 +1467,128 @@ export function Chat({
             )}
           </div>
         </div>
+        {fresh && !embedded && !studio && !q && (
+          <div className="agentIntents">
+            {[
+              [
+                "Analizar",
+                "Identifica las obligaciones, los plazos y las cláusulas que los sustentan en ",
+              ],
+              [
+                "Comparar",
+                "Compara las diferencias de alcance, plazo y responsabilidad entre ",
+              ],
+              ["Redactar", "Prepara un borrador para "],
+            ].map(([label, lead]) => (
+              <Btn
+                key={label}
+                onClick={() => {
+                  write(lead);
+                  sessionStorage.setItem(draftKey, lead);
+                  area.current?.focus();
+                }}
+              >
+                {label}
+              </Btn>
+            ))}
+          </div>
+        )}
       </div>
-      {!embedded && !studio && matter && (
+      {writing && (
+        <section
+          className="agentSheet"
+          style={{ flexBasis: sheetWidth + "%" }}
+          aria-label="Redacción en paralelo"
+        >
+          <div className="between">
+            <strong>Borrador de trabajo</strong>
+            <Btn
+              onClick={() => {
+                updateSheet({ open: false });
+                requestAnimationFrame(() => area.current?.focus());
+              }}
+            >
+              Volver al chat
+            </Btn>
+          </div>
+          <div className="between">
+            <small>{caseItem?.name || "Sin expediente"} · Sin guardar</small>
+            <input
+              type="range"
+              className="sheetWidth"
+              aria-label="Ancho del borrador"
+              aria-valuetext={sheetWidth + " %"}
+              min="38"
+              max="62"
+              value={sheetWidth}
+              onChange={(e) => resizeSheet(Number(e.target.value))}
+            />
+          </div>
+          <input
+            aria-label="Título del borrador"
+            placeholder="Título"
+            value={sheet.title}
+            onChange={(e) => updateSheet({ title: e.target.value })}
+          />
+          {excerpts.length > 0 && (
+            <details className="sheetQuotes">
+              <summary>Insertar cita del documento</summary>
+              {[...new Set(excerpts)].map((citation) => (
+                <Btn
+                  key={citation}
+                  onClick={() => {
+                    const el = sheetArea.current;
+                    if (!el) return;
+                    const start = el.selectionStart,
+                      end = el.selectionEnd;
+                    const insert = (start ? "\n\n" : "") + citation;
+                    updateSheet({
+                      text:
+                        sheet.text.slice(0, start) +
+                        insert +
+                        sheet.text.slice(end),
+                    });
+                    requestAnimationFrame(() => {
+                      el.focus();
+                      el.setSelectionRange(
+                        start + insert.length,
+                        start + insert.length,
+                      );
+                    });
+                  }}
+                >
+                  {citation}
+                </Btn>
+              ))}
+            </details>
+          )}
+          <textarea
+            ref={sheetArea}
+            aria-label="Texto del borrador"
+            value={sheet.text}
+            onChange={(e) => updateSheet({ text: e.target.value })}
+          />
+          <div className="between">
+            <small>{sheet.text.match(/\S+/g)?.length || 0} palabras</small>
+            <Btn
+              className="primary"
+              disabled={!sheet.text.trim() || !sheet.title.trim()}
+              onClick={() => {
+                const d = row("doc", sheet.title.trim(), {
+                  matter,
+                  text: sheet.text,
+                });
+                save(d, "Borrador creado");
+                sessionStorage.removeItem("sheet:" + sheetKey);
+                visit(d);
+              }}
+            >
+              Guardar y abrir en Estudio
+            </Btn>
+          </div>
+        </section>
+      )}
+      {!writing && !embedded && !studio && matter && (
         <aside className="agentRail" aria-label="Contexto del expediente">
           <div className="railHead">
             <span>Expediente</span>

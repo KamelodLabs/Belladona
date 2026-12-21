@@ -46,3 +46,16 @@ Se consultó la [revisión fijada](https://github.com/emilkowalski/skills/tree/8
 ## Cómo detectar una regresión
 
 El test de Kamelod vigila las hojas de estilo de la aplicación y los módulos del producto. La prueba de navegador comprueba que los roles se resuelvan en ambos temas. Al revisar visualmente, abrir el editor a 1180 px, comprobar que la barra compacta cabe en una fila, abrir una consulta a 390 px, previsualizar el anexo, volver, seleccionar un documento y recargar. Confirmar también que un contexto ilegible exige una decisión antes de enviar.
+
+## De la consulta a una minuta
+
+El recorrido anterior obligaba a crear un documento para empezar a editar una respuesta. Ahora se puede redactar en paralelo, seguir preguntando, reunir fragmentos y guardar solo cuando el texto esté listo. En móvil alternar entre conversación y texto conserva las ediciones. El borrador temporal pertenece a la pestaña, la conversación y el asunto. Guardar crea un documento del expediente. La cita insertada conserva el nombre y la versión como texto, sin sincronización posterior.
+
+| Evidencia observada                                                                                                       | Decisión de producto                                                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| Hermes Desktop, apps/desktop/src/sdk/composer.ts, distingue una sesión nueva, una montada y el destino de cada inserción. | Separar la consulta del borrador y recuperar este último en su conversación.                                                       |
+| Grok Bot contiene sand-task-thread__resize-handle y sand-attachment-chip.                                                 | Dar al profesional control del reparto del espacio con teclado y puntero. Mantener el documento activo visible en la conversación. |
+| Los estilos de Claude incluyen cds-composer-actions-row y cds-attachment-shrunk.                                          | Separar sugerencias de inicio de las acciones de envío y ocultarlas cuando comienza la escritura.                                  |
+| ChatGPT incluye artifact-preview-page y thread-composer-column.                                                           | Conservar el diálogo junto al resultado editable en escritorio. En móvil dar al texto el ancho disponible.                         |
+
+REA volvió a identificar los instaladores GrokBuildSetup-x64-3.35.11.exe y Grok_Bot_1.14.0_Setup.exe. Los selectores observados en los recursos extraídos son indicios de estructura. No permiten atribuir a esos productos los comportamientos específicos implementados aquí. El ajuste de ancho y la inserción de citas son decisiones de Galeeuz. Los tres accesos iniciales preparan texto editable y nunca ejecutan una consulta por sí mismos.
