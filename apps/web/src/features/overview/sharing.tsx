@@ -36,6 +36,15 @@ export function ShareForm() {
   );
   const [previewSummary, showSummary] = useState(!!existing?.summary);
   const [created, done] = useState("");
+  const [preview, previewAs] = useState<{
+    recipient: string;
+    name: string;
+    date: string;
+    questions: string[];
+    request: string;
+    download: boolean;
+    code: boolean;
+  } | null>(null);
   if (p.role === "Lector")
     return <Modal title="Compartir">Tu perfil es de solo lectura.</Modal>;
   if (!matter || matter.kind !== "case" || matter.trash)
@@ -53,6 +62,7 @@ export function ShareForm() {
   return (
     <Modal title="Compartir con el cliente">
       <form
+        onChange={() => previewAs(null)}
         className="stack"
         onSubmit={(e) => {
           e.preventDefault();
@@ -139,7 +149,10 @@ export function ShareForm() {
               !pendingFields(d),
           )}
           selected={selected}
-          set={set}
+          set={(next) => {
+            previewAs(null);
+            set(next);
+          }}
         />
         <div className="pair">
           <label>
@@ -190,6 +203,64 @@ export function ShareForm() {
             ? "Se reemplazará el contenido del enlace existente."
             : "Cualquier persona con el enlace y su código, si lo defines, podrá ver el contenido en este navegador."}
         </small>
+        <Btn
+          className="outline"
+          aria-expanded={!!preview}
+          onClick={(e) => {
+            if (preview) {
+              previewAs(null);
+              return;
+            }
+            const form = e.currentTarget.form;
+            if (!form) return;
+            const values = new FormData(form);
+            const field = (key: string) => String(values.get(key) || "");
+            previewAs({
+              recipient: field("recipient"),
+              name: field("name"),
+              date: field("expires"),
+              questions: lines(get(field("form"))?.text),
+              request: values.has("upload")
+                ? field("request") || "Adjuntar archivos"
+                : "",
+              download: values.has("download"),
+              code: !!field("pin"),
+            });
+          }}
+        >
+          {preview
+            ? "Cerrar vista del cliente"
+            : "Vista del cliente antes de compartir"}
+        </Btn>
+        {preview && (
+          <div className="clientProof stack">
+            <small>
+              Vista previa local · {preview.code ? "Con código" : "Sin código"}{" "}
+              · {preview.download ? "Descarga permitida" : "Solo consulta"}
+            </small>
+            <h2>Hola, {preview.recipient}</h2>
+            <b>{preview.name}</b>
+            <small>Disponible hasta {dateLabel(preview.date)}</small>
+            {previewSummary && <p>{matter.text}</p>}
+            {publish(
+              list("doc").filter(
+                (d) => !pendingFields(d) && d.tag !== "Seguimiento",
+              ),
+              { matter: matter.id, ids: selected },
+            ).map((d) => (
+              <details key={d.id}>
+                <summary>{d.name}</summary>
+                <p className="pre">{d.text}</p>
+              </details>
+            ))}
+            {preview.request && <p>Archivos solicitados · {preview.request}</p>}
+            {preview.questions.map((q, i) => (
+              <p key={i}>
+                {i + 1}. {q}
+              </p>
+            ))}
+          </div>
+        )}
         {(previewSummary || selected.length > 0) && (
           <details>
             <summary>Revisar el texto que verá el cliente</summary>
@@ -500,6 +571,38 @@ export function Portal() {
           <small>
             {status} · Disponible hasta {dateLabel(s.expires)}
           </small>
+          <nav className="portalGuide" aria-label="Contenido compartido">
+            {!!s.copies?.length && (
+              <Btn
+                onClick={() =>
+                  document
+                    .querySelector<HTMLDetailsElement>(
+                      ".portal article details",
+                    )
+                    ?.querySelector("summary")
+                    ?.focus()
+                }
+              >
+                Documentos · {s.copies.length}
+              </Btn>
+            )}
+            {(s.upload || s.questions) && (
+              <Btn
+                onClick={() => {
+                  const target = document.querySelector<HTMLElement>(
+                    ".portal form h2,.portal article[role=status]",
+                  );
+                  target?.scrollIntoView({ block: "center" });
+                  target?.focus();
+                }}
+              >
+                {status === "Completado" &&
+                !deliveries.some((d) => d.status === "Corregir")
+                  ? "Ver confirmación"
+                  : "Ir a la solicitud"}
+              </Btn>
+            )}
+          </nav>
           {s.summary && <article>{s.summary}</article>}
           {s.copies?.map((d) => (
             <article key={d.id}>
@@ -601,7 +704,7 @@ export function Portal() {
                   }
                 }}
               >
-                <h2>Solicitudes pendientes</h2>
+                <h2 tabIndex={-1}>Solicitudes pendientes</h2>
                 <fieldset className="stack" disabled={busy}>
                   {s.upload && <Attachments request={s.text} />}
                   {lines(s.questions).map((q, i) => (
@@ -615,7 +718,7 @@ export function Portal() {
             )}
           {status === "Completado" &&
             !deliveries.some((d) => d.status === "Corregir") && (
-              <article role="status">
+              <article role="status" tabIndex={-1}>
                 Gracias. El despacho recibió tu entrega.
               </article>
             )}

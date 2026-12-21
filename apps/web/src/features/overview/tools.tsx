@@ -281,12 +281,58 @@ function Tool({ d }: { d: Item }) {
               expand
             />
           </div>
+        ) : type === "flow" ? (
+          <ol className="flowPath">
+            {entries.map((entry, i) => (
+              <li key={i} aria-current={i === step ? "step" : undefined}>
+                <small>
+                  {i < step
+                    ? "Completado"
+                    : i === step
+                      ? "En curso"
+                      : "Siguiente"}
+                </small>
+                {entry}
+              </li>
+            ))}
+          </ol>
+        ) : type === "form" ? (
+          <div className="formProof stack">
+            <small>Vista del borrador · {m?.name || "Sin expediente"}</small>
+            {entries.map((question, i) => (
+              <div key={i}>
+                <b>{question}</b>
+                <p className="pre">
+                  {drafts[matter]?.["answer:" + i] || "Sin respuesta"}
+                </p>
+              </div>
+            ))}
+          </div>
         ) : (
           <article className="pre">{text}</article>
         )}
         {type === "flow" ? (
           <div className="stack">
-            <progress value={step} max={entries.length} />
+            <progress
+              aria-label="Progreso del flujo"
+              value={step}
+              max={Math.max(1, entries.length)}
+            />
+            {step > 0 && (
+              <Btn
+                disabled={p.role === "Lector"}
+                onClick={() => {
+                  next(step - 1);
+                  update(
+                    d.id,
+                    { status: String(step - 1), matter },
+                    "Paso reabierto",
+                  );
+                }}
+              >
+                Reabrir paso anterior
+              </Btn>
+            )}
             <b>{entries[step] || "Flujo completado"}</b>
             {tool && (
               <Btn
@@ -300,6 +346,7 @@ function Tool({ d }: { d: Item }) {
               </Btn>
             )}
             <Btn
+              disabled={p.role === "Lector" || !entries.length}
               onClick={() => {
                 const i = step === entries.length ? 0 : step + 1;
                 next(i);
@@ -351,6 +398,20 @@ function Tool({ d }: { d: Item }) {
                 )}
               </div>
             )}
+            {filled && fields.some((x) => !formatField(x)) && (
+              <Btn
+                className="outline"
+                onClick={(e) => {
+                  const index = fields.findIndex((x) => !formatField(x));
+                  e.currentTarget.form
+                    ?.querySelectorAll<HTMLElement>("[data-assembly-field]")
+                    [index]?.querySelector<HTMLElement>("input,select,textarea")
+                    ?.focus();
+                }}
+              >
+                Ir al primer dato pendiente
+              </Btn>
+            )}
             {filled
               ? fields.map((field) => (
                   <div
@@ -401,7 +462,24 @@ function Tool({ d }: { d: Item }) {
                   </div>
                 ))
               : entries.map((key, i) => (
-                  <Field key={i} title={key} name={"x" + i} area required />
+                  <label key={i}>
+                    {key}
+                    <textarea
+                      required
+                      rows={4}
+                      name={"x" + i}
+                      value={drafts[matter]?.["answer:" + i] ?? ""}
+                      onChange={(e) =>
+                        remember({
+                          ...drafts,
+                          [matter]: {
+                            ...drafts[matter],
+                            ["answer:" + i]: e.target.value,
+                          },
+                        })
+                      }
+                    />
+                  </label>
                 ))}
             <button className="primary" disabled={p.role === "Lector"}>
               Preparar borrador

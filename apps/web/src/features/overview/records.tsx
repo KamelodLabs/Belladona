@@ -541,6 +541,42 @@ function Detail({ d }: { d: Item }) {
               ))}
             </nav>
             {tab === "summary" && (
+              <div className="caseBrief">
+                <div>
+                  <small>Cliente</small>
+                  {d.client && get(d.client) && !get(d.client)?.trash ? (
+                    <A to={"/clients/" + d.client}>{get(d.client)?.name}</A>
+                  ) : (
+                    <b>Sin cliente</b>
+                  )}
+                  <small>{d.owner || "Sin responsable"}</small>
+                </div>
+                <div>
+                  <small>Siguiente compromiso</small>
+                  {tasks[0] ? (
+                    <Btn onClick={() => visit(tasks[0])}>
+                      {dateLabel(tasks[0].date)} · {tasks[0].date?.slice(11)}
+                      <br />
+                      {tasks[0].name}
+                    </Btn>
+                  ) : (
+                    <A to={base + "/tasks"}>Revisar agenda</A>
+                  )}
+                </div>
+                <div>
+                  <small>Revisión del cliente</small>
+                  <A to={base + "/shared"}>
+                    {
+                      list("delivery").filter(
+                        (x) => x.matter === d.id && x.status === "Por revisar",
+                      ).length
+                    }{" "}
+                    entregas pendientes
+                  </A>
+                </div>
+              </div>
+            )}
+            {tab === "summary" && (
               <div className="columns">
                 <div className="stack">
                   <article>
@@ -573,20 +609,15 @@ function Detail({ d }: { d: Item }) {
                 </div>
                 <div className="stack">
                   <article className="stack">
-                    <small>Próximo vencimiento</small>
-                    {tasks[0] ? (
-                      <Btn className="start" onClick={() => visit(tasks[0])}>
-                        <b>
-                          {tasks[0].name}
-                          <small>
-                            {dateLabel(tasks[0].date)} ·{" "}
-                            {tasks[0].date?.slice(11)}
-                          </small>
-                        </b>
+                    <small>Agenda del asunto</small>
+                    {tasks.slice(1, 4).map((t) => (
+                      <Btn key={t.id} onClick={() => visit(t)}>
+                        {dateLabel(t.date)} · {t.name}
                       </Btn>
-                    ) : (
-                      "Sin tareas pendientes"
-                    )}
+                    ))}
+                    <A className="inlineLink" to={base + "/tasks"}>
+                      Ver agenda completa
+                    </A>
                     <Btn
                       className="outline"
                       disabled={p.role === "Lector"}
@@ -778,7 +809,14 @@ export function Files({ matter }: { matter?: string }) {
         (q && ancestors.length && under(d))) &&
       (folder || !d.parent || q || filter !== "Todos") &&
       fold(
-        [d.name, d.text, get(d.matter)?.name, get(d.parent)?.name].join(" "),
+        [
+          d.name,
+          d.text,
+          get(d.matter)?.name,
+          get(d.matter)?.folio,
+          get(get(d.matter)?.client)?.name,
+          get(d.parent)?.name,
+        ].join(" "),
       ).includes(fold(q)) &&
       (filter === "Papelera" ? d.trash : !d.trash) &&
       (filter !== "Favoritos" || d.star) &&
@@ -798,7 +836,13 @@ export function Files({ matter }: { matter?: string }) {
     }
     return false;
   }
-  if (filter === "Recientes") all.sort((a, b) => b.at - a.at);
+  const [order, sort] = useView<string>("fileOrder", "Original");
+  if (order === "Nombre")
+    all.sort((a, b) => a.name.localeCompare(b.name, "es", { numeric: true }));
+  else if (order === "Versiones")
+    all.sort((a, b) => (b.versions?.length || 0) - (a.versions?.length || 0));
+  else if (order === "Modificación" || filter === "Recientes")
+    all.sort((a, b) => b.at - a.at);
   const visible = ids.filter((id) => all.some((d) => d.id === id));
   if (visible.length !== ids.length) select(visible);
   const upload = async (files: File[]) => {
@@ -1004,6 +1048,15 @@ export function Files({ matter }: { matter?: string }) {
             />
           )}
           <select
+            aria-label="Orden de archivos"
+            value={order}
+            onChange={(e) => sort(e.target.value)}
+          >
+            {["Original", "Nombre", "Modificación", "Versiones"].map((x) => (
+              <option key={x}>{x}</option>
+            ))}
+          </select>
+          <select
             aria-label="Vista"
             value={filter}
             onChange={(e) => {
@@ -1148,7 +1201,20 @@ export function Files({ matter }: { matter?: string }) {
                 <Icon kind={d.kind} />
                 <b className="clip">
                   {d.name}
-                  <small>{get(d.matter)?.name || "Biblioteca general"}</small>
+                  <small>
+                    {get(d.matter)?.name || "Biblioteca general"}
+                    {get(d.matter)?.folio ? " · " + get(d.matter)?.folio : ""}
+                  </small>
+                  {q.trim() &&
+                    d.text &&
+                    fold(d.text).includes(fold(q.trim())) && (
+                      <small className="matchLine">
+                        {d.text
+                          .split("\n")
+                          .find((line) => fold(line).includes(fold(q.trim())))
+                          ?.slice(0, 160)}
+                      </small>
+                    )}
                 </b>
               </button>
               <small>

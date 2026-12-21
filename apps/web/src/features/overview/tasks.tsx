@@ -213,7 +213,12 @@ export function Calendar({ matter }: { matter?: string }) {
       (a, b) =>
         (a.instant ?? Date.parse(a.date!)) - (b.instant ?? Date.parse(b.date!)),
     );
-  const eligible = tasks.filter(
+  const [focusDay, focusDate] = useView<string>("dateFilter", "");
+  const focused = mode === "Lista" && focusDay;
+  const listed = focused
+    ? tasks.filter((t) => t.date?.slice(0, 10) === focused)
+    : tasks;
+  const eligible = listed.filter(
     (t) => t.status !== "Hecha" && mode === "Lista" && writable,
   );
   const selected = eligible.filter((t) => chosen.includes(t.id));
@@ -258,6 +263,7 @@ export function Calendar({ matter }: { matter?: string }) {
             value={period}
             onChange={(e) => {
               choose([]);
+              focusDate("");
               periodSet(e.target.value);
               if (e.target.value === "Hoy") move(0);
             }}
@@ -274,6 +280,7 @@ export function Calendar({ matter }: { matter?: string }) {
                 choose([]);
                 search("");
                 filter("Todas");
+                focusDate("");
                 periodSet("Todas");
               }}
             >
@@ -308,6 +315,52 @@ export function Calendar({ matter }: { matter?: string }) {
           </Btn>
         </div>
       </div>
+      {mode === "Lista" && (
+        <nav className="dateRail" aria-label="Ir a un día de la agenda">
+          {Array.from({ length: 7 }, (_, i) => day(i)).map((date, i) => {
+            const items = tasks.filter((t) => t.date?.slice(0, 10) === date);
+            return (
+              <Btn
+                key={date}
+                aria-pressed={focusDay === date}
+                title={dateLabel(date)}
+                onClick={() => {
+                  choose([]);
+                  setBatch(false);
+                  focusDate(focusDay === date ? "" : date);
+                }}
+              >
+                <small>
+                  {i
+                    ? new Date(date + "T12:00").toLocaleDateString("es-MX", {
+                        weekday: "short",
+                      })
+                    : "Hoy"}
+                </small>
+                <b>{Number(date.slice(-2))}</b>
+                <small>{items.length ? items[0].date?.slice(11) : "—"}</small>
+              </Btn>
+            );
+          })}
+        </nav>
+      )}
+      {focused && (
+        <div className="between">
+          <b>
+            {dateLabel(focused)} · {listed.length} compromisos
+          </b>
+          <Btn
+            className="outline"
+            onClick={() => {
+              focusDate("");
+              choose([]);
+              setBatch(false);
+            }}
+          >
+            Quitar día
+          </Btn>
+        </div>
+      )}
       {writable && mode === "Lista" && (
         <div className="flex">
           {(eligible.length > 1 || batch) && (
@@ -415,7 +468,8 @@ export function Calendar({ matter }: { matter?: string }) {
               aria-label="Vencimiento de tarea rápida"
               name="due"
               type="datetime-local"
-              defaultValue={day(1) + "T09:00"}
+              key={focusDay}
+              defaultValue={(focusDay || day(1)) + "T09:00"}
               required
             />
             <Btn label="Añadir tarea rápida" type="submit">
@@ -514,7 +568,7 @@ export function Calendar({ matter }: { matter?: string }) {
           }
         >
           {groups.map((g) => {
-            const rows = tasks.filter((d) => {
+            const rows = listed.filter((d) => {
               const date = d.date!.slice(0, 10);
               if (mode === "Semana") return date === g;
               if (mode === "Kanban") return d.status === g;

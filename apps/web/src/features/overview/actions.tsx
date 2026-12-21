@@ -18,7 +18,7 @@ export function persist(plan: Job[]) {
   prefs({ agentJobs: JSON.stringify(plan) });
 }
 export function JobCard({ id }: { id: string }) {
-  const { p, get } = useApp(),
+  const { p, get, list } = useApp(),
     [editing, edit] = useState(false),
     [remove, confirm] = useState(false);
   const plan = jobs(p),
@@ -28,6 +28,15 @@ export function JobCard({ id }: { id: string }) {
     persist(plan.map((x) => (x.id === id ? { ...x, ...change } : x)));
     edit(false);
   }
+  const inputs = list("doc").filter(
+    (d) =>
+      (!j.matter || d.matter === j.matter) &&
+      (j.seen
+        ? d.type !== "agent-report" && !j.seen.includes(d.id)
+        : j.ids.length
+          ? j.ids.includes(d.id)
+          : d.type !== "agent-report"),
+  );
   const finished = j.paused && j.repeat === "Una vez" && j.ran;
   return (
     <article className="actionBox stack">
@@ -100,7 +109,39 @@ export function JobCard({ id }: { id: string }) {
                 " · " +
                 Intl.DateTimeFormat().resolvedOptions().timeZone}
           </small>
-          {j.result && get(j.result) && (
+          <details>
+            <summary>Revisar alcance y resultado previsto</summary>
+            <p>
+              {j.reminder
+                ? "Se creará una tarea en Agenda."
+                : "Se guardará un informe en Biblioteca."}{" "}
+              {get(j.matter)?.name || "Todo el despacho"} · Sin envío externo.
+            </p>
+            {!j.reminder && (
+              <>
+                <b>Documentos disponibles ({inputs.length})</b>
+                {inputs.map((file) => (
+                  <Btn key={file.id} onClick={() => inspect("doc", file.id)}>
+                    {file.name}
+                  </Btn>
+                ))}
+                {j.ids.length > 0 &&
+                  !j.seen &&
+                  inputs.length !== j.ids.length && (
+                    <p role="alert">
+                      Faltan fuentes. Comprueba el alcance antes de ejecutar.
+                    </p>
+                  )}
+                {(j.matter || !j.ids.length) && (
+                  <p>
+                    También se incluyen las tareas pendientes del ámbito
+                    indicado.
+                  </p>
+                )}
+              </>
+            )}
+          </details>
+          {j.result && get(j.result) && !get(j.result)?.trash && (
             <Btn className="outline" onClick={() => visit(get(j.result)!)}>
               {j.reminder ? "Ver recordatorio" : "Ver informe"} · {j.ran}
             </Btn>

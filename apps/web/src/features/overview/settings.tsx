@@ -1,3 +1,4 @@
+import { useView } from "./view";
 import { useState } from "react";
 import {
   prefs,
@@ -64,7 +65,7 @@ const sections: Record<string, [string, ...[string, string, string?][]]> = {
 export function Settings() {
   const { id = "account", p, list, db } = useApp();
   const reader = p.role === "Lector";
-  const [q, set] = useState("");
+  const [q, set] = useView<string>("settingsQuery", "");
   if (!Object.hasOwn(sections, id))
     return (
       <section>
@@ -100,7 +101,16 @@ export function Settings() {
           )}
         </nav>
         <div className="stack" key={id}>
-          <h2>{title}</h2>
+          <div className="settingsContext">
+            <small>
+              {p.firm} · {p.role}
+            </small>
+            <h2>{title}</h2>
+            <span>
+              {shared ? "Configuración del despacho" : "Sesión local"} ·{" "}
+              {reader ? "Perfil de lectura" : p.name}
+            </span>
+          </div>
           <small>
             Preferencias locales de demostración. Los servicios externos,
             identidad y permisos están simulados.

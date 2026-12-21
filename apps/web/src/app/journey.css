@@ -1,0 +1,383 @@
+.shell:not(.writingShell) .sidebar {
+  background: var(--soft);
+  border-right: 1px solid var(--rule);
+}
+.shell:not(.writingShell) .sidebar nav a.active {
+  background: #234d47;
+  color: #fff;
+}
+.shell:not(.writingShell) .sidebar nav {
+  gap: 3px;
+}
+.shell:not(.writingShell) .sidebar nav a {
+  min-height: 36px;
+}
+.dayRoom {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  overflow: auto;
+}
+.dayRoom > * {
+  flex: none;
+}
+.dayIntro h2,
+.agentStart h2,
+.matterHeading > a {
+  font:
+    clamp(25px, 2.2vw, 36px)/1.2 Georgia,
+    serif;
+  letter-spacing: -0.6px;
+  margin: 6px 0;
+}
+.dayGrid {
+  display: grid;
+  grid-template-columns: minmax(250px, 34%) minmax(0, 1fr);
+  gap: 32px;
+}
+.dayFocus,
+.matterList,
+.dayRow span,
+.matterHeading,
+.matterList button span,
+.scopeRow label,
+.sourceShelf label span {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.dayFocus {
+  gap: 15px;
+}
+.matterList > button,
+.dayRow {
+  display: flex;
+  justify-content: flex-start;
+  text-align: left;
+  align-items: center;
+  padding: 15px 12px;
+  gap: 14px;
+  white-space: normal;
+  border-bottom: 1px solid var(--rule);
+  width: 100%;
+}
+.matterList button svg {
+  flex: none;
+}
+.matterList > button[aria-pressed="true"] {
+  background: var(--blush);
+  color: var(--wine);
+  box-shadow: inset 3px 0 var(--wine);
+}
+.dayRoom .dayRow {
+  justify-content: space-between;
+}
+.matterHeading {
+  background: #203440;
+  color: #fff;
+  padding: 22px;
+  border-radius: var(--radius-container);
+}
+.matterHeading a {
+  color: #fff;
+  display: block;
+}
+.matterHeading small,
+.matterHeading span {
+  color: #d0e4e3;
+  font-size: 13px;
+}
+.dayLinks,
+.portalGuide,
+.changeJump,
+.scopeRow {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.dayLinks a,
+.portalGuide button,
+.changeJump a,
+.scopeRow a {
+  font-size: 13px;
+  color: var(--wine);
+  padding: 9px 12px;
+  background: var(--blush);
+  border-radius: var(--radius-control);
+}
+.conversation.fresh:has(.agentStart) {
+  justify-content: flex-start;
+  align-items: center;
+  background: var(--paper);
+  padding-top: clamp(24px, 10vh, 112px);
+  gap: 22px;
+}
+.agentStart {
+  width: min(100%, 700px);
+  display: grid;
+  gap: 22px;
+  flex: none;
+}
+.agentStart .orb {
+  width: 65px;
+  height: 65px;
+  flex: none;
+}
+.agentStart .start {
+  gap: 18px;
+}
+.scopeRow {
+  justify-content: space-between;
+  align-items: end;
+}
+.scopeRow label {
+  font-size: 13px;
+  flex: 1;
+}
+.scopeRow select {
+  max-width: 100%;
+  background: var(--soft);
+  border: 1px solid var(--rule);
+  padding: 9px;
+  border-radius: var(--radius-control);
+}
+.sourceShelf {
+  border-block: 1px solid var(--rule);
+  padding: 12px 0;
+  font-size: 14px;
+}
+.sourceShelf summary {
+  cursor: pointer;
+  color: var(--wine);
+}
+.sourceShelf label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+}
+.sourceShelf p {
+  color: var(--muted);
+  font-size: 13px;
+}
+.caseBrief {
+  display: grid;
+  grid-template-columns: 1fr 1.3fr 1fr;
+  gap: 22px;
+  padding: 18px;
+  background: var(--soft);
+  border-radius: var(--radius-container);
+}
+.caseBrief div {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.caseBrief a,
+.caseBrief button {
+  color: var(--wine);
+  font-weight: 600;
+  padding: 0;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+}
+.dateRail {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: 4px;
+  background: var(--soft);
+  padding: 6px;
+  border-radius: var(--radius-container);
+}
+.dateRail button {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 6px 0;
+  min-width: 0;
+}
+.dateRail button:not(:disabled) {
+  background: var(--paper);
+  box-shadow: 0 0 0 1px var(--rule);
+}
+.dateRail button:first-child:not(:disabled) {
+  background: #234d47;
+  color: white;
+}
+.dateRail button:first-child:not(:disabled) small {
+  color: inherit;
+}
+.dateRail b {
+  font:
+    21px Georgia,
+    serif;
+}
+.dateRail small {
+  font-size: 11px;
+}
+.changeJump {
+  flex-wrap: nowrap;
+  overflow: auto;
+  padding: 6px;
+  flex: none;
+}
+.changeJump > * {
+  flex: none;
+}
+.comparisonPages :target {
+  outline: 2px solid var(--wine);
+  outline-offset: 2px;
+}
+.flowPath {
+  padding: 0;
+  list-style-position: inside;
+}
+.flowPath li {
+  padding: 16px;
+  border-bottom: 1px solid var(--rule);
+}
+.flowPath small {
+  display: inline-block;
+  margin-right: 12px;
+}
+.flowPath li[aria-current] {
+  background: var(--blush);
+  box-shadow: inset 3px 0 var(--wine);
+}
+@media (max-width: 760px) {
+  .dayGrid,
+  .caseBrief {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .matterList {
+    max-height: 30dvh;
+    overflow: auto;
+  }
+  .matterList .find {
+    position: sticky;
+    top: 0;
+    background: var(--paper);
+    z-index: 1;
+    flex: none;
+  }
+  .matterList > button {
+    flex: none;
+    padding: 10px;
+  }
+  .agentStart {
+    gap: 14px;
+  }
+  .agentStart .orb {
+    width: 46px;
+    height: 46px;
+  }
+  .scopeRow label {
+    flex-basis: 100%;
+  }
+  .dayRoom .dayRow {
+    flex-wrap: wrap;
+  }
+  .caseBrief {
+    grid-template-columns: 1fr 1fr;
+    padding: 12px;
+  }
+  .caseBrief div:nth-child(2) {
+    grid-row: 1;
+    grid-column: 1/-1;
+  }
+}
+.nextWork {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.nextWork:empty {
+  display: none;
+}
+.nextWork a {
+  display: grid;
+  align-content: start;
+  gap: 4px;
+  padding: 12px;
+  border-left: 3px solid var(--wine);
+  background: var(--soft);
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.nextWork a:hover {
+  background: var(--blush);
+}
+.dateRail button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--wine);
+  background: var(--blush);
+  color: var(--ink);
+}
+.dateRail button:first-child:not(:disabled):not([aria-pressed="true"]) {
+  background: var(--paper);
+  color: var(--wine);
+}
+.dateRail button:first-child[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--ink);
+}
+.clientProof,
+.formProof,
+.settingsContext {
+  background: var(--soft);
+  border-radius: var(--radius-container);
+  padding: 18px;
+  overflow-wrap: anywhere;
+}
+.clientProof details,
+.formProof div {
+  border-top: 1px solid var(--rule);
+  padding-top: 10px;
+}
+.settingsContext {
+  border-left: 4px solid var(--wine);
+  display: grid;
+  gap: 5px;
+}
+.settingsContext span {
+  color: var(--muted);
+  font-size: 13px;
+}
+.dayRoom .tabs {
+  display: flex;
+  flex-wrap: wrap;
+}
+.dayRoom .tabs button {
+  padding-inline: 8px;
+  font-size: 13px;
+}
+.file .matchLine {
+  font-size: 12px;
+  color: var(--ink);
+  font-weight: 400;
+}
+@media (max-width: 600px) {
+  .nextWork a {
+    padding: 8px;
+    font-size: 12px;
+  }
+  .nextWork small {
+    font-size: 11px;
+  }
+  .dayRoom .tabs button {
+    padding-inline: 5px;
+    font-size: 12px;
+  }
+  .scopeRow label {
+    flex: 1;
+    max-width: 100%;
+  }
+  .scopeRow a {
+    padding: 10px 6px;
+    font-size: 12px;
+  }
+}

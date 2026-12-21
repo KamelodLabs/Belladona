@@ -1,5 +1,6 @@
 "use client";
 import { DocumentReader, isBinary } from "./reader";
+import { Workday } from "./workday";
 import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -138,7 +139,9 @@ function Route() {
     path.split("/").length > 5 ||
     path.includes("//") ||
     (id &&
-      ["favorites", "history", "recent", "lab", "calendar"].includes(page)) ||
+      ["favorites", "history", "recent", "lab", "calendar", "today"].includes(
+        page,
+      )) ||
     (page === "compare" && id && (current?.kind !== "doc" || current.trash))
   )
     return (
@@ -191,6 +194,8 @@ function Route() {
       </section>
     );
   switch (page) {
+    case "today":
+      return <Workday />;
     case "assistant":
       return <Assistant />;
     case "studio":
@@ -414,7 +419,9 @@ function Workspace() {
     document.documentElement.dataset.density = p.density;
     document.title = portal
       ? "Portal · Galeeuz"
-      : (links.find((x) => x[0] === page)?.[1] || "Estudio jurídico") +
+      : (page === "today"
+          ? "Mi jornada"
+          : links.find((x) => x[0] === page)?.[1] || "Estudio jurídico") +
         " · Galeeuz";
     function key(e: KeyboardEvent) {
       if (e.key === "Escape") {
@@ -525,19 +532,34 @@ function Workspace() {
           </Btn>
         </div>
         <nav>
+          <A to="/today" className={page === "today" ? "active" : ""}>
+            <ListChecks aria-label="Mi jornada" />
+            <span>Mi jornada</span>
+          </A>
           {links
             .filter(([key], i) => i < 6 || key === "tools")
             .map(([key, label, I]) => (
               <A
                 key={key}
                 to={"/" + key}
-                className={group === key ? "active" : ""}
+                className={page === key ? "active" : ""}
               >
                 <I aria-label={label} />
                 <span>{label}</span>
                 {key === "calendar" && due.length > 0 && (
                   <small className="count">{due.length}</small>
                 )}
+              </A>
+            ))}
+          <small className="group">Producción</small>
+          {links
+            .filter(([k]) =>
+              ["reviews", "compare", "templates", "flows"].includes(k),
+            )
+            .map(([k, title, Icon]) => (
+              <A key={k} to={"/" + k} className={page === k ? "active" : ""}>
+                <Icon aria-label={title} />
+                <span>{title}</span>
               </A>
             ))}
           <small className="group">Accesos rápidos</small>

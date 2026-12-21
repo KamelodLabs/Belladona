@@ -185,6 +185,23 @@ export function Compare({ selection }: { selection?: string[] }) {
               {changes.length} fragmentos modificados ·{" "}
               {Object.keys(decisions).length} revisados
             </small>
+            <nav className="changeJump" aria-label="Recorrer diferencias">
+              <small>Ir al cambio</small>
+              {diff
+                .map((x, i) => ({ x, i }))
+                .filter(
+                  ({ x, i }) =>
+                    (x.added || x.removed) &&
+                    (!pending || decisions[i] === undefined) &&
+                    filter !== (x.added ? "Eliminaciones" : "Inserciones"),
+                )
+                .map(({ x, i }, n) => (
+                  <a key={i} href={"#change" + i} title={x.value.slice(0, 95)}>
+                    {n + 1} · {x.added ? "+" : "−"}{" "}
+                    {x.value.trim().slice(0, 22) || "Espacio"}
+                  </a>
+                ))}
+            </nav>
             <div
               className={
                 mode === "Paralela" ? "comparisonPages pair" : "comparisonPages"
