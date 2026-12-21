@@ -434,10 +434,6 @@ function Desk({ d }: { d: Item }) {
   let documentMenu = null;
   if (ed) {
     const actions = [
-      {
-        label: "Revisión por cláusulas",
-        run: () => reviewDialog.current?.showModal(),
-      },
       { label: "Ver comentarios", run: showComments },
       {
         label: "Historial de versiones",
@@ -533,6 +529,9 @@ function Desk({ d }: { d: Item }) {
         )}
         <details className="documentGroup">
           <summary>Documento y versiones</summary>
+          <Btn onClick={() => reviewDialog.current?.showModal()}>
+            Revisión por cláusulas
+          </Btn>
           {entries(actions)}
         </details>
       </EditorMenu>
