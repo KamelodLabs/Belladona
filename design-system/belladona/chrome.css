@@ -18,7 +18,6 @@
 .shell .sidebar {
   background: var(--sidebar-fill);
   backdrop-filter: var(--bar-filter);
-  -webkit-backdrop-filter: var(--bar-filter);
   border-right: 1px solid var(--hairline);
   padding: var(--space-5) 14px var(--space-3);
   gap: 14px;
@@ -209,7 +208,6 @@
     border-bottom: 1px solid var(--hairline);
     background: var(--bar-fill);
     backdrop-filter: var(--bar-filter);
-    -webkit-backdrop-filter: var(--bar-filter);
   }
 
   .shell:not(.writingShell) header h1 {
@@ -349,7 +347,6 @@
   .mobile {
     background: var(--bar-fill);
     backdrop-filter: var(--bar-filter);
-    -webkit-backdrop-filter: var(--bar-filter);
     border-bottom: 1px solid var(--hairline);
     padding: var(--space-2) var(--space-3);
   }
@@ -362,7 +359,6 @@
   .bottom {
     background: var(--bar-fill);
     backdrop-filter: var(--bar-filter);
-    -webkit-backdrop-filter: var(--bar-filter);
     border-top: 1px solid var(--hairline);
     padding: 6px 4px max(env(safe-area-inset-bottom), 8px);
     gap: 2px;
@@ -385,7 +381,6 @@
   .shell:not(.writingShell) header {
     background: var(--bar-fill);
     backdrop-filter: var(--bar-filter);
-    -webkit-backdrop-filter: var(--bar-filter);
     border-bottom: 1px solid var(--hairline);
   }
 }
@@ -406,4 +401,101 @@
 .usageSummary dd {
   margin: 0;
   font-weight: 600;
+}
+
+/* Floating agent: anchored to the viewport's bottom-right corner (never in
+   the flow of the page), above the tab bar on phones. -------------------- */
+:root {
+  --tabbar-h: 50px;
+}
+
+.agentDock {
+  position: fixed;
+  inset: auto max(var(--space-5), var(--safe-right))
+    max(var(--space-5), calc(var(--safe-bottom) + var(--space-3))) auto;
+  z-index: var(--z-sticky);
+  inline-size: 48px;
+  block-size: 48px;
+}
+
+/* The last row of a page scrolls clear of the floating control. */
+main > section {
+  padding-block-end: max(clamp(22px, 3vw, 54px), 88px);
+}
+
+@media (max-width: 900px) {
+  .agentDock {
+    inset-block-end: calc(
+      var(--tabbar-h) + max(var(--safe-bottom), 8px) + var(--space-3)
+    );
+    inset-inline-end: max(var(--space-3), var(--safe-right));
+  }
+
+  .bottom a {
+    min-block-size: 44px;
+    justify-content: center;
+  }
+
+  .mobile .mobileAgent {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+  }
+
+  .mobileAgent .orb {
+    inline-size: 28px;
+    block-size: 28px;
+    margin: 0;
+  }
+}
+
+/* First paint while the repository answers: the shell's shape, not a spinner. */
+.bootShell .sidebar {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+}
+.bootShell .sidebar .skeleton {
+  block-size: 14px;
+}
+.skeletonTitle {
+  inline-size: min(280px, 60%);
+  block-size: 28px;
+}
+.skeletonRow {
+  block-size: 56px;
+  border-radius: var(--radius-md);
+}
+@media (max-width: 900px) {
+  .bootShell .sidebar {
+    display: none;
+  }
+}
+
+/* Sign-in and onboarding: one calm card, centered in the viewport. */
+.access {
+  align-content: center;
+  min-block-size: 100dvh;
+  padding-block: max(7vh, var(--safe-top)) max(7vh, var(--safe-bottom));
+}
+.access > article {
+  padding: var(--space-6);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-sm);
+}
+.access > article > .between {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.access > article > .between a {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+@media (max-width: 480px) {
+  .access > article {
+    padding: var(--space-5);
+  }
 }

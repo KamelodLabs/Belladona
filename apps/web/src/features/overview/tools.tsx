@@ -25,7 +25,7 @@ import {
   toast,
 } from "./store";
 import { lines, row, fold, type Kind, type Item } from "./model";
-import { Header, A, Btn, Edit, Rows, Find, Picker } from "./ui";
+import { Header, A, Btn, Edit, Empty, Rows, Find, Picker, Tabs } from "./ui";
 import { FirstRun } from "./review-empty";
 import { GuidePositions } from "./guide-positions";
 const kinds: Record<string, [Kind, string]> = {
@@ -85,7 +85,7 @@ export function Tools() {
           <Tool d={current} />
         ) : (
           <>
-            <nav className="tabs">
+            <Tabs>
               {Object.entries(kinds).map(([key, [, label]]) => (
                 <A
                   key={key}
@@ -95,7 +95,7 @@ export function Tools() {
                   {label}
                 </A>
               ))}
-            </nav>
+            </Tabs>
             {first ? (
               <FirstRun
                 title="Crea tu primera guía"
@@ -130,19 +130,32 @@ export function Tools() {
                 </div>
                 <div className="cards">
                   {!shown.length && (
-                    <article>
-                      Sin resultados{" "}
-                      {(q || type) && (
-                        <Btn
-                          onClick={() => {
-                            set("");
-                            filter("");
-                          }}
-                        >
-                          Limpiar filtros
-                        </Btn>
-                      )}
-                    </article>
+                    <Empty
+                      filtered={!!(q || type)}
+                      title={
+                        q || type
+                          ? undefined
+                          : "Aún no hay " + title.toLowerCase()
+                      }
+                      hint={
+                        q || type
+                          ? undefined
+                          : "Crea la primera para reutilizarla en tus expedientes."
+                      }
+                      action={
+                        q || type ? (
+                          <Btn
+                            className="outline"
+                            onClick={() => {
+                              set("");
+                              filter("");
+                            }}
+                          >
+                            Limpiar filtros
+                          </Btn>
+                        ) : undefined
+                      }
+                    />
                   )}
                   {shown.map((t) => (
                     <article className="stack directCard" key={t.id}>

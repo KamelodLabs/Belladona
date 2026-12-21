@@ -652,7 +652,6 @@ dialog {
 dialog::backdrop {
   background: var(--scrim);
   backdrop-filter: blur(6px) saturate(120%);
-  -webkit-backdrop-filter: blur(6px) saturate(120%);
   opacity: 0;
   transition:
     opacity var(--dur-exit) var(--ease-out),
@@ -701,7 +700,6 @@ dialog[open]::backdrop {
   color: var(--ink);
   box-shadow: var(--shadow-md);
   backdrop-filter: var(--sheet-filter);
-  -webkit-backdrop-filter: var(--sheet-filter);
 }
 
 .popover {
@@ -779,7 +777,6 @@ dialog[open]::backdrop {
   border-radius: var(--radius-xl);
   background: var(--sheet-fill);
   backdrop-filter: var(--sheet-filter);
-  -webkit-backdrop-filter: var(--sheet-filter);
 }
 
 .toast {
@@ -793,7 +790,6 @@ dialog[open]::backdrop {
   color: var(--paper);
   font-size: var(--text-sm);
   backdrop-filter: var(--bar-filter);
-  -webkit-backdrop-filter: var(--bar-filter);
   translate: -50% 0;
   transition:
     opacity var(--dur-overlay) var(--ease-out),
@@ -1133,6 +1129,163 @@ progress::-moz-progress-bar {
   .collapse,
   .disclosure > .chevron,
   .cite {
+/* Empty states: one headline, one line, one primary action. --------------- */
+.empty b {
+  color: var(--ink);
+  font-size: var(--text-md);
+  font-weight: var(--weight-semibold);
+}
+
+.empty p {
+  max-inline-size: 36ch;
+  margin: 0;
+  font-size: var(--text-sm);
+}
+
+.empty > :is(button, a):last-child {
+  margin-block-start: var(--space-2);
+}
+
+/* Toast exit and swipe: the element stays until the exit finishes. -------- */
+.toast {
+  translate: calc(-50% + var(--drag, 0px)) 0;
+  touch-action: pan-y;
+}
+
+.toast[data-open="false"] {
+  opacity: 0;
+  translate: -50% var(--enter-lift);
+  transition-duration: var(--dur-exit);
+  pointer-events: none;
+}
+
+/* Overlay leaving: a dialog's contents move into a ghost that fades out. -- */
+.ghost,
+.ghostScrim {
+  position: fixed;
+  z-index: calc(var(--z-toast) + 1);
+  pointer-events: none;
+  transition:
+    opacity var(--dur-exit) var(--ease-out),
+    transform var(--dur-exit) var(--ease-out);
+}
+
+.ghost {
+  overflow: hidden;
+  border-radius: var(--radius-2xl);
+  background: var(--paper);
+  color: var(--ink);
+  box-shadow: var(--shadow-lg);
+  transform-origin: var(--origin, center);
+}
+
+.ghost.drawer {
+  border-radius: var(--radius-2xl) 0 0 var(--radius-2xl);
+}
+
+.ghostScrim {
+  inset: 0;
+  background: var(--scrim);
+}
+
+.ghost[data-leaving] {
+  opacity: 0;
+  transform: translateY(var(--enter-lift)) scale(var(--enter-scale));
+}
+
+.ghost.drawer[data-leaving] {
+  transform: translateX(var(--slide-distance));
+}
+
+.ghostScrim[data-leaving] {
+  opacity: 0;
+}
+
+/* Bottom sheet: on phones a dialog rises from the bottom edge. ------------ */
+.grabber {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  dialog.bottomSheet,
+  .ghost.bottomSheet {
+    inline-size: 100vw;
+    max-inline-size: 100vw;
+    margin: auto 0 0;
+    border-radius: var(--radius-2xl) var(--radius-2xl) 0 0;
+    max-block-size: 92dvh;
+    padding-block-end: var(--safe-bottom);
+    overflow: auto;
+    overscroll-behavior: contain;
+    transform: translateY(100%);
+    transform-origin: bottom center;
+  }
+
+  dialog.bottomSheet[open] {
+    transform: none;
+    transition-duration: var(--dur-sheet);
+    transition-timing-function: var(--ease-drawer);
+
+    @starting-style {
+      transform: translateY(100%);
+    }
+  }
+
+  .ghost.bottomSheet {
+    transform: none;
+    margin: 0;
+  }
+
+  .ghost.bottomSheet[data-leaving] {
+    transform: translateY(100%);
+  }
+
+  .grabber {
+    display: block;
+    inline-size: 36px;
+    block-size: 5px;
+    margin: var(--space-2) auto 0;
+    border-radius: var(--radius-pill);
+    background: var(--rule);
+    touch-action: none;
+    cursor: grab;
+  }
+
+  /* The handle is small; its padding makes the grab area comfortable. */
+  .grabber::before {
+    content: "";
+    display: block;
+    margin-block: -14px;
+    block-size: 33px;
+  }
+}
+
+/* Sliding tab indicator: the active tab's surface is one layer that glides. */
+.tabs[data-indicator] {
+  position: relative;
+  isolation: isolate;
+}
+
+.tabs[data-indicator]::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset-block: 3px;
+  inset-inline-start: 0;
+  inline-size: var(--tabs-w);
+  border-radius: 9px;
+  background: var(--paper);
+  clip-path: inset(0 var(--tab-r) 0 var(--tab-l) round 9px);
+  transition: clip-path var(--dur-overlay) var(--ease-drawer);
+}
+
+.tabs[data-indicator] :is(.active, [aria-selected="true"]) {
+  background: transparent;
+  box-shadow: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tabs[data-indicator]::before {
     transition: none;
   }
 }

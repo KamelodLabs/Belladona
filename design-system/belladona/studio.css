@@ -40,7 +40,6 @@
   background: var(--bar-fill);
   color: var(--ink);
   backdrop-filter: var(--bar-filter);
-  -webkit-backdrop-filter: var(--bar-filter);
 }
 
 .shell:has(.studioHeader) .studioHeader .documentTitle a,

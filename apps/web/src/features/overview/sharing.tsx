@@ -332,7 +332,10 @@ export function Shared({ matter }: { matter: string }) {
         </Btn>
       </div>
       {!links.length && (
-        <Empty>Crea un enlace para recibir documentos o respuestas.</Empty>
+        <Empty
+          title="Aún no hay enlaces"
+          hint="Crea uno para recibir documentos o respuestas del cliente."
+        />
       )}
       {links.map((d) => (
         <article className="stack" key={d.id}>

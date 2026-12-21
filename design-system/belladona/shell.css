@@ -570,11 +570,6 @@ main > section {
   padding: var(--space-2);
 }
 @media (max-width: 900px) {
-  .agentDock {
-    top: auto;
-    bottom: 76px;
-    right: 6px;
-  }
   .composer .flex select {
     max-width: 106px;
   }
@@ -589,9 +584,6 @@ main > section {
   }
   .composer button {
     padding: 6px;
-  }
-  .agentDock .orb {
-    width: 30px;
   }
 }
 .composer:has(dialog[open]) {
@@ -609,9 +601,6 @@ main > section {
 }
 .composer dialog .stack {
   overflow-wrap: anywhere;
-}
-.agentDock:hover {
-  background: var(--blush);
 }
 .actionBox {
   border-radius: var(--radius-xl);
@@ -795,16 +784,6 @@ main > section {
   padding: var(--space-1);
 }
 @media (max-width: 900px) {
-  .agentDock {
-    display: none;
-  }
-  .mobileAgent .orb {
-    width: 28px;
-    margin: 0;
-  }
-  .mobile .mobileAgent {
-    padding: 1px;
-  }
   .week {
     grid-template-columns: repeat(7, minmax(168px, 1fr));
   }
