@@ -1,0 +1,252 @@
+// Runtime guards for payloads that cross a trust boundary. The field tables are
+// checked against the types at compile time, so the two cannot drift apart.
+import { stepKinds, type AgentEvent } from "./agent";
+import { errorCodes, type ApiError, type Page } from "./api";
+import type { Entity, EntityOf, Kind } from "./entities";
+
+const is = {
+  string: (v: unknown) => typeof v === "string",
+  number: (v: unknown) => typeof v === "number" && Number.isFinite(v),
+  boolean: (v: unknown) => typeof v === "boolean",
+  strings: (v: unknown) =>
+    Array.isArray(v) && v.every((x) => typeof x === "string"),
+  array: Array.isArray,
+  object: (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v),
+  entities: (v: unknown) => Array.isArray(v) && v.every(isEntity),
+  error: isApiError,
+  step: (v: unknown) => stepKinds.includes(v as never),
+  reason: (v: unknown) =>
+    ["complete", "stopped", "error", "awaiting_input"].includes(v as never),
+  range: (v: unknown) => conforms(v, { from: "number", to: "number" }),
+};
+type Type = keyof typeof is;
+type Spec = Type | `${Type}?`;
+
+function conforms(v: unknown, spec: Record<string, Spec>): boolean {
+  if (!is.object(v)) return false;
+  const o = v as Record<string, unknown>;
+  return (
+    Object.keys(o).every((k) => Object.hasOwn(spec, k)) &&
+    Object.entries(spec).every(([k, s]) =>
+      o[k] === undefined
+        ? s.endsWith("?")
+        : is[s.replace("?", "") as Type](o[k]),
+    )
+  );
+}
+
+const base = {
+  id: "string",
+  kind: "string",
+  name: "string",
+  at: "number",
+  trash: "boolean?",
+  permissions: "object?",
+} as const;
+type Fields<T> = Record<Exclude<keyof T, keyof typeof base>, Spec>;
+
+const entities = {
+  case: {
+    client: "string?",
+    folio: "string?",
+    tag: "string?",
+    owner: "string?",
+    status: "string?",
+    place: "string?",
+    text: "string?",
+    memory: "boolean?",
+    ids: "strings?",
+  },
+  client: {
+    email: "string?",
+    phone: "string?",
+    tag: "string?",
+    folio: "string?",
+    text: "string?",
+    ids: "strings?",
+  },
+  doc: {
+    matter: "string?",
+    parent: "string?",
+    text: "string?",
+    json: "object?",
+    paper: "object?",
+    versions: "array?",
+    notes: "array?",
+    file: "string?",
+    size: "number?",
+    status: "string?",
+    tag: "string?",
+    format: "string?",
+    type: "string?",
+    ids: "strings?",
+  },
+  folder: { matter: "string?", parent: "string?", ids: "strings?" },
+  chat: {
+    matter: "string?",
+    parent: "string?",
+    ids: "strings?",
+    messages: "array?",
+    tag: "string?",
+  },
+  task: {
+    matter: "string?",
+    date: "string?",
+    zone: "string?",
+    instant: "number?",
+    series: "string?",
+    frequency: "string?",
+    owner: "string?",
+    tag: "string?",
+    status: "string?",
+    text: "string?",
+    type: "string?",
+    ids: "strings?",
+  },
+  tool: {
+    tag: "string?",
+    text: "string?",
+    place: "string?",
+    format: "string?",
+    owner: "string?",
+    memory: "boolean?",
+    parent: "string?",
+    type: "string?",
+    ids: "strings?",
+  },
+  template: {
+    text: "string?",
+    json: "object?",
+    paper: "object?",
+    tag: "string?",
+    ids: "strings?",
+  },
+  form: { text: "string?", ids: "strings?" },
+  guide: {
+    tag: "string?",
+    text: "string?",
+    owner: "string?",
+    place: "string?",
+    ids: "strings?",
+  },
+  flow: { text: "string?", ids: "strings?" },
+  review: {
+    matter: "string?",
+    ids: "strings?",
+    columns: "strings?",
+    cells: "object?",
+    checked: "strings?",
+    tag: "string?",
+    parent: "string?",
+    access: "string?",
+    type: "string?",
+    owner: "string?",
+    copies: "entities?",
+  },
+  share: {
+    matter: "string?",
+    recipient: "string?",
+    expires: "string?",
+    pin: "string?",
+    ids: "strings?",
+    download: "boolean?",
+    upload: "boolean?",
+    questions: "string?",
+    summary: "string?",
+    tag: "string?",
+    status: "string?",
+    text: "string?",
+    copies: "entities?",
+  },
+  delivery: {
+    matter: "string?",
+    parent: "string?",
+    text: "string?",
+    json: "object?",
+    status: "string?",
+    review: "string?",
+    file: "string?",
+    size: "number?",
+    format: "string?",
+  },
+  member: { tag: "string?", email: "string?", ids: "strings?" },
+  event: {
+    matter: "string?",
+    parent: "string?",
+    owner: "string?",
+    text: "string?",
+  },
+} satisfies { [K in Kind]: Fields<EntityOf<K>> };
+
+type Of<T> = Extract<AgentEvent, { type: T }>;
+const events = {
+  turn_start: { chatId: "string", question: "string" },
+  step_start: { stepId: "string", kind: "step", label: "string" },
+  step_done: { stepId: "string", ok: "boolean", detail: "string?" },
+  content_delta: { text: "string" },
+  citation: {
+    citationId: "string",
+    docId: "string",
+    version: "number",
+    quote: "string",
+    verified: "boolean",
+    range: "range?",
+  },
+  edit_proposal: {
+    proposalId: "string",
+    docId: "string",
+    before: "string",
+    after: "string",
+    rationale: "string",
+  },
+  ask_input: { inputId: "string", prompt: "string", choices: "strings?" },
+  error: { error: "error" },
+  turn_done: { reason: "reason" },
+} satisfies {
+  [T in AgentEvent["type"]]: Record<
+    Exclude<keyof Of<T>, "seq" | "turnId" | "type">,
+    Spec
+  >;
+};
+
+const kindOf = (v: unknown, key: string) =>
+  is.object(v) ? String((v as Record<string, unknown>)[key]) : "";
+
+export function isEntity(v: unknown): v is Entity {
+  const kind = kindOf(v, "kind");
+  return (
+    Object.hasOwn(entities, kind) &&
+    conforms(v, { ...base, ...entities[kind as Kind] })
+  );
+}
+export function isPage(v: unknown): v is Page<Entity> {
+  const cursor = (v as Page<Entity> | null)?.nextCursor;
+  return (
+    conforms(
+      { ...(v as object), nextCursor: "" },
+      {
+        items: "entities",
+        nextCursor: "string",
+      },
+    ) &&
+    (cursor === null || typeof cursor === "string")
+  );
+}
+export function isApiError(v: unknown): v is ApiError {
+  return (
+    conforms(v, { code: "string", message: "string", requestId: "string" }) &&
+    errorCodes.includes((v as ApiError).code)
+  );
+}
+export function isAgentEvent(v: unknown): v is AgentEvent {
+  const type = kindOf(v, "type");
+  return (
+    Object.hasOwn(events, type) &&
+    conforms(v, {
+      seq: "number",
+      turnId: "string",
+      type: "string",
+      ...events[type as AgentEvent["type"]],
+    })
+  );
+}
