@@ -34,6 +34,8 @@ type State = {
   panel?: { kind: string; id?: string; ids?: string[] };
   notice?: string;
   error?: string;
+  /** The first load failed: there is no workspace to show, only a retry. */
+  loadFailed?: boolean;
 };
 // The reactive snapshot is an optimistic cache. The repository is the source of truth.
 let state: State | undefined;
@@ -73,16 +75,19 @@ async function load() {
         db,
         path: location.pathname,
         error: "",
+        loadFailed: false,
         editorRevision: (previous.editorRevision || 0) + 1,
         question: undefined,
         modal: undefined,
       });
       toast("Se actualizó el editor por cambios en otra pestaña.");
-    } else emit({ db, path: location.pathname, error: "" });
+    } else emit({ db, path: location.pathname, error: "", loadFailed: false });
   } catch {
     emit({
       db: state?.db || seed(),
       path: location.pathname,
+      // With data already on screen the unsaved changes stay; otherwise nothing to show.
+      loadFailed: !state || state.loadFailed,
       error:
         "No se pudo acceder a los datos locales. Revisa el almacenamiento del navegador.",
     });

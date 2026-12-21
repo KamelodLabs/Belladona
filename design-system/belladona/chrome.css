@@ -431,6 +431,18 @@ main > section {
     inset-inline-end: max(var(--space-3), var(--safe-right));
   }
 
+  /* Steps aside while scrolling down; still focusable and exposed to assistive tech. */
+  .agentDock {
+    transition:
+      opacity var(--dur-exit) var(--ease-out),
+      translate var(--dur-exit) var(--ease-out);
+  }
+  .agentDock[data-hidden="true"]:not(:focus-visible) {
+    opacity: 0;
+    translate: 0 calc(var(--enter-lift) * 4);
+    pointer-events: none;
+  }
+
   .bottom a {
     min-block-size: 44px;
     justify-content: center;
@@ -498,4 +510,319 @@ main > section {
   .access > article {
     padding: var(--space-5);
   }
+}
+
+/* Agenda: one row anatomy for the list, week and board views. ---------------
+   Title and matter lead, the date aligns in its own column, actions sit last. */
+.agenda .task summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-min);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  list-style: none;
+  cursor: pointer;
+}
+.agenda .task summary::-webkit-details-marker {
+  display: none;
+}
+.agenda .task summary::after {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-start: var(--space-1);
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate var(--dur-fast) var(--ease-out);
+}
+.agenda .task details[open] summary::after {
+  rotate: 225deg;
+  translate: 0 1px;
+}
+.agenda .task summary:hover {
+  color: var(--ink);
+}
+.agenda .task > span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.agenda .task > small {
+  color: var(--muted);
+}
+.agenda .task select {
+  inline-size: auto;
+  min-inline-size: 9rem;
+  max-inline-size: 100%;
+}
+.agenda .task .start b {
+  font-weight: var(--weight-semibold);
+}
+.agenda .task .caseRef {
+  color: var(--muted);
+}
+.agenda .task .caseRef:hover {
+  color: var(--wine);
+}
+
+.agenda .rows .task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20ch minmax(14ch, 18ch) auto auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-2);
+}
+.agenda .rows .task:has(> input[type="checkbox"]) {
+  grid-template-columns: auto minmax(0, 1fr) 20ch minmax(14ch, 18ch) auto auto;
+}
+.agenda .rows .task > span {
+  text-align: end;
+}
+.agenda .rows .task details {
+  position: relative;
+}
+.agenda .rows .task details[open] > form {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  inline-size: min(280px, 80vw);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--sheet-fill);
+  backdrop-filter: var(--sheet-filter);
+  box-shadow: var(--shadow-md);
+}
+@media (max-width: 720px) {
+  .agenda .rows .task,
+  .agenda .rows .task:has(> input[type="checkbox"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--space-4);
+  }
+  .agenda .rows .task > div {
+    grid-column: 1 / -1;
+  }
+  .agenda .rows .task > span {
+    text-align: start;
+  }
+  .agenda .rows .task > small {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .agenda .rows .task select {
+    grid-column: 2;
+  }
+}
+
+.agenda .week,
+.agenda .board {
+  gap: var(--space-3);
+  scroll-snap-type: x proximity;
+}
+.agenda .week {
+  grid-template-columns: repeat(7, minmax(148px, 1fr));
+  padding-block-end: var(--space-2);
+}
+.agenda .week .lane,
+.agenda .board .lane {
+  scroll-snap-align: start;
+  min-block-size: 220px;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+}
+.agenda .board .lane h3 {
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--muted);
+}
+.agenda .week .lane > button {
+  align-self: flex-start;
+  min-block-size: 32px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+}
+.agenda .week .task,
+.agenda .board .task {
+  gap: var(--space-1);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-xs);
+}
+.agenda .week .task .start,
+.agenda .board .task .start {
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.agenda .week .task .start b,
+.agenda .board .task .start b {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+.agenda .week .task > span,
+.agenda .board .task > span {
+  font-size: var(--text-sm);
+}
+.agenda .week .task select,
+.agenda .board .task select {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.agenda .task.dragging {
+  box-shadow: var(--shadow-lg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .agenda .task summary::after {
+    transition: none;
+  }
+}
+
+/* Client portal and link states. ----------------------------------------- */
+.portal fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.portal {
+  gap: var(--space-4);
+  padding-block: max(7vh, var(--safe-top)) max(7vh, var(--safe-bottom));
+}
+.portal > .between {
+  min-block-size: var(--target-min);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.portal > h1 {
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.portal > h2 {
+  color: var(--muted);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+.portal > form,
+.portal > article {
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+}
+.portal > form h2 {
+  font-size: var(--text-lg);
+}
+/* A dead link says so plainly, in the middle of the page. */
+.portal > article:has(> h1) {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin-block-start: 6vh;
+  padding-block: var(--space-10);
+  text-align: center;
+}
+.portal > article:has(> h1) p {
+  margin: 0;
+  color: var(--muted);
+}
+.portal > article[role="status"] {
+  background: var(--blush);
+  color: var(--wine);
+  font-weight: var(--weight-medium);
+}
+.portal .uploadArea {
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1.5px dashed var(--rule);
+  border-radius: var(--radius-xl);
+  background: var(--soft);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.portal .uploadArea:hover,
+.portal .uploadArea.over,
+.portal .uploadArea:focus-within {
+  border-color: var(--accent);
+  background: var(--blush);
+  outline: 0;
+}
+.portal .uploadArea input[type="file"] {
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+}
+.portal .uploadArea input[type="file"]::file-selector-button {
+  min-block-size: var(--control-height);
+  margin-inline-end: var(--space-3);
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.portal .between button {
+  min-block-size: var(--target-min);
+}
+
+/* Settings: calm rhythm, actions aligned to the content edge. ----------- */
+.settings form.stack {
+  gap: var(--space-4);
+}
+.settings .stack > :is(button:not(.primary), .outline) {
+  align-self: flex-start;
+}
+.settings button.danger {
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  background: transparent;
+}
+.settings button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+.settings .stack > a[href="/onboarding"] {
+  align-self: stretch;
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--hairline);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.settings .stack > a[href="/onboarding"]:hover {
+  color: var(--ink);
+}
+.settings .line {
+  padding-block: var(--space-3);
+}
+
+/* Component catalogue. ---------------------------------------------------- */
+.lab {
+  inline-size: min(100%, 760px);
+  gap: var(--space-4);
+}
+.lab > h2 {
+  margin-block-start: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.lab > .flex {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.lab progress {
+  inline-size: 100%;
+  block-size: 6px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
 }

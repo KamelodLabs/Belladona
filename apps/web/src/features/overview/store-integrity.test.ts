@@ -153,3 +153,30 @@ test("sin cambios externos se puede reintentar tras liberar espacio", async () =
   expect(await store.retry()).toBe(true);
   expect(read().items[0].status).toBe("Completado");
 });
+
+test("un fallo al cargar se distingue de un fallo al guardar y se reintenta", async () => {
+  let broken = true;
+  const share = row("share", "Solicitud", { matter: "a", status: "Activo" });
+  const saved = JSON.stringify({ items: [share], prefs: { role: "Editor" } });
+  vi.useFakeTimers();
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("location", { pathname: "/cases" });
+  vi.stubGlobal("localStorage", {
+    setItem: vi.fn(),
+    getItem: (key: string) => {
+      if (broken) throw new Error("Sin acceso");
+      return key === dataKey ? saved : null;
+    },
+  });
+  const { useStateDB, retry } = await import("./store");
+  useStateDB();
+  await settle();
+  expect(useStateDB()).toMatchObject({ loadFailed: true });
+  broken = false;
+  await retry();
+  await settle();
+  const state = useStateDB()!;
+  expect(state.loadFailed).toBeFalsy();
+  expect(state.error).toBe("");
+  expect(state.db.items.map((d) => d.id)).toEqual([share.id]);
+});
