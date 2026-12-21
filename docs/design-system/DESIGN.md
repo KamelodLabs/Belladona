@@ -4,6 +4,14 @@ This document records the product design decisions that sit on top of Kamelod De
 (KDL). It is the design authority for the Belladona implementation; KDL remains the system authority
 for structure, accessibility and quality obligations.
 
+## Current workspace decisions
+
+The legal agent owns the root route. The first screen provides a single place to write, choose a matter and inspect sources. Keep deadlines in the calendar and case work in the matter record. Avoid supplementary dashboards, personal shortcut lists and repeated calls to action. Conversation history, audit events and document versions have separate recovery purposes.
+
+Use the A2 product layer in [workspace.css](../../design-system/belladona/workspace.css) over the pinned KDL base. Neutral chrome, restrained primary actions, a single editorial heading, system typography and quiet row separators keep the working content prominent. Use explicit focus states, retain the user's document typeface and keep mobile navigation reachable. Both light and dark appearance are local mappings. The native preview's resolver result does not certify the custom theme.
+
+The product manifest at the repository root and the current workspace decisions above supersede the original starter assumptions below. The following sections preserve the adoption history for the original static preview.
+
 ## 1. Product purpose and users
 
 - Product: Belladona, a two-app starter monorepo with a Next.js web app and a Go HTTP API. The web

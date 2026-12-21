@@ -315,6 +315,22 @@ const localMedia = Extension.create({
     ];
   },
 });
+// Use the same rule for typing, pasting, reopening and manual insertion.
+export function documentUrl(value: string) {
+  if (
+    typeof value !== "string" ||
+    !/^https:\/\/[^/?#]/i.test(value) ||
+    /[\\\s]|%(?![\da-f]{2})/i.test(value) ||
+    /@/.test(value.split(/[/?#]/)[2])
+  )
+    return false;
+  try {
+    const url = new URL(value);
+    return !!url.hostname && !url.username && !url.password;
+  } catch {
+    return false;
+  }
+}
 export const extensions = [
   Document,
   Paragraph,
@@ -329,7 +345,12 @@ export const extensions = [
   HorizontalRule,
   Code,
   CodeBlock,
-  Link.configure({ openOnClick: false }),
+  Link.configure({
+    openOnClick: false,
+    defaultProtocol: "https",
+    isAllowedUri: documentUrl,
+    HTMLAttributes: { target: "_blank", rel: "noopener noreferrer" },
+  }),
   Highlight.configure({ multicolor: true }),
   Subscript,
   Superscript,

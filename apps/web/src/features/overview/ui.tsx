@@ -11,7 +11,6 @@ import {
   ChevronRight,
   FileText,
   Folder,
-  Star,
   X,
   Scale,
   MessageSquare,
@@ -29,7 +28,6 @@ import {
   finishQuestion,
   go,
   close,
-  update,
   useApp,
   visit,
   open,
@@ -237,6 +235,9 @@ export function Field({
     </label>
   );
 }
+function optionLabel(d: Item) {
+  return d.kind === "case" && d.folio ? d.name + " · " + d.folio : d.name;
+}
 export function Picker({
   kind,
   value,
@@ -260,7 +261,7 @@ export function Picker({
       {empty && <option value="">{empty}</option>}
       {(data || list(kind)).map((d) => (
         <option key={d.id} value={d.id}>
-          {d.name}
+          {optionLabel(d)}
         </option>
       ))}
     </select>
@@ -276,7 +277,7 @@ export function DialogActions({ label = "Guardar" }: { label?: string }) {
 }
 export const opts = (a: Item[]): [string, string][] => [
   ["", "Sin asignar"],
-  ...a.map((d): [string, string] => [d.id, d.name]),
+  ...a.map((d): [string, string] => [d.id, optionLabel(d)]),
 ];
 export function Find({
   value,
@@ -336,18 +337,6 @@ export function Icon({ kind }: { kind: Kind }) {
     <span className={"tile " + kind}>
       <I />
     </span>
-  );
-}
-export function Favorite({ d }: { d: Item }) {
-  const { p } = useApp();
-  return (
-    <Btn
-      disabled={p.role === "Lector"}
-      label={d.star ? "Quitar de favoritos" : "Añadir a favoritos"}
-      onClick={() => update(d.id, { star: !d.star })}
-    >
-      <Star fill={d.star ? "#c38b34" : "none"} />
-    </Btn>
   );
 }
 export function Empty({ children }: { children: ReactNode }) {
@@ -419,9 +408,14 @@ export function Multi({
   const [q, setQ] = useState("");
   const { get } = useApp();
   const visible = items.filter((d) =>
-    fold([d.name, get(d.matter)?.name, get(d.parent)?.name].join(" ")).includes(
-      fold(q.trim()),
-    ),
+    fold(
+      [
+        d.name,
+        get(d.matter)?.folio,
+        get(d.matter)?.name,
+        get(d.parent)?.name,
+      ].join(" "),
+    ).includes(fold(q.trim())),
   );
   return (
     <>
@@ -453,7 +447,11 @@ export function Multi({
             <Icon kind={d.kind} />
             <span>
               {d.name}
-              <small>{get(d.matter)?.name}</small>
+              <small>
+                {[get(d.matter)?.folio, get(d.matter)?.name]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </small>
             </span>
             {selected.includes(d.id) && <Check />}
           </button>
@@ -464,18 +462,17 @@ export function Multi({
     </>
   );
 }
-export function Results({ mode }: { mode: string }) {
+export function Results() {
   const { db, get } = useApp();
-  const [q, set] = useView<string>("results-" + mode, "");
+  const [q, set] = useView<string>("results-history", "");
+  const [scope, changeScope] = useState("");
+  const [kind, changeKind] = useState("");
   const filtered = db.items.filter(
     (d) =>
       !d.trash &&
-      !["event", "delivery", "member"].includes(d.kind) &&
-      (mode === "favorites"
-        ? d.star
-        : mode === "history"
-          ? ["review", "chat"].includes(d.kind)
-          : true) &&
+      ["review", "chat"].includes(d.kind) &&
+      (!scope || d.matter === scope) &&
+      (!kind || d.kind === kind) &&
       matchesRecord(q, d, get(d.client), [
         d.text,
         get(d.matter)?.name,
@@ -485,6 +482,34 @@ export function Results({ mode }: { mode: string }) {
   return (
     <div className="stack">
       <Find value={q} set={set} hint="Buscar por asunto, folio o contenido" />
+      <div className="sessionFilters">
+        <label>
+          Expediente
+          <Picker kind="case" value={scope} onChange={changeScope} />
+        </label>
+        <label>
+          Actividad
+          <select value={kind} onChange={(e) => changeKind(e.target.value)}>
+            <option value="">Toda</option>
+            <option value="chat">Conversaciones</option>
+            <option value="review">Revisiones</option>
+          </select>
+        </label>
+      </div>
+      <div className="between">
+        <small role="status">{filtered.length} resultados</small>
+        {(scope || kind || q) && (
+          <Btn
+            onClick={() => {
+              set("");
+              changeScope("");
+              changeKind("");
+            }}
+          >
+            Limpiar filtros
+          </Btn>
+        )}
+      </div>
       <Rows
         items={filtered}
         onSelect={(d) => {

@@ -141,9 +141,11 @@ test("ampliar una referencia conserva el borrador y devuelve el foco", async ({
   const expand = page.getByRole("button", { name: "Ampliar lectura" });
   await expand.click();
   await expect(page.locator("dialog .readerPaper")).toBeVisible();
-  await expect(page.locator("dialog")).not.toContainText(
-    "Anotación solo local",
-  );
+  const reference = page.getByRole("dialog", {
+    name: "Anexo de condiciones.docx",
+  });
+  await expect(reference).toContainText("Renovación por convenio escrito.");
+  await expect(reference).not.toContainText("Anotación solo local");
   await page.keyboard.press("Escape");
   await expect(expand).toBeFocused();
   await expect(ed).toContainText("Anotación solo local");

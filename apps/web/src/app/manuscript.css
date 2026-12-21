@@ -1,0 +1,598 @@
+.deskMenu,
+.documentTools {
+  display: none;
+}
+@media screen and (min-width: 901px) {
+  .shell.writingShell:has(.studioHeader) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .writingShell:not(.opened):has(.studioHeader) .sidebar {
+    display: none;
+  }
+  .writingShell.opened .sidebar {
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 260px;
+    z-index: 50;
+    background: var(--paper);
+  }
+  .writingShell.opened .scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 49;
+    background: var(--scrim);
+  }
+  .writingShell main:has(.studioHeader) {
+    position: relative;
+  }
+  .writingShell main:has(.studioHeader) .deskMenu {
+    display: flex;
+    position: absolute;
+    left: 6px;
+    top: 9px;
+    z-index: 3;
+  }
+
+  .shell.writingShell:has(.studioHeader) .studioHeader {
+    background: var(--paper);
+    color: var(--ink);
+    padding-left: 50px;
+    min-height: 54px;
+    border-bottom: 1px solid var(--rule);
+  }
+  .writingShell .studioHeader :is(.documentStart, .flex) > button:not(:hover),
+  .writingShell .studioHeader .documentTitle h1 {
+    color: var(--ink);
+  }
+  .writingShell .studioHeader .documentTitle a {
+    color: var(--wine);
+  }
+  .writingShell .studioHeader .writingBar {
+    background: var(--soft);
+    border-radius: 10px;
+  }
+  .writingShell
+    .studioHeader
+    > .flex
+    > button[aria-label="Compartir"]:not(:hover) {
+    background: var(--wine);
+    color: var(--paper);
+  }
+  .writingShell .documentTools {
+    display: flex;
+    gap: 6px;
+    font-size: 12px;
+  }
+}
+@media screen and (min-width: 1200px) {
+  .desk[data-workspace="true"] .documentActions {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    flex: none;
+    width: 86px;
+    gap: 6px;
+    padding: 10px 6px;
+    background: var(--paper);
+    border-left: 1px solid var(--rule);
+    overflow: auto;
+  }
+  .desk .documentActions .modePair {
+    display: flex;
+    flex-direction: column;
+    margin: 0;
+    gap: 4px;
+    background: var(--soft);
+    padding: 2px;
+    border-radius: 9px;
+  }
+  .desk[data-workspace="true"] .documentActions button {
+    flex-direction: column;
+    gap: 5px;
+    white-space: normal;
+    line-height: 1.2;
+    font-size: 11px;
+    padding: 9px 3px;
+    min-height: 51px;
+    flex: none;
+  }
+  .desk .documentActions button svg {
+    width: 18px;
+    height: 18px;
+  }
+  .desk[data-workspace="true"] .mapDock {
+    background: var(--soft);
+    border-right: none;
+  }
+  .desk[data-workspace="true"] .mapList button {
+    border-radius: 7px;
+  }
+  .desk[data-workspace="true"] .mapList button[aria-current] {
+    background: var(--paper);
+    box-shadow: var(--shadow);
+    color: var(--wine);
+  }
+  .desk[data-workspace="true"] .editing {
+    --canvas: var(--soft);
+  }
+  .desk[data-workspace="true"] .canvas[data-continuous="false"] {
+    background: var(--soft);
+    padding-block: 16px;
+  }
+  .desk[data-workspace="true"] .sheet {
+    box-shadow:
+      0 1px 3px var(--shadow-ink),
+      0 0 0 1px var(--rule);
+  }
+}
+@media screen and (max-width: 900px) {
+  .shell.writingShell .studioHeader,
+  .writingShell .mobile:has(+ .studioHeader) > button {
+    color: var(--ink);
+    background: var(--paper);
+  }
+  .writingShell .studioHeader .documentTitle h1,
+  .writingShell .studioHeader :is(.documentStart, .flex) > button:not(:hover) {
+    color: var(--ink);
+  }
+  .writingShell .studioHeader .documentTitle a {
+    color: var(--wine);
+  }
+  .writingShell .studioHeader .writingBar {
+    background: var(--soft);
+  }
+}
+@media screen {
+  .writingShell .desk .canvas[data-continuous="false"] {
+    background: var(--soft);
+  }
+  .desk[data-workspace="true"] .editing .studioAgent[data-open="false"] {
+    padding: 4px 12px;
+    background: var(--soft);
+    border: none;
+  }
+  .desk[data-workspace="true"] .studioAgent[data-open="false"] .conversation {
+    max-width: 640px;
+    margin-inline: auto;
+  }
+  .desk[data-workspace="true"] .studioAgent[data-open="false"] .composer {
+    border-radius: 24px;
+    background: var(--paper);
+    box-shadow: var(--shadow);
+  }
+}
+@media print {
+  .deskMenu {
+    display: none !important;
+  }
+}
+
+.mobileTools,
+.writingShell main:has(.desk[data-concentration="true"]) .deskMenu {
+  display: none;
+}
+@media screen and (max-width: 900px) {
+  .mapDock .mobileTools {
+    display: flex;
+    position: absolute;
+    right: 100px;
+    top: 0;
+    height: 35px;
+    color: var(--wine);
+  }
+}
+.documentMap .reviewLink {
+  color: var(--wine);
+  font-size: 12px;
+  justify-content: flex-start;
+  flex: none;
+}
+.clauseReview {
+  width: min(880px, 96vw);
+  padding: 0;
+  max-height: 94dvh;
+  background: var(--paper);
+  color: var(--ink);
+  border: 1px solid var(--rule);
+  border-radius: 16px;
+  box-shadow: var(--shadow);
+}
+.clauseReview::backdrop {
+  background: var(--scrim);
+}
+.reviewTitle,
+.reviewFilters {
+  display: flex;
+  align-items: center;
+  padding: 12px 18px;
+  justify-content: space-between;
+}
+.reviewFilters {
+  justify-content: flex-start;
+  gap: 4px;
+  padding-top: 0;
+  flex-wrap: wrap;
+}
+.reviewFilters button,
+.reviewSplit button {
+  font-size: 13px;
+}
+.clauseReview button[aria-pressed="true"] {
+  background: var(--wash, var(--blush));
+  color: var(--wine);
+}
+.reviewSplit {
+  display: grid;
+  grid-template-columns: 36% 1fr;
+  border-block: 1px solid var(--rule);
+  height: min(410px, 54dvh);
+}
+.reviewSplit > div {
+  overflow: auto;
+  min-width: 0;
+  padding: 10px;
+}
+.reviewSplit > div:first-child {
+  background: var(--soft);
+}
+.reviewSplit > div:first-child button {
+  display: grid;
+  justify-content: stretch;
+  width: 100%;
+  text-align: left;
+  padding: 13px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.reviewSplit span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.reviewSplit > div:last-child {
+  padding: 32px;
+  overflow-wrap: anywhere;
+}
+.reviewSplit small {
+  color: var(--wine);
+}
+.reviewSplit p {
+  font:
+    20px/1.65 Georgia,
+    serif;
+  margin: 20px 0;
+}
+.reviewSplit mark {
+  background: var(--print-highlight);
+  color: var(--print-highlight-ink);
+}
+.reviewSplit > div:last-child button {
+  display: inline-flex;
+  background: var(--soft);
+  margin: 4px;
+}
+.reviewHint {
+  font-size: 12px;
+  padding: 14px 20px;
+}
+@media (max-width: 620px) {
+  .reviewSplit {
+    grid-template-columns: 100%;
+    grid-template-rows: 36% 64%;
+    height: 62dvh;
+  }
+  .reviewSplit > div:last-child {
+    padding: 14px;
+  }
+  .reviewSplit p {
+    font-size: 17px;
+    margin: 8px 0;
+  }
+  .reviewFilters {
+    padding-inline: 6px;
+  }
+  .reviewFilters button {
+    font-size: 12px;
+    padding: 5px;
+  }
+}
+@media screen and (min-width: 1360px) {
+  .desk:not(:has(.inspector, .explorer))[data-concentration="false"]
+    .studioAgent[data-side="true"]
+    .conversation {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+  }
+  .desk:not(:has(.inspector, .explorer)) .studioAgent .documentPrompts {
+    align-items: stretch;
+    overflow: auto;
+    min-height: 0;
+    flex: 1;
+    padding: 16px 3px;
+    gap: 6px;
+  }
+  .documentPrompts h3 {
+    font-size: 18px;
+    letter-spacing: -0.4px;
+    margin-bottom: 10px;
+  }
+  .documentPrompts > small {
+    margin: 18px 0 4px;
+    color: var(--muted);
+  }
+  .documentPrompts > .outline {
+    justify-content: space-between;
+    border: 0;
+    border-bottom: 1px solid var(--rule);
+    border-radius: 0;
+    padding: 11px 2px;
+  }
+  .documentPrompts > .outline svg {
+    color: var(--wine);
+    flex: none;
+  }
+  .agentPassage {
+    background: var(--soft);
+    border-radius: 12px;
+    padding: 12px;
+  }
+  .agentPassage strong {
+    display: block;
+    font-size: 13px;
+    color: var(--wine);
+    margin: 8px 0;
+  }
+  .agentPassage blockquote {
+    font:
+      16px/1.55 Georgia,
+      serif;
+    max-height: 22vh;
+    overflow: auto;
+    margin: 10px 0 16px;
+    white-space: pre-wrap;
+  }
+  .agentPassage > .flex {
+    gap: 4px;
+    flex-wrap: wrap;
+  }
+  .agentPassage > .flex button {
+    background: var(--paper);
+    font-size: 12px;
+    padding: 8px;
+  }
+  .agentPassage > .flex button:first-child {
+    background: var(--wine);
+    color: var(--paper);
+  }
+  .agentPassage button:hover {
+    filter: brightness(0.92);
+  }
+}
+@media screen {
+  .sheet .pendingRemoval {
+    color: var(--print-remove);
+    background: var(--print-remove-bg);
+    text-decoration: line-through;
+  }
+  .sheet .pendingInsertion::after {
+    content: attr(data-insert);
+    color: var(--print-insert);
+    background: var(--print-insert-bg);
+    text-decoration: underline;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+  }
+  .reviewChoices summary {
+    cursor: pointer;
+    color: var(--wine);
+    font-size: 13px;
+  }
+  .reviewChoices p {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    font:
+      15px/1.5 Georgia,
+      serif;
+  }
+  .sheet .pendingRemoval + .pendingInsertion::before {
+    content: " → ";
+    color: var(--muted);
+  }
+  .sheet .pendingInsertion::after {
+    margin-inline: 3px;
+  }
+  .revisionChoice button del {
+    font: inherit;
+    color: inherit;
+    text-decoration: line-through;
+  }
+  .revisionChoice button {
+    max-height: 110px;
+    overflow: auto;
+  }
+  .reviewChoices {
+    max-height: 24dvh;
+    overflow: auto;
+    display: grid;
+    gap: 8px;
+    padding: 3px;
+  }
+  .revisionChoice {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 14px minmax(0, 1fr);
+    align-items: center;
+    gap: 5px;
+  }
+  .revisionChoice button {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+    padding: 8px 4px;
+    font-size: 13px;
+    line-height: 1.4;
+    border: 1px solid var(--rule);
+    font-weight: 400;
+  }
+  .revisionChoice button[aria-pressed="true"] {
+    background: var(--blush);
+    border-color: var(--wine);
+    color: var(--wine);
+    font-weight: 600;
+  }
+  .revisionChoice button[aria-pressed="true"]::before {
+    content: "✓";
+    margin-right: 3px;
+  }
+}
+@media screen and (min-width: 1360px) {
+  .desk:not(:has(.inspector, .explorer))[data-concentration="false"]
+    .studioAgent[data-side="true"][data-command="true"] {
+    inset: 0 0 0 auto !important;
+    max-height: none !important;
+    border-radius: 0;
+    box-shadow: none;
+    padding: 14px 8px;
+    overflow: auto;
+  }
+  .studioAgent[data-side="true"][data-command="true"] .composer {
+    box-shadow: none;
+    border: 0;
+    padding: 6px;
+  }
+  .studioAgent[data-side="true"][data-command="true"] .revision > .between b {
+    font-size: 17px;
+  }
+  .studioAgent[data-side="true"][data-command="true"] .reviewChoices {
+    max-height: 37dvh;
+    margin-block: 12px;
+  }
+  .studioAgent[data-side="true"][data-command="true"] .composer textarea {
+    min-height: 110px;
+    background: var(--soft);
+  }
+  .studioAgent[data-side="true"][data-command="true"] .end {
+    flex-wrap: wrap;
+  }
+}
+
+@media screen and (max-width: 1359px) {
+  .desk
+    .editing
+    .studioAgent.chatwrap[data-command="true"][data-reviewing="true"][data-side="true"] {
+    position: relative;
+    inset: auto !important;
+    max-height: 60% !important;
+    width: 100%;
+    border-radius: 0;
+    background: var(--paper);
+    border-top: 1px solid var(--rule);
+    overflow: auto;
+    box-shadow: none;
+  }
+  .studioAgent[data-reviewing="true"] .reviewChoices {
+    grid-template-columns: 1fr 1fr;
+    max-height: 16dvh;
+    gap: 4px;
+  }
+  .studioAgent[data-reviewing="true"] .composer .end {
+    flex-wrap: wrap;
+  }
+  .studioAgent[data-reviewing="true"] .composer .stack > .end {
+    position: sticky;
+    bottom: 0;
+    background: var(--paper);
+    padding: 3px;
+  }
+  .studioAgent[data-reviewing="true"] .reviewChoices summary {
+    font-size: 12px;
+  }
+  .studioAgent[data-reviewing="true"] .reviewChoices details:not([open]) {
+    justify-self: start;
+  }
+  .studioAgent[data-reviewing="true"] .reviewChoices small {
+    grid-row: 1;
+    grid-column: 2;
+    justify-self: end;
+  }
+  .studioAgent[data-reviewing="true"] .reviewChoices details[open],
+  .studioAgent[data-reviewing="true"] .revisionChoice {
+    grid-column: 1/-1;
+  }
+  .studioAgent[data-reviewing="true"] .reviewChoices details[open] ~ small {
+    grid-row: auto;
+    grid-column: 1/-1;
+  }
+}
+.sourcePassages summary,
+.citationOrigin {
+  font-size: 13px;
+  color: var(--wine);
+  cursor: pointer;
+  overflow-wrap: anywhere;
+}
+.sourcePassages[open] {
+  display: grid;
+  gap: 6px;
+  padding: 10px;
+  background: var(--soft);
+  border-radius: 8px;
+  min-width: 0;
+}
+.sourcePassages :is(select, input) {
+  display: block;
+  font-size: 13px;
+  width: 100%;
+  min-width: 0;
+  margin-block: 6px;
+}
+.sourcePassages > div {
+  max-height: 20dvh;
+  overflow: auto;
+}
+.sourcePassages > div button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  font:
+    15px/1.4 Georgia,
+    serif;
+  border-bottom: 1px solid var(--rule);
+}
+.sourcePassages > div button small {
+  display: inline;
+  margin-right: 6px;
+  color: var(--wine);
+}
+.sourcePassages > div button:is(:hover, :focus-visible) {
+  background: var(--blush);
+}
+.citationOrigin {
+  cursor: auto;
+}
+.studioAgent .composer .starters {
+  flex-wrap: wrap;
+}
+.studioAgent.embedded .composer .sourcePassages select {
+  max-width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+}
+.studioAgent[data-command="true"]
+  .composer:has(.sourcePassages[open])
+  > textarea {
+  min-height: 48px;
+}
+.studioAgent[data-command="true"]
+  .composer:has(.sourcePassages[open])
+  .starters {
+  display: none;
+}
+.studioAgent[data-command="true"] .composer .sourcePassages > div button small {
+  min-width: auto;
+}
+.reviewChoices .revisionChoice:only-of-type button {
+  max-height: 160px;
+}

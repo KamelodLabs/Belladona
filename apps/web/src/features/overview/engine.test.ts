@@ -1,5 +1,5 @@
-import { expect, test } from "vitest";
-import { advance, mcp, report } from "./engine";
+import { expect, test, vi } from "vitest";
+import { advance, infer, mcp, report } from "./engine";
 import { row } from "./model";
 const job = {
   id: "a",
@@ -33,12 +33,67 @@ test("el informe de agenda omite tareas cerradas y contenido documental", () => 
   expect(result).toContain("Audiencia");
   expect(result).not.toMatch(/Archivada|Contrato|Cláusula/);
 });
-test("el cliente MCP limita direcciones y rechaza credenciales", async () => {
-  for (const url of [
-    "https://example.org",
-    "http://usuario@localhost:3001",
-    "http://127.0.0.1/mcp?secret=demo",
-  ]) {
-    await expect(mcp(url)).rejects.toThrow("servidor local");
+test("las herramientas se descubren solo en el servicio de la plataforma", async () => {
+  const request = vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(null, { status: 403 }));
+  try {
+    await expect(mcp()).rejects.toThrow("integración");
+    expect(request).toHaveBeenCalledWith(
+      "/api/agent/tools",
+      expect.objectContaining({
+        redirect: "error",
+        credentials: "same-origin",
+      }),
+    );
+  } finally {
+    request.mockRestore();
   }
 });
+
+test.each([
+  ["F1", "Cláusula reservada", false],
+  ["F2", "Cláusula reservada", true],
+  ["F1", "Texto inventado", true],
+  ["F1", "Texto repetido", true],
+  ["F1", "Texto fuera del límite", true],
+] as const)(
+  "rechaza citas sin evidencia única entregada %s %s",
+  async (source, quote, consulted) => {
+    const request = vi.spyOn(globalThis, "fetch");
+    if (consulted)
+      request.mockResolvedValueOnce(
+        Response.json({
+          message: { tool_calls: [{ function: { name: "documentos" } }] },
+        }),
+      );
+    request.mockResolvedValueOnce(
+      Response.json({
+        message: {
+          content: JSON.stringify({ answer: "Resultado", source, quote }),
+        },
+      }),
+    );
+    try {
+      const doc = row("doc", "Contrato", {
+        text:
+          "Cláusula reservada. Texto repetido. Texto repetido." +
+          " ".repeat(50000) +
+          "Texto fuera del límite",
+      });
+      const reply = await infer(
+        "Revisar",
+        [doc],
+        [],
+        [],
+        [],
+        new AbortController().signal,
+        () => {},
+      );
+      expect(reply.a).toBe("Resultado");
+      expect(reply.source).toBeUndefined();
+    } finally {
+      request.mockRestore();
+    }
+  },
+);
