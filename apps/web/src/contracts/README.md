@@ -51,7 +51,7 @@ Every non-2xx response has an `ApiError` body.
 
 ### Pagination
 
-List endpoints return `Page<T>`: `{ "items": [...], "nextCursor": "..." }`. The cursor is opaque. Pass it back as `?cursor=`. `nextCursor: null` marks the last page. `limit` defaults to 100 and is capped at 500. Items are ordered by `at`, newest first.
+List endpoints return `Page<T>`: `{ "items": [...], "nextCursor": "..." }`. The cursor is opaque. Pass it back as `?cursor=`. `nextCursor: null` marks the last page. `limit` defaults to 100 and is capped at 500. Items are ordered by `at`, newest first. Entities written by one batch share an `at` and keep the reverse order of their mutations, so the last `put` comes first.
 
 ### Optimistic concurrency
 
