@@ -137,7 +137,11 @@ export function rich(node: JSONContent): ReactNode {
       );
     case "templateVariable": {
       const field = fieldFrom(attrs);
-      body = formatField(field) || "{{" + field.name + "}}";
+      body = (
+        <span data-reader-field={field.name}>
+          {formatField(field) || "{{" + field.name + "}}"}
+        </span>
+      );
       break;
     }
     case "footnote":

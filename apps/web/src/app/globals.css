@@ -4,6 +4,7 @@
 @import "./studio.css";
 @import "./reader.css";
 @import "./manuscript.css";
+@import "./workbench.css";
 
 :root {
   --space-2xs: calc(var(--kdl-semantic-spacing-stack-related) / 2);

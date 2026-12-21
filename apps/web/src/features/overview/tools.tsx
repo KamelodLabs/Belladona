@@ -219,7 +219,7 @@ function Tool({ d }: { d: Item }) {
     go("/assistant/" + chat.id + "/" + t.id);
   }
   return (
-    <div className="columns">
+    <div className="columns" data-assembly={!!filled}>
       <div className="stack">
         <div className="between">
           <small>
@@ -256,7 +256,31 @@ function Tool({ d }: { d: Item }) {
             </article>
           ))
         ) : filled ? (
-          <DocumentReader doc={{ name: d.name, json: filled }} expand />
+          <div
+            className="assemblyPaper"
+            onClick={(e) => {
+              const target = (e.target as HTMLElement).closest<HTMLElement>(
+                "[data-reader-field]",
+              );
+              if (target) {
+                const i = fields.findIndex(
+                  (f) => f.name === target.dataset.readerField,
+                );
+                e.currentTarget
+                  .closest(".columns")
+                  ?.querySelectorAll<HTMLElement>(
+                    "[data-assembly-field] input,[data-assembly-field] select",
+                  )
+                  [i]?.focus();
+              }
+            }}
+          >
+            <DocumentReader
+              doc={{ name: d.name, json: filled }}
+              caption="Vista del borrador"
+              expand
+            />
+          </div>
         ) : (
           <article className="pre">{text}</article>
         )}
@@ -312,9 +336,52 @@ function Tool({ d }: { d: Item }) {
               visit(doc);
             }}
           >
+            {filled && (
+              <div className="assemblyProgress">
+                <b>Datos del borrador</b>
+                <small>
+                  {fields.filter((f) => formatField(f)).length} de{" "}
+                  {fields.length} completos
+                </small>
+                {fields.length > 0 && (
+                  <progress
+                    value={fields.filter((f) => formatField(f)).length}
+                    max={fields.length}
+                  />
+                )}
+              </div>
+            )}
             {filled
               ? fields.map((field) => (
-                  <div key={field.name}>
+                  <div
+                    key={field.name}
+                    data-assembly-field={field.name}
+                    onFocus={(e) => {
+                      const paper = e.currentTarget
+                        .closest(".columns")
+                        ?.querySelector(".assemblyPaper");
+                      const matches = Array.from(
+                        paper?.querySelectorAll<HTMLElement>(
+                          "[data-reader-field]",
+                        ) ?? [],
+                      );
+                      matches.forEach((node) =>
+                        node.toggleAttribute(
+                          "data-selected",
+                          node.dataset.readerField === field.name,
+                        ),
+                      );
+                      const hit = matches.find(
+                        (node) => node.dataset.readerField === field.name,
+                      );
+                      const area = paper?.querySelector(".readerPaper");
+                      if (hit && area)
+                        area.scrollTop +=
+                          hit.getBoundingClientRect().top -
+                          area.getBoundingClientRect().top -
+                          area.clientHeight / 3;
+                    }}
+                  >
                     <FieldValue
                       title={field.name}
                       field={field}

@@ -1,3 +1,5 @@
+import { Workbench, stageNames, type Stage } from "./workbench";
+import { StudioHome } from "./studio-home";
 import { revisionMarks } from "./review-choices";
 import { AgentPassage } from "./agent-passage";
 import { ClauseReview } from "./clause-review";
@@ -43,9 +45,9 @@ import {
 import { useApp, go, open, update, visit, toast } from "./store";
 import { DeliveryMenu } from "./delivery";
 import { VersionHistory } from "./version-history";
-import { fold, snapshot, row, type Item } from "./model";
+import { snapshot, row, type Item } from "./model";
 import { plain, importFiles } from "./files";
-import { A, Btn, Header, Rows, Find } from "./ui";
+import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
 import { Toolbar, Format, EditorMenu } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
@@ -78,76 +80,13 @@ function locate(ed: Editor, quote: string) {
   return true;
 }
 export default function Studio() {
-  const { current, list, get, editorRevision, p } = useApp();
-  const [q, set] = useView<string>("search", "");
-  const matches = (d: Item) =>
-    fold([d.name, d.folio, get(d.matter)?.name, d.text].join(" ")).includes(
-      fold(q.trim()),
-    );
-  const find = <Find hint="Buscar en Estudio" value={q} set={set} />;
-  if (!current || current.trash)
+  const { current, editorRevision, p } = useApp();
+  if (!current || current.trash || current.kind === "case")
     return (
-      <>
-        <Header title="Estudio">
-          <A to="/templates">Usar plantilla</A>
-          <Btn
-            className="primary"
-            onClick={() => open("edit", { kind: "doc" })}
-          >
-            Nuevo documento
-          </Btn>
-        </Header>
-        <section className="stack">
-          {find}
-          <h2>Documentos</h2>
-          <Rows onSelect={visit} items={list("doc").filter(matches)} />
-          <h2>Abrir expediente</h2>
-          <Rows
-            items={list("case").filter(matches)}
-            onSelect={(d) => go("/studio/" + d.id)}
-          />
-        </section>
-      </>
-    );
-  if (current.kind === "case")
-    return (
-      <>
-        <Header
-          title={current.name}
-          back={["/cases/" + current.id, "Expediente"]}
-        >
-          <Btn
-            className="primary"
-            onClick={() => open("edit", { kind: "doc", matter: current.id })}
-          >
-            Nuevo documento
-          </Btn>
-        </Header>
-        <section className="stack">
-          {find}
-          <Rows
-            onSelect={visit}
-            items={list("doc").filter(
-              (d) => d.matter === current.id && matches(d),
-            )}
-          />
-          <label className="outline">
-            Subir documentos
-            <input
-              type="file"
-              multiple
-              accept=".pdf,.docx,.txt,.md,.png,.jpg,.jpeg"
-              onChange={(e) => {
-                void importFiles(Array.from(e.target.files || []), current.id);
-                e.target.value = "";
-              }}
-            />
-          </label>
-          <Btn onClick={() => inspect("ask", current.id)}>
-            Consultar al asistente
-          </Btn>
-        </section>
-      </>
+      <StudioHome
+        key={current?.id}
+        matter={current?.trash ? undefined : current}
+      />
     );
   return (
     <Desk
@@ -428,6 +367,7 @@ function Desk({ d }: { d: Item }) {
   const [format, setFormat] = useView<boolean>("formatDesk", true);
   const [compactFormat, setCompactFormat] = useState(false);
   const [map, setMap] = useView<boolean>("map", true);
+  const [stage, setStage] = useView<Stage>("stage", "Escribir");
   const [drawer, openDrawer] = useState(false);
   const mapVisible = !left && !right && !concentration && !binary;
   function togglePanel(name: string) {
@@ -495,6 +435,7 @@ function Desk({ d }: { d: Item }) {
           </div>
           {!binary && ed && (
             <EditorMenu title="Archivo" icon={<Ellipsis />}>
+              <A to="/studio">Volver a Estudio</A>
               <Btn
                 disabled={!canConfigure}
                 onClick={() => togglePanel("Configurar página")}
@@ -634,6 +575,17 @@ function Desk({ d }: { d: Item }) {
                         },
                       },
                     ]
+                  : []),
+                ...(mapVisible
+                  ? stageNames.map((name) => ({
+                      label: "Ir a etapa · " + name,
+                      run: () => {
+                        setCompactFormat(false);
+                        setMap(true);
+                        setStage(name);
+                        openDrawer(window.innerWidth < 1200);
+                      },
+                    }))
                   : []),
               ]}
               sections={headings.map((h) => ({
@@ -843,6 +795,7 @@ function Desk({ d }: { d: Item }) {
         {ed && mapVisible && (
           <div
             className="mapDock"
+            data-stage={stage}
             data-open={map}
             data-drawer={drawer}
             onKeyDown={(e) => {
@@ -862,13 +815,19 @@ function Desk({ d }: { d: Item }) {
             </Btn>
             <Btn
               className="mapMobile"
+              label={
+                stage === "Escribir"
+                  ? "Índice del texto"
+                  : stage + " · Etapas del documento"
+              }
               aria-expanded={drawer}
               onClick={() => {
                 setCompactFormat(false);
                 openDrawer(!drawer);
               }}
             >
-              <ListTree /> Índice del texto {drawer && <X />}
+              <ListTree /> {stage === "Escribir" ? "Índice del texto" : stage}{" "}
+              {drawer && <X />}
             </Btn>
             {ed.isEditable && (
               <Btn
@@ -890,15 +849,63 @@ function Desk({ d }: { d: Item }) {
             >
               <Keyboard />
             </Btn>
-            <DocumentMap
-              review={() => reviewDialog.current?.showModal()}
-              notes={d.notes || []}
+            <Workbench
               activate={comments.activate}
-              comment={ed.isEditable ? () => comments.begin() : undefined}
+              preview={views.openPreview}
+              stage={stage}
+              set={setStage}
+              doc={d}
               ed={ed}
-              blocks={blocks}
+              others={others}
               close={() => openDrawer(false)}
-            />
+              source={(id) => {
+                show(id);
+                panel("Consultar documento");
+              }}
+              panel={(name) => {
+                openDrawer(false);
+                panel(name);
+              }}
+              edit={(at, edit) => pickField({ at, edit })}
+              insert={() => {
+                ed.view.focus();
+                pickField({ at: ed.state.selection.from });
+              }}
+              read={
+                p.role === "Lector"
+                  ? undefined
+                  : () => switchMode(ed.isEditable ? "Lectura" : "Edición")
+              }
+              review={() => reviewDialog.current?.showModal()}
+              save={() => {
+                openDrawer(false);
+                panel("Versiones");
+                requestAnimationFrame(() =>
+                  document
+                    .querySelector<HTMLInputElement>(".versionHistory input")
+                    ?.focus(),
+                );
+              }}
+              blocked={
+                error
+                  ? "Reintenta el guardado antes de continuar."
+                  : historyMode
+                    ? "Finaliza el seguimiento."
+                    : revision
+                      ? "Termina la propuesta pendiente."
+                      : ""
+              }
+            >
+              <DocumentMap
+                review={() => reviewDialog.current?.showModal()}
+                notes={d.notes || []}
+                activate={comments.activate}
+                comment={ed.isEditable ? () => comments.begin() : undefined}
+                ed={ed}
+                blocks={blocks}
+                close={() => openDrawer(false)}
+              />
+            </Workbench>
           </div>
         )}
         <div className="editing">

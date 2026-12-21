@@ -125,6 +125,7 @@ export function usePageViews(
     </div>
   );
   return {
+    openPreview: () => show(1),
     options,
     style,
     continuous,
