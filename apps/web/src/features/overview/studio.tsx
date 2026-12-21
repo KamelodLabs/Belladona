@@ -431,8 +431,8 @@ function Desk({ d }: { d: Item }) {
     focusMode(active);
     ed?.commands.focus();
   }
-  function documentMenu(triggerClass: string) {
-    if (!ed) return null;
+  let documentMenu = null;
+  if (ed) {
     const actions = [
       {
         label: "Revisión por cláusulas",
@@ -512,10 +512,10 @@ function Desk({ d }: { d: Item }) {
           {item.label}
         </Btn>
       ));
-    return (
+    documentMenu = (
       <EditorMenu
         title="Herramientas del documento"
-        triggerClass={triggerClass}
+        triggerClass={mobileTools ? "mobileTools" : "documentTools"}
         icon={<FileCog />}
       >
         {entries(editing)}
@@ -642,7 +642,7 @@ function Desk({ d }: { d: Item }) {
                 if (comment) comments.begin();
               }}
             />
-            {!mobileTools && documentMenu("documentTools")}
+            {!mobileTools && documentMenu}
           </>
         )}
         <div className="flex">
@@ -893,7 +893,7 @@ function Desk({ d }: { d: Item }) {
                 Formato
               </Btn>
             )}
-            {mobileTools && documentMenu("mobileTools")}
+            {mobileTools && documentMenu}
             {compactNav && !revision && headings.length > 0 && (
               <SectionBar
                 ed={ed}
