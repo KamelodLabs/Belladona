@@ -140,7 +140,7 @@ export function Header({
   return (
     <>
       {createPortal(
-        back ? (
+        back && !slots.phone ? (
           <Breadcrumb heading items={[[back[1], back[0]], [title]]} />
         ) : (
           <h1>{title}</h1>

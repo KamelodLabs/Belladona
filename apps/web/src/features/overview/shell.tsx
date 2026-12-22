@@ -1,4 +1,4 @@
-import { Menu as MenuIcon, Search } from "lucide-react";
+import { History, Menu as MenuIcon, Search } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -8,11 +8,20 @@ import {
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { initials, KeyHint, NavItem } from "@/shared/ui";
+import {
+  CollapsedRail,
+  IconButton,
+  initials,
+  KeyHint,
+  MobileHeader,
+  NavItem,
+  TabBar,
+} from "@/shared/ui";
 import { AccountMenu } from "./account";
-import { Bandeja } from "./bandeja";
+import { Bandeja, InboxPage, useInbox } from "./bandeja";
 import { destination, destinations } from "./nav";
-import { Palette } from "./palette";
+import { useMedia } from "./media";
+import { Palette, SearchPage } from "./palette";
 import { Slots } from "./slots";
 import { go, useApp } from "./store";
 
@@ -90,7 +99,14 @@ export function Shell({
   writing: boolean;
   children: ReactNode;
 }) {
-  const { path } = useApp();
+  const { path, p } = useApp();
+  const phone = useMedia("(max-width: 768px)");
+  const narrow = useMedia("(max-width: 1279px)");
+  const pending = useInbox().length;
+  const current = destination(path);
+  const parts = path.split("/").filter(Boolean);
+  // A table review keeps the whole width for its columns.
+  const rail = !phone && (narrow || (parts[0] === "reviews" && !!parts[1]));
   const [title, setTitle] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [claims, setClaims] = useState(0);
@@ -99,24 +115,56 @@ export function Shell({
     return () => setClaims((n) => n - 1);
   }, []);
   const slots = useMemo(
-    () => ({ title, actions, claim }),
-    [title, actions, claim],
+    () => ({ title, actions, claim, phone }),
+    [title, actions, claim, phone],
   );
   // In the editor the sidebar waits behind a button.
   const [menu, setMenu] = useState(false);
-  const [searching, search] = useState(false);
+  // Layers without an address. They belong to the page they opened on.
+  const [layer, setLayer] = useState<{
+    name: "search" | "inbox";
+    on: string;
+  }>();
+  const open = layer?.on === path ? layer.name : undefined;
+  const show = useCallback(
+    (name?: "search" | "inbox") =>
+      setLayer(name ? { name, on: location.pathname } : undefined),
+    [],
+  );
   useEffect(() => {
     function keys(e: globalThis.KeyboardEvent) {
       // The editor binds Ctrl K to its own palette.
       if (writing || e.defaultPrevented) return;
       if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) {
         e.preventDefault();
-        search(true);
+        show("search");
       }
     }
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [writing]);
+  }, [writing, show]);
+  const page = phone && !writing ? open : undefined;
+  const heading = (
+    <div className="appTitle">
+      <div ref={setTitle} />
+      {!claims && <h1>{current?.label ?? "Galeeuz"}</h1>}
+    </div>
+  );
+  // At the left of a section: its history, the search or the account.
+  const left =
+    current?.href === "/assistant" ? (
+      <IconButton
+        label="Conversaciones"
+        icon={History}
+        onClick={() => go("/assistant/all")}
+      />
+    ) : current?.href === "/firm" ? (
+      <AccountMenu compact />
+    ) : (
+      <IconButton label="Buscar" icon={Search} onClick={() => show("search")} />
+    );
+  const inside =
+    page === "inbox" || parts.length > (parts[0] === "firm" ? 2 : 1);
   return (
     <Slots.Provider value={slots}>
       <div
@@ -141,7 +189,17 @@ export function Shell({
             onClick={() => setMenu(false)}
           />
         )}
-        <Sidebar />
+        {rail ? (
+          <CollapsedRail
+            firm={p.firm}
+            user={p.name}
+            items={destinations}
+            current={current?.href ?? ""}
+            account={<AccountMenu compact />}
+          />
+        ) : (
+          (!phone || writing) && <Sidebar />
+        )}
         <main id="main-content">
           {writing ? (
             <button
@@ -153,18 +211,30 @@ export function Shell({
             >
               <MenuIcon aria-hidden="true" />
             </button>
+          ) : phone ? (
+            page !== "search" && (
+              <>
+                <MobileHeader
+                  title={page === "inbox" ? "Bandeja" : heading}
+                  back={
+                    inside ? () => (page ? show() : history.back()) : undefined
+                  }
+                  left={left}
+                  pending={pending}
+                  onInbox={() => show("inbox")}
+                />
+                <div className="appActions" ref={setActions} />
+              </>
+            )
           ) : (
             <header className="appTop">
-              <div className="appTitle">
-                <div ref={setTitle} />
-                {!claims && <h1>{destination(path)?.label ?? "Galeeuz"}</h1>}
-              </div>
+              {heading}
               <div className="appActions" ref={setActions} />
               <button
                 type="button"
                 className="appSearchTrigger"
                 title="Buscar o ir a"
-                onClick={() => search(true)}
+                onClick={() => show("search")}
               >
                 <Search aria-hidden="true" />
                 <span>Buscar o ir a…</span>
@@ -173,9 +243,20 @@ export function Shell({
               <Bandeja />
             </header>
           )}
-          {children}
+          {page === "search" ? (
+            <SearchPage close={() => show()} />
+          ) : page === "inbox" ? (
+            <InboxPage close={() => show()} />
+          ) : null}
+          {page ? null : children}
         </main>
-        {searching && <Palette close={() => search(false)} />}
+        {phone && !writing && (
+          <TabBar
+            items={destinations}
+            current={page ? undefined : current?.href}
+          />
+        )}
+        {!phone && open === "search" && <Palette close={() => show()} />}
       </div>
     </Slots.Provider>
   );

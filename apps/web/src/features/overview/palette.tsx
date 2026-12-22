@@ -38,7 +38,14 @@ type Row = {
 function useRows(query: string, phone: boolean) {
   const { db, p } = useApp();
   const text = query.trim();
-  const rows: Row[] = search(db, text).flatMap((group) =>
+  const found = search(db, text);
+  // The phone page lists matters before documents.
+  if (phone)
+    found.sort(
+      (a, b) =>
+        Number(b.label === "Expedientes") - Number(a.label === "Expedientes"),
+    );
+  const rows: Row[] = found.flatMap((group) =>
     group.results.map((r) => ({
       ...r,
       group: group.label,

@@ -162,11 +162,14 @@ export function CollapsedRail({
   user,
   items,
   current,
+  account,
 }: {
   firm: string;
   user: string;
   items: Destination[];
   current: string;
+  /** Replaces the plain initials of the person with a control. */
+  account?: ReactNode;
 }) {
   return (
     <div className="ui-rail">
@@ -186,9 +189,11 @@ export function CollapsedRail({
           </a>
         ))}
       </nav>
-      <span className="ui-rail-user" role="img" aria-label={user}>
-        {initials(user)}
-      </span>
+      {account ?? (
+        <span className="ui-rail-user" role="img" aria-label={user}>
+          {initials(user)}
+        </span>
+      )}
     </div>
   );
 }
@@ -219,11 +224,15 @@ export function TabBar({
 export function MobileHeader({
   title,
   back,
+  left,
   pending,
   onInbox,
 }: {
-  title: string;
+  /** A string becomes the heading; anything else brings its own. */
+  title: ReactNode;
   back?: () => void;
+  /** The button at the left of a section, where there is no way back. */
+  left?: ReactNode;
   pending: number;
   onInbox: () => void;
 }) {
@@ -232,9 +241,9 @@ export function MobileHeader({
       {back ? (
         <IconButton label="Volver" icon={ChevronLeft} onClick={back} />
       ) : (
-        <span />
+        (left ?? <span />)
       )}
-      <h1>{title}</h1>
+      {typeof title === "string" ? <h1>{title}</h1> : title}
       <button
         type="button"
         aria-label={"Bandeja, " + pending + " pendientes"}

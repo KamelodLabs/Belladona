@@ -4,6 +4,8 @@ import { createContext } from "react";
 export const Slots = createContext<{
   title: HTMLElement | null;
   actions: HTMLElement | null;
+  /** A phone shows the title alone, without the path to it. */
+  phone: boolean;
   /** While held, the shell hides its own title. */
   claim: () => () => void;
 } | null>(null);

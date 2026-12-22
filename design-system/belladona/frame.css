@@ -743,3 +743,326 @@
   padding: 10px 8px 0;
   font-size: var(--fs-13);
 }
+
+/* Collapsed rail (frames B5Xdre and Ly88B) ------------------------------ */
+:root .shell.app:has(> .ui-rail) {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+
+:root .appAccountMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+}
+
+:root .ui-rail .appAccountMark {
+  margin-block-start: auto;
+}
+
+@media (max-width: 1279px) {
+  :root .appSearchTrigger {
+    justify-content: center;
+    inline-size: 32px;
+    padding: 0;
+  }
+
+  :root .appSearchTrigger > :is(span, kbd) {
+    display: none;
+  }
+}
+
+@media (max-width: 1279px) {
+  :root .appSearchTrigger {
+    color: var(--c-ink-2);
+  }
+}
+
+:root .appSheetOnly,
+:root .appIdentity > .ui-avatar {
+  display: none;
+}
+
+/* Phone ----------------------------------------------------------------- */
+@media (max-width: 768px) {
+  :root .shell.app,
+  :root .shell.app:has(> .ui-rail) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :root .shell.app > main {
+    flex: 1;
+  }
+
+  :root .shell.app .ui-mobile-header {
+    position: sticky;
+    z-index: 5;
+    inset-block-start: 0;
+    flex: none;
+    background: var(--c-surface);
+  }
+
+  :root .shell.app .ui-mobile-header .appTitle {
+    text-align: center;
+  }
+
+  :root .shell.app .ui-mobile-header h1 {
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--fs-17);
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 22px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root .shell.app > main > .appActions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 16px;
+  }
+
+  :root .shell.app > main > .appActions:empty {
+    display: none;
+  }
+
+  :root .shell.app > .ui-tabbar {
+    flex: none;
+    padding-block-end: max(28px, env(safe-area-inset-bottom));
+    letter-spacing: normal;
+  }
+
+  :root .shell.app.writingShell > .ui-tabbar {
+    display: none;
+  }
+
+  /* Account sheet (frame BmwVU). */
+  :root .ui-menu[aria-label="Cuenta"] {
+    inset: auto 0 0 !important;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 24px 16px 26px;
+    border: 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    gap: 0;
+  }
+
+  :root .ui-menu[aria-label="Cuenta"]::backdrop {
+    background: var(--c-scrim);
+  }
+
+  :root .ui-menu[aria-label="Cuenta"]::before {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: calc(50% - 18px);
+    inline-size: 36px;
+    block-size: 4px;
+    border-radius: var(--r-pill);
+    background: var(--c-border);
+    content: "";
+  }
+
+  :root .appIdentity {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    align-items: center;
+    padding: 0 0 12px;
+    border: 0;
+  }
+
+  :root .appIdentity > .ui-avatar {
+    display: grid;
+    grid-row: span 2;
+  }
+
+  :root .appSheetOnly {
+    display: inline;
+    margin-inline-start: auto;
+    float: inline-end;
+    inline-size: 16px;
+    block-size: 16px;
+    color: var(--c-ink-2);
+  }
+
+  :root .appIdentity b {
+    color: var(--c-ink);
+    font-size: var(--fs-15);
+    line-height: 20px;
+  }
+
+  :root .appIdentity small {
+    font-size: var(--fs-13);
+  }
+
+  :root .ui-menu[aria-label="Cuenta"] .ui-menu-item {
+    gap: 12px;
+    block-size: 56px;
+    min-block-size: 56px;
+    padding: 0 4px;
+    border-radius: 0;
+    font-size: var(--fs-15);
+  }
+
+  :root .ui-menu[aria-label="Cuenta"] .ui-menu-item + .ui-menu-item {
+    border-block-start: 1px solid var(--c-hairline);
+  }
+
+  :root .ui-menu[aria-label="Cuenta"] .ui-menu-item > svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  /* Search page (frames WS9Nl, u6Cu2 and pwpcx). */
+  :root .appSearch {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    inline-size: 100%;
+    padding: 0;
+    letter-spacing: normal;
+  }
+
+  :root .appSearchBar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 14px;
+    align-items: flex-start;
+    block-size: 61px;
+    padding: 9px 19px 0 12px;
+    border-block-end: 1px solid var(--c-hairline);
+  }
+
+  :root .appSearchBar .appQuery {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    block-size: 44px;
+    padding: 0 12px;
+    border-radius: var(--r-control);
+    background: var(--c-hover);
+  }
+
+  :root .appSearchBar .appQuery input {
+    block-size: 44px;
+  }
+
+  :root .appSearchBar input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  :root .appSearchBar > button {
+    min-block-size: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--c-accent);
+    font-size: var(--fs-13);
+    font-weight: 500;
+  }
+
+  :root .appSearch .ui-empty {
+    margin: 0;
+    padding: 162px 48px 0;
+    border: 0;
+    background: none;
+    text-align: center;
+  }
+
+  :root .appSearch #app-results > div small[aria-hidden] {
+    display: block;
+    block-size: 38px;
+    padding: 19px 16px 0;
+  }
+
+  :root .appSearch .ui-empty p {
+    max-inline-size: 260px;
+    margin-inline: auto;
+  }
+
+  :root .appSearch .appResult {
+    gap: 12px;
+    min-block-size: 56px;
+    padding: 0 16px;
+    border-block-end: 1px solid var(--c-hairline);
+    border-radius: 0;
+    font-size: var(--fs-15);
+  }
+
+  :root .appSearch .appResult b {
+    line-height: 20px;
+  }
+
+  :root .appSearch .appResult span > small {
+    font-size: var(--fs-13);
+  }
+
+  /* Bandeja page (frame L7cd8D). The full card is one tap away. */
+  :root .appInboxPage .appNotices .ui-btn-ghost {
+    display: none;
+  }
+
+  :root .appInboxPage {
+    inline-size: 100%;
+    padding: 0 16px 16px;
+    letter-spacing: normal;
+  }
+
+  :root .appInboxPage .appNotices {
+    overflow: visible;
+    padding: 0;
+  }
+
+  :root .appInboxPage .appNotices h3 {
+    display: none;
+  }
+
+  :root .appInboxPage .appNotices ul {
+    gap: 0;
+  }
+
+  :root .appInboxPage .appNotices li {
+    gap: 12px;
+    padding: 16px 0 15px;
+    border-block-end: 1px solid var(--c-hairline);
+    border-radius: 0;
+  }
+
+  :root .appInboxPage .appNotices li:focus-within {
+    background: none;
+  }
+
+  :root .appInboxPage .appNotices li > svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+
+  :root .appInboxPage .appNotices b {
+    font-size: var(--fs-15);
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  :root .appInbox .appNotices small,
+  :root .appInboxPage .appNotices small {
+    font-size: var(--fs-13);
+    line-height: 18px;
+  }
+
+  :root .appInboxPage .appNotices li .ui-btn.ui-compact {
+    block-size: 44px;
+    min-block-size: 44px;
+  }
+}
