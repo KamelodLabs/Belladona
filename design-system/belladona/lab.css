@@ -15,7 +15,6 @@
   flex: none;
   flex-direction: column;
   align-items: stretch;
-  gap: 16px;
   padding: 32px;
   background: var(--c-surface);
   color: var(--c-ink);
@@ -24,16 +23,25 @@
 :root .lab-frame > h2 {
   font-size: var(--fs-17);
   font-weight: 600;
-  line-height: 22px;
+  line-height: 21px;
   letter-spacing: 0;
 }
 
+:root .lab-frame[data-gap="24"] > h2 {
+  line-height: 22px;
+}
+
 .lab-note {
-  color: var(--c-ink-2);
+  color: var(--c-ink-3);
   font-size: var(--fs-11);
   font-weight: 600;
   line-height: 14px;
   letter-spacing: 0;
+}
+
+/* Only the captions of these frames are letterspaced. */
+.lab-frame[data-gap="24"] .lab-note {
+  letter-spacing: 0.2px;
 }
 
 .lab-text {
@@ -45,7 +53,6 @@
 
 .lab-row {
   display: flex;
-  align-items: center;
   row-gap: 16px;
 }
 
@@ -58,8 +65,8 @@
   min-inline-size: 0;
 }
 
-.lab-cell > span:first-child:not(.ui-tooltip) {
-  color: var(--c-ink-2);
+.lab-cell > span:first-child:not(.ui-tooltip, .lab-ring) {
+  color: var(--c-ink-3);
   font-size: var(--fs-11);
   line-height: 14px;
   letter-spacing: 0;
@@ -72,6 +79,69 @@
 .lab-top {
   align-items: flex-start;
   column-gap: 24px;
+}
+
+#PQDUo .lab-text {
+  color: var(--c-ink-3);
+}
+
+.lab-body {
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+.lab-ring {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px;
+}
+
+:root .lab-bare .ui-tabs {
+  gap: 24px;
+  border: 0;
+}
+
+.lab-segments {
+  display: flex;
+  align-self: flex-start;
+  gap: 16px;
+  padding: 4px;
+  border-radius: var(--r-segment);
+  background: var(--c-canvas);
+}
+
+.lab-floating {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  block-size: 174px;
+  padding: 4px 8px 24px;
+}
+
+.lab-floating > .lab-still {
+  flex: none;
+}
+
+.lab-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lab-share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lab-rail {
+  display: flex;
+  block-size: 560px;
+}
+
+:root .lab-panel.ui-panel {
+  anchor-name: none;
 }
 
 :root .ui-tooltip.lab-still {

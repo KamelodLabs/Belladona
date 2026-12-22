@@ -9,3 +9,4 @@ export * from "./tooltip";
 export * from "./dialog";
 export * from "./data";
 export * from "./marks";
+export * from "./shell";

@@ -6,7 +6,7 @@ test.use({ baseURL: "http://127.0.0.1:3841" });
 async function lab(page: Page) {
   await page.goto("/lab", { timeout: 60000 });
   await page.waitForLoadState("networkidle");
-  return page.locator("#xUxdo");
+  return page.locator("#xUxdo, #layers");
 }
 
 // Components spec, "Layer rules": open, close, where the focus goes.

@@ -1,11 +1,17 @@
 "use client";
 
 import {
+  Briefcase,
+  Building2,
+  Calendar,
   Columns2,
   Download,
   Ellipsis,
+  FileText,
+  MessageCircle,
   Pencil,
   Plus,
+  Share,
   Trash2,
 } from "lucide-react";
 import { useState, type ReactNode } from "react";
@@ -13,8 +19,10 @@ import {
   Avatar,
   AvatarGroup,
   Banner,
+  Breadcrumb,
   Button,
   Checkbox,
+  CollapsedRail,
   CounterTile,
   DialogFrame,
   DocumentStatus,
@@ -23,8 +31,11 @@ import {
   FilterChip,
   IconButton,
   KeyHint,
+  MatterHeader,
   MenuItem,
+  MobileHeader,
   Modal,
+  NavItem,
   ProgressBar,
   Radio,
   SearchField,
@@ -33,13 +44,14 @@ import {
   SidePanel,
   SkeletonRows,
   StatusChip,
+  Stepper,
   Switch,
+  TabBar,
   Tabs,
   Tag,
   TextField,
   Toast,
   ToastCard,
-  Tooltip,
 } from "@/shared/ui";
 import "../../../../../design-system/belladona/lab.css";
 
@@ -51,15 +63,22 @@ function Frame({
   id,
   width,
   title,
+  gap = 16,
   children,
 }: {
   id: string;
   width: number;
   title: string;
+  gap?: 16 | 20 | 24;
   children: ReactNode;
 }) {
   return (
-    <section className="lab-frame" id={id} style={{ inlineSize: width }}>
+    <section
+      className="lab-frame"
+      id={id}
+      data-gap={gap}
+      style={{ inlineSize: width, gap }}
+    >
       <h2>{title}</h2>
       {children}
     </section>
@@ -68,8 +87,16 @@ function Frame({
 const Note = ({ children }: { children: ReactNode }) => (
   <p className="lab-note">{children}</p>
 );
-const Row = ({ children, gap = 16 }: { children: ReactNode; gap?: number }) => (
-  <div className="lab-row" style={{ columnGap: gap }}>
+const Row = ({
+  children,
+  gap = 16,
+  align = "flex-start",
+}: {
+  children: ReactNode;
+  gap?: number;
+  align?: "flex-start" | "center" | "flex-end";
+}) => (
+  <div className="lab-row" style={{ columnGap: gap, alignItems: align }}>
     {children}
   </div>
 );
@@ -87,6 +114,10 @@ const Cell = ({
     {children}
   </div>
 );
+/** The frames give a focused control the 4px its ring takes. */
+const Ring = ({ children }: { children: ReactNode }) => (
+  <span className="lab-ring">{children}</span>
+);
 
 const variants = [
   ["primary", "Primary", "Confirmar"],
@@ -98,13 +129,13 @@ const noop = () => {};
 
 function Controls() {
   return (
-    <Frame id="lyfxr" width={960} title="Botones y campos">
+    <Frame id="lyfxr" width={960} title="Botones y campos" gap={24}>
       <Note>
         BOTONES · normal, hover, deshabilitado, 28 compacto, con icono, foco
         (anillo 2 px accent, separación 2 px)
       </Note>
       {variants.map(([variant, , text]) => (
-        <Row key={variant}>
+        <Row key={variant} align="center">
           <Button variant={variant}>{text}</Button>
           <Button variant={variant} data-state="hover">
             {text}
@@ -119,14 +150,16 @@ function Controls() {
             {text}
           </Button>
           {variant === "primary" && (
-            <Button variant={variant} data-state="focus">
-              {text}
-            </Button>
+            <Ring>
+              <Button variant={variant} data-state="focus">
+                {text}
+              </Button>
+            </Ring>
           )}
         </Row>
       ))}
       <Note>ICON BUTTON · normal, hover, compacto 28</Note>
-      <Row>
+      <Row align="center">
         <IconButton label="Más" icon={Ellipsis} />
         <IconButton label="Más" icon={Ellipsis} data-state="hover" />
         <IconButton label="Más" icon={Ellipsis} size="compact" />
@@ -182,36 +215,38 @@ function ButtonStates() {
         el spinner sustituye al icono y el ancho no cambia.
       </p>
       {variants.map(([variant, name, text]) => (
-        <Row key={variant} gap={0}>
-          <Cell width={148} label={name + " · normal"}>
+        <Row key={variant} gap={20} align="flex-end">
+          <Cell width={128} label={name + " · normal"}>
             <Button variant={variant}>{text}</Button>
           </Cell>
-          <Cell width={148} label="hover">
+          <Cell width={128} label="hover">
             <Button variant={variant} data-state="hover">
               {text}
             </Button>
           </Cell>
-          <Cell width={148} label="presionado">
+          <Cell width={128} label="presionado">
             <Button variant={variant} data-state="pressed">
               {text}
             </Button>
           </Cell>
-          <Cell width={148} label="deshabilitado">
+          <Cell width={128} label="deshabilitado">
             <Button variant={variant} disabled>
               {text}
             </Button>
           </Cell>
-          <Cell width={148} label="foco">
-            <Button variant={variant} data-state="focus">
-              {text}
-            </Button>
+          <Cell width={128} label="foco">
+            <Ring>
+              <Button variant={variant} data-state="focus">
+                {text}
+              </Button>
+            </Ring>
           </Cell>
-          <Cell width={148} label="cargando">
+          <Cell width={128} label="cargando">
             <Button variant={variant} icon={Plus} loading>
               {text}
             </Button>
           </Cell>
-          <Cell width={148} label="con icono">
+          <Cell width={128} label="con icono">
             <Button variant={variant} icon={Plus}>
               {text}
             </Button>
@@ -219,7 +254,7 @@ function ButtonStates() {
         </Row>
       ))}
       <Note>ICON BUTTON</Note>
-      <Row gap={0}>
+      <Row gap={20} align="flex-end">
         {(
           [
             ["normal", {}],
@@ -230,8 +265,14 @@ function ButtonStates() {
             ["cargando", { loading: true }],
           ] as const
         ).map(([label, props]) => (
-          <Cell key={label} width={148} label={label}>
-            <IconButton label="Más" icon={Ellipsis} {...props} />
+          <Cell key={label} width={128} label={label}>
+            {label === "foco" ? (
+              <Ring>
+                <IconButton label="Más" icon={Ellipsis} {...props} />
+              </Ring>
+            ) : (
+              <IconButton label="Más" icon={Ellipsis} {...props} />
+            )}
           </Cell>
         ))}
       </Row>
@@ -239,13 +280,11 @@ function ButtonStates() {
         CARGANDO SIN ICONO · el spinner sustituye a la etiqueta, el ancho no
         cambia (la etiqueta se conserva como aria-label)
       </Note>
-      <Row gap={0}>
+      <Row gap={48} align="center">
         {variants.map(([variant, , text]) => (
-          <Cell key={variant} width={127}>
-            <Button variant={variant} loading>
-              {text}
-            </Button>
-          </Cell>
+          <Button key={variant} variant={variant} loading>
+            {text}
+          </Button>
         ))}
       </Row>
     </Frame>
@@ -388,7 +427,9 @@ function FieldStates() {
           <Checkbox label="marcado" hideLabel state="hover" defaultChecked />
         </Cell>
         <Cell label="checkbox foco">
-          <Checkbox label="foco" hideLabel state="focus" />
+          <Ring>
+            <Checkbox label="foco" hideLabel state="focus" />
+          </Ring>
         </Cell>
         <Cell label="vacío deshabilitado">
           <Checkbox label="vacío" hideLabel disabled />
@@ -402,7 +443,9 @@ function FieldStates() {
           <Radio label="hover" hideLabel state="hover" />
         </Cell>
         <Cell label="radio foco">
-          <Radio label="foco" hideLabel state="focus" />
+          <Ring>
+            <Radio label="foco" hideLabel state="focus" />
+          </Ring>
         </Cell>
         <Cell label="radio deshabilitado">
           <Radio label="vacío" hideLabel disabled />
@@ -414,7 +457,9 @@ function FieldStates() {
           <Switch label="hover" hideLabel state="hover" defaultChecked />
         </Cell>
         <Cell label="switch foco">
-          <Switch label="foco" hideLabel state="focus" />
+          <Ring>
+            <Switch label="foco" hideLabel state="focus" />
+          </Ring>
         </Cell>
         <Cell label="switch deshabilitado">
           <Switch label="apagado" hideLabel disabled />
@@ -481,15 +526,22 @@ const menu = (
 
 function Selection() {
   return (
-    <Frame id="PQDUo" width={960} title="Pestañas, selección y capas flotantes">
+    <Frame
+      id="PQDUo"
+      width={960}
+      title="Pestañas, selección y capas flotantes"
+      gap={24}
+    >
       <Note>TABS</Note>
       <DemoTabs label="Secciones" />
-      <Tabs as="div" label="Ejemplo">
-        <button type="button" role="tab" aria-selected="true">
-          Resumen
-        </button>
-        <button type="button">Resumen</button>
-      </Tabs>
+      <div className="lab-bare">
+        <Tabs as="div" label="Ejemplo">
+          <button type="button" role="tab" aria-selected="true">
+            Resumen
+          </button>
+          <button type="button">Resumen</button>
+        </Tabs>
+      </div>
       <Note>SEGMENTED CONTROL</Note>
       <Row>
         <Segments options={["Lista", "Semana", "Mes"]} selected="Lista" />
@@ -509,14 +561,9 @@ function Selection() {
         <Checkbox label="deshabilitado" hideLabel disabled defaultChecked />
       </Row>
       <Note>MENÚ, TOOLTIP, TOAST</Note>
-      <Row gap={32}>
+      <div className="lab-floating">
         {menu}
-        <Cell>
-          <span className="ui-tooltip lab-still">Copiar cita con página</span>
-          <Tooltip text="Copiar cita con página">
-            {(props) => <Button {...props}>Copiar cita</Button>}
-          </Tooltip>
-        </Cell>
+        <span className="ui-tooltip lab-still">Copiar cita con página</span>
         <Cell width={400}>
           <ToastCard
             tone="success"
@@ -526,10 +573,47 @@ function Selection() {
             Cambio guardado en la versión 4
           </ToastCard>
         </Cell>
+      </div>
+      <Row>
+        <Cell width={224}>
+          <MenuItem icon={Pencil} shortcut="F2">
+            Renombrar
+          </MenuItem>
+        </Cell>
+        <Cell width={224}>
+          <MenuItem icon={Pencil} shortcut="F2" state="hover">
+            Fila en hover
+          </MenuItem>
+        </Cell>
       </Row>
     </Frame>
   );
 }
+
+const StaticSegment = ({
+  checked = false,
+  state,
+}: {
+  checked?: boolean;
+  state?: "hover" | "focus";
+}) => (
+  <label className="ui-segment" data-state={state}>
+    <input
+      type="radio"
+      className="visually-hidden"
+      checked={checked}
+      readOnly
+    />
+    Semana
+  </label>
+);
+const destinations = [
+  { href: "#agente", label: "Agente", icon: MessageCircle },
+  { href: "#expedientes", label: "Expedientes", icon: Briefcase },
+  { href: "#documentos", label: "Documentos", icon: FileText },
+  { href: "#agenda", label: "Agenda", icon: Calendar },
+  { href: "#despacho", label: "Despacho", icon: Building2 },
+];
 
 function NavigationStates() {
   return (
@@ -538,37 +622,37 @@ function NavigationStates() {
       width={1400}
       title="Estados de pestañas, segmentos, menús y navegación"
     >
-      <Note>PESTAÑAS</Note>
-      <Tabs as="div" label="Estados">
-        <button type="button">Documentos</button>
-        <button type="button" role="tab" aria-selected="true">
-          Documentos
-        </button>
-        <button type="button" data-state="hover">
-          Documentos
-        </button>
-        <button type="button" data-state="focus">
-          Documentos
-        </button>
-      </Tabs>
+      <Note>
+        PESTAÑAS · variantes de estado; en Tabs/Navegable se elige con variant
+        {' {state:"selected"}'}
+      </Note>
+      <div className="lab-bare">
+        <Tabs as="div" label="Estados">
+          <button type="button">Documentos</button>
+          <button type="button" role="tab" aria-selected="true">
+            Documentos
+          </button>
+          <button type="button" data-state="hover">
+            Documentos
+          </button>
+          <button type="button" data-state="focus">
+            Documentos
+          </button>
+        </Tabs>
+      </div>
       <div style={{ inlineSize: 560 }}>
         <DemoTabs label="Expediente" />
       </div>
-      <Note>SEGMENTOS · 2 y 3 opciones, cualquiera seleccionada</Note>
-      <Row>
-        <Segments options={["Semana"]} selected="" />
-        <Segments options={["Semana"]} selected="Semana" />
-        <Segments
-          options={["Semana"]}
-          selected=""
-          states={{ Semana: "hover" }}
-        />
-        <Segments
-          options={["Semana"]}
-          selected=""
-          states={{ Semana: "focus" }}
-        />
-      </Row>
+      <Note>
+        SEGMENTOS · 2 y 3 opciones, cualquiera seleccionada (variant
+        {' {state:"selected"}'})
+      </Note>
+      <div className="lab-segments">
+        <StaticSegment />
+        <StaticSegment checked />
+        <StaticSegment state="hover" />
+        <StaticSegment state="focus" />
+      </div>
       <Row gap={24}>
         <Cell label="2 segmentos">
           <Segments options={["Lista", "Semana"]} selected="Lista" />
@@ -576,6 +660,24 @@ function NavigationStates() {
         <Cell label="3 segmentos">
           <Segments options={["Lista", "Semana", "Mes"]} selected="Lista" />
         </Cell>
+      </Row>
+      <Note>NAVEGACIÓN LATERAL</Note>
+      <Row gap={24}>
+        {(
+          [
+            ["normal", {}],
+            ["hover", { state: "hover" }],
+            ["seleccionado", { current: true }],
+            ["con pendientes", { count: 3 }],
+            ["foco", { state: "focus" }],
+          ] as const
+        ).map(([label, props]) => (
+          <Cell key={label} width={220} label={label}>
+            <NavItem href="#expedientes" icon={Briefcase} {...props}>
+              Expedientes
+            </NavItem>
+          </Cell>
+        ))}
       </Row>
       <Note>ÍTEM DE MENÚ</Note>
       <Row gap={24}>
@@ -611,122 +713,191 @@ function Primitives() {
   const [layer, open] = useState<"dialog" | "panel" | "sheet">();
   const [toast, notify] = useState("");
   return (
-    <Frame id="xUxdo" width={1256} title="Primitivas compartidas">
-      <Note>CHIP DE FILTRO · normal, activo con valor, abierto</Note>
-      <Row gap={24}>
-        <FilterChip
-          label="Tipo"
-          options={["Contrato", "Demanda"]}
-          selected={filter}
-          set={set}
+    <>
+      <Frame id="xUxdo" width={1256} title="Primitivas compartidas" gap={20}>
+        <Note>CHIP DE FILTRO · normal, activo con valor, abierto</Note>
+        <Row gap={24}>
+          <FilterChip
+            label="Tipo"
+            options={["Contrato", "Demanda"]}
+            selected={filter}
+            set={set}
+          />
+          <FilterChip
+            label="Tipo"
+            options={["Contrato"]}
+            selected={["Contrato"]}
+            set={noop}
+          />
+          <FilterChip
+            label="Tipo"
+            options={["Contrato"]}
+            selected={[]}
+            set={noop}
+            state="open"
+          />
+        </Row>
+        <Note>ESTADO DE DOCUMENTO</Note>
+        <Row gap={24}>
+          <DocumentStatus status="draft" />
+          <DocumentStatus status="review" />
+          <DocumentStatus status="final" />
+          <DocumentStatus status="shared" />
+        </Row>
+        <Note>CABECERA DE EXPEDIENTE</Note>
+        <MatterHeader
+          title="Arrendamiento Plaza Reforma"
+          tags={<Tag>Mercantil</Tag>}
+          team={["Mariana Solís", "Fernanda Rueda", "Luis Campos"]}
+          meta={[
+            "Exp. 2026-0148",
+            "Cliente: Grupo Altavista, S.A. de C.V.",
+            "Contraparte: Inmobiliaria Reforma 222",
+          ]}
+          actions={
+            <>
+              <span className="lab-share">
+                <StatusChip status="info" label="1 solicitud abierta" />
+                <Button icon={Share}>Compartir</Button>
+              </span>
+              <Button variant="primary" icon={MessageCircle}>
+                Preguntar al agente
+              </Button>
+              <IconButton label="Más" icon={Ellipsis} />
+            </>
+          }
+          stepper={<Stepper stages={stages} current="Negociación" />}
+          tabs={<DemoTabs label="Secciones del expediente" />}
         />
-        <FilterChip
-          label="Tipo"
-          options={["Contrato"]}
-          selected={["Contrato"]}
-          set={noop}
+        <Note>MIGAS DE PAN</Note>
+        <Breadcrumb
+          items={[["Expedientes", "#"], ["Arrendamiento Plaza Reforma"]]}
         />
-        <FilterChip
-          label="Tipo"
-          options={["Contrato"]}
-          selected={[]}
-          set={noop}
-          state="open"
-        />
-      </Row>
-      <Note>ESTADO DE DOCUMENTO</Note>
-      <Row gap={24}>
-        <DocumentStatus status="draft" />
-        <DocumentStatus status="review" />
-        <DocumentStatus status="final" />
-        <DocumentStatus status="shared" />
-      </Row>
-      <Note>AVISOS EN PÁGINA · información, advertencia, solo lectura</Note>
-      <Banner action={{ label: "Abrir v4", run: noop }}>
-        Hay una versión más reciente de este documento.
-      </Banner>
-      <Banner tone="warning" action={{ label: "Ampliar plazo", run: noop }}>
-        El enlace del cliente vence mañana.
-      </Banner>
-      <Banner tone="readonly" action={{ label: "Pedir acceso", run: noop }}>
-        Tienes acceso de Lector: puedes leer y preguntar, no editar ni
-        compartir.
-      </Banner>
-      <Note>
-        DIÁLOGO Y PANEL LATERAL · cabecera, cuerpo (reemplazable), pie
-      </Note>
-      <div className="lab-row lab-top">
-        <div
-          className="lab-dialog ui-dialog"
-          role="group"
-          aria-label="Muestra de diálogo"
-        >
-          <DialogFrame
-            title="Exportar Addendum 2026"
-            onClose={noop}
-            footer={<Actions />}
+        <Note>AVISOS EN PÁGINA · información, advertencia, solo lectura</Note>
+        <Banner action={{ label: "Abrir v4", run: noop }}>
+          Hay una versión más reciente de este documento.
+        </Banner>
+        <Banner tone="warning" action={{ label: "Ampliar plazo", run: noop }}>
+          El enlace del cliente vence mañana.
+        </Banner>
+        <Banner tone="readonly" action={{ label: "Pedir acceso", run: noop }}>
+          Tienes acceso de Lector: puedes leer y preguntar, no editar ni
+          compartir.
+        </Banner>
+        <Note>
+          DIÁLOGO Y PANEL LATERAL · cabecera, cuerpo (reemplazable), pie
+        </Note>
+        <div className="lab-row lab-top">
+          <div
+            className="lab-dialog ui-dialog"
+            role="group"
+            aria-label="Muestra de diálogo"
           >
-            <Note>Contenido del cuerpo (se reemplaza por instancia).</Note>
-          </DialogFrame>
+            <DialogFrame
+              title="Exportar Addendum 2026"
+              onClose={noop}
+              footer={<Actions />}
+            >
+              <p className="lab-body">
+                Contenido del cuerpo (se reemplaza por instancia).
+              </p>
+            </DialogFrame>
+          </div>
+          <div className="lab-panel ui-panel">
+            <DialogFrame title="Versiones" onClose={noop} footer={<Actions />}>
+              <p className="lab-body">
+                Contenido del cuerpo (se reemplaza por instancia).
+              </p>
+            </DialogFrame>
+          </div>
         </div>
-        <div className="lab-panel ui-panel">
-          <DialogFrame title="Versiones" onClose={noop} footer={<Actions />}>
-            <Note>Contenido del cuerpo (se reemplaza por instancia).</Note>
-          </DialogFrame>
-        </div>
-      </div>
-      <Note>TECLA, PROGRESO, FILA DE PROPIEDAD, GRUPO DE AVATARES</Note>
-      <Row gap={24}>
-        <KeyHint>Ctrl K</KeyHint>
-        <Cell width={240}>
-          <ProgressBar value={62} label="Subiendo" />
-        </Cell>
-        <Cell width={300}>
-          <FieldRows rows={[["Cliente", "Grupo Altavista, S.A. de C.V."]]} />
-        </Cell>
-        <AvatarGroup
-          names={["Mariana Solís", "Fernanda Rueda", "Luis Campos"]}
-        />
-      </Row>
-      <Note>CAPAS · abre y cierra cada una</Note>
-      <Row>
-        <Button onClick={() => open("dialog")}>Abrir diálogo</Button>
-        <Button onClick={() => open("panel")}>Abrir panel</Button>
-        <Button onClick={() => notify("Cambio guardado en la versión 4")}>
-          Mostrar aviso
-        </Button>
-      </Row>
-      {layer === "dialog" && (
-        <Modal title="Exportar Addendum 2026" exit={() => open(undefined)}>
-          <form className="stack" onSubmit={(e) => e.preventDefault()}>
-            <TextField label="Nombre del archivo" />
-            <div className="end">
-              <Button variant="ghost" onClick={() => open(undefined)}>
-                Cancelar
-              </Button>
-              <Button variant="primary" type="submit">
-                Guardar
-              </Button>
-            </div>
-          </form>
-        </Modal>
-      )}
-      {layer === "panel" && (
-        <div className="lab-docked">
-          <SidePanel title="Versiones" onClose={() => open(undefined)}>
-            <FilterChip
-              label="Tipo"
-              options={["Contrato"]}
-              selected={[]}
-              set={noop}
+        <Note>
+          TECLA, PROGRESO, ETAPAS, FILA DE PROPIEDAD, GRUPO DE AVATARES
+        </Note>
+        <Row gap={24}>
+          <KeyHint>Ctrl K</KeyHint>
+          <Cell width={240}>
+            <ProgressBar value={62.5} label="Subiendo" />
+          </Cell>
+          <Cell width={300}>
+            <FieldRows rows={[["Cliente", "Grupo Altavista, S.A. de C.V."]]} />
+          </Cell>
+          <AvatarGroup
+            names={["Mariana Solís", "Fernanda Rueda", "Luis Campos"]}
+          />
+        </Row>
+        <Stepper stages={stages} current="Negociación" />
+        <Note>MARCO: riel colapsado y móvil</Note>
+        <Row gap={24}>
+          <div className="lab-rail">
+            <CollapsedRail
+              firm="Ibarra Solís"
+              user="Mariana Solís"
+              items={destinations}
+              current="#expedientes"
             />
-          </SidePanel>
-        </div>
-      )}
-      <Toast text={toast} tone="success" onClose={() => notify("")} />
-    </Frame>
+          </div>
+          <div style={{ inlineSize: 390 }}>
+            <TabBar items={destinations} />
+          </div>
+          <div style={{ inlineSize: 390 }}>
+            <MobileHeader
+              title="Título"
+              back={noop}
+              pending={4}
+              onInbox={noop}
+            />
+          </div>
+        </Row>
+      </Frame>
+      <section className="lab-frame" id="layers" style={{ inlineSize: 1256 }}>
+        <Note>CAPAS · abre y cierra cada una</Note>
+        <Row>
+          <Button onClick={() => open("dialog")}>Abrir diálogo</Button>
+          <Button onClick={() => open("panel")}>Abrir panel</Button>
+          <Button onClick={() => notify("Cambio guardado en la versión 4")}>
+            Mostrar aviso
+          </Button>
+        </Row>
+        {layer === "dialog" && (
+          <Modal title="Exportar Addendum 2026" exit={() => open(undefined)}>
+            <form className="stack" onSubmit={(e) => e.preventDefault()}>
+              <TextField label="Nombre del archivo" />
+              <div className="end">
+                <Button variant="ghost" onClick={() => open(undefined)}>
+                  Cancelar
+                </Button>
+                <Button variant="primary" type="submit">
+                  Guardar
+                </Button>
+              </div>
+            </form>
+          </Modal>
+        )}
+        {layer === "panel" && (
+          <div className="lab-docked">
+            <SidePanel title="Versiones" onClose={() => open(undefined)}>
+              <FilterChip
+                label="Tipo"
+                options={["Contrato"]}
+                selected={[]}
+                set={noop}
+              />
+            </SidePanel>
+          </div>
+        )}
+        <Toast text={toast} tone="success" onClose={() => notify("")} />
+      </section>
+    </>
   );
 }
+const stages = [
+  "Apertura",
+  "Revisión contractual",
+  "Negociación",
+  "Firma",
+  "Cierre",
+];
 const Actions = () => (
   <>
     <Button variant="ghost">Cancelar</Button>
@@ -737,7 +908,12 @@ const Actions = () => (
 function Verification() {
   const [at, set] = useState("review");
   return (
-    <Frame id="hlAsn" width={960} title="Verificación, citas y fuentes">
+    <Frame
+      id="hlAsn"
+      width={960}
+      title="Verificación, citas y fuentes"
+      gap={24}
+    >
       <Note>CHIPS DE ESTADO</Note>
       <Row gap={12}>
         <StatusChip status="unverified" />
@@ -745,7 +921,6 @@ function Verification() {
         <StatusChip status="review" />
         <StatusChip status="issue" />
         <StatusChip status="info" label="En revisión" />
-        <StatusChip status="no-source" />
       </Row>
       <Note>
         CONTADORES DE VERIFICACIÓN · filtran la lista; el seleccionado lleva
@@ -873,9 +1048,14 @@ function Table({
 
 function TableAndStates() {
   return (
-    <Frame id="bUXf0" width={960} title="Tabla, etiquetas y estados de carga">
+    <Frame
+      id="bUXf0"
+      width={960}
+      title="Tabla, etiquetas y estados de carga"
+      gap={24}
+    >
       <Note>ETIQUETA DE TIPO Y AVATAR</Note>
-      <Row gap={12}>
+      <Row gap={12} align="center">
         <Tag>DOCX</Tag>
         <Tag>PDF</Tag>
         <Avatar name="Mariana Solís" />
@@ -909,21 +1089,23 @@ function TableStates() {
       title="Estados de filas, citas, alcance, avisos y tarjetas"
     >
       <Note>FILA DE TABLA</Note>
-      {(
-        [
-          ["normal", {}],
-          ["hover", { state: "hover" }],
-          ["seleccionada", { selected: true }],
-          ["foco de teclado", { state: "focus" }],
-          ["deshabilitada", { disabled: true }],
-        ] as const
-      ).map(([label, props]) => (
-        <Cell key={label} label={label}>
-          <Table>
-            <DocumentRow index={0} {...props} />
-          </Table>
-        </Cell>
-      ))}
+      <div className="lab-rows">
+        {(
+          [
+            ["normal", {}],
+            ["hover", { state: "hover" }],
+            ["seleccionada", { selected: true }],
+            ["foco de teclado", { state: "focus" }],
+            ["deshabilitada", { disabled: true }],
+          ] as const
+        ).map(([label, props]) => (
+          <Cell key={label} label={label}>
+            <Table>
+              <DocumentRow index={0} {...props} />
+            </Table>
+          </Cell>
+        ))}
+      </div>
       <Note>TOAST · neutro, éxito, error, con deshacer</Note>
       <Row gap={24}>
         {(

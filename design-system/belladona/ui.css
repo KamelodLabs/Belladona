@@ -178,8 +178,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  /* The text beside it already shows progress. */
   .ui-spin {
-    animation-duration: 3s;
+    animation: none;
   }
 }
 
@@ -292,6 +293,7 @@
 }
 
 :root .ui-field .ui-field-box:disabled {
+  border-color: var(--c-border-control);
   background: var(--c-surface);
   color: var(--c-ink);
   opacity: 1;
@@ -324,7 +326,7 @@
 :root .ui-select svg {
   position: absolute;
   inset-block-start: 9px;
-  inset-inline-end: 11px;
+  inset-inline-end: 10px;
   inline-size: 14px;
   block-size: 14px;
   color: var(--c-ink-3);
@@ -390,11 +392,18 @@
   display: inline-flex;
   flex-direction: row;
   align-items: center;
+  position: relative;
   gap: 8px;
-  min-block-size: 24px;
   font-size: var(--fs-13);
   font-weight: 400;
   cursor: pointer;
+}
+
+/* A 24px target around the 16px box, without taking room. */
+.ui-choice::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
 }
 
 :root .ui-choice:has(:disabled) {
@@ -551,7 +560,7 @@
   background: none;
   color: var(--c-ink-2);
   font-size: var(--fs-13);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 18px;
   box-shadow: none;
 }
@@ -600,7 +609,7 @@
   border-radius: var(--r-control);
   color: var(--c-ink-2);
   font-size: var(--fs-13);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 18px;
   cursor: pointer;
 }
@@ -631,7 +640,7 @@
   gap: 4px;
   block-size: 28px;
   min-block-size: 28px;
-  padding: 0 8px 0 10px;
+  padding: 0 7px 0 9px;
   border: 1px solid var(--c-border);
   border-radius: var(--r-pill);
   background: var(--c-surface);
@@ -758,6 +767,7 @@
 
 :root .ui-menu-item[aria-checked="true"] {
   background: var(--c-accent-tint);
+  color: var(--c-accent);
   font-weight: 600;
 }
 
@@ -1009,6 +1019,14 @@
   }
 }
 
+/* Opacity only: the panel fades where it stands. */
+@media (prefers-reduced-motion: reduce) {
+  :root .ui-panel {
+    --slide-distance: 0px;
+    animation-duration: var(--dur-reduced);
+  }
+}
+
 @media (max-width: 768px) {
   :root dialog.ui-dialog {
     inline-size: 100vw;
@@ -1031,6 +1049,7 @@
   background: var(--c-info-bg);
   color: var(--c-ink);
   font-size: var(--fs-13);
+  font-weight: 500;
   line-height: 18px;
 }
 
@@ -1229,12 +1248,12 @@
   grid-template-columns: 88px minmax(0, 1fr);
   gap: 6px 12px;
   margin: 0;
-  font-size: var(--fs-13);
-  line-height: 18px;
+  font-size: var(--fs-12);
+  line-height: 16px;
 }
 
 :root .ui-fields dt {
-  color: var(--c-ink-2);
+  color: var(--c-ink-3);
 }
 
 :root .ui-fields dd {
@@ -1244,7 +1263,8 @@
 /* Table ------------------------------------------------------------------- */
 :root .ui-table {
   inline-size: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   table-layout: fixed;
   font-size: var(--fs-13);
   line-height: 18px;
@@ -1274,7 +1294,7 @@
 }
 
 :root .ui-table th {
-  block-size: 33px;
+  block-size: 32px;
   color: var(--c-ink-2);
   font-size: var(--fs-12);
   font-weight: 500;
@@ -1326,18 +1346,32 @@
   opacity: 0.4;
 }
 
-:root .ui-skeleton-row td span {
-  display: inline-block;
-  vertical-align: middle;
-  margin-inline-end: 12px;
-  max-inline-size: 100%;
+/* A loading row is not tabular yet: bars in a line, the last ones at the end. */
+:root .ui-skeleton-row td > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+:root .ui-skeleton-row span {
+  flex: 0 1 auto;
   block-size: 10px;
   border-radius: var(--r-tag);
   background: var(--c-hover);
 }
 
-:root .ui-skeleton-row td:first-child span {
+:root .ui-skeleton-row span:first-child {
+  flex: none;
   block-size: 16px;
+}
+
+:root .ui-skeleton-row span:empty[data-gap] {
+  flex: 1;
+  background: none;
+}
+
+.ui-cell-name {
+  font-weight: 500;
 }
 
 /* Empty state and progress ------------------------------------------------ */
@@ -1371,8 +1405,9 @@
   line-height: 18px;
 }
 
+/* The action sits 8px further from the text. */
 :root .ui-empty > :is(button, a) {
-  margin-block-start: 0;
+  margin-block-start: 8px;
 }
 
 :root .ui-progress {
@@ -1388,4 +1423,374 @@
   block-size: 100%;
   border-radius: var(--r-pill);
   background: var(--c-accent);
+}
+
+/* Breadcrumb, stepper, matter header -------------------------------------- */
+:root .ui-crumbs ol,
+:root .ui-crumbs li,
+:root .ui-stepper,
+:root .ui-stepper li {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .ui-crumbs ol,
+:root .ui-crumbs li {
+  gap: 8px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .ui-crumbs a {
+  min-block-size: 0;
+  color: var(--c-ink-2);
+}
+
+:root .ui-crumbs b {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+:root .ui-crumbs svg,
+:root .ui-stepper svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-3);
+}
+
+:root .ui-stepper,
+:root .ui-stepper li {
+  gap: 6px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+:root .ui-stepper {
+  block-size: 28px;
+}
+
+:root .ui-stepper .ui-stepper-label {
+  margin-inline-end: 10px;
+  color: var(--c-ink-3);
+}
+
+:root .ui-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 26px;
+  min-block-size: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--c-ink-3);
+  font: inherit;
+  white-space: nowrap;
+}
+
+:root .ui-stepper .ui-stage svg {
+  inline-size: 13px;
+  block-size: 13px;
+  color: currentcolor;
+}
+
+:root .ui-stage[data-stage="done"] {
+  color: var(--c-ink-2);
+}
+
+:root .ui-stage[data-stage="current"] {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  :root button.ui-stage:hover {
+    background: var(--c-hover);
+  }
+}
+
+.ui-stage-dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--r-pill);
+  background: currentcolor;
+}
+
+/* The legacy `header` rule centres, pads and underlines every header. */
+:root :is(.ui-matter, .ui-mobile-header) {
+  min-height: 0;
+  justify-content: flex-start;
+  margin: 0;
+}
+
+:root .ui-matter {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border: 0;
+  gap: 10px;
+  padding: 20px 32px 0;
+  background: var(--c-surface);
+}
+
+:root .ui-matter-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  block-size: 32px;
+}
+
+:root .ui-matter-title h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-22);
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pushes the team and the actions to the right. */
+:root .ui-matter-team {
+  margin-inline-start: auto;
+  padding-inline-end: 8px;
+}
+
+:root .ui-matter-meta {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .ui-matter-meta [aria-hidden] {
+  color: var(--c-ink-3);
+}
+
+/* Navigation item, collapsed rail, mobile chrome -------------------------- */
+:root .ui-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0 8px;
+  border-radius: var(--r-control);
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+  text-decoration: none;
+}
+
+:root .ui-nav-item > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .ui-nav-item > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ui-nav-item > b,
+:root .ui-mobile-header b {
+  color: var(--c-accent);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+@media (hover: hover) {
+  :root .ui-nav-item:is(:hover, [data-state="hover"]) {
+    background: var(--c-hover);
+  }
+}
+
+:root .ui-nav-item[aria-current="page"] {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+:root .ui-nav-item[aria-current="page"] > svg {
+  color: var(--c-accent);
+}
+
+:root .ui-nav-item:is(:focus-visible, [data-state="focus"]) {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+:root .ui-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  inline-size: 56px;
+  padding: 12px 0;
+  border-inline-end: 1px solid var(--c-hairline);
+  background: var(--c-sidebar);
+}
+
+:root .ui-rail-mark,
+:root .ui-rail-user {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+:root .ui-rail-mark {
+  margin-block-end: 16px;
+  border-radius: var(--r-control);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+:root .ui-rail-user {
+  margin-block-start: auto;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+
+:root .ui-rail nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+:root .ui-rail nav a {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  border-radius: var(--r-control);
+  color: var(--c-ink-2);
+}
+
+:root .ui-rail nav a[aria-current="page"] {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+
+:root .ui-rail svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:root .ui-tabbar {
+  display: flex;
+  align-items: flex-start;
+  block-size: 84px;
+  padding: 6px 4px 28px;
+  border-block-start: 1px solid var(--c-hairline);
+  background: var(--c-surface);
+}
+
+:root .ui-tabbar a {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  block-size: 50px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 500;
+  line-height: 14px;
+  text-decoration: none;
+}
+
+:root .ui-tabbar a[aria-current="page"] {
+  color: var(--c-accent);
+}
+
+:root .ui-tabbar svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+:root .ui-mobile-header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 4px;
+  block-size: 52px;
+  padding: 0 8px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .ui-mobile-header h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-17);
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: 0;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ui-mobile-header > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  inline-size: 44px;
+  block-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+}
+
+:root .ui-mobile-header .ui-icon-btn svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+:root .ui-mobile-header > button > svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+:root .ui-mobile-header > .ui-icon-btn > svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+/* A toast sits beside an open side panel, never over its tabs or close. ----- */
+@media (min-width: 900px) {
+  :root :is(.inspector, .ui-panel) {
+    anchor-name: --side-panel;
+  }
+
+  :root .ui-toast {
+    right: calc(anchor(--side-panel left, 0px) + max(24px, var(--safe-right)));
+  }
 }

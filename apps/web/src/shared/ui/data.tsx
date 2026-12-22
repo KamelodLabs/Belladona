@@ -16,24 +16,28 @@ export function FieldRows({ rows }: { rows: [string, ReactNode][] }) {
 
 /**
  * Rows for a `.ui-table` that is still loading; the table takes `aria-busy`.
- * Each entry, in pixels, is the bar or bars of one column.
+ * Each entry is the width in pixels of a bar; `null` pushes the rest to the end.
  */
 export function SkeletonRows({
   rows = 1,
-  widths = [16, [32, 280], 140, 72, 96],
+  widths = [16, 32, 280, null, 140, 72, 96],
 }: {
   rows?: number;
-  widths?: (number | number[])[];
+  widths?: (number | null)[];
 }) {
   return Array.from({ length: rows }, (_, row) => (
     <tr key={row} className="ui-skeleton-row" aria-hidden="true">
-      {widths.map((width, i) => (
-        <td key={i}>
-          {[width].flat().map((bar) => (
-            <span key={bar} style={{ inlineSize: bar }} />
-          ))}
-        </td>
-      ))}
+      <td colSpan={100}>
+        <div>
+          {widths.map((width, i) =>
+            width === null ? (
+              <span key={i} data-gap />
+            ) : (
+              <span key={i} style={{ inlineSize: width }} />
+            ),
+          )}
+        </div>
+      </td>
     </tr>
   ));
 }
