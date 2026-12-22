@@ -5,6 +5,7 @@ import { AgentService } from "./service";
 import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
+import { flushSync } from "react-dom";
 import {
   PanelLeft,
   Plus,
@@ -40,7 +41,18 @@ import {
   toast,
 } from "./store";
 import { day } from "./model";
-import { Modal, A, Btn, Header, Results, Field, Rows, Question } from "./ui";
+import {
+  Modal,
+  A,
+  Btn,
+  Header,
+  Results,
+  Field,
+  Rows,
+  Question,
+  Toast,
+  useRetained,
+} from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
 import { Records, Library } from "./records";
 import { Tools } from "./tools";
@@ -215,7 +227,7 @@ function Route() {
       return (
         <>
           <Header title="Galeeuz · KDL A2" />
-          <section className="stack">
+          <section className="stack lab">
             <h2>Controles</h2>
             <div className="flex">
               <Btn
@@ -372,7 +384,8 @@ function Workspace() {
   const { page, p, list, path, current } = useApp();
   const running = useStateDB()?.running || [];
   const [mobile, set] = useState(false),
-    [alerts, show] = useState(false);
+    [alerts, show] = useState(false),
+    shownAlerts = useRetained(alerts, 140);
   const group = ["reviews", "compare"].includes(page)
     ? "library"
     : ["templates", "flows", "forms", "guides"].includes(page)
@@ -384,6 +397,30 @@ function Workspace() {
   const [compactDesk, compact] = useState(true);
   const writing = page === "studio" && current?.kind === "doc";
   const tiny = writing ? compactDesk && !mobile : p.sidebar === "mini";
+  // On phones the floating agent button steps aside while a list scrolls down and returns on scroll up.
+  useEffect(() => {
+    const last = new WeakMap<Element, number>();
+    function scrolled(e: Event) {
+      const el =
+        e.target === document
+          ? document.scrollingElement
+          : (e.target as Element);
+      if (!el) return;
+      const y = el.scrollTop,
+        delta = y - (last.get(el) ?? 0);
+      if (Math.abs(delta) < 6) return;
+      last.set(el, y);
+      document
+        .querySelector(".agentDock")
+        ?.setAttribute("data-hidden", String(delta > 0 && y > 48));
+    }
+    document.addEventListener("scroll", scrolled, {
+      capture: true,
+      passive: true,
+    });
+    return () =>
+      document.removeEventListener("scroll", scrolled, { capture: true });
+  }, []);
   useEffect(() => {
     document.documentElement.dataset.theme = p.theme;
     document.documentElement.dataset.density = p.density;
@@ -471,8 +508,17 @@ function Workspace() {
             label="Cambiar barra lateral"
             onClick={() => {
               set(false);
-              if (writing) compact(!tiny);
-              else prefs({ sidebar: tiny ? "full" : "mini" });
+              const flip = () =>
+                writing
+                  ? compact(!tiny)
+                  : prefs({ sidebar: tiny ? "full" : "mini" });
+              // The cross-fade animates on the compositor; width itself never tweens.
+              if (
+                document.startViewTransition &&
+                !matchMedia("(prefers-reduced-motion: reduce)").matches
+              )
+                document.startViewTransition(() => flushSync(flip));
+              else flip();
             }}
           >
             <PanelLeft />
@@ -496,7 +542,24 @@ function Workspace() {
             </Btn>
           </div>
         </div>
-        <nav>
+        <nav
+          aria-label="Principal"
+          onKeyDown={(e) => {
+            const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
+            if (!keys.includes(e.key)) return;
+            const all = [...e.currentTarget.querySelectorAll("a")];
+            const at = all.indexOf(document.activeElement as HTMLAnchorElement);
+            const next =
+              e.key === "Home"
+                ? 0
+                : e.key === "End"
+                  ? all.length - 1
+                  : (at + (e.key === "ArrowDown" ? 1 : -1) + all.length) %
+                    all.length;
+            e.preventDefault();
+            all[next]?.focus();
+          }}
+        >
           <small className="group">Trabajo</small>
           {links
             .filter((_, i) => i < 6)
@@ -561,9 +624,11 @@ function Workspace() {
           </Btn>
         </div>
       </aside>
-      {alerts && (
+      {shownAlerts && (
         <div
           className="notices panel stack"
+          data-open={alerts}
+          inert={!alerts}
           onClick={(e) => {
             if ((e.target as Element).closest("a")) show(false);
           }}
@@ -694,10 +759,40 @@ export function Overview() {
   const state = useStateDB();
   if (!state)
     return (
-      <main className="boot" id="main-content">
-        <Brand />
-        <h1>Galeeuz</h1>
-        <small>Preparando el espacio de trabajo…</small>
+      <div className="shell bootShell" aria-busy="true">
+        <aside className="sidebar" aria-hidden="true">
+          <Brand />
+          {[72, 58, 66, 52, 60, 48].map((w) => (
+            <span
+              key={w}
+              className="skeleton"
+              style={{ inlineSize: w + "%" }}
+            />
+          ))}
+        </aside>
+        <main id="main-content" role="status">
+          <h1 className="visually-hidden">Galeeuz</h1>
+          <span className="visually-hidden">
+            Preparando el espacio de trabajo…
+          </span>
+          <section className="stack" aria-hidden="true">
+            <span className="skeleton skeletonTitle" />
+            {[0, 1, 2, 3, 4].map((i) => (
+              <span key={i} className="skeleton skeletonRow" />
+            ))}
+          </section>
+        </main>
+      </div>
+    );
+  if (state.loadFailed)
+    return (
+      <main id="main-content" className="empty boot" role="alert">
+        <h1 className="visually-hidden">Galeeuz</h1>
+        <b>No se pudo cargar el espacio de trabajo</b>
+        <p>{state.error}</p>
+        <Btn className="primary" onClick={retry}>
+          Reintentar
+        </Btn>
       </main>
     );
   return (
@@ -712,12 +807,10 @@ export function Overview() {
       {!state.path.startsWith("/p/") && (
         <Dialog key={state.modal?.action + String(state.modal?.id)} />
       )}
-      {(state.notice || state.error) && (
-        <div className="toast" role="status">
-          {state.error || state.notice}
-          {state.error && <Btn onClick={retry}>Reintentar guardado</Btn>}
-        </div>
-      )}
+      <Toast
+        text={state.error || state.notice || ""}
+        retry={state.error ? retry : undefined}
+      />
     </>
   );
 }

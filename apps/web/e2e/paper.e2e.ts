@@ -2,10 +2,13 @@ import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { test, expect, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
+import { openPanel, saveWord } from "./studio";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 async function settings(page: Page) {
+  const close = button(page, "Cerrar panel");
+  if (await close.isVisible()) await close.click();
   await button(page, "Archivo").click();
   await button(page, "Configurar página").click();
   await expect(page.getByLabel("Tamaño del papel")).toBeFocused();
@@ -106,12 +109,12 @@ test("las versiones recuperan la página completa; las plantillas no copian dato
   await page.getByLabel("Pie de página", { exact: true }).fill("Cliente");
   await button(page, "Aplicar").click();
   const original = await documentPaper(page);
-  await button(page, "Historial de versiones").click();
+  await openPanel(page, "Versiones");
   await button(page, "Guardar instantánea").click();
   await settings(page);
   await size.selectOption("Oficio");
   await button(page, "Aplicar").click();
-  await button(page, "Historial de versiones").click();
+  await openPanel(page, "Versiones");
   await button(page, "Leer v2").click();
   await button(page, "Restaurar").click();
   await button(page, "Confirmar").click();
@@ -166,13 +169,13 @@ test("antes de restaurar se ven los encabezados y pies que llegarán a Word", as
   await settings(page);
   await page.getByLabel("Encabezado", { exact: true }).fill(prior);
   await button(page, "Aplicar").click();
-  await button(page, "Historial de versiones").click();
+  await openPanel(page, "Versiones");
   await button(page, "Guardar instantánea").click();
   await settings(page);
   await page.getByLabel("Encabezado", { exact: true }).fill("");
   await page.getByLabel("Pie de página", { exact: true }).fill(current);
   await button(page, "Aplicar").click();
-  await button(page, "Historial de versiones").click();
+  await openPanel(page, "Versiones");
   await button(page, "Leer v2").click();
   const preview = page.getByRole("region", { name: "Vista previa de v2" });
   await expect(preview).toContainText(prior);
@@ -214,16 +217,14 @@ test("antes de restaurar se ven los encabezados y pies que llegarán a Word", as
     .poll(() => documentPaper(page))
     .toMatchObject({ header: prior, footer: "" });
   await button(page, "Cerrar panel").click();
-  await button(page, "Descargar").click();
-  const download = page.waitForEvent("download");
-  await page.getByText("Word (.docx)", { exact: true }).click();
+  const download = await saveWord(page);
   const zip = unzipSync(await readFile(await (await download).path()));
   expect(strFromU8(zip["word/header1.xml"])).toContain(prior);
   expect(Object.keys(zip)).not.toContain("word/footer1.xml");
   const editor = page.locator(".sheet .tiptap");
   await editor.press("Control+End");
   await page.keyboard.insertText(" Nuevo anexo.");
-  await button(page, "Historial de versiones").click();
+  await openPanel(page, "Versiones");
   await button(page, "Leer v3").click();
   await expect(
     page.getByRole("region", { name: "Vista previa de v3" }),

@@ -5,7 +5,7 @@ import { closeHistory } from "@tiptap/pm/history";
 import type { Item } from "./model";
 import { canWriteDocument, toast } from "./store";
 import type { Editor } from "@tiptap/react";
-import { Bold, Italic, Underline, Strikethrough, X } from "lucide-react";
+import { Bold, Italic, Underline, Strikethrough } from "lucide-react";
 import { Btn } from "./ui";
 import {
   Alignment,
@@ -17,10 +17,8 @@ import {
 
 export function FormatDesk({
   ed,
-  close,
-  closeSmall,
+  jumped,
   document,
-  headings,
   blocks,
   annotate,
 }: {
@@ -28,9 +26,7 @@ export function FormatDesk({
   document: Item;
   blocks: ReturnType<typeof structure>;
   annotate: () => void;
-  headings: { at: number }[];
-  close: () => void;
-  closeSmall: () => void;
+  jumped: () => void;
 }) {
   const [scan, setScan] = useState(false);
   const entries = useMemo(() => {
@@ -47,7 +43,7 @@ export function FormatDesk({
     return matches;
   }, [blocks]);
   function selectBlock(b: (typeof blocks)[number], note: boolean) {
-    closeSmall();
+    jumped();
     ed.chain()
       .focus()
       .setTextSelection({ from: b.at, to: b.end })
@@ -56,32 +52,24 @@ export function FormatDesk({
     if (note) annotate();
   }
   const selected = selectionProperties(ed);
-  const positions = new Set(headings.map((h) => h.at - 1));
-  const changes: { pos: number; heading: boolean }[] = [];
+  const changes: number[] = [];
   ed.state.doc.forEach((node, pos) => {
     if (node.type.name !== "paragraph" || !node.textContent.trim()) return;
-    const heading = positions.has(pos);
-    if (
-      heading ||
-      node.attrs.spacing !== "1.5" ||
-      node.attrs.textAlign !== "justify"
-    )
-      changes.push({ pos, heading });
+    if (node.attrs.spacing !== "1.5" || node.attrs.textAlign !== "justify")
+      changes.push(pos);
   });
-  const titles = changes.filter((c) => c.heading).length;
   function applyContract() {
     if (!ed.isEditable || !canWriteDocument(document))
       return toast(
         "El documento cambió. Revisa la versión antes de aplicar el formato.",
       );
     const tr = closeHistory(ed.state.tr);
-    for (const { pos, heading } of changes) {
+    for (const pos of changes) {
       const node = tr.doc.nodeAt(pos)!;
-      tr.setNodeMarkup(pos, heading ? ed.schema.nodes.heading : node.type, {
+      tr.setNodeMarkup(pos, node.type, {
         ...node.attrs,
-        ...(heading
-          ? { level: 2, textAlign: "left", spacing: null }
-          : { textAlign: "justify", spacing: "1.5" }),
+        textAlign: "justify",
+        spacing: "1.5",
       });
     }
     ed.view.dispatch(tr);
@@ -92,30 +80,13 @@ export function FormatDesk({
 
   const props = { ed, selected, prefix: "Panel de formato · " };
   return (
-    <aside
-      className="formatDesk"
-      aria-label="Propiedades del texto"
-      onKeyDown={(e) => {
-        if (e.key === "Escape") {
-          if (window.matchMedia("(min-width: 1360px)").matches) close();
-          else closeSmall();
-        }
-      }}
-    >
-      <div className="between">
-        <div className="inspectorTabs">
-          <Btn aria-pressed={!scan} onClick={() => setScan(false)}>
-            Formato
-          </Btn>
-          <Btn aria-pressed={scan} onClick={() => setScan(true)}>
-            Cifras y plazos
-          </Btn>
-        </div>
-        <Btn className="closeWide" label="Ocultar formato" onClick={close}>
-          <X />
+    <div className="formatDesk" role="group" aria-label="Propiedades del texto">
+      <div className="segmented">
+        <Btn aria-pressed={!scan} onClick={() => setScan(false)}>
+          Formato
         </Btn>
-        <Btn className="closeSmall" label="Cerrar formato" onClick={closeSmall}>
-          <X />
+        <Btn aria-pressed={scan} onClick={() => setScan(true)}>
+          Cifras y plazos
         </Btn>
       </div>
       {scan ? (
@@ -140,9 +111,8 @@ export function FormatDesk({
           <details className="contractStyle">
             <summary>Dar formato al contrato</summary>
             <p>
-              {titles} encabezados a Título 2 y {changes.length - titles}{" "}
-              párrafos justificados con interlineado 1.5. Se conservan las
-              tablas, listas y citas en bloque.
+              {changes.length} párrafos a justificar con interlineado 1.5. Los
+              títulos de cláusula, tablas, listas y citas se conservan.
             </p>
             <Btn
               className="primary"
@@ -188,6 +158,6 @@ export function FormatDesk({
           </section>
         </>
       )}
-    </aside>
+    </div>
   );
 }

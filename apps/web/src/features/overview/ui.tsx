@@ -1,5 +1,6 @@
 import { useView } from "./view";
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
   useState,
@@ -21,6 +22,11 @@ import {
   Check,
   BookOpen,
   Link2,
+  Handshake,
+  Landmark,
+  HardHat,
+  UsersRound,
+  type LucideIcon,
 } from "lucide-react";
 import {
   inspect,
@@ -31,8 +37,10 @@ import {
   useApp,
   visit,
   open,
+  toast,
 } from "./store";
 import { dateLabel, fold, matchesRecord, type Item, type Kind } from "./model";
+import { emptyVariant } from "./list-state";
 export const names: Record<Kind, string> = {
   case: "Expediente",
   client: "Cliente",
@@ -113,6 +121,40 @@ export function A({
     </a>
   );
 }
+/** A segmented tab strip whose indicator slides to the active tab. */
+export function Tabs({
+  as: Tag = "nav",
+  children,
+}: {
+  as?: "nav" | "div";
+  children: ReactNode;
+}) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const strip = ref.current!;
+    const place = () => {
+      const tab = strip.querySelector<HTMLElement>(".active");
+      if (!tab) return strip.removeAttribute("data-indicator");
+      const total = strip.scrollWidth;
+      strip.style.setProperty("--tabs-w", total + "px");
+      strip.style.setProperty("--tab-l", tab.offsetLeft + "px");
+      strip.style.setProperty(
+        "--tab-r",
+        total - tab.offsetLeft - tab.offsetWidth + "px",
+      );
+      strip.dataset.indicator = "";
+    };
+    place();
+    const watch = new ResizeObserver(place);
+    watch.observe(strip);
+    return () => watch.disconnect();
+  });
+  return (
+    <Tag className="tabs" ref={ref as never}>
+      {children}
+    </Tag>
+  );
+}
 export function Header({
   title,
   back,
@@ -137,6 +179,29 @@ export function Header({
     </header>
   );
 }
+const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+/**
+ * React removes a closed dialog at once, so it could never animate out. An
+ * empty surface of the same size and shape takes its place and fades away;
+ * it holds no content, so nothing in it can be read, focused or queried.
+ */
+function leave(d: HTMLDialogElement) {
+  const r = d.getBoundingClientRect();
+  const ghost = document.createElement("div");
+  ghost.className = "ghost " + d.className;
+  ghost.setAttribute("aria-hidden", "true");
+  ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--origin:${d.style.getPropertyValue("--origin") || "center"}`;
+  const scrim = document.createElement("div");
+  scrim.className = "ghostScrim";
+  document.body.append(scrim, ghost);
+  requestAnimationFrame(() => {
+    ghost.dataset.leaving = scrim.dataset.leaving = "";
+  });
+  setTimeout(() => {
+    ghost.remove();
+    scrim.remove();
+  }, 260);
+}
 export function Modal({
   title,
   children,
@@ -155,6 +220,16 @@ export function Modal({
     const d = ref.current!;
     const trigger = document.activeElement;
     d.showModal();
+    // Grow from the control that opened it.
+    if (trigger instanceof HTMLElement && !drawer) {
+      const t = trigger.getBoundingClientRect(),
+        r = d.getBoundingClientRect();
+      if (t.width && r.width)
+        d.style.setProperty(
+          "--origin",
+          `${t.left + t.width / 2 - r.left}px ${t.top + t.height / 2 - r.top}px`,
+        );
+    }
     if (!drawer || d.querySelector(".find")) {
       const first = d.querySelector<HTMLElement>(
         drawer
@@ -165,14 +240,31 @@ export function Modal({
         first.focus({ preventScroll: true });
     }
     return () => {
+      if (!calm() && d.open) leave(d);
       d.close();
       if (trigger instanceof HTMLElement && trigger.isConnected)
         trigger.focus({ preventScroll: true });
     };
   }, [drawer]);
+  // On phones a dialog is a bottom sheet: drag the handle down to dismiss.
+  function drag(e: React.PointerEvent<HTMLSpanElement>) {
+    const d = ref.current!,
+      y0 = e.clientY;
+    let dy = 0;
+    e.currentTarget.setPointerCapture(e.pointerId);
+    d.style.transition = "none";
+    e.currentTarget.onpointermove = (m) => {
+      dy = Math.max(0, m.clientY - y0);
+      d.style.transform = `translateY(${dy}px)`;
+    };
+    e.currentTarget.onpointerup = e.currentTarget.onpointercancel = () => {
+      d.style.transition = d.style.transform = "";
+      if (dy > 90) exit();
+    };
+  }
   return (
     <dialog
-      className={drawer ? "drawer" : undefined}
+      className={drawer ? "drawer" : "bottomSheet"}
       ref={ref}
       aria-label={title}
       onCancel={exit}
@@ -180,6 +272,9 @@ export function Modal({
         if (e.target === ref.current) exit();
       }}
     >
+      {!drawer && (
+        <span className="grabber" aria-hidden="true" onPointerDown={drag} />
+      )}
       <div className="stack pad">
         <div className="between">
           <h2>{title}</h2>
@@ -319,8 +414,15 @@ export function Find({
     </div>
   );
 }
-export function Icon({ kind }: { kind: Kind }) {
+const matterIcons: Record<string, LucideIcon> = {
+  Mercantil: Handshake,
+  Familiar: UsersRound,
+  Constitucional: Landmark,
+  Laboral: HardHat,
+};
+export function Icon({ kind, tag }: { kind: Kind; tag?: string }) {
   const I =
+    (kind === "case" && tag && matterIcons[tag]) ||
     (
       {
         case: Scale,
@@ -331,19 +433,42 @@ export function Icon({ kind }: { kind: Kind }) {
         client: User,
         review: Table2,
         share: Link2,
-      } as Partial<Record<Kind, typeof Scale>>
-    )[kind] || BookOpen;
+      } as Partial<Record<Kind, LucideIcon>>
+    )[kind] ||
+    BookOpen;
   return (
     <span className={"tile " + kind}>
       <I />
     </span>
   );
 }
-export function Empty({ children }: { children: ReactNode }) {
+/** One headline, one line and one primary action; a search that found nothing says so. */
+export function Empty({
+  filtered = false,
+  title,
+  hint,
+  action,
+  children,
+}: {
+  filtered?: boolean;
+  title?: string;
+  hint?: string;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
+  const none = emptyVariant(filtered) === "no-results";
   return (
-    <div className="empty">
-      <Folder />
-      {children}
+    <div className="empty" data-variant={none ? "no-results" : "first-run"}>
+      {none ? <Search aria-hidden="true" /> : <Folder aria-hidden="true" />}
+      <b>
+        {title ||
+          children ||
+          (none ? "Sin resultados" : "Aún no hay nada aquí")}
+      </b>
+      {(hint || none) && (
+        <p>{hint || "Prueba con otra búsqueda o quita los filtros."}</p>
+      )}
+      {action}
     </div>
   );
 }
@@ -351,10 +476,15 @@ export function Rows({
   items,
   onSelect,
   limit = 10,
+  filtered = false,
+  empty,
 }: {
   items: Item[];
   onSelect?: (d: Item) => void;
   limit?: number;
+  /** Active search or filters: an empty list then reads as "no results". */
+  filtered?: boolean;
+  empty?: { title: string; hint?: string; action?: ReactNode };
 }) {
   const { get } = useApp();
   const [max, set] = useState(limit);
@@ -372,7 +502,7 @@ export function Rows({
                   : visit(d)
             }
           >
-            <Icon kind={d.kind} />
+            <Icon kind={d.kind} tag={d.tag} />
             <span className="clip">
               {d.name}
               <small>
@@ -393,7 +523,7 @@ export function Rows({
       )}
     </div>
   ) : (
-    <Empty>Sin resultados</Empty>
+    <Empty filtered={filtered} {...empty} />
   );
 }
 export function Multi({
@@ -512,6 +642,11 @@ export function Results() {
       </div>
       <Rows
         items={filtered}
+        filtered={!!(scope || kind || q)}
+        empty={{
+          title: "Aún no hay actividad",
+          hint: "Las conversaciones y revisiones aparecerán aquí.",
+        }}
         onSelect={(d) => {
           close();
           visit(d);
@@ -569,5 +704,49 @@ export function Question() {
         </div>
       </form>
     </Modal>
+  );
+}
+
+/** Keeps the last truthy value around while it animates out. */
+export function useRetained<T>(value: T, ms: number) {
+  const [kept, set] = useState(value);
+  if (value && value !== kept) set(value);
+  useEffect(() => {
+    if (value) return;
+    const t = setTimeout(() => set(value), calm() ? 0 : ms);
+    return () => clearTimeout(t);
+  }, [value, ms]);
+  return value || kept;
+}
+/** A toast that stays in the DOM until its exit finishes; swipe sideways to dismiss. */
+export function Toast({ text, retry }: { text: string; retry?: () => void }) {
+  const kept = useRetained(text, 200);
+  if (!kept) return null;
+  return (
+    <div
+      className="toast"
+      role="status"
+      data-open={!!text}
+      onPointerDown={(e) => {
+        if (e.pointerType !== "touch" || retry) return;
+        const el = e.currentTarget,
+          x0 = e.clientX;
+        let dx = 0;
+        el.setPointerCapture(e.pointerId);
+        el.style.transition = "none";
+        el.onpointermove = (m) => {
+          dx = m.clientX - x0;
+          el.style.setProperty("--drag", dx + "px");
+        };
+        el.onpointerup = el.onpointercancel = () => {
+          el.style.transition = "";
+          el.style.removeProperty("--drag");
+          if (Math.abs(dx) > 60) toast("");
+        };
+      }}
+    >
+      {kept}
+      {retry && <Btn onClick={retry}>Reintentar guardado</Btn>}
+    </div>
   );
 }

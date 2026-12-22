@@ -1,0 +1,146 @@
+// The Go backend adapter: one method per endpoint in contracts/README.md.
+import {
+  RepositoryError,
+  isApiError,
+  isEntity,
+  isPage,
+  type Entity,
+  type ErrorCode,
+  type Preferences,
+  type Repository,
+} from "../../contracts";
+
+const byStatus: Record<number, ErrorCode> = {
+  400: "invalid",
+  401: "unauthorized",
+  403: "forbidden",
+  404: "not_found",
+  409: "conflict",
+  413: "too_large",
+  503: "unavailable",
+};
+
+/** Maps a non-2xx response to the contract error, keeping the server's `requestId`. */
+export async function toError(response: Response) {
+  const body: unknown = await response.json().catch(() => undefined);
+  if (isApiError(body))
+    return new RepositoryError(body.code, body.message, body.requestId);
+  const code = byStatus[response.status] ?? "internal";
+  return new RepositoryError(
+    code,
+    "El servicio no respondió como se esperaba.",
+    response.headers.get("x-request-id") ?? "",
+  );
+}
+
+export function httpRepository(
+  baseUrl: string,
+  request: typeof fetch = (...args) => fetch(...args),
+): Repository {
+  const root = baseUrl.replace(/\/$/, "") + "/v1/";
+  async function call(path: string, init: RequestInit = {}) {
+    let response: Response;
+    try {
+      response = await request(root + path, {
+        ...init,
+        credentials: "include",
+      });
+    } catch {
+      throw new RepositoryError(
+        "unavailable",
+        "No se pudo conectar con el servicio. Revisa tu conexión.",
+      );
+    }
+    if (!response.ok) throw await toError(response);
+    return response;
+  }
+  const send = (method: string, path: string, body?: unknown, at?: number) =>
+    call(path, {
+      method,
+      headers: {
+        ...(body === undefined ? {} : { "Content-Type": "application/json" }),
+        ...(at === undefined ? {} : { "If-Match": String(at) }),
+      },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    });
+  async function read<T>(response: Response, ok: (v: unknown) => v is T) {
+    const body: unknown = await response.json().catch(() => undefined);
+    if (!ok(body))
+      throw new RepositoryError(
+        "internal",
+        "El servicio respondió con datos no válidos.",
+        response.headers.get("x-request-id") ?? "",
+      );
+    return body;
+  }
+  const entity = async (response: Response) => read(response, isEntity);
+  const entities = (v: unknown): v is Entity[] =>
+    Array.isArray(v) && v.every(isEntity);
+  const file = (id: string) => "files/" + encodeURIComponent(id);
+  return {
+    async list(query = {}) {
+      const params = new URLSearchParams();
+      for (const [key, value] of Object.entries(query))
+        if (value !== undefined) params.set(key, String(value));
+      const response = await call("entities?" + params);
+      return (await read(response, isPage)) as never;
+    },
+    async get(id) {
+      return entity(await call("entities/" + encodeURIComponent(id)));
+    },
+    async create(value) {
+      return entity(await send("POST", "entities", value));
+    },
+    async update(id, patch, expectedAt) {
+      return entity(
+        await send(
+          "PATCH",
+          "entities/" + encodeURIComponent(id),
+          patch,
+          expectedAt,
+        ),
+      );
+    },
+    async remove(id, expectedAt) {
+      await send(
+        "DELETE",
+        "entities/" + encodeURIComponent(id),
+        undefined,
+        expectedAt,
+      );
+    },
+    async batch(mutations) {
+      return read(await send("POST", "batch", { mutations }), entities);
+    },
+    async preferences() {
+      return (await read(
+        await call("preferences"),
+        (v): v is Preferences =>
+          !!v &&
+          typeof v === "object" &&
+          Object.values(v).every((x) => typeof x === "string"),
+      )) as Preferences;
+    },
+    async reset() {
+      await send("POST", "workspace/reset");
+    },
+    files: {
+      async put(id, blob) {
+        await call(file(id), { method: "PUT", body: blob });
+      },
+      async get(id) {
+        const response = await call(file(id));
+        const type = response.headers.get("content-type") ?? "";
+        return new File([await response.blob()], id, { type });
+      },
+      async remove(ids) {
+        await Promise.all(
+          ids.map((id) => call(file(id), { method: "DELETE" })),
+        );
+      },
+    },
+    // ponytail: the contract has no push channel yet; add a watch endpoint when the backend offers one.
+    stale: () => false,
+    watch: () => () => {},
+  };
+}

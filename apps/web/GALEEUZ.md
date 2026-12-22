@@ -4,7 +4,7 @@ Frontend en español de México. Para evaluar la interfaz utiliza exclusivamente
 
 ## Demostración portátil
 
-Con Node.js 24, extrae el ZIP completo y ejecuta `node portable.mjs` dentro de la carpeta extraída. Abre [Galeeuz](http://127.0.0.1:3840) en Chromium. El servidor estático solo escucha en la interfaz local. Usa Ctrl+C para detenerlo.
+Con Node.js 24, extrae el paquete portátil y ejecuta `node portable.mjs` dentro de la carpeta extraída. Abre [Galeeuz](http://127.0.0.1:3840) en Chromium. El servidor estático solo escucha en la interfaz local. Usa Ctrl+C para detenerlo.
 
 ## Código fuente
 
@@ -12,60 +12,54 @@ Desde la raíz de Belladona, con Node 24.22.2 y pnpm 10.33.4, ejecuta `pnpm inst
 
 ## Recorrido recomendado
 
-1. En Agente pregunta «¿Cómo se renueva el contrato de suministro?» y abre la fuente. Recupera la conversación en Historial.
-2. En Expedientes abre Contrato de suministro. Revisa el plazo, los documentos y la agenda. Abre el estudio y elige el contrato. Usa Control de cambios, modifica el aviso y abre Revisión. Compara las versiones antes de aceptar cambios. La barra lateral se contrae manualmente. En móvil abre cada panel mediante su botón.
-3. En Biblioteca selecciona el contrato y el anexo. Elige Revisión en tabla, ejecuta, abre una celda y corrígela. En Guías de revisión ejecuta la guía de suministro para ver las diferencias entre las posiciones del despacho y las del contrato.
-4. En Compartidos dentro del expediente genera un enlace con cuestionario o solicitud de archivo. Usa Vista previa. En otra pestaña del mismo navegador completa la solicitud. En la pestaña del despacho acepta la entrega, prepara un borrador y revoca el enlace.
-5. Configura el tema, la densidad y la fuente en Preferencias. Revisa el catálogo en `/lab`, la incorporación en `/onboarding` y el acceso en `/login`. En Privacidad y datos restablece el escenario de prueba.
+1. **Agente.** Pregunta «¿Cómo se renueva el contrato de suministro?». Revisa los pasos, la respuesta y las citas «Cita N». Abre una cita para ver su pasaje en el documento. Escribe «/» para ver las acciones: Analizar, Comparar, Redactar, Cronología y Checklist. Recupera conversaciones anteriores con Historial.
+2. **Expedientes.** Abre Contrato de suministro. Revisa el plazo, los documentos y la agenda. Abre el documento en Estudio, cambia a Revisar y activa Registrar cambios. Modifica el aviso. Compara las versiones desde el historial de versiones antes de aceptar cambios.
+3. **Biblioteca.** Selecciona el contrato y el anexo. Con dos documentos, Comparar; con uno o más, Revisión en tabla. Pulsa Ejecutar, abre una celda y corrígela. En Herramientas › Guías de revisión abre la guía de suministro para ver sus posiciones Preferida, Alternativa y Escalamiento.
+4. **Compartidos.** Dentro del expediente, abre Compartidos y genera un enlace con cuestionario o solicitud de archivos. Usa Vista previa. En otra pestaña del mismo navegador completa la solicitud. En la pestaña del despacho usa Aceptar y archivar, prepara un borrador y revoca el enlace.
+5. **Agenda y preferencias.** En la lista de Agenda escribe una tarea y pulsa Intro. Cambia a Semana o Kanban. En Preferencias, accesibles desde la cuenta en la parte inferior de la barra lateral, ajusta tema, densidad, fuente y tamaño. Revisa `/lab`, `/onboarding` y `/login` desde Preferencias. En Privacidad y datos restablece la demostración.
 
 ## Límites de la simulación
 
-- El espacio se abre como Ana Torres. El acceso, la identidad, los servicios en la nube de Preferencias y los roles son simulaciones. El agente usa extracción local por defecto y admite conexiones voluntarias a Ollama y servidores MCP locales. Verifica cualquier resultado en el original.
-- El enlace de portal usa `/p/[token]` y requiere el mismo origen y perfil del navegador. Comparte una instantánea de texto y excluye las notas internas. La navegación, el PIN y los roles de muestra no constituyen aislamiento de datos. La entrega entre dispositivos y el control de accesos requieren servicios futuros.
-- Registros y versiones se almacenan en localStorage. Los originales se conservan en IndexedDB. Los datos no se sincronizan entre perfiles. El límite de almacenamiento depende del navegador. Ante un aviso de cuota, conserva una copia antes de salir. El JSON de la demo excluye los binarios.
+- El espacio se abre como Ana Torres. El acceso, la identidad, los servicios en la nube de Preferencias y los roles son simulaciones. Verifica cualquier resultado en el original.
+- El agente responde con reglas locales sobre los documentos del ámbito. Solo con el servicio gestionado conectado por el despliegue aparecen Integraciones y consultas al modelo. El cliente no configura modelos, Ollama ni servidores MCP.
+- El portal usa `/p/<id>` y requiere el mismo origen y perfil del navegador. El PIN y los roles de muestra no constituyen aislamiento de datos. La entrega entre dispositivos y el control de accesos requieren servicios futuros.
+- Registros y versiones se guardan en localStorage. Los originales se conservan en IndexedDB. Los datos no se sincronizan entre perfiles. Si otra pestaña cambia los datos, la escritura se rechaza. Si el navegador no tiene espacio, la aplicación lo indica; conserva una copia antes de salir.
 - PDF.js extrae texto de hasta 120 páginas, sin OCR. Se admiten archivos de hasta 20 MB y textos de hasta 300 000 caracteres. Las imágenes incrustadas en el editor están limitadas a 600 KB.
-- El editor usa JSON de Tiptap. La conversión DOCX maneja texto, tablas y algunas marcas. La disposición de páginas es aproximada. Notas, imágenes, cambios pendientes, numeración compleja y comentarios de Word no tienen garantía de ida y vuelta. Conserva el original. Ocultar texto en un borrador no elimina versiones anteriores.
-- El perfil A2 adapta los estilos de Kamelod. Los controles son propios. El registro de extensiones se encuentra en `src/features/overview/extensions.ts`. La búsqueda comunitaria usa `@sereneinserenade/tiptap-search-and-replace`. Los menús individuales se cargan desde la integración React. Las tablas, listas y el historial usan definiciones locales sobre ProseMirror. No se necesitan claves comerciales.
-- La versión web cubre el espacio del despacho. No incluye aplicaciones nativas, un complemento de Word ni implementación de servicios en Go.
+- El editor usa JSON de Tiptap. La exportación a Word escribe texto, tablas, negritas, títulos de cláusula como estilos de encabezado y número de página. La disposición de páginas es aproximada. Notas, imágenes, cambios pendientes, numeración compleja y comentarios de Word no tienen garantía de ida y vuelta. Conserva el original. Ocultar texto en un borrador no elimina versiones anteriores.
+- El perfil A2 adapta los estilos de Kamelod. El registro de extensiones está en `src/features/overview/extensions.ts`. La búsqueda y reemplazo usan `@sereneinserenade/tiptap-search-and-replace`.
+- Usa exclusivamente datos ficticios. El almacenamiento local carece de aislamiento entre usuarios del mismo perfil. No hay telemetría de producto.
+- La versión web cubre el espacio del despacho. No incluye aplicaciones nativas ni un complemento de Word. El contrato tipado en `apps/web/src/contracts` es la especificación para un backend en Go; esta versión no incluye ese servicio.
 
 ## Verificación local
 
-Desde la raíz usa `pnpm --filter @belladona/web test`, `pnpm --filter @belladona/web lint`, `pnpm --filter @belladona/web check-types` y `pnpm --filter @belladona/web build`. Para las pruebas de navegador configura CHROMIUM_PATH con la ruta del ejecutable o instala el Chromium de Playwright. Ejecuta `pnpm --filter @belladona/web test:e2e`. El servidor de pruebas usa el puerto 3840. Las comprobaciones axe cubren los estados iniciales de ocho rutas y no sustituyen la revisión manual de accesibilidad.
+Desde la raíz usa `pnpm --filter @belladona/web test`, `pnpm --filter @belladona/web lint`, `pnpm --filter @belladona/web check-types` y `pnpm --filter @belladona/web build`. Para las pruebas de navegador configura CHROMIUM_PATH con la ruta del ejecutable o instala el Chromium de Playwright. Ejecuta `pnpm --filter @belladona/web test:e2e`. El servidor de pruebas usa el puerto 3840. Las comprobaciones axe cubren los estados iniciales de nueve rutas y no sustituyen la revisión manual de accesibilidad.
 
 ## Navegación y trabajo en contexto
 
-Los siete destinos principales son Agente, Estudio, Expedientes, Clientes, Biblioteca, Agenda y Herramientas. La acción Crear conserva el expediente para tareas y documentos. Biblioteca reúne la revisión en tabla y la comparación. Herramientas reúne guías, plantillas, cuestionarios y flujos. Los enlaces directos anteriores siguen disponibles.
+La barra lateral agrupa los destinos en Trabajo (Agente, Estudio, Expedientes, Clientes, Biblioteca y Agenda), Revisión (Revisión en tabla y Comparar versiones) y Herramientas. La barra lateral se contrae con su control. En móvil, la barra inferior muestra Agente, Estudio, Expedientes, Biblioteca y Agenda. Fuera de Agente y Estudio, un botón flotante abre el agente. Crear conserva el expediente activo para tareas y documentos. Historial registra la actividad. Se abre desde el encabezado del Agente y en la ruta `/history`; no aparece en la barra lateral. Los enlaces directos anteriores siguen disponibles.
 
-En Biblioteca puedes arrastrar uno o varios documentos a una carpeta y deshacer el movimiento. Para subir un documento externo directamente a una carpeta, suéltalo encima de ella. La ruta superior sirve como destino para regresar al nivel anterior. Hay un selector alternativo al marcar documentos.
-
-En Expedientes abre la consulta o una referencia sin abandonar la ficha. En Biblioteca pulsa un documento para leerlo y elige Editar en Estudio para cambiarlo. En Agenda cambia entre Lista, Semana y Kanban conservando los filtros. En Kanban usa el asa con ratón, toque o teclado (espacio, flechas, espacio). Escape cancela. El selector de estado ofrece la misma acción sin arrastrar.
+- Biblioteca reúne Revisión en tabla y Comparar versiones sobre la selección. Puedes arrastrar uno o varios documentos a una carpeta y deshacer el movimiento. Para subir un documento externo a una carpeta, suéltalo encima de ella. También hay un selector alternativo al marcar documentos.
+- Herramientas reúne Guías de revisión, Plantillas, Cuestionarios y Flujos de trabajo.
+- En Expedientes puedes cambiar la etapa desde la fila.
+- En Agenda cambia entre Lista, Semana y Kanban conservando los filtros. En Kanban usa el asa con ratón, toque o teclado: espacio, flechas y espacio confirman el movimiento, y Escape lo cancela. El selector de plazo y estado ofrece la misma acción sin arrastrar.
+- Las vistas de cada lista, como el modo de Agenda, se conservan mientras navegas.
 
 ### Referencias de diseño
 
 - [Divulgación progresiva de Nielsen Norman Group](https://www.nngroup.com/articles/progressive-disclosure/) para situar acciones secundarias dentro de su contexto.
 - [WCAG 2.2, movimientos de arrastre](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html) para ofrecer alternativas sin arrastre.
-- [View Transition API de MDN](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) para conectar visualmente la navegación y el título de la ficha. Las transiciones se omiten cuando el navegador carece de soporte o el usuario prefiere menos movimiento.
+- [View Transition API de MDN](https://developer.mozilla.org/en-US/docs/Web/API/View_Transition_API) para conectar visualmente la navegación y el título de la ficha. Las transiciones se omiten cuando el navegador no tiene soporte.
 
 ## Agente de Galeeuz
 
-Escribe directamente. Cada turno puede consultar, preparar una entrega o programar una acción. Los adjuntos tienen prioridad, seguidos de las referencias a un asunto, folio o cliente y del contexto del hilo. En caso de empate puede aparecer una pregunta breve. La etiqueta de expediente abre la ficha. Di «todos los expedientes» para solicitar un resultado general. El contexto automático usa coincidencias de texto y puede equivocarse. Comprueba el asunto antes de usar los resultados.
+Escribe directamente o escribe «/» para elegir una acción. Cada respuesta se muestra como un turno con su estado, una línea de pasos colapsable, la respuesta y las fuentes. Las citas aparecen como píldoras «Cita N» marcadas como verificadas o sin verificar. El panel de fuente muestra «Cita X de N» y permite ir a la anterior o a la siguiente. Las propuestas de cambio aparecen como tarjetas con Aceptar, Rechazar y Ver en documento, y también con Aceptar todos y Rechazar todos. Las preguntas del agente aparecen como tarjetas con opciones. Detener interrumpe el turno. Reintentar aparece tras un error.
 
-- Pregunta «¿Cómo se renueva el contrato de suministro?». Continúa con «Ahora conviértelo en un informe» y después «Prográmalo cada lunes a las 9». Desde la tarjeta puedes revisar la hora local, editar la recurrencia, pausar, ejecutar, eliminar o ver entregas anteriores. La entrega queda en Biblioteca. «Recuérdame mañana a las 11 llamar al cliente» genera una tarea de Agenda cuando llega la hora.
-- Pide «Compara en tabla todos los expedientes», «Checklist del contrato de suministro», «Cronología del contrato» o «Muéstrame mi agenda general». Puedes ordenar la tabla, marcar puntos, abrir tareas o cambiar su estado. «Cuando suba un documento genera un informe» observa incorporaciones locales del ámbito actual y excluye las entregas automáticas. No activa herramientas externas.
-- El motor incorporado extrae hechos, citas y tareas con reglas en español. Los informes locales son extractos y requieren revisión. Los formatos de fecha admitidos incluyen horas de 24 horas, mañana, días de la semana, fechas ISO y fechas con el mes escrito. Sin hora explícita se propone normalmente 09:00. Las fechas no reconocidas pueden requerir reformulación. Las programaciones usan la hora local del navegador y no calculan plazos procesales.
+Los adjuntos tienen prioridad, seguidos de las referencias a un asunto, folio o cliente y del contexto del hilo. Si el alcance no es claro, el agente pide confirmarlo. Di «todos los expedientes» para solicitar un resultado general. El contexto automático usa coincidencias de texto y puede equivocarse. Comprueba el asunto antes de usar los resultados.
 
-- Escribe «Recuerda que el responsable es Diego». Cambia de expediente y pregunta «¿Qué recuerdas?». Administra las notas en Configurar agente. Las notas explícitas permanecen en el navegador incluso si borras el texto de la conversación.
-- El reloj administra informes locales únicos, diarios, laborables, semanales y mensuales según la zona del navegador. Al reabrir se recupera una ejecución vencida por programación. La pestaña debe estar abierta para ejecutar. El navegador puede ralentizar temporizadores en segundo plano. Los informes se guardan en Biblioteca.
-- Skills admite instrucciones en texto Markdown de hasta 64 KB. El contenido se inserta en la consulta para revisarlo antes de enviarlo. No se ejecutan scripts de archivos importados. Los conectores de archivos y calendario permiten importar documentos y exportar tareas en iCalendar.
-- En Configurar agente y Modelo puedes indicar el nombre de un modelo de Ollama ya instalado que admita llamadas a herramientas. Requiere http://127.0.0.1:11434/api/chat con acceso CORS para el origen de la aplicación. Vacía el nombre para desconectar. El modelo recibe la pregunta, hasta cuatro intercambios del ámbito inferido y, cuando lo solicita, hasta 50 000 caracteres por herramienta de documentos, agenda o memoria. La memoria puede incluir extractos de hasta 40 intercambios anteriores. Las respuestas estructuradas aceptan tablas, listas y cronologías mediante un esquema restringido. Hay un límite de seis rondas. Los objetivos siguen activos al navegar entre pantallas en la misma pestaña. Se pueden detener desde Notificaciones. Cerrar o recargar interrumpe la inferencia.
-- MCP admite descubrimiento y ejecución manual aprobada de herramientas por HTTP local con respuestas JSON o SSE. El servidor debe permitir el origen, los encabezados del protocolo y exponer Mcp-Session-Id cuando lo necesite. Usa servidores de confianza sin autenticación en la URL. Lee los argumentos antes de autorizar y revisa el resultado adjunto. El modelo no ejecuta herramientas externas por su cuenta.
-
-Usa exclusivamente datos ficticios. El almacenamiento local carece de aislamiento entre usuarios del mismo perfil. No hay telemetría de producto.
-
-## Navegación y acciones directas
-
-- La pestaña conserva las vistas de cada lista mientras navegas. Se restablecen al recargar, salir al acceso o restablecer la demo. Escape limpia primero la búsqueda activa.
-- En Expedientes puedes cambiar la etapa, consultar al cliente y abrir el vencimiento desde la fila. Biblioteca permite deshacer el envío a papelera y mover documentos a la raíz.
-- En la lista de Agenda, escribe y pulsa Intro para crear una tarea. La fecha sugerida es mañana a las 09:00 locales. En Semana o Kanban, arrastra el asa o pulsa espacio, flechas y espacio. Semana mantiene la hora. Deshacer revierte el último movimiento.
-- Estudio filtra por contenido, título y asunto. En comparación, pulsa de nuevo una decisión para retirarla. En revisión, los comentarios se guardan al salir del campo. Volver a ejecutar sustituye correcciones previa confirmación.
-- En el portal se pueden acumular adjuntos mediante selección y arrastre y quitarlos antes de enviar. El envío sigue siendo explícito.
+- Pregunta «¿Cómo se renueva el contrato de suministro?». Continúa con «Ahora conviértelo en un informe» y después «Prográmalo cada lunes a las 9». Desde la tarjeta puedes revisar la hora local, editar la recurrencia, pausar o reactivar, ejecutar ahora, eliminar o ver entregas anteriores. La entrega queda en Biblioteca. «Recuérdame mañana a las 11 llamar al cliente» genera un recordatorio que llega a Agenda a su hora.
+- Pide «Compara en tabla todos los expedientes», «Checklist del contrato de suministro», «Cronología del contrato» o «Muéstrame mi agenda general». «Cuando suba un documento genera un informe» observa incorporaciones del ámbito actual.
+- El motor incorporado extrae hechos, citas y tareas con reglas en español. Los informes locales son extractos y requieren revisión. Los formatos de fecha admitidos incluyen horas de 24 horas, mañana, días de la semana, fechas ISO y fechas con el mes escrito. Sin hora explícita se propone normalmente 09:00. Las programaciones usan la hora local del navegador y no calculan plazos procesales.
+- Escribe «Recuerda que el responsable es Diego». Cambia de expediente y pregunta «¿Qué recuerdas?». Administra las notas en Configurar agente. Las notas se guardan en el navegador.
+- El reloj administra informes únicos (Una vez), diarios, laborables, semanales y mensuales según la zona del navegador. Al volver a abrir el despacho se recupera una ejecución vencida. La pestaña debe estar abierta para ejecutar. El navegador puede retrasar temporizadores en segundo plano. Los informes se guardan en Biblioteca.
+- Skills importa texto Markdown (.md) de hasta 64 KB. La agenda se exporta en formato iCalendar (.ics).
+- Integraciones aparece solo con el servicio gestionado. Muestra la herramienta y sus argumentos, y pide autorizarla antes de ejecutarla. Revisa los datos antes de autorizar la operación.

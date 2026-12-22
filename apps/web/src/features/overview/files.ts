@@ -1,9 +1,11 @@
 import { paragraphStyle, textStyle } from "./typography";
+import { withClauseHeadings } from "./clauses";
 import { dimensions, outputPaper } from "./paper";
 import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
 import { row, type Item } from "./model";
 import { pendingFields } from "./legal-fields";
+import { repository } from "./repository";
 import {
   acceptsDelivery,
   currentWorkspace,
@@ -12,41 +14,20 @@ import {
   toast,
 } from "./store";
 
-function fileStore() {
-  return new Promise<IDBDatabase>((resolve, reject) => {
-    const request = indexedDB.open("galeeuz-originals", 1);
-    request.onupgradeneeded = () => request.result.createObjectStore("files");
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
-  });
-}
-export async function original(id: string, value?: File) {
-  const db = await fileStore();
-  return new Promise<File>((resolve, reject) => {
-    const tx = db.transaction("files", value ? "readwrite" : "readonly");
-    const store = tx.objectStore("files");
-    const r = value ? store.put(value, id) : store.get(id);
-    tx.oncomplete = () => {
-      db.close();
-      if (!r.result) reject(Error("No se encontró el original"));
-      else resolve(value || (r.result as File));
-    };
-    tx.onabort = () => {
-      db.close();
-      reject(tx.error);
-    };
-  });
-}
+export const original = (id: string) => repository.files.get(id);
 export function plain(text: string): JSONContent {
-  return {
+  return withClauseHeadings({
     type: "doc",
     content: text.split("\n").map((t, i) => ({
       type: i ? "paragraph" : "heading",
       attrs: i ? {} : { level: 1 },
       content: t ? [{ type: "text", text: t }] : [],
     })),
-  };
+  });
 }
+// Stored documents may predate real clause headings; migrate on every read.
+export const documentJson = (d: Pick<Item, "json" | "text" | "name">) =>
+  withClauseHeadings(d.json || plain(d.text || d.name));
 const xml = (t: string) =>
   t.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const wordNS = "http://schemas.openxmlformats.org/wordprocessingml/2006/main";
@@ -148,6 +129,23 @@ function toWord(n: JSONContent, quote = false): string {
   }
   return children;
 }
+// Named styles make Word list clause titles in its navigation pane.
+const headingStyles =
+  `<w:styles xmlns:w="${wordNS}"><w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/></w:style>` +
+  [
+    [1, 32],
+    [2, 26],
+    [3, 24],
+    [4, 22],
+    [5, 22],
+    [6, 22],
+  ]
+    .map(
+      ([n, size]) =>
+        `<w:style w:type="paragraph" w:styleId="Heading${n}"><w:name w:val="heading ${n}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="${n === 1 ? 360 : 280}" w:after="120"/><w:outlineLvl w:val="${n - 1}"/></w:pPr><w:rPr><w:b/><w:sz w:val="${size}"/></w:rPr></w:style>`,
+    )
+    .join("") +
+  "</w:styles>";
 const relationNS =
   "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const packageNS =
@@ -160,9 +158,10 @@ export function word(d: Item) {
   const p = outputPaper(d.paper);
   const { width, height } = dimensions(p);
   const files: Record<string, Uint8Array> = {};
-  let overrides = "",
-    relations = "",
+  let overrides = `<Override PartName="/word/styles.xml" ContentType="${wordMime}styles+xml"/>`,
+    relations = `<Relationship Id="rIdstyles" Type="${relationNS}/styles" Target="styles.xml"/>`,
     references = "";
+  files["word/styles.xml"] = strToU8(headingStyles);
   function addPart(name: "header" | "footer", body: string) {
     const tag = name === "header" ? "hdr" : "ftr";
     const path = name + "1.xml",
@@ -191,10 +190,9 @@ export function word(d: Item) {
           '<w:fldSimple w:instr="PAGE">' + text("1") + "</w:fldSimple>",
         );
   if (footer || number) addPart("footer", footer + number);
-  if (relations)
-    files["word/_rels/document.xml.rels"] = strToU8(
-      `<Relationships xmlns="${packageNS}">${relations}</Relationships>`,
-    );
+  files["word/_rels/document.xml.rels"] = strToU8(
+    `<Relationships xmlns="${packageNS}">${relations}</Relationships>`,
+  );
   const orientation = p.landscape ? "landscape" : "portrait";
   const section = `<w:sectPr>${references}
     <w:pgSz w:w="${twips(width)}" w:h="${twips(height)}" w:orient="${orientation}"/>
@@ -210,7 +208,7 @@ export function word(d: Item) {
       `<Relationships xmlns="${packageNS}"><Relationship Id="rId1" Type="${relationNS}/officeDocument" Target="word/document.xml"/></Relationships>`,
     ),
     "word/document.xml": strToU8(
-      `<w:document xmlns:w="${wordNS}" xmlns:r="${relationNS}"><w:body>${toWord(d.json || plain(d.text || d.name))}${section}</w:body></w:document>`,
+      `<w:document xmlns:w="${wordNS}" xmlns:r="${relationNS}"><w:body>${toWord(documentJson(d))}${section}</w:body></w:document>`,
     ),
   });
   return new Blob([new Uint8Array(bytes)], {
@@ -265,7 +263,10 @@ export function readWord(bytes: Uint8Array) {
         .join(""),
     )
     .join("\n");
-  return { text, json: { type: "doc", content: parse(body) } };
+  return {
+    text,
+    json: withClauseHeadings({ type: "doc", content: parse(body) }),
+  };
 }
 function targetName(name: string, matter?: string, parent?: string) {
   const db = currentWorkspace();
@@ -366,7 +367,7 @@ export async function importFiles(
       });
       d.file = d.id;
       if (delivery && !acceptsDelivery(delivery.share)) break;
-      await original(d.id, f);
+      await repository.files.put(d.id, f);
       if (delivery) delivery.staged.push(d);
       else {
         // The folder, role or sibling names can change while IndexedDB writes.
@@ -400,20 +401,8 @@ export async function importFiles(
   return ids;
 }
 // Only newly allocated, uncommitted upload IDs are eligible for rollback.
-export async function discardUploads(staged: Item[]) {
-  if (!staged.length) return;
-  const db = await fileStore();
-  try {
-    await new Promise<void>((resolve, reject) => {
-      const tx = db.transaction("files", "readwrite");
-      tx.oncomplete = () => resolve();
-      tx.onabort = () => reject(tx.error);
-      for (const file of staged) tx.objectStore("files").delete(file.id);
-    });
-  } finally {
-    db.close();
-  }
-}
+export const discardUploads = (staged: Item[]) =>
+  repository.files.remove(staged.map((file) => file.id));
 export async function downloadOriginal(d: Pick<Item, "name" | "file">) {
   if (!d.file) return;
   try {

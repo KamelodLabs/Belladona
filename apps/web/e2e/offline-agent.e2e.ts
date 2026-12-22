@@ -4,9 +4,9 @@ const endpoint = "**/api/agent/chat";
 const input = (page: Page) => page.getByLabel("Consulta", { exact: true });
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).first();
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page, baseURL }) => {
   await page.route("**/*", (route) =>
-    new URL(route.request().url()).origin === "http://127.0.0.1:3840"
+    new URL(route.request().url()).origin === new URL(baseURL!).origin
       ? route.continue()
       : route.abort(),
   );
@@ -77,10 +77,12 @@ test("respuestas inválidas no filtran detalles y un reintento recupera la consu
   expect(attempts).toBe(3);
   const draft = "Otra consulta todavía sin enviar";
   await input(page).fill(draft);
-  await button(page, "Reintentar").click();
+  // Regenerating replaces the answer in place and leaves the draft alone.
+  await button(page, "Regenerar respuesta").click();
   await expect(
-    page.getByRole("button", { name: "Reintentar", exact: true }),
-  ).toHaveCount(2);
+    page.getByRole("button", { name: "Regenerar respuesta", exact: true }),
+  ).toHaveCount(1);
+  await expect(page.locator(".question")).toHaveCount(1);
   await expect(input(page)).toHaveValue(draft);
   await page.reload();
   await expect(input(page)).toHaveValue(draft);

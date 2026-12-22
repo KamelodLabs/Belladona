@@ -1,20 +1,12 @@
+import type { Paper } from "../../contracts";
+
 // Physical dimensions in millimeters, independent of editor zoom.
 export const sizes = {
   Carta: [215.9, 279.4],
   A4: [210, 297],
   Oficio: [215.9, 330.2],
 } as const;
-export type Paper = {
-  size: keyof typeof sizes;
-  landscape: boolean;
-  top: number;
-  bottom: number;
-  left: number;
-  right: number;
-  header: string;
-  footer: string;
-  numbering: "none" | "left" | "center" | "right";
-};
+export type { Paper };
 export const defaultPaper: Paper = {
   size: "A4",
   landscape: false,
