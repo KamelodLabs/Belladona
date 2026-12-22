@@ -8,7 +8,7 @@ Rama `feature/galeeuz-production`. Seis flujos de trabajo (T1–T6) integrados; 
 - **El contrato tipado es la especificación para el backend en Go.** Vive en `apps/web/src/contracts` y el repositorio asíncrono lo implementa en local.
 - **Costura SSE del agente.** El motor local emite el flujo de eventos del contrato (`turn_start`, `step_start`/`step_done`, `content_delta`, `citation`, `edit_proposal`, `ask_input`, `turn_done`), así que la interfaz no depende de sus internos y un servicio Go puede ocupar su lugar.
 
-Verificación final: pendiente de T7.
+Verificación final: `pnpm verify` y `pnpm smoke` pasan. Pasaron 153 pruebas unitarias y 304 de 305 pruebas de navegador; la única falla fue un tiempo de espera al abrir el navegador y la prueba pasó al repetirla (5 de 5). Hubo además un recorrido manual a 390 y 1280 px. Falta conectar un backend real.
 
 ## Decisión de producto vigente
 

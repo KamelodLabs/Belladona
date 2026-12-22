@@ -56,5 +56,5 @@ The feature exceeds 400 lines, so the strategy is `feature-branch-chain`: one wo
 - [x] T4 · merge `67c453c` (Studio)
 - [x] T5 · merge `7d049d4` (review grid)
 - [x] T6 · merge `474db64` (shell polish)
-- [ ] T7
-- [x] T8 · branch `feature/galeeuz-t8-docs` (merge SHA not yet assigned)
+- [x] T7 · merges `527567f` (T6b gaps), fixes `255067f`, `2cd39dc`. `pnpm verify` pass (153 vitest), `pnpm smoke` pass, full e2e 304/305 (the one failure was a browser-launch timeout; `import-limits` reran 5/5). Manual walkthrough at 390 and 1280 px.
+- [x] T8 · merge `1249908`
