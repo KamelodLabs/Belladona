@@ -8,6 +8,7 @@ import {
 import { apiBase } from "./config";
 import { httpRepository } from "./http-repository";
 import { dataKey, seed, type DB } from "./model";
+import { workspaceData } from "./workspaces";
 
 const fail = (code: ErrorCode, message: string) =>
   new RepositoryError(code, message);
@@ -66,13 +67,14 @@ async function files<T>(
 export function localRepository(
   storage: () => Storage = () => localStorage,
   sample: () => DB = seed,
+  key = dataKey,
 ): Repository {
   // The payload this tab last read or wrote. `undefined` until a read succeeds.
   let raw: string | undefined;
   let db: DB | undefined;
   function read() {
     try {
-      const saved = storage().getItem(dataKey);
+      const saved = storage().getItem(key);
       if (db && saved === raw) return db;
       raw = db = undefined;
       const next: DB = saved !== null ? JSON.parse(saved) : sample();
@@ -81,7 +83,7 @@ export function localRepository(
       for (const key of ["ollama", "mcpUrl", "provider"])
         delete next.prefs[key];
       raw = saved ?? JSON.stringify(next);
-      if (saved === null) storage().setItem(dataKey, raw);
+      if (saved === null) storage().setItem(key, raw);
       return (db = next);
     } catch {
       raw = db = undefined;
@@ -93,7 +95,7 @@ export function localRepository(
   }
   function stale() {
     try {
-      return !db || storage().getItem(dataKey) !== raw;
+      return !db || storage().getItem(key) !== raw;
     } catch {
       return true;
     }
@@ -104,7 +106,7 @@ export function localRepository(
     const next = change(db!);
     const text = JSON.stringify(next);
     try {
-      storage().setItem(dataKey, text);
+      storage().setItem(key, text);
     } catch {
       throw fail("unavailable", "No hay espacio en el almacenamiento local.");
     }
@@ -187,7 +189,7 @@ export function localRepository(
     stale,
     watch(onChange) {
       const changed = (e: StorageEvent) => {
-        if (e.key === dataKey || e.key === null) onChange();
+        if (e.key === key || e.key === null) onChange();
       };
       window.addEventListener("storage", changed);
       return () => window.removeEventListener("storage", changed);
@@ -195,5 +197,12 @@ export function localRepository(
   };
 }
 
+/** The server renders no data, so it needs no workspace. */
+function local() {
+  if (typeof sessionStorage === "undefined") return localRepository();
+  const { key, sample } = workspaceData();
+  return localRepository(() => localStorage, sample, key);
+}
+
 /** The single place that selects the adapter. Unset means local storage. */
-export const repository = apiBase ? httpRepository(apiBase) : localRepository();
+export const repository = apiBase ? httpRepository(apiBase) : local();

@@ -11,7 +11,6 @@ import {
 import {
   CollapsedRail,
   IconButton,
-  initials,
   KeyHint,
   MobileHeader,
   NavItem,
@@ -25,6 +24,7 @@ import { destination, destinations } from "./nav";
 import { useMedia } from "./media";
 import { Palette, SearchPage } from "./palette";
 import { Slots } from "./slots";
+import { WorkspaceSwitcher } from "./switcher";
 import { go, useApp } from "./store";
 
 /** Arrows, Home and End move through the destinations. */
@@ -61,12 +61,7 @@ function Sidebar() {
     .slice(0, 5);
   return (
     <aside className="appSide">
-      <div className="appFirm">
-        <span className="appMark" aria-hidden="true">
-          {initials(p.firm)}
-        </span>
-        <b title={p.firm}>{p.firm}</b>
-      </div>
+      <WorkspaceSwitcher />
       <nav aria-label="Principal" onKeyDown={move}>
         {destinations.map((d) => (
           <NavItem
