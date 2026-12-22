@@ -1,0 +1,63 @@
+import { expect, test } from "vitest";
+import { row, type DB } from "./model";
+import { search, snippet } from "./search";
+
+const db: DB = {
+  prefs: {} as DB["prefs"],
+  items: [
+    row("case", "Arrendamiento Plaza Reforma", {
+      id: "m1",
+      folio: "2026-0148",
+      at: 2,
+    }),
+    row("case", "Servicios Lumbre", { id: "m2", at: 1 }),
+    row("doc", "Contrato.pdf", {
+      id: "d1",
+      matter: "m1",
+      text: "Portada\fCláusula: la pena convencional equivale a tres meses.",
+    }),
+    row("doc", "Borrado.pdf", { id: "d2", text: "pena", trash: true }),
+    row("guide", "Arrendamiento", {
+      id: "g1",
+      text: "Pena convencional | 2 meses",
+    }),
+  ],
+};
+const groups = (query: string) =>
+  search(db, query).map((g) => [g.label, g.results.map((r) => r.label)]);
+
+test("without words: where to go, newest first", () => {
+  expect(groups("")).toEqual([
+    [
+      "Ir a",
+      ["Arrendamiento Plaza Reforma", "Servicios Lumbre", "Contrato.pdf"],
+    ],
+  ]);
+});
+
+test("a passage inside a document carries its page and the match", () => {
+  const [documents] = search(db, "pena conv");
+  expect(documents.results).toHaveLength(1);
+  expect(documents.results[0].meta).toBe("pág. 2");
+  expect(documents.results[0].passage?.[1]).toBe("pena conv");
+});
+
+test("playbook rules are actions", () => {
+  expect(groups("pena conv").at(-1)).toEqual([
+    "Acciones",
+    ["Abrir la regla «Pena convencional»"],
+  ]);
+});
+
+test("trashed records are never found", () => {
+  expect(groups("borrado")).toEqual([]);
+});
+
+test("accents do not matter and the passage keeps the original text", () => {
+  expect(snippet("La cláusula décima", "clausula")).toEqual([
+    "La ",
+    "cláusula",
+    " décima",
+  ]);
+  expect(snippet("nada", "pena")).toBeUndefined();
+});

@@ -309,3 +309,215 @@
 :root .ui-menu[aria-label="Cuenta"] .ui-menu-item {
   padding: 0 8px 0 7px;
 }
+
+/* Command trigger and palette (frames FMfJZ and eFQ0H) ------------------ */
+:root .appSearchTrigger {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  inline-size: 232px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0 6px 0 10px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--c-canvas);
+  color: var(--c-ink-3);
+  font-size: var(--fs-13);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+:root .appSearchTrigger > svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .appSearchTrigger > span {
+  flex: 1;
+  text-align: start;
+}
+
+:root dialog.appPalette {
+  inset: 120px 0 auto;
+  inline-size: 640px;
+  max-inline-size: calc(100vw - 32px);
+  max-block-size: calc(100dvh - 152px);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  background: var(--c-raised);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-overlay);
+  letter-spacing: normal;
+  animation: none;
+  transition: none;
+}
+
+:root dialog.appPalette[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+:root dialog.appPalette::backdrop {
+  background: var(--c-scrim);
+  backdrop-filter: none;
+  animation: none;
+}
+
+:root .appPalette .appQuery {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  block-size: 52px;
+  padding: 0 21px 0 15px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .appQuery > svg {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--c-ink-2);
+}
+
+:root .appQuery input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--c-ink);
+  font-size: var(--fs-15);
+  box-shadow: none;
+}
+
+:root .appPalette [role="listbox"] {
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0;
+}
+
+:root .appPalette [role="listbox"] > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block-end: 2px;
+  padding: 0 7px;
+}
+
+:root #app-results small[aria-hidden] {
+  display: block;
+  padding: 18px 8px 4px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+/* The first group sits closer to the query. */
+:root #app-results > div:first-child small[aria-hidden] {
+  padding-block-start: 11px;
+}
+
+:root .appResult {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 36px;
+  padding: 0 8px;
+  border-radius: var(--r-control);
+  cursor: pointer;
+  font-size: var(--fs-13);
+}
+
+:root .appResult > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .appResult > span:nth-of-type(1) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+:root .appResult b,
+:root .appResult span > small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .appResult b {
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .appResult span > small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .appResult:has(span > small) {
+  min-block-size: 53px;
+}
+
+:root .appResult mark {
+  border-radius: 2px;
+  background: var(--c-highlight);
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+:root .appResult > .appMeta {
+  flex: none;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+
+:root .appResult:has(span > small) > .appMeta {
+  align-self: flex-start;
+  margin-block-start: 9px;
+}
+
+:root .appResult[aria-selected="true"] {
+  background: var(--c-accent-tint);
+}
+
+:root .appResult[aria-selected="true"] > svg {
+  color: var(--c-accent);
+}
+
+:root .appPalette [role="listbox"] > .appAsk {
+  margin: 8px 0 0;
+  padding: 7px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+:root .appPalette footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  block-size: 36px;
+  padding: 0 15px;
+  border-block-start: 1px solid var(--c-hairline);
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+}
+
+:root .appPalette footer > span {
+  margin-inline-end: 10px;
+}

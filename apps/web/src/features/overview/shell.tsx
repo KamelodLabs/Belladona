@@ -1,15 +1,17 @@
-import { Menu as MenuIcon } from "lucide-react";
+import { Menu as MenuIcon, Search } from "lucide-react";
 import {
   useCallback,
+  useEffect,
   useMemo,
   useState,
   type KeyboardEvent,
   type MouseEvent,
   type ReactNode,
 } from "react";
-import { initials, NavItem } from "@/shared/ui";
+import { initials, KeyHint, NavItem } from "@/shared/ui";
 import { AccountMenu } from "./account";
 import { destination, destinations } from "./nav";
+import { Palette } from "./palette";
 import { Slots } from "./slots";
 import { go, useApp } from "./store";
 
@@ -101,6 +103,19 @@ export function Shell({
   );
   // In the editor the sidebar waits behind a button.
   const [menu, setMenu] = useState(false);
+  const [searching, search] = useState(false);
+  useEffect(() => {
+    function keys(e: globalThis.KeyboardEvent) {
+      // The editor binds Ctrl K to its own palette.
+      if (writing || e.defaultPrevented) return;
+      if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) {
+        e.preventDefault();
+        search(true);
+      }
+    }
+    window.addEventListener("keydown", keys);
+    return () => window.removeEventListener("keydown", keys);
+  }, [writing]);
   return (
     <Slots.Provider value={slots}>
       <div
@@ -144,10 +159,21 @@ export function Shell({
                 {!claims && <h1>{destination(path)?.label ?? "Galeeuz"}</h1>}
               </div>
               <div className="appActions" ref={setActions} />
+              <button
+                type="button"
+                className="appSearchTrigger"
+                title="Buscar o ir a"
+                onClick={() => search(true)}
+              >
+                <Search aria-hidden="true" />
+                <span>Buscar o ir a…</span>
+                <KeyHint>Ctrl K</KeyHint>
+              </button>
             </header>
           )}
           {children}
         </main>
+        {searching && <Palette close={() => search(false)} />}
       </div>
     </Slots.Provider>
   );
