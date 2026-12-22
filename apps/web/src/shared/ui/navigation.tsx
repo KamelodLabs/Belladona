@@ -1,0 +1,113 @@
+import { ChevronDown, ChevronUp } from "lucide-react";
+import { useId, type ReactNode } from "react";
+import { Menu, MenuItem } from "./menu";
+
+/**
+ * Underlined tabs: links with `aria-current` or buttons with `aria-selected`.
+ * The change is instant.
+ */
+export function Tabs({
+  as: Tag = "nav",
+  label,
+  children,
+}: {
+  as?: "nav" | "div";
+  label?: string;
+  children: ReactNode;
+}) {
+  return (
+    <Tag className="tabs ui-tabs" aria-label={label}>
+      {children}
+    </Tag>
+  );
+}
+
+export function SegmentedControl({
+  label,
+  value,
+  options,
+  onChange,
+  states = {},
+}: {
+  label: string;
+  value: string;
+  options: [value: string, text: string][];
+  onChange: (value: string) => void;
+  states?: Record<string, "hover" | "focus">;
+}) {
+  const name = useId();
+  return (
+    <div role="radiogroup" aria-label={label} className="ui-segmented">
+      {options.map(([key, text]) => (
+        <label key={key} className="ui-segment" data-state={states[key]}>
+          <input
+            type="radio"
+            className="visually-hidden"
+            name={name}
+            value={key}
+            checked={key === value}
+            onChange={() => onChange(key)}
+          />
+          {text}
+        </label>
+      ))}
+    </div>
+  );
+}
+
+export const chipValue = (selected: string[]) =>
+  selected.length > 1 ? String(selected.length) : (selected[0] ?? "");
+
+export function FilterChip({
+  label,
+  options,
+  selected,
+  set,
+  state,
+}: {
+  label: string;
+  options: string[];
+  selected: string[];
+  set: (selected: string[]) => void;
+  state?: "open";
+}) {
+  const value = chipValue(selected);
+  return (
+    <Menu
+      label={label}
+      trigger={(props, open) => {
+        const Chevron = open || state ? ChevronUp : ChevronDown;
+        return (
+          <button
+            type="button"
+            {...props}
+            className="ui-chip"
+            data-active={value ? true : undefined}
+            data-state={state}
+          >
+            <span>{value ? label + ":" : label}</span>
+            {value && <b>{value}</b>}
+            <Chevron aria-hidden="true" />
+          </button>
+        );
+      }}
+    >
+      {options.map((option) => (
+        <MenuItem
+          key={option}
+          selection="checkbox"
+          checked={selected.includes(option)}
+          onClick={() =>
+            set(
+              selected.includes(option)
+                ? selected.filter((x) => x !== option)
+                : [...selected, option],
+            )
+          }
+        >
+          {option}
+        </MenuItem>
+      ))}
+    </Menu>
+  );
+}

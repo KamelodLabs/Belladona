@@ -1,4 +1,4 @@
-import { Btn, Find, Field } from "@/shared/ui";
+import { Btn, Find, Field, Tabs } from "@/shared/ui";
 import { useView } from "./view";
 import {
   useEffect,
@@ -59,7 +59,7 @@ export const names: Record<Kind, string> = {
   member: "Integrante",
   share: "Enlace",
 };
-export { Btn, Find, Field };
+export { Btn, Find, Field, Tabs };
 export function A({
   to,
   children,
@@ -94,7 +94,7 @@ export function A({
           if (
             document.startViewTransition &&
             !matchMedia("(prefers-reduced-motion: reduce)").matches &&
-            anchor.closest("aside nav, td, .tabs, .bottom") &&
+            anchor.closest("aside nav, td, .bottom") &&
             !document.querySelector("dialog[open]")
           ) {
             const record = anchor.closest("td")?.querySelector("b");
@@ -109,40 +109,6 @@ export function A({
     >
       {children}
     </a>
-  );
-}
-/** A segmented tab strip whose indicator slides to the active tab. */
-export function Tabs({
-  as: Tag = "nav",
-  children,
-}: {
-  as?: "nav" | "div";
-  children: ReactNode;
-}) {
-  const ref = useRef<HTMLElement>(null);
-  useLayoutEffect(() => {
-    const strip = ref.current!;
-    const place = () => {
-      const tab = strip.querySelector<HTMLElement>(".active");
-      if (!tab) return strip.removeAttribute("data-indicator");
-      const total = strip.scrollWidth;
-      strip.style.setProperty("--tabs-w", total + "px");
-      strip.style.setProperty("--tab-l", tab.offsetLeft + "px");
-      strip.style.setProperty(
-        "--tab-r",
-        total - tab.offsetLeft - tab.offsetWidth + "px",
-      );
-      strip.dataset.indicator = "";
-    };
-    place();
-    const watch = new ResizeObserver(place);
-    watch.observe(strip);
-    return () => watch.disconnect();
-  });
-  return (
-    <Tag className="tabs" ref={ref as never}>
-      {children}
-    </Tag>
   );
 }
 export function Header({

@@ -49,17 +49,15 @@ test("la ficha separa los datos y no duplica cliente ni responsable", async ({
   await expect(page.locator("main").getByText("Ana Torres")).toHaveCount(1);
 });
 
-test("el indicador de las pestañas se desliza a la pestaña activa", async ({
-  page,
-}) => {
+// The Galeeuz design replaced the sliding indicator with an instant underline.
+test("la pestaña activa se marca al instante", async ({ page }) => {
   await page.goto("/cases/exp0");
-  const tabs = page.locator(".tabs");
-  await expect(tabs).toHaveAttribute("data-indicator", "");
-  const left = () => tabs.evaluate((e) => e.style.getPropertyValue("--tab-l"));
-  const first = await left();
-  await tabs.getByRole("link", { name: "Actividad" }).click();
+  const activity = page
+    .locator(".tabs")
+    .getByRole("link", { name: "Actividad" });
+  await activity.click();
   await expect(page).toHaveURL(/activity$/);
-  await expect.poll(left).not.toBe(first);
+  await expect(activity).toHaveAttribute("aria-current", "page");
 });
 
 test("un espacio sin expedientes invita a crear el primero", async ({
