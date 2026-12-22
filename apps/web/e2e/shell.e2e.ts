@@ -110,7 +110,8 @@ test("el aviso sale con transición y permanece hasta terminar", async ({
   await page.getByRole("dialog").locator("textarea").fill("Mi vista");
   await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(page.locator(".toast")).toHaveText("Vista guardada");
-  await expect(page.locator(".toast")).toHaveCount(0, { timeout: 6000 });
+  // The design keeps a toast for at least ten seconds (layer rules).
+  await expect(page.locator(".toast")).toHaveCount(0, { timeout: 14000 });
   const seen = await page.evaluate(
     () => (window as never as { seen: string[] }).seen,
   );

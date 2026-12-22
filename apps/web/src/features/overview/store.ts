@@ -157,11 +157,9 @@ export function go(path: string) {
 export const open = (action: string, opts: Omit<DialogState, "action"> = {}) =>
   emit({ modal: { action, ...opts } });
 export const close = () => emit({ modal: undefined });
-let timer: ReturnType<typeof setTimeout>;
 export function toast(notice: string) {
+  // The toast itself decides how long it stays.
   emit({ notice });
-  clearTimeout(timer);
-  timer = setTimeout(() => emit({ notice: "" }), 3400);
 }
 // Sends every pending write as one atomic batch.
 async function flush() {

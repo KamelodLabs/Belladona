@@ -1,12 +1,13 @@
-import { Btn, Find, Field, Tabs } from "@/shared/ui";
-import { useView } from "./view";
 import {
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+  Btn,
+  Find,
+  Field,
+  Tabs,
+  Toast as ToastBase,
+  useRetained,
+} from "@/shared/ui";
+import { useView } from "./view";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import {
   ArrowUpRight,
   ChevronRight,
@@ -59,7 +60,7 @@ export const names: Record<Kind, string> = {
   member: "Integrante",
   share: "Enlace",
 };
-export { Btn, Find, Field, Tabs };
+export { Btn, Find, Field, Tabs, useRetained };
 export function A({
   to,
   children,
@@ -580,46 +581,14 @@ export function Question() {
   );
 }
 
-/** Keeps the last truthy value around while it animates out. */
-export function useRetained<T>(value: T, ms: number) {
-  const [kept, set] = useState(value);
-  if (value && value !== kept) set(value);
-  useEffect(() => {
-    if (value) return;
-    const t = setTimeout(() => set(value), calm() ? 0 : ms);
-    return () => clearTimeout(t);
-  }, [value, ms]);
-  return value || kept;
-}
-/** A toast that stays in the DOM until its exit finishes; swipe sideways to dismiss. */
+/** The app's one toast. An error stays until it is retried or dismissed. */
 export function Toast({ text, retry }: { text: string; retry?: () => void }) {
-  const kept = useRetained(text, 200);
-  if (!kept) return null;
   return (
-    <div
-      className="toast"
-      role="status"
-      data-open={!!text}
-      onPointerDown={(e) => {
-        if (e.pointerType !== "touch" || retry) return;
-        const el = e.currentTarget,
-          x0 = e.clientX;
-        let dx = 0;
-        el.setPointerCapture(e.pointerId);
-        el.style.transition = "none";
-        el.onpointermove = (m) => {
-          dx = m.clientX - x0;
-          el.style.setProperty("--drag", dx + "px");
-        };
-        el.onpointerup = el.onpointercancel = () => {
-          el.style.transition = "";
-          el.style.removeProperty("--drag");
-          if (Math.abs(dx) > 60) toast("");
-        };
-      }}
-    >
-      {kept}
-      {retry && <Btn onClick={retry}>Reintentar guardado</Btn>}
-    </div>
+    <ToastBase
+      text={text}
+      tone={retry ? "error" : "neutral"}
+      action={retry && { label: "Reintentar guardado", run: retry }}
+      onClose={() => toast("")}
+    />
   );
 }

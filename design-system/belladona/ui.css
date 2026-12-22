@@ -769,3 +769,145 @@
     block-size: var(--target-min);
   }
 }
+
+/* Tooltip ----------------------------------------------------------------- */
+.ui-tooltip-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+:root .ui-tooltip {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 50%;
+  z-index: var(--z-overlay);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: max-content;
+  max-inline-size: 240px;
+  min-block-size: 28px;
+  padding: 5px 8px;
+  border-radius: var(--r-control);
+  background: var(--c-inverse);
+  color: var(--c-on-inverse);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 18px;
+  box-shadow: none;
+  translate: -50% 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-press) var(--ease-out),
+    visibility var(--dur-press);
+}
+
+/* A bridge over the gap, so the pointer can reach the tooltip. */
+:root .ui-tooltip::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 -6px;
+}
+
+@media (hover: hover) {
+  :root .ui-tooltip-anchor:hover .ui-tooltip {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: var(--dur-drawer);
+  }
+}
+
+:root .ui-tooltip-anchor:has(:focus-visible) .ui-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+:root .ui-tooltip-anchor[data-dismissed] .ui-tooltip {
+  visibility: hidden;
+}
+
+/* Toast ------------------------------------------------------------------- */
+:root .ui-toast {
+  position: fixed;
+  inset: 64px max(24px, var(--safe-right)) auto auto;
+  z-index: var(--z-toast);
+  inline-size: min(400px, calc(100vw - 16px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-card);
+  background: none;
+  box-shadow: none;
+  translate: none;
+  transition: opacity var(--dur-popover) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+:root .ui-toast[data-open="false"] {
+  opacity: 0;
+  transition-duration: var(--dur-press);
+}
+
+:root .ui-toast-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 7px 9px 13px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-card);
+  background: var(--c-raised);
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  line-height: 18px;
+  text-align: start;
+  box-shadow: var(--shadow-popover);
+}
+
+:root .ui-toast-card > svg {
+  color: var(--c-ink-2);
+}
+
+:root .ui-toast-card[data-tone="success"] > svg {
+  color: var(--c-verified);
+}
+
+:root .ui-toast-card[data-tone="error"] > svg {
+  color: var(--c-issue);
+}
+
+.ui-toast-text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The frames draw no close button: it appears with the pointer or the focus. */
+:root .ui-toast-card .ui-toast-close {
+  position: absolute;
+  inset: -10px -10px auto auto;
+  border-color: var(--c-hairline);
+  border-radius: var(--r-pill);
+  background: var(--c-raised);
+  opacity: 0;
+}
+
+:root .ui-toast-card:is(:hover, :focus-within) .ui-toast-close {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  :root .ui-toast {
+    inset: auto 8px calc(84px + var(--safe-bottom));
+    inline-size: auto;
+  }
+
+  :root .ui-toast-card .ui-toast-close {
+    opacity: 1;
+  }
+}
