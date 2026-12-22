@@ -106,7 +106,9 @@ export function Shell({
   const current = destination(path);
   const parts = path.split("/").filter(Boolean);
   // A table review keeps the whole width for its columns.
-  const rail = !phone && (narrow || (parts[0] === "reviews" && !!parts[1]));
+  // The editor keeps its whole width: there the sidebar is a drawer.
+  const rail =
+    !phone && !writing && (narrow || (parts[0] === "reviews" && !!parts[1]));
   const [title, setTitle] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [claims, setClaims] = useState(0);
@@ -204,7 +206,7 @@ export function Shell({
         ) : (
           (!phone || writing) && <Sidebar />
         )}
-        <main id="main-content">
+        <main id="main-content" tabIndex={-1}>
           {writing ? (
             <button
               type="button"
@@ -221,7 +223,16 @@ export function Shell({
                 <MobileHeader
                   title={page === "inbox" ? "Bandeja" : heading}
                   back={
-                    inside ? () => (page ? show() : history.back()) : undefined
+                    inside
+                      ? () =>
+                          page
+                            ? show()
+                            : go(
+                                parts[0] === "firm"
+                                  ? "/firm/" + parts[1]
+                                  : "/" + parts[0],
+                              )
+                      : undefined
                   }
                   left={left}
                   pending={pending}

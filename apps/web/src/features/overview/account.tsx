@@ -1,5 +1,5 @@
 import { ChevronRight, Gauge, LogOut, Settings } from "lucide-react";
-import { Avatar, Menu, MenuItem } from "@/shared/ui";
+import { Avatar, initials, Menu, MenuItem } from "@/shared/ui";
 import { go, useApp } from "./store";
 
 export function AccountMenu({
@@ -19,7 +19,8 @@ export function AccountMenu({
           <button
             type="button"
             className="appAccountMark"
-            aria-label={p.name}
+            // The initials it shows are part of its name.
+            aria-label={`${initials(p.name)} · ${p.name}`}
             title={p.name}
             {...props}
           >

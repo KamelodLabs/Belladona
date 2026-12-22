@@ -1161,3 +1161,19 @@
 :root main > section.stack > .ui-tabs:first-child {
   margin: -14px -14px 0;
 }
+
+:root #main-content:focus {
+  outline: none;
+}
+
+/* Paper flows across pages: no app grid or scroller may clip it. */
+@media print {
+  :root .shell.app,
+  :root .shell.app.writingShell,
+  :root .shell.app > main {
+    display: block;
+    block-size: auto;
+    min-block-size: 0;
+    overflow: visible;
+  }
+}

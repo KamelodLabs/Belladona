@@ -250,7 +250,11 @@ function ContextPanel() {
 function Workspace() {
   const { page, p, path, current } = useApp();
   const portal = page === "p";
-  const writing = page === "studio" && current?.kind === "doc";
+  // An address with more segments is not the editor: it needs the top bar.
+  const writing =
+    page === "studio" &&
+    current?.kind === "doc" &&
+    path.split("/").length === 3;
   useEffect(() => {
     document.documentElement.dataset.density = p.density;
     document.title = portal

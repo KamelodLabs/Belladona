@@ -765,7 +765,7 @@ export function Library() {
   return (
     <>
       <Header title="Biblioteca">
-        <A to="/reviews">Revisión en tabla</A>
+        <A to="/reviews/new">Revisión en tabla</A>
         <Btn className="outline" onClick={() => inspect("compare")}>
           Comparar versiones
         </Btn>
