@@ -40,3 +40,7 @@ Render server components with `renderToStaticMarkup`; that is the current patter
 ## Page conventions
 
 Keep the skip link and the `<main id="main-content">` target in place so keyboard users can bypass navigation.
+
+## Build output
+
+`NEXT_DIST_DIR=.next-check` sends `build`, `start`, `dev`, `smoke` and the browser suite to another directory, so a check never overwrites what a running server reads. Call the web package directly (`pnpm --filter @belladona/web build`): Turborepo does not pass the variable through.
