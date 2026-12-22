@@ -110,7 +110,9 @@ test("«Según el texto seleccionado» solo aparece si hay fuentes elegidas", as
   await expect(p.locator(".answerText")).not.toContainText(
     "Según el texto seleccionado",
   );
-  await expect(p.locator(".answerText")).toContainText("Según Contrato");
+  await expect(p.locator(".answerText p").first()).toContainText(
+    "Según Contrato de suministro.docx: «La renovación",
+  );
 });
 
 test("al subir en una conversación larga aparece «Ir al final» y lleva abajo", async ({

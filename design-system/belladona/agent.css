@@ -1401,14 +1401,18 @@ button.turnStatus:hover {
 
 .scopeRow label > svg {
   position: absolute;
+  z-index: 1;
+  inset-block-start: 50%;
   inset-inline-start: 11px;
+  translate: 0 -50%;
   inline-size: 12px;
   block-size: 12px;
   color: var(--subtle);
   pointer-events: none;
 }
 
-.scopeRow[data-locked] select {
+.scopeRow[data-locked] select,
+.shell .agentContext .scopeRow[data-locked] select {
   padding-inline-start: 28px;
   opacity: 1;
   color: var(--ink);

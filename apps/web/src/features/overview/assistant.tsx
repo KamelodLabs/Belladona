@@ -181,10 +181,10 @@ export function answer(
           : match.score < 10
             ? "No encontré una coincidencia precisa. Prueba con una cláusula, por ejemplo «renovación»."
             : (selection
-                ? "Según el texto seleccionado,"
-                : "Según " + d.name + ",") +
-              "\n\n" +
-              l;
+                ? "Según el texto seleccionado: «"
+                : "Según " + d.name + ": «") +
+              l +
+              "»";
   if (a.startsWith("No encontré")) return { q, a };
   return {
     q,
