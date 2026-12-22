@@ -316,7 +316,8 @@ img.viewer {
 .sourceQuote {
   display: grid;
   gap: 6px;
-  padding: 12px 16px;
+  /* The border takes the sixteenth pixel. */
+  padding: 12px 15px;
   font-size: var(--fs-13);
   line-height: 18px;
 }
