@@ -15,9 +15,6 @@ import {
   type Remote,
 } from "./engine";
 import { importFiles } from "./files";
-export function Orb() {
-  return <span className="orb" aria-hidden="true" />;
-}
 export function notes(p: Record<string, string>, scope: string): string[] {
   return JSON.parse(p["notes-" + scope] || "[]");
 }

@@ -15,132 +15,6 @@
   gap: 0;
 }
 
-.shell .sidebar {
-  background: var(--sidebar-fill);
-  backdrop-filter: var(--bar-filter);
-  border-right: 1px solid var(--hairline);
-  padding: var(--space-5) 14px var(--space-3);
-  gap: 14px;
-}
-
-.shell .sidebarControls {
-  display: flex;
-  align-items: center;
-  gap: var(--space-sm);
-  flex-wrap: wrap;
-  min-height: 32px;
-}
-
-.shell .sidebar .sidebarControls > button {
-  color: var(--muted);
-}
-
-.shell .sidebar .sidebarControls > button:hover {
-  background: var(--material-fill);
-  color: var(--ink);
-}
-
-.shell .sidebar .navtop {
-  flex: 1 1 120px;
-}
-
-.shell .sidebar .navtop button {
-  justify-content: flex-start;
-  width: 100%;
-  min-height: 38px;
-  padding: var(--space-2) var(--space-3);
-  gap: 10px;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--paper);
-  color: var(--ink);
-  font-weight: 550;
-  box-shadow: var(--shadow-xs);
-}
-
-.shell .sidebar .navtop button:hover {
-  background: var(--paper);
-  box-shadow: var(--shadow-sm);
-}
-
-.shell .sidebar .navtop button svg {
-  width: 17px;
-  height: 17px;
-  color: var(--muted);
-}
-
-.shell .sidebar nav {
-  gap: 1px;
-}
-
-.shell .sidebar nav a,
-.shell .sidebar nav > button {
-  width: 100%;
-  min-height: 36px;
-  padding: 7px 10px;
-  border-radius: var(--radius-md);
-  gap: 10px;
-  font-size: var(--text-base);
-  font-weight: 500;
-  color: var(--ink);
-}
-
-.shell .sidebar nav a svg {
-  width: 18px;
-  height: 18px;
-  color: var(--muted);
-}
-
-.shell .sidebar nav a:not(.active) {
-  color: var(--ink);
-}
-
-.shell .sidebar nav a:hover:not(.active) {
-  background: var(--material-fill);
-}
-
-.shell .sidebar nav a.active {
-  background: var(--material-fill-strong);
-  color: var(--ink);
-  font-weight: 600;
-  box-shadow: none;
-}
-
-.shell .sidebar nav a.active svg {
-  color: var(--ink);
-}
-
-.shell .sidebar .group {
-  padding: 18px 10px 6px;
-  font-size: var(--text-xs);
-  font-weight: 600;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--subtle);
-}
-
-.shell .sidebar .count {
-  margin-left: auto;
-  background: var(--blush);
-  color: var(--wine);
-  font-weight: 600;
-  padding: 1px 7px;
-  border-radius: var(--radius-pill);
-}
-
-.shell .account {
-  border-top: 1px solid var(--hairline);
-  padding-top: var(--space-2);
-  margin-top: auto;
-  gap: 2px;
-}
-
-.shell .account a {
-  gap: 9px;
-  padding: 6px;
-  border-radius: var(--radius-md);
-}
-
 .shell .avatar {
   width: 34px;
   height: 34px;
@@ -149,20 +23,6 @@
   font-size: var(--text-xs);
   font-weight: 650;
   letter-spacing: 0.01em;
-}
-
-.shell .account .clip {
-  font-weight: 600;
-  font-size: var(--text-base);
-}
-
-.shell .account small {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-
-.shell .account svg {
-  color: var(--muted);
 }
 
 /* Main workspace -------------------------------------------------------- */
@@ -183,20 +43,11 @@
     grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
   }
 
-  .shell.mini:not(.writingShell) {
-    grid-template-columns: 78px minmax(0, 1fr);
-  }
-
   .shell:not(.writingShell) main {
     border: 0;
     border-left: 1px solid var(--hairline);
     border-radius: 0;
     box-shadow: none;
-  }
-
-  .shell:not(.writingShell) .sidebar {
-    padding: var(--space-5) 14px var(--space-3);
-    gap: 14px;
   }
 
   .shell:not(.writingShell) header {
@@ -307,75 +158,16 @@
   border-radius: var(--radius-lg);
 }
 
-/* Sidebar collapse (existing .mini toggle) ------------------------------ */
-@media (min-width: 901px) {
-  .shell.mini
-    .sidebar
-    :is(span, kbd, .count, .group, .account button, .account svg) {
-    display: none;
-  }
-
-  .mini .sidebar :is(a, button, .sidebarControls) {
-    justify-content: center;
-  }
-}
-
 /* Mobile chrome --------------------------------------------------------- */
 @media (max-width: 900px) {
-  .shell,
-  .shell.mini {
+  .shell {
     grid-template-columns: 100%;
     padding: 0;
-  }
-
-  .shell .sidebar {
-    background: var(--sidebar-fill);
-    border-right: 1px solid var(--hairline);
-  }
-
-  .shell.opened .sidebar {
-    background: var(--soft);
-    width: min(304px, 88vw);
-    box-shadow: var(--shadow-lg);
   }
 
   .scrim {
     background: var(--scrim);
     backdrop-filter: blur(4px);
-  }
-
-  .mobile {
-    background: var(--bar-fill);
-    backdrop-filter: var(--bar-filter);
-    border-bottom: 1px solid var(--hairline);
-    padding: var(--space-2) var(--space-3);
-  }
-
-  .mobile b {
-    font: 650 17px var(--font-display);
-    letter-spacing: -0.03em;
-  }
-
-  .bottom {
-    background: var(--bar-fill);
-    backdrop-filter: var(--bar-filter);
-    border-top: 1px solid var(--hairline);
-    padding: 6px 4px max(env(safe-area-inset-bottom), 8px);
-    gap: 2px;
-  }
-
-  .bottom a {
-    font-size: var(--text-2xs);
-    font-weight: 500;
-    gap: 3px;
-    padding: 6px var(--space-1);
-    border-radius: var(--radius-md);
-    color: var(--muted);
-  }
-
-  .bottom a.active {
-    background: transparent;
-    color: var(--accent);
   }
 
   .shell:not(.writingShell) header {
@@ -409,69 +201,9 @@
   --tabbar-h: 50px;
 }
 
-.agentDock {
-  position: fixed;
-  inset: auto max(var(--space-5), var(--safe-right))
-    max(var(--space-5), calc(var(--safe-bottom) + var(--space-3))) auto;
-  z-index: var(--z-sticky);
-  inline-size: 48px;
-  block-size: 48px;
-}
-
 /* The last row of a page scrolls clear of the floating control. */
 main > section {
   padding-block-end: max(clamp(22px, 3vw, 54px), 88px);
-}
-
-@media (max-width: 900px) {
-  .agentDock {
-    inset-block-end: calc(
-      var(--tabbar-h) + max(var(--safe-bottom), 8px) + var(--space-3)
-    );
-    inset-inline-end: max(var(--space-3), var(--safe-right));
-  }
-
-  /* Steps aside while scrolling down; still focusable and exposed to assistive tech. */
-  .agentDock {
-    transition:
-      opacity var(--dur-exit) var(--ease-out),
-      translate var(--dur-exit) var(--ease-out);
-  }
-  .agentDock[data-hidden="true"]:not(:focus-visible) {
-    opacity: 0;
-    translate: 0 calc(var(--enter-lift) * 4);
-    pointer-events: none;
-  }
-
-  .bottom a {
-    min-block-size: 44px;
-    justify-content: center;
-  }
-
-  .mobile .mobileAgent {
-    display: grid;
-    place-items: center;
-    inline-size: 44px;
-    block-size: 44px;
-    padding: 0;
-  }
-
-  .mobileAgent .orb {
-    inline-size: 28px;
-    block-size: 28px;
-    margin: 0;
-  }
-}
-
-/* First paint while the repository answers: the shell's shape, not a spinner. */
-.bootShell .sidebar {
-  display: grid;
-  align-content: start;
-  gap: var(--space-4);
-  padding: var(--space-6) var(--space-5);
-}
-.bootShell .sidebar .skeleton {
-  block-size: 14px;
 }
 .skeletonTitle {
   inline-size: min(280px, 60%);
@@ -480,11 +212,6 @@ main > section {
 .skeletonRow {
   block-size: 56px;
   border-radius: var(--radius-md);
-}
-@media (max-width: 900px) {
-  .bootShell .sidebar {
-    display: none;
-  }
 }
 
 /* Sign-in and onboarding: one calm card, centered in the viewport. */

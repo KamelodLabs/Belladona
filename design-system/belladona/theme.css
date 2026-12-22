@@ -184,12 +184,6 @@
   --shade: #000;
   --button-depth:
     inset 0 1px 0 rgb(255 255 255 / 14%), 0 1px 2px rgb(0 0 0 / 14%);
-  --agent-mark: radial-gradient(
-    circle at 32% 28%,
-    var(--paper),
-    var(--accent) 46%,
-    var(--ink) 95%
-  );
 
   /* Exported and printed content keeps its own colours. */
   --print-grid: #999;

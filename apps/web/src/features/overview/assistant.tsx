@@ -7,7 +7,7 @@ import {
   visualize,
 } from "./planner";
 import { jobs, persist, Response } from "./actions";
-import { Controls, notes, Orb } from "./agent";
+import { Controls, notes } from "./agent";
 import type { Revision } from "./drafting";
 import { infer, report } from "./engine";
 import { useEffect, useId, useRef, useState } from "react";
@@ -1470,12 +1470,10 @@ export function Chat({
         (editing || !expanded || fresh || readingPassage) ? null : fresh ? (
           !embedded ? (
             <div className="agentStart">
-              <Orb />
               <h2>{matter ? get(matter)?.name : "¿En qué trabajamos?"}</h2>
             </div>
           ) : (
             <div className="greet">
-              <Orb />
               <h2>
                 {embedded
                   ? get(matter)?.name || "Agente"

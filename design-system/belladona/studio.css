@@ -1,37 +1,3 @@
-/* ==========================================================================
-   Galeeuz · Cross-surface Apple polish
-   Aligns the editor chrome and floating agent affordances with the new
-   light, hairline-driven product layer without touching editor mechanics.
-   ========================================================================== */
-
-/* Floating agent affordance: a glass circle in the corner, not a side tab. */
-.agentDock {
-  position: fixed;
-  z-index: var(--z-sticky);
-  top: auto;
-  right: max(var(--space-5), var(--safe-right));
-  bottom: max(22px, var(--safe-bottom));
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border: 1px solid var(--hairline);
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: var(--shadow-md);
-}
-
-.agentDock:hover {
-  background: var(--paper);
-  box-shadow: var(--shadow-lg);
-}
-
-.agentDock .orb {
-  width: 26px;
-  height: 26px;
-}
-
 /* Studio chrome: light translucent toolbar instead of the legacy dark bar. */
 .shell:has(.studioHeader) .studioHeader,
 .shell.writingShell:has(.studioHeader) .studioHeader {
@@ -129,11 +95,6 @@
 
   .shell.writingShell .studioHeader .documentTitle a {
     color: var(--muted);
-  }
-
-  .writingShell .mobile:has(+ .studioHeader) > button {
-    background: var(--paper);
-    color: var(--ink);
   }
 }
 

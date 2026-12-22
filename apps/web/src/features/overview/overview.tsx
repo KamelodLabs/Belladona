@@ -310,7 +310,7 @@ export function Overview() {
   if (!state)
     return (
       <div className="shell bootShell" aria-busy="true">
-        <aside className="sidebar" aria-hidden="true">
+        <aside className="appSide" aria-hidden="true">
           <Brand />
           {[72, 58, 66, 52, 60, 48].map((w) => (
             <span

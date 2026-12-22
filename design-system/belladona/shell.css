@@ -6,10 +6,7 @@
 .file,
 .toolbar,
 .work,
-.account,
-.navtop,
 .status,
-.shell .sidebar,
 .desk,
 .conversation,
 .editing,
@@ -178,17 +175,6 @@ header,
   background: var(--soft);
   padding: 9px 9px 9px 0;
 }
-.shell .sidebar {
-  position: static;
-  flex-direction: column;
-  padding: var(--space-3) 13px var(--space-1);
-  gap: 14px;
-  align-items: stretch;
-  overflow: hidden;
-  background: none;
-  border: 0;
-  min-height: 0;
-}
 .wordmark {
   color: var(--wine);
   font: 650 22px var(--kdl-identity-font-display);
@@ -199,61 +185,12 @@ header,
   height: 32px;
   color: var(--wine);
 }
-.navtop {
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--space-1);
-}
-.navtop button {
-  justify-content: flex-start;
-  padding-left: 13px;
-}
-.navtop kbd {
-  margin-left: auto;
-  font: 12px var(--kdl-identity-font-interface);
-  color: var(--muted);
-}
-.sidebar nav {
-  flex: 1;
-  overflow: auto;
-  min-height: 0;
-}
-.sidebar nav a,
-.account a {
-  width: 100%;
-  padding: 9px var(--space-3);
-  border-radius: var(--radius-md);
-  gap: var(--space-3);
-  white-space: nowrap;
-}
-.sidebar nav a:not(.active) {
-  color: color-mix(in srgb, var(--ink) 88%, transparent);
-}
-.sidebar nav a.active {
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wine) 6%, transparent);
-}
-.sidebar .group {
-  padding: var(--space-5) var(--space-3) 6px;
-  font-size: var(--text-2xs);
-  font-weight: 640;
-  text-transform: uppercase;
-  letter-spacing: 1.15px;
-}
 .count {
   margin-left: auto;
   background: var(--blush);
   color: var(--wine);
   padding: 1px 7px;
   border-radius: var(--radius-md);
-}
-.account {
-  border-top: 1px solid var(--rule);
-  padding-top: 6px;
-  gap: 2px;
-}
-.account a {
-  gap: var(--space-2);
-  padding: 6px;
 }
 .avatar {
   display: grid;
@@ -265,9 +202,6 @@ header,
   border-radius: 50%;
   font-size: var(--text-xs);
   flex: none;
-}
-.account svg {
-  margin-left: auto;
 }
 .shell main {
   display: flex;
@@ -308,23 +242,8 @@ main > section {
   width: min(100%, 660px);
   margin: auto;
 }
-.mobile,
-.bottom,
 .scrim {
   display: none;
-}
-@media (min-width: 901px) {
-  .shell.mini {
-    grid-template-columns: 74px minmax(0, 1fr);
-  }
-  .mini
-    .sidebar
-    :is(span, kbd, .count, .group, .account button, .account svg, .wordmark) {
-    display: none;
-  }
-  .mini .sidebar :is(a, button) {
-    justify-content: center;
-  }
 }
 .checklist {
   max-height: 215px;
@@ -408,13 +327,6 @@ main > section {
   margin-top: var(--space-3);
   font-size: var(--text-xs);
 }
-.sidebar nav > button {
-  width: 100%;
-  justify-content: flex-start;
-  padding: 9px var(--space-3);
-  gap: var(--space-3);
-  border-radius: var(--radius-md);
-}
 .drawer:has(.pair) {
   width: min(1050px, 100vw);
 }
@@ -481,9 +393,6 @@ main > section {
   opacity: 0.93;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .sidebar nav a.active {
-    view-transition-name: nav-current;
-  }
   main > header .crumb:has(a) h1 {
     view-transition-name: record-title;
   }

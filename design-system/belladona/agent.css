@@ -13,33 +13,6 @@
   min-width: 0;
 }
 
-/* The intelligence mark: a quiet, luminous sphere instead of a noisy field. */
-.orb {
-  display: block;
-  width: 40px;
-  height: 40px;
-  margin: 0;
-  border-radius: 50%;
-  background: var(--agent-mark);
-}
-.agentStart .orb {
-  width: 46px;
-  height: 46px;
-  margin: 0 0 2px;
-}
-
-.agentDock .orb,
-.working .orb {
-  width: 30px;
-  height: 30px;
-  animation: none;
-}
-
-.embedded .orb {
-  width: 52px;
-  height: 52px;
-}
-
 /* Empty state ----------------------------------------------------------- */
 .conversation.fresh {
   align-items: center;
@@ -71,10 +44,6 @@
 /* Embedded agent (matter drawer, editor) */
 .greet {
   text-align: center;
-}
-
-.greet .orb {
-  margin: 0 auto 10px;
 }
 
 .greet h2 {

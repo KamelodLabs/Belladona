@@ -5,16 +5,6 @@
   .shell.writingShell:has(.studioHeader) {
     grid-template-columns: minmax(0, 1fr);
   }
-  .writingShell:not(.opened):has(.studioHeader) .sidebar {
-    display: none;
-  }
-  .writingShell.opened .sidebar {
-    position: fixed;
-    inset: 0 auto 0 0;
-    width: 260px;
-    z-index: 50;
-    background: var(--paper);
-  }
   .writingShell.opened .scrim {
     display: block;
     position: fixed;
@@ -82,8 +72,7 @@
   }
 }
 @media screen and (max-width: 900px) {
-  .shell.writingShell .studioHeader,
-  .writingShell .mobile:has(+ .studioHeader) > button {
+  .shell.writingShell .studioHeader {
     color: var(--ink);
     background: var(--paper);
   }

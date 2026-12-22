@@ -428,9 +428,6 @@
   }
 }
 @media screen and (max-width: 900px) and (min-height: 540px) {
-  .writingShell main:has(.studioHeader) > .bottom {
-    display: none;
-  }
   .writingShell .status {
     padding-bottom: max(2px, env(safe-area-inset-bottom));
   }

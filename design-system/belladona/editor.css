@@ -666,7 +666,7 @@
   border-radius: 0;
 }
 .shell:has(.desk[data-concentration="true"])
-  :is(.sidebar, .mobile, .bottom, header),
+  :is(.appSide, .appOffline, .ui-rail, .ui-tabbar, header),
 .desk[data-concentration="true"] :is(.tabs, .inspector, .status, .writingBar),
 .desk[data-concentration="true"][data-revision="false"] .studioAgent {
   display: none;
@@ -708,8 +708,7 @@ blockquote {
   padding-left: 14px;
 }
 @media (max-width: 900px) {
-  .shell,
-  .shell.mini {
+  .shell {
     grid-template-columns: 100%;
     padding: 0;
   }
@@ -717,47 +716,12 @@ blockquote {
     border: 0;
     border-radius: 0;
   }
-  .shell .sidebar {
-    display: none;
-  }
-  .shell.opened .sidebar {
-    display: flex;
-    position: fixed;
-    inset: 0 auto 0 0;
-    z-index: 11;
-    width: min(288px, 90vw);
-    background: var(--paper);
-  }
   .scrim {
     display: block;
     position: fixed;
     inset: 0;
     z-index: 10;
     background: var(--scrim);
-  }
-  .mobile {
-    display: flex;
-    padding: 6px var(--space-3);
-    border-bottom: 1px solid var(--rule);
-  }
-  .bottom {
-    margin-top: auto;
-    display: flex;
-    justify-content: space-evenly;
-    position: sticky;
-    bottom: 0;
-    z-index: 6;
-    background: var(--paper);
-    border-top: 1px solid var(--rule);
-    padding: 6px 0 max(env(safe-area-inset-bottom), 6px);
-  }
-  .bottom a {
-    flex-direction: column;
-    font-size: var(--text-2xs);
-    gap: var(--space-1);
-    flex: 1;
-    padding: 5px;
-    border-radius: var(--radius-md);
   }
   header {
     min-height: 52px;
@@ -856,16 +820,6 @@ blockquote {
 
   main:has(.studioHeader) {
     position: relative;
-  }
-  .mobile:has(+ .studioHeader) {
-    position: absolute;
-    top: 5px;
-    left: 2px;
-    padding: 0;
-    border: 0;
-  }
-  .mobile:has(+ .studioHeader) > :not(button) {
-    display: none;
   }
   .studioHeader {
     padding: var(--space-1);
@@ -973,7 +927,6 @@ blockquote {
     page: studio;
   }
   .toast,
-  .notices,
   .skip-link,
   dialog,
   [popover]:popover-open,
@@ -997,14 +950,15 @@ blockquote {
   }
   .shell
     :is(
-      .sidebar,
+      .appSide,
+      .appOffline,
+      .ui-rail,
+      .ui-tabbar,
       header,
       .toolbar,
       .status,
       .tabs,
       .modes,
-      .mobile,
-      .bottom,
       .inspector,
       .outline,
       .reviewBar,
@@ -2449,8 +2403,6 @@ dialog.pageDialog[open] {
     display: none;
   }
 }
-@media screen and (min-width: 1200px) and (min-height: 650px) {
-}
 .mapModes button[aria-pressed="true"] {
   border-color: transparent transparent var(--wine);
   box-shadow: none;
@@ -2627,15 +2579,6 @@ dialog.pageDialog[open] {
   }
 }
 @media screen and (min-width: 901px) {
-  .shell.mini:not(.writingShell):has(.studioHeader):not(
-      :has(.desk[data-concentration="true"])
-    ) {
-    grid-template-columns: 62px minmax(0, 1fr);
-  }
-  .shell.mini:has(.studioHeader) .sidebar {
-    padding: var(--space-3) 9px;
-    gap: var(--space-4);
-  }
   .shell:has(.studioHeader) .studioHeader .writingBar {
     padding: 3px 5px;
   }
