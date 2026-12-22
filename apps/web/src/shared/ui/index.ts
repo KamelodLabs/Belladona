@@ -6,3 +6,4 @@ export * from "./navigation";
 export * from "./layers";
 export * from "./toast";
 export * from "./tooltip";
+export * from "./dialog";

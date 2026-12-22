@@ -3,17 +3,23 @@ import {
   Find,
   Field,
   Tabs,
+  Modal as ModalBase,
   Toast as ToastBase,
   useRetained,
 } from "@/shared/ui";
 import { useView } from "./view";
-import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import {
+  useLayoutEffect,
+  useRef,
+  useState,
+  type ComponentProps,
+  type ReactNode,
+} from "react";
 import {
   ArrowUpRight,
   ChevronRight,
   FileText,
   Folder,
-  X,
   Scale,
   MessageSquare,
   CalendarDays,
@@ -136,113 +142,11 @@ export function Header({
     </header>
   );
 }
-const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
-/**
- * React removes a closed dialog at once, so it could never animate out. An
- * empty surface of the same size and shape takes its place and fades away;
- * it holds no content, so nothing in it can be read, focused or queried.
- */
-function leave(d: HTMLDialogElement) {
-  const r = d.getBoundingClientRect();
-  const ghost = document.createElement("div");
-  ghost.className = "ghost " + d.className;
-  ghost.setAttribute("aria-hidden", "true");
-  ghost.style.cssText = `left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;--origin:${d.style.getPropertyValue("--origin") || "center"}`;
-  const scrim = document.createElement("div");
-  scrim.className = "ghostScrim";
-  document.body.append(scrim, ghost);
-  requestAnimationFrame(() => {
-    ghost.dataset.leaving = scrim.dataset.leaving = "";
-  });
-  setTimeout(() => {
-    ghost.remove();
-    scrim.remove();
-  }, 260);
-}
 export function Modal({
-  title,
-  children,
-  drawer = false,
-  returnLabel,
   exit = close,
-}: {
-  title: string;
-  children: ReactNode;
-  drawer?: boolean;
-  returnLabel?: string;
-  exit?: () => void;
-}) {
-  const ref = useRef<HTMLDialogElement>(null);
-  useLayoutEffect(() => {
-    const d = ref.current!;
-    const trigger = document.activeElement;
-    d.showModal();
-    // Grow from the control that opened it.
-    if (trigger instanceof HTMLElement && !drawer) {
-      const t = trigger.getBoundingClientRect(),
-        r = d.getBoundingClientRect();
-      if (t.width && r.width)
-        d.style.setProperty(
-          "--origin",
-          `${t.left + t.width / 2 - r.left}px ${t.top + t.height / 2 - r.top}px`,
-        );
-    }
-    if (!drawer || d.querySelector("[role=search]")) {
-      const first = d.querySelector<HTMLElement>(
-        drawer
-          ? "[role=search] input"
-          : "form input:not([type=hidden],[type=file],[type=checkbox]), form textarea, [role=search] input",
-      );
-      if (first && !first.closest("details:not([open])"))
-        first.focus({ preventScroll: true });
-    }
-    return () => {
-      if (!calm() && d.open) leave(d);
-      d.close();
-      if (trigger instanceof HTMLElement && trigger.isConnected)
-        trigger.focus({ preventScroll: true });
-    };
-  }, [drawer]);
-  // On phones a dialog is a bottom sheet: drag the handle down to dismiss.
-  function drag(e: React.PointerEvent<HTMLSpanElement>) {
-    const d = ref.current!,
-      y0 = e.clientY;
-    let dy = 0;
-    e.currentTarget.setPointerCapture(e.pointerId);
-    d.style.transition = "none";
-    e.currentTarget.onpointermove = (m) => {
-      dy = Math.max(0, m.clientY - y0);
-      d.style.transform = `translateY(${dy}px)`;
-    };
-    e.currentTarget.onpointerup = e.currentTarget.onpointercancel = () => {
-      d.style.transition = d.style.transform = "";
-      if (dy > 90) exit();
-    };
-  }
-  return (
-    <dialog
-      className={drawer ? "drawer" : "bottomSheet"}
-      ref={ref}
-      aria-label={title}
-      onCancel={exit}
-      onClick={(e) => {
-        if (e.target === ref.current) exit();
-      }}
-    >
-      {!drawer && (
-        <span className="grabber" aria-hidden="true" onPointerDown={drag} />
-      )}
-      <div className="stack pad">
-        <div className="between">
-          <h2>{title}</h2>
-          <Btn label={returnLabel || "Cerrar"} onClick={exit}>
-            {returnLabel} <X />
-          </Btn>
-        </div>
-        {children}
-      </div>
-    </dialog>
-  );
+  ...props
+}: Omit<ComponentProps<typeof ModalBase>, "exit"> & { exit?: () => void }) {
+  return <ModalBase exit={exit} {...props} />;
 }
 function optionLabel(d: Item) {
   return d.kind === "case" && d.folio ? d.name + " · " + d.folio : d.name;

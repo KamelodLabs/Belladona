@@ -911,3 +911,134 @@
     opacity: 1;
   }
 }
+
+/* Dialog, side panel, phone sheet ----------------------------------------- */
+:root dialog.ui-dialog {
+  inline-size: min(520px, calc(100vw - 32px));
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-sheet);
+  background: var(--c-raised);
+  box-shadow: var(--shadow-overlay);
+}
+
+:root dialog.ui-dialog::backdrop {
+  background: var(--c-scrim);
+  backdrop-filter: none;
+}
+
+:root dialog.ui-dialog.ui-confirm {
+  inline-size: min(400px, calc(100vw - 32px));
+}
+
+:root .ui-dialog-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  block-size: 52px;
+  margin: 0;
+  padding: 0 11px 0 19px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root :is(.ui-dialog, .ui-panel) h2 {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+
+:root .ui-dialog-body {
+  gap: 12px;
+  padding: 20px 19px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+/* The closing actions of a form sit in the 56px footer. */
+:root .ui-dialog-body > :is(.end, form > .end:last-child):last-child,
+:root .ui-dialog-body > form:last-child > .end:last-child,
+:root .ui-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 8px -19px -20px;
+  padding: 11px 19px 12px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+:root .ui-dialog-foot {
+  margin: auto 0 0;
+}
+
+:root .ui-confirm .ui-dialog-body > .end:last-child {
+  border: 0;
+}
+
+:root .ui-panel {
+  display: flex;
+  flex-direction: column;
+  inline-size: 440px;
+  max-inline-size: 100%;
+  border-inline-start: 1px solid var(--c-hairline);
+  background: var(--c-raised);
+  box-shadow: var(--shadow-panel);
+  animation: ui-panel-in var(--dur-panel) var(--ease-out);
+}
+
+@keyframes ui-panel-in {
+  from {
+    opacity: 0;
+    translate: var(--slide-distance) 0;
+  }
+}
+
+@media (max-width: 768px) {
+  :root dialog.ui-dialog {
+    inline-size: 100vw;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  }
+
+  :root .ui-dialog .grabber::before {
+    inline-size: 36px;
+    block-size: 4px;
+  }
+}
+
+/* Banner ------------------------------------------------------------------ */
+:root .ui-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  padding: 8px 32px;
+  background: var(--c-info-bg);
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .ui-banner > svg {
+  color: var(--c-info);
+}
+
+:root .ui-banner[data-tone="warning"] {
+  background: var(--c-review-bg);
+}
+
+:root .ui-banner[data-tone="warning"] > svg {
+  color: var(--c-review);
+}
+
+:root .ui-banner p {
+  flex: 1;
+}
+
+@media (max-width: 768px) {
+  :root .ui-banner {
+    padding-inline: 16px;
+  }
+}
