@@ -53,6 +53,8 @@ import {
   Toast,
   ToastCard,
 } from "@/shared/ui";
+import { CitationChip, MachineChecks, SourcePopover } from "../verification";
+import type { Citation } from "../../contracts";
 import "../../../../../design-system/belladona/lab.css";
 
 /**
@@ -944,6 +946,117 @@ function Verification() {
           />
         ))}
       </Row>
+      <Note>CITA · chip numerado: normal, activo, con problema</Note>
+      <Row gap={16}>
+        {[1, 2, 3].map((number) => (
+          <CitationChip
+            key={number}
+            citation={{
+              ...sample,
+              number,
+              location: number === 3 ? "not_located" : "located",
+            }}
+            source={sampleSource}
+            total={5}
+            active={number === 2}
+            open={noop}
+          />
+        ))}
+      </Row>
+      <Note>POPOVER DE FUENTE</Note>
+      <div className="sourcePopover lab-popover" data-plain>
+        <SourcePopover
+          citation={sample}
+          name={sampleSource.name}
+          text={sampleSource.text}
+          version={1}
+          total={5}
+          onOpen={noop}
+          checks={false}
+        />
+      </div>
+    </Frame>
+  );
+}
+
+const passed = { result: "passed" } as const;
+const sample: Citation = {
+  id: "c2",
+  number: 2,
+  source: {
+    type: "document",
+    docId: "d",
+    version: 1,
+    page: 7,
+    clause: "Cláusula Décima Segunda",
+  },
+  quote:
+    "el ARRENDATARIO pagará como pena convencional el equivalente a tres meses de renta vigente, sin perjuicio del pago de las rentas vencidas.",
+  language: "es",
+  location: "located",
+  checks: {
+    origin: passed,
+    verbatim: passed,
+    support: passed,
+    currency: { result: "passed", asOf: "2027-01-12" },
+    at: 0,
+  },
+  human: { state: "unverified" },
+};
+const sampleSource = {
+  name: "Contrato de arrendamiento Plaza Reforma.pdf",
+  label: 1,
+  text: "…en caso de rescisión anticipada, " + sample.quote,
+};
+const skipped = { result: "not_checked" } as const;
+const failed = { result: "failed" } as const;
+
+/** The four samples of the frame: all passed, partial, failed, not checked. */
+function CheckSamples() {
+  const of = (checks: Partial<Citation["checks"]>) => ({
+    ...sample.checks,
+    ...checks,
+  });
+  return (
+    <Frame id="f1SO1" width={1256} title="Internacional y verificación">
+      <Note>CITA · popover con comprobaciones, sin fuente</Note>
+      <Row gap={24}>
+        <div className="sourcePopover lab-popover">
+          <SourcePopover
+            citation={sample}
+            name={sampleSource.name}
+            text={sampleSource.text}
+            version={1}
+            total={5}
+            reviewer={{ by: "Mariana Solís", onReview: noop }}
+            onOpen={noop}
+          />
+        </div>
+        <StatusChip status="no-source" />
+      </Row>
+      <Note>COMPROBACIONES AUTOMÁTICAS</Note>
+      <Row gap={16}>
+        {[
+          sample.checks,
+          of({ support: { result: "partial" }, currency: skipped }),
+          of({
+            origin: failed,
+            verbatim: failed,
+            support: failed,
+            currency: skipped,
+          }),
+          of({
+            origin: skipped,
+            verbatim: skipped,
+            support: skipped,
+            currency: skipped,
+          }),
+        ].map((checks, i) => (
+          <div key={i} style={{ inlineSize: 284 }}>
+            <MachineChecks checks={checks} />
+          </div>
+        ))}
+      </Row>
     </Frame>
   );
 }
@@ -1150,6 +1263,7 @@ export function Gallery() {
       <NavigationStates />
       <Primitives />
       <Verification />
+      <CheckSamples />
       <TableAndStates />
       <TableStates />
     </main>

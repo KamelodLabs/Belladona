@@ -174,3 +174,13 @@
   z-index: var(--z-overlay);
   display: flex;
 }
+
+/* A popover drawn in place, to compare it with its frame. */
+:root .lab-popover {
+  inline-size: 360px;
+}
+
+:root .lab-popover[data-plain] {
+  inline-size: 380px;
+  margin-inline-start: 8px;
+}

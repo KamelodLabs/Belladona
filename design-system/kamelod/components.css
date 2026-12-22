@@ -542,7 +542,8 @@ tr:hover td {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(.segmented, .shell:not(.writingShell) .tabs:not(.ui-tabs)) :is(a, button):hover {
+  :is(.segmented, .shell:not(.writingShell) .tabs:not(.ui-tabs))
+    :is(a, button):hover {
     background: transparent;
     color: var(--ink);
   }
@@ -923,59 +924,6 @@ progress::-moz-progress-bar {
   overflow: hidden;
 }
 
-/* A numbered reference inside running text, such as a citation. */
-.cite {
-  position: relative;
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 1.25rem;
-  min-block-size: 1.25rem;
-  block-size: 1.25rem;
-  margin-inline: 0.15em;
-  padding: 0 var(--space-1);
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--blush);
-  color: var(--wine);
-  font-size: var(--text-2xs);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-semibold);
-  line-height: 1;
-  vertical-align: 0.12em;
-  cursor: pointer;
-  transition:
-    background var(--dur-fast) var(--ease-out),
-    scale var(--dur-fast) var(--ease-out);
-}
-
-/* A 24 px target without a 24 px pill; 44 px for coarse pointers. */
-.cite::before {
-  content: "";
-  position: absolute;
-  inset: -2px;
-}
-
-.cite:hover {
-  background: color-mix(in srgb, var(--accent) 22%, var(--blush));
-}
-
-.cite[data-state="unverified"] {
-  background: color-mix(in srgb, var(--warning) 16%, transparent);
-  color: color-mix(in srgb, var(--warning) 80%, var(--ink));
-  box-shadow: inset 0 0 0 1px
-    color-mix(in srgb, var(--warning) 45%, transparent);
-}
-
-@media (pointer: coarse) {
-  .cite {
-    min-block-size: 1.25rem;
-  }
-
-  .cite::before {
-    inset: -12px;
-  }
-}
-
 /* A removable item, such as an attached document. */
 .chip {
   display: inline-flex;
@@ -1021,8 +969,7 @@ progress::-moz-progress-bar {
 
 @media (prefers-reduced-motion: reduce) {
   .collapse,
-  .disclosure > .chevron,
-  .cite {
+  .disclosure > .chevron {
     transition: none;
   }
 }
