@@ -11,7 +11,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  BookOpen,
   Check,
   ChevronRight,
   FileText,
@@ -282,53 +281,6 @@ function Answer({
   );
 }
 
-function Sources({
-  turn,
-  source,
-  openSource,
-}: {
-  turn: Turn;
-  source: (c: StoredCitation) => SourceView;
-  openSource: (index: number) => void;
-}) {
-  return (
-    <section className="turnSources" aria-label="Fuentes">
-      <p className="sourcesTitle">Fuentes</p>
-      <ol>
-        {turn.citations.map((c, i) => {
-          const view = source(c);
-          return (
-            <li key={c.id}>
-              <button
-                type="button"
-                className="source"
-                data-state={
-                  c.checks.verbatim.result === "passed"
-                    ? "verified"
-                    : "unverified"
-                }
-                onClick={() => openSource(i)}
-              >
-                <BookOpen aria-hidden="true" />
-                <span className="citeNum">{i + 1}</span>
-                <span>
-                  {view.name} · {view.label}
-                </span>
-                {c.checks.verbatim.result !== "passed" && (
-                  <span className="badge warning">
-                    <TriangleAlert aria-hidden="true" />
-                    No se pudo verificar la cita
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
-  );
-}
-
 export type ProposalView = {
   name: string;
   head?: string;
@@ -482,9 +434,6 @@ export function AgentTurn({
         ))}
       {turn.phase === "stopped" && (
         <p className="stoppedNote">Respuesta detenida antes de terminar.</p>
-      )}
-      {settled && turn.citations.length > 0 && !special && (
-        <Sources turn={turn} source={source} openSource={openSource} />
       )}
       {settled && turn.proposals.length > 0 && (
         <section className="editCards" aria-label="Cambios propuestos">
