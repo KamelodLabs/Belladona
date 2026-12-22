@@ -1,0 +1,311 @@
+/* ==========================================================================
+   Galeeuz · Application frame
+   The sidebar, top bar and phone chrome around every screen (frames q4mvpX,
+   J1ke9g and their dark copies). Loads last.
+   ========================================================================== */
+:root .shell.app {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  block-size: 100dvh;
+  padding: 0;
+  background: var(--c-surface);
+}
+
+/* Sidebar --------------------------------------------------------------- */
+:root .appSide {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-block-size: 0;
+  padding: 8px;
+  overflow: auto;
+  border-inline-end: 1px solid var(--c-hairline);
+  background: var(--c-sidebar);
+  backdrop-filter: blur(24px);
+}
+
+:root .appFirm {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  block-size: 44px;
+  min-block-size: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink);
+  text-align: start;
+}
+
+:root .appFirm > b,
+:root .appAccount > span > b,
+:root .appAccount small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .appFirm > b {
+  flex: 1;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+:root .appFirm > svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+
+:root .appMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--r-control);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+:root .appSide nav {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  overflow: visible;
+}
+
+:root .appRecent h2 {
+  margin: 0;
+  padding: 20px 8px 4px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 14px;
+}
+
+:root .appRecent a {
+  display: block;
+  flex: none;
+  block-size: 32px;
+  overflow: hidden;
+  padding: 0 8px;
+  border-radius: var(--r-control);
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 32px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .appAccount {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  block-size: 44px;
+  margin-block-start: auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink);
+  text-align: start;
+}
+
+:root .appSide > .appAccount::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -8px;
+  border-block-start: 1px solid var(--c-hairline);
+  content: "";
+}
+
+:root .appAccount > span:nth-child(2) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+:root .appAccount > span > b {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .appAccount small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  line-height: 14px;
+}
+
+:root .appAccount > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+@media (hover: hover) {
+  :root :is(button.appFirm, .appAccount, .appRecent a):hover {
+    background: var(--c-hover);
+  }
+}
+
+:root .appAccount[aria-expanded="true"] {
+  background: var(--c-hover);
+}
+
+:root .ui-menu[aria-label="Cuenta"] {
+  inline-size: 280px;
+  margin-block-start: 8px;
+  padding: 6px;
+}
+
+:root .appIdentity {
+  margin: 0 0 4px;
+  padding: 8px 10px 10px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .appIdentity b,
+:root .appIdentity small {
+  display: block;
+  line-height: 18px;
+}
+
+:root .appIdentity b {
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+:root .appIdentity small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+
+/* Main and top bar ------------------------------------------------------ */
+:root .shell.app > main {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-surface);
+  box-shadow: none;
+}
+
+:root .shell.app .appTop {
+  position: sticky;
+  z-index: 5;
+  inset-block-start: 0;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  block-size: 52px;
+  min-block-size: 52px;
+  padding: 0 16px 0 24px;
+  border-block-end: 1px solid var(--c-hairline);
+  background: var(--c-surface);
+  backdrop-filter: none;
+}
+
+:root .appTitle {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+:root .shell.app .appTop h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .shell.app .appTop .ui-crumbs h1,
+:root .shell.app .appTop .ui-crumbs a {
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .appActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+:root .shell.app .notFound {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+/* Editor: the sidebar waits behind a button. */
+:root .shell.app.writingShell {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root .shell.app.writingShell > .appSide {
+  display: none;
+}
+
+:root .shell.app.writingShell.opened > .appSide {
+  position: fixed;
+  z-index: 30;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  inline-size: 248px;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+:root .appScrim {
+  position: fixed;
+  z-index: 29;
+  inset: 0;
+  border: 0;
+  background: var(--c-scrim);
+}
+
+@media print {
+  :root :is(.appSide, .appTop) {
+    display: none !important;
+  }
+}
+
+/* The frames set their text without the tracking of the older screens. */
+:root :is(.appSide, .appTop, .ui-menu) {
+  letter-spacing: normal;
+}
+
+:root .appRecent a {
+  font-weight: 400;
+}
+
+:root .ui-menu[aria-label="Cuenta"] .ui-menu-item {
+  padding: 0 8px 0 7px;
+}

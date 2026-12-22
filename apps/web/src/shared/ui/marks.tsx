@@ -85,6 +85,7 @@ export function Tag({ children, info }: { children: string; info?: boolean }) {
 export const initials = (name: string) =>
   name
     .split(/\s+/)
+    .filter((word) => /^[\p{L}\p{N}]/u.test(word))
     .map((word) => word[0])
     .join("")
     .slice(0, 2)

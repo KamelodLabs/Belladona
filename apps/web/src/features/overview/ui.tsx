@@ -7,10 +7,14 @@ import {
   Toast as ToastBase,
   EmptyState,
   useRetained,
+  Breadcrumb,
 } from "@/shared/ui";
+import { createPortal } from "react-dom";
+import { Slots } from "./slots";
 import { useView } from "./view";
 import { redirect } from "./routes";
 import {
+  useContext,
   useLayoutEffect,
   useRef,
   useState,
@@ -129,19 +133,22 @@ export function Header({
   back?: [string, string];
   children?: ReactNode;
 }) {
+  const slots = useContext(Slots);
+  const claim = slots?.claim;
+  useLayoutEffect(() => claim?.(), [claim]);
+  if (!slots?.title || !slots.actions) return null;
   return (
-    <header>
-      <div className="crumb">
-        {back && (
-          <>
-            <A to={back[0]}>{back[1]}</A>
-            <ChevronRight />
-          </>
-        )}
-        <h1>{title}</h1>
-      </div>
-      <div className="flex">{children}</div>
-    </header>
+    <>
+      {createPortal(
+        back ? (
+          <Breadcrumb heading items={[[back[1], back[0]], [title]]} />
+        ) : (
+          <h1>{title}</h1>
+        ),
+        slots.title,
+      )}
+      {createPortal(children, slots.actions)}
+    </>
   );
 }
 export function Modal({

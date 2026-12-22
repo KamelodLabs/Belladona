@@ -11,7 +11,15 @@ import { AvatarGroup, initials } from "./marks";
 
 export type Destination = { href: string; label: string; icon: LucideIcon };
 
-export function Breadcrumb({ items }: { items: [string, string?][] }) {
+export function Breadcrumb({
+  items,
+  heading,
+}: {
+  items: [string, string?][];
+  /** The page has no other title: the last item is it. */
+  heading?: boolean;
+}) {
+  const Current = heading ? "h1" : "b";
   return (
     <nav aria-label="Ruta" className="ui-crumbs">
       <ol>
@@ -19,7 +27,7 @@ export function Breadcrumb({ items }: { items: [string, string?][] }) {
           <li key={text}>
             {i > 0 && <ChevronRight aria-hidden="true" />}
             {i === items.length - 1 ? (
-              <b aria-current="page">{text}</b>
+              <Current aria-current="page">{text}</Current>
             ) : (
               <a href={href}>{text}</a>
             )}

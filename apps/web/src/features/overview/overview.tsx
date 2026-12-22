@@ -3,32 +3,9 @@ import { DocumentReader, isBinary } from "./reader";
 
 import { AgentService } from "./service";
 import { resolveTheme, themeKey } from "./theme";
-import { Orb, Scheduler } from "./agent";
+import { Scheduler } from "./agent";
 import dynamic from "next/dynamic";
-import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
-import {
-  PanelLeft,
-  Plus,
-  MessageSquare,
-  PanelsTopLeft,
-  BriefcaseBusiness,
-  Users,
-  FolderOpen,
-  CalendarDays,
-  Table2,
-  GitCompare,
-  BookOpen,
-  WandSparkles,
-  Files,
-  ListChecks,
-  Workflow,
-  Clock3,
-  Settings2,
-  Menu,
-  X,
-  Bell,
-} from "lucide-react";
+import { useEffect } from "react";
 import {
   inspect,
   dismiss,
@@ -36,27 +13,17 @@ import {
   useStateDB,
   useApp,
   open,
-  prefs,
   retry,
 } from "./store";
-import { day } from "./model";
-import {
-  Modal,
-  A,
-  Btn,
-  Header,
-  Results,
-  Rows,
-  Question,
-  Toast,
-  useRetained,
-} from "./ui";
+import { Modal, A, Btn, Header, Results, Rows, Question, Toast } from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
 import { Records, Library } from "./records";
 import { Tools } from "./tools";
 import { Portal } from "./sharing";
 import { Dialog } from "./forms";
 import { NotFound } from "./not-found";
+import { destination } from "./nav";
+import { Shell } from "./shell";
 import { Calendar } from "./tasks";
 import { Access, Settings } from "./settings";
 const Studio = dynamic(() => import("./studio"), {
@@ -64,22 +31,6 @@ const Studio = dynamic(() => import("./studio"), {
 });
 const Reviews = dynamic(() => import("./review").then((m) => m.Reviews));
 const Compare = dynamic(() => import("./review").then((m) => m.Compare));
-const links: [string, string, typeof Menu][] = [
-  ["assistant", "Agente", MessageSquare],
-  ["studio", "Estudio", PanelsTopLeft],
-  ["cases", "Expedientes", BriefcaseBusiness],
-  ["clients", "Clientes", Users],
-  ["library", "Biblioteca", FolderOpen],
-  ["calendar", "Agenda", CalendarDays],
-  ["reviews", "Revisión en tabla", Table2],
-  ["compare", "Comparar versiones", GitCompare],
-  ["guides", "Guías de revisión", BookOpen],
-  ["tools", "Herramientas", WandSparkles],
-  ["templates", "Plantillas", Files],
-  ["forms", "Cuestionarios", ListChecks],
-  ["flows", "Flujos de trabajo", Workflow],
-  ["history", "Historial", Clock3],
-];
 function Route() {
   const { page, id, current, tab, sub, path, get } = useApp();
   const nested = get(tab);
@@ -297,71 +248,16 @@ function ContextPanel() {
   );
 }
 function Workspace() {
-  const { page, p, list, path, current } = useApp();
-  const running = useStateDB()?.running || [];
-  const [mobile, set] = useState(false),
-    [alerts, show] = useState(false),
-    shownAlerts = useRetained(alerts, 140);
-  const group = ["reviews", "compare"].includes(page)
-    ? "library"
-    : ["templates", "flows", "forms", "guides"].includes(page)
-      ? "tools"
-      : page;
+  const { page, p, path, current } = useApp();
   const portal = page === "p";
-  const firmLabel =
-    p.firm + " · " + (p.role === "Lector" ? "Solo lectura" : "Demo");
-  const [compactDesk, compact] = useState(true);
   const writing = page === "studio" && current?.kind === "doc";
-  const tiny = writing ? compactDesk && !mobile : p.sidebar === "mini";
-  // On phones the floating agent button steps aside while a list scrolls down and returns on scroll up.
-  useEffect(() => {
-    const last = new WeakMap<Element, number>();
-    function scrolled(e: Event) {
-      const el =
-        e.target === document
-          ? document.scrollingElement
-          : (e.target as Element);
-      if (!el) return;
-      const y = el.scrollTop,
-        delta = y - (last.get(el) ?? 0);
-      if (Math.abs(delta) < 6) return;
-      last.set(el, y);
-      document
-        .querySelector(".agentDock")
-        ?.setAttribute("data-hidden", String(delta > 0 && y > 48));
-    }
-    document.addEventListener("scroll", scrolled, {
-      capture: true,
-      passive: true,
-    });
-    return () =>
-      document.removeEventListener("scroll", scrolled, { capture: true });
-  }, []);
   useEffect(() => {
     document.documentElement.dataset.density = p.density;
     document.title = portal
       ? "Portal · Galeeuz"
-      : (links.find((x) => x[0] === page)?.[1] || "Estudio jurídico") +
+      : (destination(location.pathname)?.label ?? "Estudio jurídico") +
         " · Galeeuz";
-    function key(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        set(false);
-        show(false);
-      }
-    }
-    function outside(e: PointerEvent) {
-      if (
-        !(e.target as Element).closest(".notices,[aria-label='Notificaciones']")
-      )
-        show(false);
-    }
-    window.addEventListener("pointerdown", outside);
-    window.addEventListener("keydown", key);
-    return () => {
-      window.removeEventListener("pointerdown", outside);
-      window.removeEventListener("keydown", key);
-    };
-  }, [page, p.density, portal]);
+  }, [page, path, p.density, portal]);
   useEffect(() => {
     const system = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -401,290 +297,12 @@ function Workspace() {
     ].includes(page)
   )
     return <Access />;
-  const due = list("task").filter(
-    (t) =>
-      p.alerts !== "Desactivar" &&
-      t.status !== "Hecha" &&
-      t.date!.slice(0, 10) <= day(p.alerts === "Esta semana" ? 7 : 0),
-  );
-  const reports = list("doc")
-    .filter((d) => d.type === "agent-report")
-    .slice(0, 4);
-  const deliveries = list("delivery").filter(
-    (d) => p.delivery !== "No" && d.status === "Por revisar",
-  );
   return (
-    <div
-      className={
-        "shell " +
-        (writing ? "writingShell " : "") +
-        (tiny ? "mini " : "") +
-        (mobile ? "opened" : "")
-      }
-    >
-      {mobile && (
-        <Btn
-          label="Cerrar navegación"
-          className="scrim"
-          onClick={() => set(false)}
-        />
-      )}
-      <aside
-        className="sidebar"
-        onClick={(e) => {
-          if ((e.target as Element).closest("a")) set(false);
-        }}
-      >
-        <div className="sidebarControls">
-          <Btn
-            label="Cambiar barra lateral"
-            onClick={() => {
-              set(false);
-              const flip = () =>
-                writing
-                  ? compact(!tiny)
-                  : prefs({ sidebar: tiny ? "full" : "mini" });
-              // The cross-fade animates on the compositor; width itself never tweens.
-              if (
-                document.startViewTransition &&
-                !matchMedia("(prefers-reduced-motion: reduce)").matches
-              )
-                document.startViewTransition(() => flushSync(flip));
-              else flip();
-            }}
-          >
-            <PanelLeft />
-          </Btn>
-          <div className="navtop">
-            <Btn
-              className="primary"
-              label="Crear nuevo"
-              disabled={p.role === "Lector"}
-              onClick={() => {
-                set(false);
-                open("create", {
-                  matter:
-                    current?.kind === "case" ? current.id : current?.matter,
-                  parent: current?.kind === "client" ? current.id : undefined,
-                });
-              }}
-            >
-              <Plus />
-              <span>Crear nuevo</span>
-            </Btn>
-          </div>
-        </div>
-        <nav
-          aria-label="Principal"
-          onKeyDown={(e) => {
-            const keys = ["ArrowDown", "ArrowUp", "Home", "End"];
-            if (!keys.includes(e.key)) return;
-            const all = [...e.currentTarget.querySelectorAll("a")];
-            const at = all.indexOf(document.activeElement as HTMLAnchorElement);
-            const next =
-              e.key === "Home"
-                ? 0
-                : e.key === "End"
-                  ? all.length - 1
-                  : (at + (e.key === "ArrowDown" ? 1 : -1) + all.length) %
-                    all.length;
-            e.preventDefault();
-            all[next]?.focus();
-          }}
-        >
-          <small className="group">Trabajo</small>
-          {links
-            .filter((_, i) => i < 6)
-            .map(([key, label, I]) => (
-              <A
-                key={key}
-                to={"/" + key}
-                className={page === key ? "active" : ""}
-              >
-                <I aria-label={label} />
-                <span>{label}</span>
-                {key === "calendar" && due.length > 0 && (
-                  <small className="count">{due.length}</small>
-                )}
-              </A>
-            ))}
-          <small className="group">Revisión</small>
-          {links
-            .filter(([k]) => ["reviews", "compare"].includes(k))
-            .map(([k, title, Icon]) => (
-              <A key={k} to={"/" + k} className={page === k ? "active" : ""}>
-                <Icon aria-label={title} />
-                <span>{title}</span>
-              </A>
-            ))}
-          {links
-            .filter(([k]) => k === "tools")
-            .map(([k, title, Icon]) => (
-              <A key={k} to={"/" + k} className={page === k ? "active" : ""}>
-                <Icon aria-label={title} />
-                <span>{title}</span>
-              </A>
-            ))}
-        </nav>
-        <div className="account">
-          <A to="/settings" className="grow">
-            <b className="avatar">
-              {p.name
-                .split(" ")
-                .map((x) => x[0])
-                .join("")
-                .slice(0, 2)}
-            </b>
-            <span className="clip" title={p.name}>
-              {p.name}
-              <small className="clip" title={firmLabel}>
-                {firmLabel}
-              </small>
-            </span>
-            <Settings2 />
-          </A>
-          <Btn
-            label="Notificaciones"
-            aria-expanded={alerts}
-            onClick={() => {
-              set(false);
-              show(!alerts);
-            }}
-          >
-            <Bell />
-            {running.length > 0 && <small>{running.length}</small>}
-          </Btn>
-        </div>
-      </aside>
-      {shownAlerts && (
-        <div
-          className="notices panel stack"
-          data-open={alerts}
-          inert={!alerts}
-          onClick={(e) => {
-            if ((e.target as Element).closest("a")) show(false);
-          }}
-        >
-          <div className="between">
-            <b>Notificaciones</b>
-            <Btn label="Cerrar notificaciones" onClick={() => show(false)}>
-              <X />
-            </Btn>
-          </div>
-          {running.map(({ name, controller }, i) => (
-            <div className="between" key={i}>
-              <span className="clip">{name}</span>
-              <Btn onClick={() => controller.abort()}>Detener objetivo</Btn>
-            </div>
-          ))}
-          {reports.length > 0 && (
-            <>
-              <b>Entregas del agente</b>
-              <Rows
-                items={reports}
-                onSelect={(d) => {
-                  show(false);
-                  inspect("doc", d.id);
-                }}
-              />
-            </>
-          )}
-          {!running.length &&
-            !reports.length &&
-            !due.length &&
-            !deliveries.length && <small>Estás al día.</small>}
-          {due.length > 0 && (
-            <Rows
-              items={due}
-              onSelect={(d) => {
-                show(false);
-                visit(d);
-              }}
-            />
-          )}
-          {deliveries.map((d) => (
-            <A key={d.id} to={"/cases/" + d.matter + "/summary?share=1"}>
-              {d.name} · entrega
-            </A>
-          ))}
-        </div>
-      )}
-      <main id="main-content">
-        {writing && (
-          <Btn
-            className="deskMenu"
-            label="Menú del despacho"
-            onClick={() => set(!mobile)}
-          >
-            <Menu />
-          </Btn>
-        )}
-        <div className="mobile between">
-          <Btn label="Abrir navegación" onClick={() => set(true)}>
-            <Menu />
-          </Btn>
-          <b>Galeeuz</b>
-          <div className="flex">
-            {!["assistant", "studio"].includes(page) && (
-              <Btn
-                label="Abrir agente"
-                className="mobileAgent"
-                onClick={() =>
-                  inspect(
-                    "ask",
-                    current?.kind === "case" ? current.id : current?.matter,
-                  )
-                }
-              >
-                <Orb />
-              </Btn>
-            )}
-            <Btn
-              label="Crear"
-              disabled={p.role === "Lector"}
-              onClick={() =>
-                open("create", {
-                  matter:
-                    current?.kind === "case" ? current.id : current?.matter,
-                  parent: current?.kind === "client" ? current.id : undefined,
-                })
-              }
-            >
-              <Plus />
-            </Btn>
-          </div>
-        </div>
-        <Route key={path} />
-        <Scheduler />
-        {!["assistant", "studio"].includes(page) && (
-          <Btn
-            className="agentDock"
-            label="Abrir agente"
-            onClick={() =>
-              inspect(
-                "ask",
-                current?.kind === "case" ? current.id : current?.matter,
-              )
-            }
-          >
-            <Orb />
-          </Btn>
-        )}
-        <ContextPanel />
-
-        <div className="bottom">
-          {links
-            .slice(0, 6)
-            .filter((_, i) => i !== 3)
-            .map(([k, n, I]) => (
-              <A key={k} to={"/" + k} className={group === k ? "active" : ""}>
-                <I />
-                {n}
-              </A>
-            ))}
-        </div>
-      </main>
-    </div>
+    <Shell writing={writing}>
+      <Route key={path} />
+      <Scheduler />
+      <ContextPanel />
+    </Shell>
   );
 }
 export function Overview() {
