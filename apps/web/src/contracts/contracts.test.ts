@@ -39,7 +39,8 @@ const events: Record<AgentEvent["type"], true> = {
   step_start: true,
   step_done: true,
   content_delta: true,
-  citation: true,
+  cited: true,
+  unsourced: true,
   edit_proposal: true,
   ask_input: true,
   error: true,
@@ -92,11 +93,18 @@ test("el turno del agente es una secuencia ordenada de eventos válidos", () => 
 });
 
 test("un evento incompleto o desconocido no pasa la validación", () => {
-  const citation = turn.find((e) => e.type === "citation")!;
-  expect(isAgentEvent({ ...citation, verified: "yes" })).toBe(false);
-  expect(isAgentEvent({ ...citation, docId: undefined })).toBe(false);
-  expect(isAgentEvent({ ...citation, seq: undefined })).toBe(false);
-  expect(isAgentEvent({ ...citation, range: { from: 1 } })).toBe(false);
+  const event = turn.find((e) => e.type === "cited")!;
+  const citation = event.citation!;
+  const with_ = (patch: object) => ({
+    ...event,
+    citation: { ...citation, ...patch },
+  });
+  expect(isAgentEvent(with_({}))).toBe(true);
+  expect(isAgentEvent(with_({ verified: true }))).toBe(false);
+  expect(isAgentEvent(with_({ source: undefined }))).toBe(false);
+  expect(isAgentEvent(with_({ source: { type: "document" } }))).toBe(false);
+  expect(isAgentEvent(with_({ checks: {} }))).toBe(false);
+  expect(isAgentEvent({ ...event, seq: undefined })).toBe(false);
   expect(isAgentEvent({ seq: 1, turnId: "t", type: "tool_call" })).toBe(false);
   expect(
     isAgentEvent({

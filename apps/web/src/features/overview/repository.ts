@@ -5,6 +5,7 @@ import {
   type Mutation,
   type Repository,
 } from "../../contracts";
+import { migrateChecks } from "../verification";
 import { apiBase } from "./config";
 import { httpRepository } from "./http-repository";
 import { dataKey, seed, type DB } from "./model";
@@ -79,6 +80,12 @@ export function localRepository(
       raw = db = undefined;
       const next: DB = saved !== null ? JSON.parse(saved) : sample();
       if (!Array.isArray(next.items) || !next.prefs) throw Error();
+      // Old citations carried `verified`; it was a machine check, not a person.
+      next.items = next.items.map((d) =>
+        d.kind === "chat" && d.messages
+          ? { ...d, messages: migrateChecks(d.messages) }
+          : d,
+      );
       // Discard obsolete workstation configuration before the next save or export.
       for (const key of ["ollama", "mcpUrl", "provider"])
         delete next.prefs[key];

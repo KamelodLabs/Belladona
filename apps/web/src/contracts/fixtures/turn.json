@@ -83,26 +83,86 @@
   {
     "seq": 12,
     "turnId": "turn0",
-    "type": "citation",
-    "citationId": "c1",
-    "docId": "doc0",
-    "version": 1767261600000,
-    "quote": "La renovación será automática salvo aviso por escrito con 30 días de anticipación.",
-    "verified": true,
-    "range": { "from": 43, "to": 124 }
+    "type": "cited",
+    "citation": {
+      "id": "c1",
+      "number": 1,
+      "source": {
+        "type": "document",
+        "docId": "doc0",
+        "version": 1767261600000,
+        "range": {
+          "from": 43,
+          "to": 124
+        }
+      },
+      "quote": "La renovación será automática salvo aviso por escrito con 30 días de anticipación.",
+      "language": "es",
+      "location": "located",
+      "checks": {
+        "origin": {
+          "result": "passed"
+        },
+        "verbatim": {
+          "result": "passed"
+        },
+        "support": {
+          "result": "not_checked"
+        },
+        "currency": {
+          "result": "not_checked"
+        },
+        "at": 1767261600000
+      },
+      "human": {
+        "state": "unverified"
+      }
+    }
   },
   {
     "seq": 13,
     "turnId": "turn0",
-    "type": "citation",
-    "citationId": "c2",
-    "docId": "annex",
-    "version": 1767261600000,
-    "quote": "Renovación por convenio escrito.",
-    "verified": false
+    "type": "cited",
+    "citation": {
+      "id": "c2",
+      "number": 2,
+      "source": {
+        "type": "document",
+        "docId": "annex",
+        "version": 1767261600000
+      },
+      "quote": "Renovación por convenio escrito.",
+      "language": "es",
+      "location": "not_located",
+      "checks": {
+        "origin": {
+          "result": "passed"
+        },
+        "verbatim": {
+          "result": "failed"
+        },
+        "support": {
+          "result": "not_checked"
+        },
+        "currency": {
+          "result": "not_checked"
+        },
+        "at": 1767261600000
+      },
+      "human": {
+        "state": "unverified"
+      }
+    }
   },
   {
     "seq": 14,
+    "turnId": "turn0",
+    "type": "unsourced",
+    "from": 0,
+    "to": 27
+  },
+  {
+    "seq": 15,
     "turnId": "turn0",
     "type": "edit_proposal",
     "proposalId": "p1",
@@ -112,7 +172,7 @@
     "rationale": "La guía del despacho pide un aviso de 60 días."
   },
   {
-    "seq": 15,
+    "seq": 16,
     "turnId": "turn0",
     "type": "ask_input",
     "inputId": "i1",
@@ -120,7 +180,7 @@
     "choices": ["Aplicar", "Descartar"]
   },
   {
-    "seq": 16,
+    "seq": 17,
     "turnId": "turn0",
     "type": "error",
     "error": {
@@ -130,7 +190,7 @@
     }
   },
   {
-    "seq": 17,
+    "seq": 18,
     "turnId": "turn0",
     "type": "turn_done",
     "reason": "awaiting_input"

@@ -1,0 +1,99 @@
+// The two layers: what the machine checked, and what a person decided. Only a
+// person sets the second one, and never over a statement without a source.
+import type {
+  Citation,
+  HumanState,
+  Message,
+  StoredCitation,
+} from "../../contracts";
+
+type Actor =
+  | { type: "member"; id: string }
+  | { type: "agent"; onBehalfOf: string }
+  | { type: "client"; name: string };
+
+export const unverified = { state: "unverified" } as const;
+
+export const failedCheck = ({ checks }: Citation) =>
+  [checks.origin, checks.verbatim, checks.support, checks.currency].some(
+    (c) => c.result === "failed",
+  );
+
+/** A source a person can open: without it the statement is `Sin fuente`. */
+export const hasSource = (c: Citation) =>
+  c.checks.origin.result !== "failed" && c.location !== "purged";
+
+/**
+ * The new human state, or `undefined` when the change is not allowed: the actor
+ * is not a person, there is no source, or a check failed and no note says why.
+ */
+export function review(
+  citation: Citation | undefined,
+  state: HumanState["state"],
+  actor: Actor,
+  at: number,
+  note?: string,
+): HumanState | undefined {
+  if (!citation || actor.type !== "member") return undefined;
+  if (state === "unverified") return unverified;
+  if (
+    state === "verified" &&
+    (!hasSource(citation) || (failedCheck(citation) && !note?.trim()))
+  )
+    return undefined;
+  return { state, by: actor.id, at, ...(note && { note }) };
+}
+
+type Legacy = {
+  citationId: string;
+  docId: string;
+  version: number;
+  quote: string;
+  verified: boolean;
+  range?: { from: number; to: number };
+  at: number;
+  text?: string;
+};
+const notChecked = { result: "not_checked" } as const;
+
+/**
+ * Citations saved with the old `verified` flag. That flag only meant the quote
+ * was found, so it becomes a machine check and never a human verification.
+ */
+function migrate(old: Legacy, i: number): StoredCitation {
+  const { citationId, docId, version, quote, verified, range, at, text } = old;
+  return {
+    id: citationId,
+    number: i + 1,
+    source: { type: "document", docId, version, ...(range && { range }) },
+    quote,
+    language: "es",
+    location: verified ? "located" : "not_located",
+    checks: {
+      origin: notChecked,
+      verbatim: { result: verified ? "passed" : "failed" },
+      support: notChecked,
+      currency: notChecked,
+      at: version,
+    },
+    human: unverified,
+    at,
+    ...(text !== undefined && { text }),
+  };
+}
+
+/** The same array when nothing needed migrating. */
+export function migrateChecks(messages: Message[]): Message[] {
+  const old = (c: object) => "verified" in c;
+  if (!messages.some((m) => m.citations?.some(old))) return messages;
+  return messages.map((m) =>
+    m.citations?.some(old)
+      ? {
+          ...m,
+          citations: m.citations.map((c, i) =>
+            old(c) ? migrate(c as unknown as Legacy, i) : c,
+          ),
+        }
+      : m,
+  );
+}

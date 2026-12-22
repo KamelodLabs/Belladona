@@ -45,31 +45,32 @@ export function versionOf(doc: Source, version: number) {
     : { text: doc.text ?? "", label, stale: true };
 }
 
-/** What a citation needs to open its source: the text, version and found range. */
-export function sourceOf(citation: StoredCitation, doc: Source | undefined) {
-  if (!doc) return undefined;
-  const found = versionOf(doc, citation.version);
-  const text = citation.text ?? found.text;
-  return { ...found, text, ...verifyQuote(text, citation.quote) };
-}
-
 /** Messages saved before citations were stored carry one in their source fields. */
 export function legacyCitation(
   msg: Pick<Message, "a" | "source" | "quote" | "sourceText" | "revision">,
   doc: (Source & { id: string; kind: string }) | undefined,
 ): StoredCitation[] {
   if (!doc || !msg.source || !msg.quote) return [];
-  const task = doc.kind !== "doc";
-  const check = task
-    ? { verified: true }
-    : verifyQuote(msg.sourceText, msg.quote);
+  // A task holds no text to compare: it is its own source.
+  const found =
+    doc.kind !== "doc" || verifyQuote(msg.sourceText, msg.quote).verified;
+  const version = doc.versions?.[msg.revision ?? -1]?.at ?? doc.at ?? 0;
   return [
     {
-      citationId: "c1",
-      docId: doc.id,
-      version: doc.versions?.[msg.revision ?? -1]?.at ?? doc.at ?? 0,
+      id: "c1",
+      number: 1,
+      source: { type: "document", docId: doc.id, version },
       quote: msg.quote,
-      ...check,
+      language: "es",
+      location: found ? "located" : "not_located",
+      checks: {
+        origin: { result: "passed" },
+        verbatim: { result: found ? "passed" : "failed" },
+        support: { result: "not_checked" },
+        currency: { result: "not_checked" },
+        at: version,
+      },
+      human: { state: "unverified" },
       at: msg.a.length,
     },
   ];

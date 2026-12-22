@@ -1079,38 +1079,43 @@ export function Chat({
   }
   const citationsOf = (m: Message) =>
     m.citations ?? legacyCitation(m, get(m.source));
+  const docOf = (c: StoredCitation) =>
+    c.source.type === "document" ? c.source.docId : "";
   function sourceView(m: Message, c: StoredCitation): SourceView {
-    const doc = get(c.docId);
+    if (c.source.type === "authority")
+      return { name: c.source.title, label: 1 };
+    const doc = get(c.source.docId);
     if (!doc) return { name: "Documento no disponible", label: 1 };
-    const exact = m.source === c.docId && m.revision !== undefined;
+    const exact = m.source === c.source.docId && m.revision !== undefined;
     return {
       name: doc.name,
-      label: exact ? m.revision! + 1 : versionOf(doc, c.version).label,
+      label: exact ? m.revision! + 1 : versionOf(doc, c.source.version).label,
     };
   }
   function panelOf(m: Message, c: StoredCitation): PanelSource {
-    const doc = get(c.docId);
+    const doc = get(docOf(c));
+    const version = c.source.type === "document" ? c.source.version : 0;
     const text =
       c.text ??
-      (m.source === c.docId ? m.sourceText : undefined) ??
-      (doc ? versionOf(doc, c.version).text : "");
-    const found = verifyQuote(text, c.quote);
+      (m.source === docOf(c) ? m.sourceText : undefined) ??
+      (doc ? versionOf(doc, version).text : "");
+    const found = verifyQuote(text, c.quote ?? "");
     return {
-      docId: c.docId,
+      docId: docOf(c),
       ...sourceView(m, c),
       text,
-      verified: c.verified && found.verified,
+      verified: c.checks.verbatim.result === "passed" && found.verified,
       quote: found.range
         ? text.slice(found.range.from, found.range.to)
-        : c.quote,
+        : (c.quote ?? ""),
     };
   }
   function openSource(m: Message, i: number) {
     const all = citationsOf(m);
     const cite = all[i];
-    if (get(cite.docId)?.kind === "task") return visit(get(cite.docId)!);
+    if (get(docOf(cite))?.kind === "task") return visit(get(docOf(cite))!);
     // Tasks open in their own view; the panel steps through documents.
-    const docs = all.filter((c) => get(c.docId)?.kind !== "task");
+    const docs = all.filter((c) => get(docOf(c))?.kind !== "task");
     view({ items: docs.map((c) => panelOf(m, c)), index: docs.indexOf(cite) });
   }
   function proposalView(proposal: TurnProposal): ProposalView {

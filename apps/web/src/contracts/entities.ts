@@ -1,5 +1,7 @@
-// Wire contract for Galeeuz entities. Framework-free: no imports, plain JSON shapes.
+// Wire contract for Galeeuz entities. Framework-free: plain JSON shapes.
 // The Go backend implements these shapes; the local adapter stores them as they are.
+
+import type { Citation } from "./verification";
 
 /** Tiptap/ProseMirror document JSON, kept structural so the contract needs no editor import. */
 export type RichText = {
@@ -38,15 +40,7 @@ export type Presentation = {
   rows: string[][];
 };
 /** A citation kept with its answer. `at` is the answer offset it follows. */
-export type StoredCitation = {
-  citationId: string;
-  /** Document, or task, that holds the quote. */
-  docId: string;
-  /** `at` of the cited version. */
-  version: number;
-  quote: string;
-  verified: boolean;
-  range?: { from: number; to: number };
+export type StoredCitation = Citation & {
   at: number;
   /** Text of the cited version, kept when the document may change later. */
   text?: string;
@@ -65,6 +59,8 @@ export type Message = {
   /** The user stopped the turn; `a` holds the partial answer. */
   stopped?: boolean;
   citations?: StoredCitation[];
+  /** Statements without a source, as answer offsets. */
+  unsourced?: { from: number; to: number }[];
   proposals?: StoredProposal[];
   generated?: boolean;
   recipe?: string;

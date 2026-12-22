@@ -1,6 +1,7 @@
 // The agent turn as an ordered event stream (SSE). The UI renders only these
 // events, so the local engine and the Go backend are interchangeable producers.
 import type { ApiError } from "./api";
+import type { Citation } from "./verification";
 
 export const stepKinds = ["search", "read", "tool", "reasoning"] as const;
 export type StepKind = (typeof stepKinds)[number];
@@ -11,19 +12,10 @@ type Body =
   | { type: "step_done"; stepId: string; ok: boolean; detail?: string }
   /** Append `text` to the answer. */
   | { type: "content_delta"; text: string }
-  /**
-   * `version` is the `at` of the cited document. `verified` means the server found
-   * `quote` verbatim in that version; `range` then holds its character offsets.
-   */
-  | {
-      type: "citation";
-      citationId: string;
-      docId: string;
-      version: number;
-      quote: string;
-      verified: boolean;
-      range?: { from: number; to: number };
-    }
+  /** A source for the answer so far. Its `human` state is always `unverified`. */
+  | { type: "cited"; citation: Citation }
+  /** A statement the agent could not support, as answer offsets. */
+  | { type: "unsourced"; from: number; to: number }
   /** A change the user must accept. `before` is the exact text to replace. */
   | {
       type: "edit_proposal";

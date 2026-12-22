@@ -8,6 +8,7 @@ import type {
   StoredCitation,
   StoredProposal,
 } from "../../contracts";
+import { unverified } from "../verification";
 import { stepKind } from "./turn-stream";
 
 export type TurnStep = {
@@ -27,6 +28,7 @@ export type Turn = {
   steps: TurnStep[];
   text: string;
   citations: StoredCitation[];
+  unsourced: { from: number; to: number }[];
   proposals: TurnProposal[];
   ask?: { inputId: string; prompt: string; choices?: string[] };
   error?: ApiError;
@@ -42,6 +44,7 @@ export const newTurn = (question = ""): Turn => ({
   steps: [],
   text: "",
   citations: [],
+  unsourced: [],
   proposals: [],
   phase: "running",
   seq: 0,
@@ -88,24 +91,22 @@ export function reduceTurn(turn: Turn, event: AgentEvent): Turn {
       };
     case "content_delta":
       return { ...next, text: turn.text + event.text };
-    case "citation":
-      return turn.citations.some((c) => c.citationId === event.citationId)
+    case "cited":
+      return turn.citations.some((c) => c.id === event.citation.id)
         ? next
         : {
             ...next,
             citations: [
               ...turn.citations,
-              {
-                citationId: event.citationId,
-                docId: event.docId,
-                version: event.version,
-                quote: event.quote,
-                verified: event.verified,
-                range: event.range,
-                at: turn.text.length,
-              },
+              // Whatever the event says: only a person verifies.
+              { ...event.citation, human: unverified, at: turn.text.length },
             ],
           };
+    case "unsourced":
+      return {
+        ...next,
+        unsourced: [...turn.unsourced, { from: event.from, to: event.to }],
+      };
     case "edit_proposal":
       return {
         ...next,
@@ -187,6 +188,7 @@ export function turnOf(msg: Message, fallback: StoredCitation[] = []): Turn {
     })),
     text: msg.a,
     citations: msg.citations ?? fallback,
+    unsourced: msg.unsourced ?? [],
     proposals: (msg.proposals ?? []).map((p) => ({
       ...p,
       state: p.state ?? "pending",

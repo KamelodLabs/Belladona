@@ -38,7 +38,7 @@ test("analiza el flujo completo del contrato sin importar cómo se corte", async
     expect(frames).toHaveLength(events.length);
     expect(frames.map((f) => frameToEvent(f))).toEqual(events);
     expect(frames[11].id).toBe("12");
-    expect(frames[11].event).toBe("citation");
+    expect(frames[11].event).toBe("cited");
   }
 });
 

@@ -3,6 +3,7 @@
 import { stepKinds, type AgentEvent } from "./agent";
 import { errorCodes, type ApiError, type Page } from "./api";
 import type { Entity, EntityOf, Kind } from "./entities";
+import type { Citation } from "./verification";
 
 const is = {
   string: (v: unknown) => typeof v === "string",
@@ -18,6 +19,7 @@ const is = {
   reason: (v: unknown) =>
     ["complete", "stopped", "error", "awaiting_input"].includes(v as never),
   range: (v: unknown) => conforms(v, { from: "number", to: "number" }),
+  cited: isAgentCitation,
 };
 type Type = keyof typeof is;
 type Spec = Type | `${Type}?`;
@@ -184,14 +186,8 @@ const events = {
   step_start: { stepId: "string", kind: "step", label: "string" },
   step_done: { stepId: "string", ok: "boolean", detail: "string?" },
   content_delta: { text: "string" },
-  citation: {
-    citationId: "string",
-    docId: "string",
-    version: "number",
-    quote: "string",
-    verified: "boolean",
-    range: "range?",
-  },
+  cited: { citation: "cited" },
+  unsourced: { from: "number", to: "number" },
   edit_proposal: {
     proposalId: "string",
     docId: "string",
@@ -208,6 +204,73 @@ const events = {
     Spec
   >;
 };
+
+const oneOf = (values: string[], v: unknown) => values.includes(v as string);
+const isCheck = (v: unknown) =>
+  conforms(v, { result: "string", note: "string?", asOf: "string?" }) &&
+  oneOf(
+    ["passed", "partial", "failed", "not_checked"],
+    (v as { result: string }).result,
+  );
+const checkNames = ["origin", "verbatim", "support", "currency"] as const;
+const isChecks = (v: unknown) =>
+  conforms(v, {
+    origin: "object",
+    verbatim: "object",
+    support: "object",
+    currency: "object",
+    at: "number",
+  }) && checkNames.every((k) => isCheck((v as Record<string, unknown>)[k]));
+const isSource = (v: unknown) =>
+  kindOf(v, "type") === "document"
+    ? conforms(v, {
+        type: "string",
+        docId: "string",
+        version: "number",
+        page: "number?",
+        clause: "string?",
+        range: "range?",
+      })
+    : kindOf(v, "type") === "authority" &&
+      conforms(v, {
+        type: "string",
+        title: "string",
+        publisher: "string",
+        kind: "string?",
+        locator: "string?",
+        published: "string?",
+        url: "string?",
+        jurisdiction: "object",
+      });
+
+/**
+ * A citation as an agent or server event may send it. The human state can only
+ * be `unverified`: no event can say that a person verified something.
+ */
+function isAgentCitation(v: unknown): boolean {
+  if (
+    !conforms(v, {
+      id: "string",
+      number: "number",
+      source: "object",
+      quote: "string?",
+      language: "string",
+      translation: "object?",
+      location: "string",
+      checks: "object",
+      human: "object",
+    })
+  )
+    return false;
+  const c = v as Citation;
+  return (
+    isSource(c.source) &&
+    isChecks(c.checks) &&
+    oneOf(["located", "not_located", "purged"], c.location) &&
+    conforms(c.human, { state: "string" }) &&
+    c.human.state === "unverified"
+  );
+}
 
 const kindOf = (v: unknown, key: string) =>
   is.object(v) ? String((v as Record<string, unknown>)[key]) : "";

@@ -164,7 +164,8 @@ function CitationPill({
     clearTimeout(timer.current);
     show(false);
   }
-  const state = citation.verified ? "verified" : "unverified";
+  const found = citation.checks.verbatim.result === "passed";
+  const state = found ? "verified" : "unverified";
   return (
     <span
       className="citeWrap"
@@ -189,7 +190,7 @@ function CitationPill({
           n +
           ": " +
           source.name +
-          (citation.verified ? "" : ". No se pudo verificar la cita")
+          (found ? "" : ". No se pudo verificar la cita")
         }
         aria-describedby={shown ? id : undefined}
         onClick={open}
@@ -206,17 +207,13 @@ function CitationPill({
           <strong>{source.name}</strong>
           <small>Versión {source.label}</small>
           <q>{citation.quote}</q>
-          <span
-            className={"badge " + (citation.verified ? "success" : "warning")}
-          >
-            {citation.verified ? (
+          <span className={"badge " + (found ? "success" : "warning")}>
+            {found ? (
               <Check aria-hidden="true" />
             ) : (
               <TriangleAlert aria-hidden="true" />
             )}
-            {citation.verified
-              ? "Cita verificada"
-              : "No se pudo verificar la cita"}
+            {found ? "Cita verificada" : "No se pudo verificar la cita"}
           </span>
         </span>
       )}
@@ -258,7 +255,7 @@ function Answer({
       )
       .map(({ citation, i }) => (
         <CitationPill
-          key={citation.citationId}
+          key={citation.id}
           n={i + 1}
           citation={citation}
           source={source(citation)}
@@ -344,11 +341,15 @@ function Sources({
         {turn.citations.map((c, i) => {
           const view = source(c);
           return (
-            <li key={c.citationId}>
+            <li key={c.id}>
               <button
                 type="button"
                 className="source"
-                data-state={c.verified ? "verified" : "unverified"}
+                data-state={
+                  c.checks.verbatim.result === "passed"
+                    ? "verified"
+                    : "unverified"
+                }
                 onClick={() => openSource(i)}
               >
                 <BookOpen aria-hidden="true" />
@@ -356,7 +357,7 @@ function Sources({
                 <span>
                   {view.name} · {view.label}
                 </span>
-                {!c.verified && (
+                {c.checks.verbatim.result !== "passed" && (
                   <span className="badge warning">
                     <TriangleAlert aria-hidden="true" />
                     No se pudo verificar la cita

@@ -4,6 +4,14 @@ import type { AgentEvent } from "../../contracts";
 import { newTurn, reduceTurn, statusOf, turnOf } from "./agent-turn";
 
 const events = fixture as AgentEvent[];
+const passed = { result: "passed" } as const;
+const checks = {
+  origin: passed,
+  verbatim: passed,
+  support: passed,
+  currency: passed,
+  at: 1,
+};
 const run = (list: AgentEvent[]) => list.reduce(reduceTurn, newTurn());
 
 test("el reductor reconstruye el turno completo del contrato", () => {
@@ -19,10 +27,13 @@ test("el reductor reconstruye el turno completo del contrato", () => {
     ["s3", "tool", "failed", "Sin vencimientos"],
     ["s4", "reasoning", "done", undefined],
   ]);
-  expect(turn.citations.map((c) => [c.citationId, c.verified, c.at])).toEqual([
-    ["c1", true, turn.text.length],
-    ["c2", false, turn.text.length],
+  expect(
+    turn.citations.map((c) => [c.id, c.checks.verbatim.result, c.at]),
+  ).toEqual([
+    ["c1", "passed", turn.text.length],
+    ["c2", "failed", turn.text.length],
   ]);
+  expect(turn.unsourced).toEqual([{ from: 0, to: 27 }]);
   expect(turn.proposals).toEqual([
     expect.objectContaining({ proposalId: "p1", state: "pending" }),
   ]);
@@ -109,11 +120,14 @@ test("un mensaje guardado se reconstruye como turno terminado", () => {
     stopped: true,
     citations: [
       {
-        citationId: "c1",
-        docId: "d",
-        version: 1,
+        id: "c1",
+        number: 1,
+        source: { type: "document", docId: "d", version: 1 },
         quote: "Texto",
-        verified: true,
+        language: "es",
+        location: "located",
+        checks,
+        human: { state: "unverified" },
         at: 6,
       },
     ],

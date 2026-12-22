@@ -42,7 +42,7 @@ test("la versión citada se localiza por su marca y se nombra", () => {
   expect(versionOf(doc, 5)).toEqual({ text: "actual", label: 3, stale: true });
 });
 
-test("un mensaje antiguo se lee como una cita verificada contra su texto", () => {
+test("un mensaje antiguo se lee como una cita comprobada contra su texto", () => {
   const doc = {
     id: "d",
     kind: "doc",
@@ -56,18 +56,21 @@ test("un mensaje antiguo se lee como una cita verificada contra su texto", () =>
     sourceText: "La renovación es automática",
     revision: 1,
   };
-  expect(legacyCitation(msg, doc)).toEqual([
-    expect.objectContaining({
-      docId: "d",
-      version: 300,
-      verified: true,
-      at: 9,
-    }),
-  ]);
-  expect(legacyCitation({ ...msg, revision: 0 }, doc)[0].version).toBe(100);
-  expect(legacyCitation({ ...msg, quote: "otra cosa" }, doc)[0].verified).toBe(
-    false,
-  );
+  const [found] = legacyCitation(msg, doc);
+  expect(found).toMatchObject({
+    source: { type: "document", docId: "d", version: 300 },
+    location: "located",
+    human: { state: "unverified" },
+    at: 9,
+  });
+  expect(found.checks.verbatim.result).toBe("passed");
+  expect(legacyCitation({ ...msg, revision: 0 }, doc)[0].source).toMatchObject({
+    version: 100,
+  });
+  expect(
+    legacyCitation({ ...msg, quote: "otra cosa" }, doc)[0].checks.verbatim
+      .result,
+  ).toBe("failed");
   expect(legacyCitation(msg, undefined)).toEqual([]);
   expect(legacyCitation({ a: "x" }, doc)).toEqual([]);
 });

@@ -4,13 +4,14 @@ This folder is the specification the Go backend implements. It is plain TypeScri
 
 The web app already runs on it. `LocalRepository` (`features/overview/repository.ts`) stores these exact shapes in the browser. `features/overview/http-repository.ts` implements the same `Repository` port over the endpoints below and replaces it when `NEXT_PUBLIC_GALEEUZ_API` (the API origin) is set. In that mode agent turns also run over SSE (`remoteTurn` in `features/overview/sse.ts`). `features/overview/config.ts` is the only place that reads the variable. The UI does not change.
 
-| File          | Contains                                                                    |
-| ------------- | --------------------------------------------------------------------------- |
-| `entities.ts` | The 16 entity types, discriminated by `kind`, and their value types         |
-| `api.ts`      | `Page`, `ListQuery`, `ApiError`, `Mutation`, and the `Repository` port      |
-| `agent.ts`    | `AgentEvent`, the event stream of one agent turn                            |
-| `validate.ts` | Runtime guards (`isEntity`, `isPage`, `isApiError`, `isAgentEvent`)         |
-| `fixtures/`   | Example payloads. `contracts.test.ts` validates each one against the guards |
+| File              | Contains                                                                    |
+| ----------------- | --------------------------------------------------------------------------- |
+| `entities.ts`     | The 16 entity types, discriminated by `kind`, and their value types         |
+| `api.ts`          | `Page`, `ListQuery`, `ApiError`, `Mutation`, and the `Repository` port      |
+| `agent.ts`        | `AgentEvent`, the event stream of one agent turn                            |
+| `verification.ts` | `Citation`, its `MachineChecks` and the `HumanState` only a person writes   |
+| `validate.ts`     | Runtime guards (`isEntity`, `isPage`, `isApiError`, `isAgentEvent`)         |
+| `fixtures/`       | Example payloads. `contracts.test.ts` validates each one against the guards |
 
 The guards' field tables are checked against the types by the compiler (`satisfies`). A field added to a type and not to its table fails `check-types`.
 
@@ -111,8 +112,8 @@ Each SSE frame carries one `AgentEvent`:
 
 ```text
 id: 12
-event: citation
-data: {"seq":12,"turnId":"turn0","type":"citation","citationId":"c1","docId":"doc0","version":1767261600000,"quote":"…","verified":true,"range":{"from":43,"to":124}}
+event: cited
+data: {"seq":12,"turnId":"turn0","type":"cited","citation":{"id":"c1","number":1,"source":{"type":"document","docId":"doc0","version":1767261600000},"quote":"…","language":"es","location":"located","checks":{…},"human":{"state":"unverified"}}}
 ```
 
 - `seq` starts at 1 and increases by one. It is the SSE `id`.
@@ -127,13 +128,14 @@ data: {"seq":12,"turnId":"turn0","type":"citation","citationId":"c1","docId":"do
 | `step_start`    | `stepId`, `kind` (`search`, `read`, `tool`, `reasoning`), `label` | Adds a running step to the timeline |
 | `step_done`     | `stepId`, `ok`, `detail?`                                         | Closes the step                     |
 | `content_delta` | `text`                                                            | Appends to the answer               |
-| `citation`      | `citationId`, `docId`, `version`, `quote`, `verified`, `range?`   | Citation pill, verified or not      |
+| `cited`         | `citation` (`Citation`)                                           | Citation chip and its checks        |
+| `unsourced`     | `from`, `to`                                                      | The chip `Sin fuente`               |
 | `edit_proposal` | `proposalId`, `docId`, `before`, `after`, `rationale`             | Card the user accepts or rejects    |
 | `ask_input`     | `inputId`, `prompt`, `choices?`                                   | Question to the user                |
 | `error`         | `error` (`ApiError`)                                              | Error with retry                    |
 | `turn_done`     | `reason`                                                          | Closes the turn                     |
 
-A citation is `verified` only when the server found `quote` verbatim in version `version` of `docId`. `range` then gives its character offsets in that version's `text`. The UI must show unverified citations as such.
+The server writes `checks` and nothing else about verification. `human` is written by a person, through an ordinary entity write; an event whose `human.state` is not `unverified` is invalid. `verbatim` passes only when the server found `quote` word for word in the cited version.
 
 An accepted `edit_proposal` is applied by the client as an ordinary `PATCH` of the document with `If-Match`, so a document that changed in the meantime is never overwritten.
 
