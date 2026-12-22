@@ -53,7 +53,7 @@ for (const width of [390, 1440]) {
         .fill("¿Cómo funciona la renovación?");
       await button(page, "Enviar").click();
       await expect(page.locator(".messages")).toContainText("30 días");
-      await page.locator(".messages .source").first().click();
+      await page.locator(".messages .cite").first().click();
       await expect(page.locator("mark").first()).toContainText(/renovación/i);
       // Esc closes only the top layer: first the source, then the consultation.
       await page.keyboard.press("Escape");

@@ -42,13 +42,13 @@ import { httpTurns, remoteTurn } from "./sse";
 import { legacyCitation, verifyQuote, versionOf } from "./citations";
 import { applyEdit, contextOf } from "./edits";
 import { useStickToBottom } from "./stick";
+import { AgentTurn, IconAction, type ProposalView } from "./agent-view";
 import {
-  AgentTurn,
-  IconAction,
-  type ProposalView,
+  SourceReader,
+  type PanelSource,
+  type Reviewer,
   type SourceView,
-} from "./agent-view";
-import { SourcePanel, type PanelSource } from "./source-panel";
+} from "../verification";
 import {
   Attachments,
   DropOverlay,
@@ -318,7 +318,12 @@ export function Chat({
       turn: Turn;
       message?: Message;
     }>(),
-    [source, view] = useState<{ items: PanelSource[]; index: number }>(),
+    // The reader shows the citations of one message, or one loose passage.
+    [source, view] = useState<{
+      message?: number;
+      index: number;
+      proposal?: PanelSource;
+    }>(),
     [chatId, identify] = useState(chat?.id),
     [caret, setCaret] = useState(0),
     [slashPick, pickSlash] = useState(0),
@@ -1028,6 +1033,7 @@ export function Chat({
             revision: undefined,
           }),
       citations: turn.citations.length ? turn.citations : undefined,
+      unsourced: turn.unsourced.length ? turn.unsourced : undefined,
       proposals: turn.proposals.length
         ? turn.proposals.map(({ state, ...proposal }) =>
             state === "pending" ? proposal : { ...proposal, state },
@@ -1081,42 +1087,90 @@ export function Chat({
     m.citations ?? legacyCitation(m, get(m.source));
   const docOf = (c: StoredCitation) =>
     c.source.type === "document" ? c.source.docId : "";
-  function sourceView(m: Message, c: StoredCitation): SourceView {
-    if (c.source.type === "authority")
-      return { name: c.source.title, label: 1 };
+  /** The text of the cited version, with the page it sits on. */
+  function textOf(m: Message, c: StoredCitation) {
+    if (c.source.type === "authority") return c.text ?? c.quote ?? "";
     const doc = get(c.source.docId);
-    if (!doc) return { name: "Documento no disponible", label: 1 };
+    return (
+      c.text ??
+      (m.source === c.source.docId ? m.sourceText : undefined) ??
+      (doc ? versionOf(doc, c.source.version).text : "")
+    );
+  }
+  function sourceView(m: Message, c: StoredCitation): SourceView {
+    const text = textOf(m, c);
+    if (c.source.type === "authority")
+      return { name: c.source.title, label: 1, text };
+    const doc = get(c.source.docId);
+    if (!doc) return { name: "Documento no disponible", label: 1, text };
     const exact = m.source === c.source.docId && m.revision !== undefined;
     return {
       name: doc.name,
       label: exact ? m.revision! + 1 : versionOf(doc, c.source.version).label,
+      text,
     };
   }
   function panelOf(m: Message, c: StoredCitation): PanelSource {
-    const doc = get(docOf(c));
-    const version = c.source.type === "document" ? c.source.version : 0;
-    const text =
-      c.text ??
-      (m.source === docOf(c) ? m.sourceText : undefined) ??
-      (doc ? versionOf(doc, version).text : "");
+    const view = sourceView(m, c);
+    // A paged extraction separates pages with a form feed.
+    const pages = view.text!.split("\f");
+    const page = c.source.type === "document" ? c.source.page : undefined;
+    const text = (page && pages[page - 1]) || view.text!;
     const found = verifyQuote(text, c.quote ?? "");
     return {
       docId: docOf(c),
-      ...sourceView(m, c),
+      name: view.name,
+      label: view.label,
       text,
-      verified: c.checks.verbatim.result === "passed" && found.verified,
+      pages: pages.length > 1 ? pages.length : undefined,
+      found: c.checks.verbatim.result === "passed" && found.verified,
       quote: found.range
         ? text.slice(found.range.from, found.range.to)
         : (c.quote ?? ""),
+      citation: c,
     };
   }
+  /** Tasks open in their own view; the reader steps through the rest. */
+  const readable = (m: Message) =>
+    citationsOf(m).filter((c) => get(docOf(c))?.kind !== "task");
   function openSource(m: Message, i: number) {
-    const all = citationsOf(m);
-    const cite = all[i];
+    const cite = citationsOf(m)[i];
     if (get(docOf(cite))?.kind === "task") return visit(get(docOf(cite))!);
-    // Tasks open in their own view; the panel steps through documents.
-    const docs = all.filter((c) => get(docOf(c))?.kind !== "task");
-    view({ items: docs.map((c) => panelOf(m, c)), index: docs.indexOf(cite) });
+    view({
+      message: messages.indexOf(m),
+      index: readable(m).indexOf(cite),
+    });
+  }
+  const read = source?.message !== undefined && messages[source.message];
+  const panel = source?.proposal
+    ? [source.proposal]
+    : read
+      ? readable(read).map((c) => panelOf(read, c))
+      : [];
+  /** Only a person writes their state on a citation, and it is saved. */
+  function reviewer(m: Message | undefined): Reviewer | undefined {
+    if (!m || !current || p.role === "Lector") return undefined;
+    return {
+      by: p.name,
+      onReview: (citation, human) =>
+        save(
+          {
+            ...current,
+            messages: (current.messages ?? []).map((x) =>
+              x === m
+                ? {
+                    ...x,
+                    citations: citationsOf(x).map((c) =>
+                      c.id === citation.id ? { ...c, human } : c,
+                    ),
+                  }
+                : x,
+            ),
+          },
+          "",
+          true,
+        ),
+    };
   }
   function proposalView(proposal: TurnProposal): ProposalView {
     const doc = get(proposal.docId);
@@ -1130,17 +1184,15 @@ export function Chat({
     const doc = get(proposal.docId);
     if (doc?.kind !== "doc") return;
     view({
-      items: [
-        {
-          docId: doc.id,
-          name: doc.name,
-          text: doc.text ?? "",
-          quote: proposal.before,
-          verified: (doc.text ?? "").includes(proposal.before),
-          label: (doc.versions?.length ?? 0) + 1,
-        },
-      ],
       index: 0,
+      proposal: {
+        docId: doc.id,
+        name: doc.name,
+        text: doc.text ?? "",
+        quote: proposal.before,
+        found: (doc.text ?? "").includes(proposal.before),
+        label: (doc.versions?.length ?? 0) + 1,
+      },
     });
   }
   /** Accepting writes the change into the document; both outcomes are remembered. */
@@ -1509,6 +1561,11 @@ export function Chat({
                 const turn = here
                   ? {
                       ...here.turn,
+                      // Once saved, the message holds what the person decided.
+                      citations:
+                        msg && !rerun
+                          ? turnOf(msg).citations
+                          : here.turn.citations,
                       proposals:
                         msg && !rerun
                           ? turnOf(msg).proposals
@@ -1523,6 +1580,8 @@ export function Chat({
                     shown.ui ||
                     shown.artifact);
                 const last = i === messages.length - 1 && !!msg;
+                const reading =
+                  source?.message === i && panel[source.index]?.citation?.id;
                 return (
                   <div key={key} className="stack turn">
                     <div className="question pre">{turn.question}</div>
@@ -1561,6 +1620,8 @@ export function Chat({
                           ) : undefined
                         }
                         source={(c) => sourceView(shown!, c)}
+                        reviewer={reviewer(msg)}
+                        activeCitation={reading || undefined}
                         openSource={(n) => msg && openSource(msg, n)}
                         proposal={proposalView}
                         decide={(proposal, action) =>
@@ -2192,12 +2253,15 @@ export function Chat({
           </Btn>
         </Modal>
       )}
-      {source && (
-        <SourcePanel
-          sources={source.items}
+      {source && panel.length > 0 && (
+        <SourceReader
+          sources={panel}
           index={source.index}
           go={(index) => view({ ...source, index })}
           close={() => view(undefined)}
+          openDocument={(id) => go("/studio/" + id)}
+          notify={toast}
+          reviewer={read ? reviewer(read) : undefined}
         />
       )}
     </div>

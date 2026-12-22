@@ -24,7 +24,7 @@ test("expediente, plazo y consulta con cita", async ({ page: p }) => {
     .fill("¿Cómo funciona la renovación?");
   await click(p, "Enviar");
   await expect(p.locator(".messages")).toContainText("30 días");
-  await p.locator(".messages .source").click();
+  await p.locator(".messages .cite").click();
   await expect(p.locator("mark")).toContainText("renovación");
   await p.reload();
   await expect(p.locator(".messages")).toContainText("30 días");
@@ -214,7 +214,7 @@ test("una consulta general devuelve una respuesta con fuente", async ({
     .fill("¿Cómo se renueva el contrato?");
   await click(p, "Enviar");
   await expect(p.locator(".messages")).toContainText("30 días");
-  await expect(p.locator(".source").first()).toBeVisible();
+  await expect(p.locator(".cite").first()).toBeVisible();
 });
 test("consulta contextual, retorno al foco y navegación consolidada", async ({
   page: p,

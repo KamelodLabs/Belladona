@@ -103,8 +103,8 @@ test("el agente pide una herramienta y recibe sus datos", async ({
   await ask(p, "Determina el aviso requerido");
   await expect(p.locator(".messages")).toContainText("Aviso verificado");
   expect(calls).toBe(2);
-  await p.locator(".messages .source").click();
-  await expect(p.locator("dialog mark").first()).toContainText(
+  await p.locator(".messages .cite").click();
+  await expect(p.locator(".sourceReader mark").first()).toContainText(
     "30 días de anticipación",
   );
 });
@@ -378,17 +378,18 @@ test("detener conserva la respuesta parcial marcada y se puede reintentar", asyn
   await expect(p.locator(".question")).toHaveCount(1);
 });
 
-test("la cita se numera en el texto, se verifica y abre la fuente con su burbuja", async ({
+test("la cita se numera en el texto, muestra sus comprobaciones y abre la fuente", async ({
   page: p,
 }) => {
   await p.goto("/assistant/exp0");
   await ask(p, "¿Cómo funciona la renovación?");
   const pill = p.locator(".cite").first();
-  await expect(pill).toHaveText("1");
+  await expect(pill).toContainText("1");
   await pill.hover();
-  const card = p.locator(".citeCard");
+  const card = p.locator(".sourcePopover");
   await expect(card).toContainText("Contrato de suministro.docx");
-  await expect(card).toContainText("Cita verificada");
+  await expect(card).toContainText("Coincide");
+  await expect(card).toContainText("Sin verificar");
   await expect(card).toContainText("30 días");
   await p.mouse.move(0, 0);
   await expect(card).toHaveCount(0);
@@ -396,47 +397,72 @@ test("la cita se numera en el texto, se verifica y abre la fuente con su burbuja
   await p.keyboard.press("Escape");
   await expect(card).toHaveCount(0);
   await pill.click();
-  await expect(p.locator("dialog mark").first()).toContainText(
+  const reader = p.locator(".sourceReader");
+  await expect(reader.locator("mark").first()).toContainText(
     "30 días de anticipación",
   );
-  const bubble = p.getByRole("group", { name: "Cita 1 de 1" });
-  await expect(bubble).toBeVisible();
-  // The bubble stays beside the quote when the document is zoomed.
-  const mark = (await p.locator("dialog mark").first().boundingBox())!;
-  await p.getByRole("button", { name: "Acercar", exact: true }).click();
-  await expect
-    .poll(async () => (await bubble.boundingBox())!.y)
-    .toBeLessThanOrEqual(
-      (await p.locator("dialog mark").first().boundingBox())!.y,
-    );
-  expect(mark).toBeTruthy();
-  await p.getByRole("button", { name: "Cerrar cita" }).click();
-  await expect(p.locator("dialog")).toHaveCount(0);
+  await expect(reader).toContainText("Cita 1 de 1");
+  await p.keyboard.press("Escape");
+  await expect(reader).toHaveCount(0);
+  await expect(pill).toBeFocused();
 });
 
-test("una cita no verificada se dice, y el panel recorre las citas de la respuesta", async ({
+test("solo una persona marca la cita como verificada, y queda guardado", async ({
+  page: p,
+}) => {
+  await p.goto("/assistant/exp0");
+  await ask(p, "¿Cómo funciona la renovación?");
+  await p.locator(".cite").first().click();
+  const reader = p.locator(".sourceReader");
+  await reader.getByRole("button", { name: "Marcar verificada" }).click();
+  const chip = reader.locator("nav .ui-status");
+  await expect(chip).toHaveText("Verificada");
+  await expect(chip).toHaveAttribute("title", /·/);
+  await expect(
+    reader.getByRole("button", { name: "Marcar verificada" }),
+  ).toHaveCount(0);
+  await p.reload();
+  await p.locator(".cite").first().click();
+  await expect(chip).toHaveText("Verificada");
+  await chip.click();
+  await p.getByRole("menuitemradio", { name: "Por revisar" }).click();
+  await expect(chip).toHaveText("Por revisar");
+});
+
+test("una cita no encontrada se dice, y el panel recorre las citas de la respuesta", async ({
   page: p,
 }) => {
   await chatWith(p, cited);
   const pills = p.locator(".cite");
-  await expect(pills).toHaveText(["1", "2", "3"]);
-  await expect(pills.nth(2)).toHaveAttribute("data-state", "unverified");
+  await expect(pills).toHaveText([/^1/, /^2/, /^3/]);
+  await expect(pills.nth(2)).toHaveAttribute("data-problem", "true");
   await pills.nth(2).hover();
-  await expect(p.locator(".citeCard")).toContainText(
-    "No se pudo verificar la cita",
-  );
-  await expect(p.locator(".turnSources .source")).toHaveCount(3);
-  await pills.nth(1).click();
-  await expect(p.getByRole("group", { name: "Cita 2 de 3" })).toBeVisible();
-  await expect(p.locator("dialog mark").first()).toContainText("penalización");
-  await p.getByRole("button", { name: "Cita siguiente" }).click();
-  await expect(p.getByRole("group", { name: "Cita 3 de 3" })).toBeVisible();
+  const card = p.locator(".sourcePopover");
+  await expect(card).toContainText("No coincide");
+  // What the check did not find, a person cannot verify.
   await expect(
-    p.getByRole("button", { name: "Cita siguiente" }),
+    card.getByRole("button", { name: "Marcar verificada" }),
+  ).toHaveCount(0);
+  await p.mouse.move(0, 0);
+  await expect(card).toHaveCount(0);
+  await pills.nth(1).click();
+  const reader = p.locator(".sourceReader");
+  await expect(reader).toContainText("Cita 2 de 3");
+  await expect(reader.locator("mark").first()).toContainText("penalización");
+  await reader
+    .locator("nav")
+    .getByRole("button", { name: "Cita siguiente" })
+    .click();
+  await expect(reader).toContainText("Cita 3 de 3");
+  await expect(
+    reader.locator("nav").getByRole("button", { name: "Cita siguiente" }),
   ).toBeDisabled();
-  await expect(p.locator("dialog")).toContainText("No se pudo verificar");
-  await p.getByRole("button", { name: "Cita anterior" }).click();
-  await expect(p.getByRole("group", { name: "Cita 2 de 3" })).toBeVisible();
+  await expect(reader).toContainText("No se pudo verificar");
+  await reader
+    .locator("nav")
+    .getByRole("button", { name: "Cita anterior" })
+    .click();
+  await expect(reader).toContainText("Cita 2 de 3");
 });
 
 test("un cambio propuesto se compara y se rechaza o se acepta en el documento", async ({

@@ -39,7 +39,7 @@ test("sin red, un fallo de agente conserva la consulta y permite volver a consul
   await page.reload();
   await button(page, "Enviar").click();
   await expect(page.locator(".messages")).toContainText("30 días");
-  await page.locator(".messages .source").first().click();
+  await page.locator(".messages .cite").first().click();
   await expect(page.locator("mark").first()).toContainText(/renovación/i);
   expect(calls).toBe(1);
 });

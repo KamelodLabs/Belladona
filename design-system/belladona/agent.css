@@ -873,7 +873,7 @@ button.turnStatus:hover {
   margin-bottom: 0;
 }
 
-.answerText p {
+.answerText :is(p, .p) {
   margin: 0 0 0.85em;
   white-space: pre-line;
 }
@@ -931,66 +931,6 @@ button.turnStatus:hover {
 }
 
 /* Citation hover card ----------------------------------------------------- */
-.citeWrap {
-  position: relative;
-  display: inline-block;
-}
-
-.citeCard {
-  position: absolute;
-  z-index: var(--z-overlay);
-  inset-block-start: calc(100% + 6px);
-  inset-inline-start: 0;
-  display: grid;
-  gap: var(--space-1);
-  inline-size: min(320px, 78vw);
-  padding: var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  letter-spacing: 0;
-  line-height: var(--leading-ui);
-  text-align: start;
-  white-space: normal;
-  opacity: 1;
-  pointer-events: none;
-  transition: opacity var(--dur-fast) var(--ease-out);
-}
-
-@starting-style {
-  .citeCard {
-    opacity: 0;
-  }
-}
-
-.citeCard[data-end="true"] {
-  inset-inline-start: auto;
-  inset-inline-end: 0;
-}
-
-.citeCard strong {
-  font-weight: var(--weight-semibold);
-}
-
-.citeCard small {
-  color: var(--muted);
-}
-
-.citeCard q {
-  display: -webkit-box;
-  overflow: hidden;
-  margin-block: var(--space-1);
-  padding-inline-start: var(--space-2);
-  border-inline-start: 2px solid var(--rule);
-  color: var(--ink);
-  quotes: none;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-}
-
-.citeCard .badge {
-  justify-self: start;
-}
-
 .badge svg {
   inline-size: 12px;
   block-size: 12px;
@@ -1415,7 +1355,6 @@ button.turnStatus:hover {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .citeCard,
   .jumpEnd {
     transition: none;
   }
