@@ -2,6 +2,7 @@ import { useAgentService } from "./service";
 import { jobs, persist, JobCard, jobStatus } from "./actions";
 import { useEffect, useState } from "react";
 import { Clock3, Settings2, X } from "lucide-react";
+import type { Mutation } from "../../contracts";
 import { day, row, type Item } from "./model";
 import { prefs, useApp, save, download, runBatch } from "./store";
 import { Modal, Btn, Picker } from "./ui";
@@ -53,14 +54,17 @@ export function Scheduler() {
   return null;
 }
 function runDue(now: Date) {
-  runBatch((db) => {
+  // The returned promise keeps the cross-tab lock until the run is stored.
+  return runBatch((db) => {
     let changed = false;
+    // Later jobs see what earlier jobs of this run produced.
+    const all = [...db.items];
+    const created: Mutation[] = [];
     const updated = jobs(db.prefs).map((j) => {
-      if (!due(j, db.items, now)) return j;
+      if (!due(j, all, now)) return j;
       changed = true;
-      if (missingScope(j, db.items))
-        return { ...j, manual: false, paused: true };
-      const items = db.items.filter(
+      if (missingScope(j, all)) return { ...j, manual: false, paused: true };
+      const items = all.filter(
         (i) => !i.trash && (!j.matter || i.matter === j.matter),
       );
       const docs = j.seen
@@ -92,7 +96,8 @@ function runDue(now: Date) {
             matter: j.matter,
             type: "agent-report",
           });
-      db.items.unshift(result);
+      all.unshift(result);
+      created.push({ op: "put", entity: result });
       return {
         ...(j.manual && (j.paused || new Date(j.next) > now)
           ? j
@@ -107,8 +112,12 @@ function runDue(now: Date) {
         ran: now.toLocaleString("es-MX"),
       };
     });
-    if (changed) db.prefs.agentJobs = JSON.stringify(updated);
-    return changed;
+    return changed
+      ? [
+          ...created,
+          { op: "prefs", values: { agentJobs: JSON.stringify(updated) } },
+        ]
+      : [];
   });
 }
 

@@ -56,7 +56,7 @@ test("seleccionar una tabla con flechas, cancelar y editar solo dentro de la tab
   await page.getByLabel("Deshacer", { exact: true }).click();
   await expect(editor.locator("tr")).toHaveCount(3);
 });
-test("las herramientas de texto respetan la selección y no duplican las marcas rápidas", async ({
+test("las herramientas de texto respetan la selección y reúnen las marcas de texto en un solo menú", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
@@ -72,7 +72,7 @@ test("las herramientas de texto respetan la selección y no duplican las marcas 
       animations: "disabled",
       path: ".cache/legal-format.png",
     });
-  await expect(tools.getByRole("button", { name: "Negrita" })).toHaveCount(0);
+  await expect(tools.getByRole("button", { name: "Negrita" })).toHaveCount(1);
   await tools.getByRole("button", { name: "Tachado" }).click();
   await expect(editor.locator("s")).toContainText("Contrato");
   await expect(editor).toBeFocused();

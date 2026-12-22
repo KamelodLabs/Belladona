@@ -23,3 +23,14 @@ tokens:
   font:
     display: var(--kdl-identity-font-display)
     interface: var(--kdl-identity-font-interface)
+  type:
+    scale: var(--text-2xs) … var(--text-5xl)
+    leading: var(--leading-display) … var(--leading-reading)
+    measure: var(--measure-reading)
+  space: var(--space-1) … var(--space-12)
+  radius: var(--radius-xs) … var(--radius-2xl)
+  elevation: var(--shadow-xs) … var(--shadow-lg)
+  motion:
+    duration: var(--dur-press) … var(--dur-sheet)
+    easing: var(--ease-out), var(--ease-in-out), var(--ease-drawer), var(--ease-spring)
+  touch: var(--target-min)

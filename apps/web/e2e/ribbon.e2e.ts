@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import { test, expect, type Page } from "@playwright/test";
+import { openOutline, outline } from "./studio";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -135,6 +136,12 @@ test("la cinta se ajusta al espacio sin superponer botones ni recortar la fila",
   page,
 }) => {
   await page.goto("/studio/doc0");
+  await (
+    await openOutline(page)
+  )
+    .getByRole("button", { name: "Ocultar esquema" })
+    .click();
+  await expect(outline(page)).toBeHidden();
   await button(page, "Expandir cinta de opciones").click();
   const { violations } = await new AxeBuilder({ page })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])

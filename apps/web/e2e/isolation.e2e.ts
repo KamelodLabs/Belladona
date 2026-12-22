@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
+import { openPanel } from "./studio";
 
 test("revocar durante una carga no reactiva el enlace", async ({ page }) => {
   await page.goto("/cases/exp0/shared");
@@ -43,7 +44,7 @@ test("cancelar restauración mantiene el borrador del editor", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
-  await page.getByRole("button", { name: "Historial de versiones" }).click();
+  await openPanel(page, "Versiones");
   await page.getByRole("button", { name: "Leer v1" }).click();
   await page
     .getByRole("button", { name: "Restaurar", exact: true })
@@ -64,11 +65,13 @@ test("cambiar de expediente abre otro hilo sin trasladar el historial", async ({
   await prompt.fill(first);
   await prompt.press("Enter");
   await expect(page.locator(".question")).toHaveText(first);
+  await expect(page.locator('.agentTurn[data-phase="running"]')).toHaveCount(0);
   const path = page.url();
   const second = "¿Qué vence en la sucesión intestamentaria?";
   await prompt.fill(second);
   await prompt.press("Enter");
   await expect(page.locator(".question").last()).toHaveText(second);
+  await expect(page.locator('.agentTurn[data-phase="running"]')).toHaveCount(0);
   await expect(page).not.toHaveURL(path);
   await expect(page.locator(".messages")).not.toContainText("Amanecer");
   await page.goto(path);

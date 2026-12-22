@@ -1,5 +1,6 @@
 import { enableAgent } from "./service";
 import { test, expect, type Page } from "@playwright/test";
+import { dataKey } from "../src/features/overview/model";
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).first().click();
 async function ask(p: Page, q: string) {
@@ -272,4 +273,242 @@ test("filtrar sesiones por expediente y actividad", async ({ page: p }) => {
   );
   await click(p, "Limpiar filtros");
   await expect(filters.first()).toHaveValue("");
+});
+const note =
+  "Cada cláusula se contrasta con su texto original antes de citarla. ";
+async function chatWith(p: Page, build: string) {
+  await p.goto("/assistant");
+  await expect(p.locator(".agentStart")).toBeVisible();
+  await p.evaluate(
+    ({ key, build }) => {
+      const db = JSON.parse(localStorage.getItem(key)!);
+      const doc = db.items.find((i: { id: string }) => i.id === "doc0");
+      const annex = db.items.find((i: { id: string }) => i.id === "annex");
+      const messages = new Function("doc", "annex", build)(doc, annex);
+      db.items.unshift({
+        id: "chat9",
+        kind: "chat",
+        name: "Prueba",
+        at: Date.now(),
+        matter: "exp0",
+        ids: [],
+        messages,
+      });
+      localStorage.setItem(key, JSON.stringify(db));
+    },
+    { key: dataKey, build },
+  );
+  await p.goto("/assistant/chat9");
+}
+const cited = `
+  const cite = (id, d, quote, at, verified = true) => ({
+    citationId: id, docId: d.id, version: d.at, quote, verified, at,
+  });
+  const a = "La renovación es automática. La penalización es del 12 %. El anexo pide convenio.";
+  return [{
+    q: "¿Qué dice el contrato?", a, key: "reply-x", scope: "exp0",
+    citations: [
+      cite("c1", doc, "La renovación será automática salvo aviso por escrito con 30 días de anticipación.", 29),
+      cite("c2", doc, "El incumplimiento genera una penalización del 12 % del importe.", 55),
+      cite("c3", annex, "Renovación tácita por diez años.", a.length, false),
+    ],
+  }];`;
+
+test("la respuesta se escribe por pasos, sin saltos de diseño, y termina en Listo", async ({
+  page: p,
+}) => {
+  await p.goto("/assistant/exp0");
+  await p.evaluate(() => {
+    const w = window as unknown as { shift: number };
+    w.shift = 0;
+    new PerformanceObserver((list) => {
+      for (const e of list.getEntries() as unknown as {
+        value: number;
+        hadRecentInput: boolean;
+      }[])
+        if (!e.hadRecentInput) w.shift += e.value;
+    }).observe({ type: "layout-shift", buffered: true });
+  });
+  await ask(p, "¿Cómo funciona la renovación?");
+  const progress = p.locator(".turnProgress");
+  await expect(progress).toHaveAttribute("data-status", "done");
+  await expect(p.locator(".answerText")).toContainText("30 días");
+  // Open while running, folded once done; the chevron is the only control.
+  const status = progress.getByRole("button");
+  await expect(status).toHaveAttribute("aria-expanded", "false");
+  await expect(status).toContainText(/Listo · \d+ pasos/);
+  await status.click();
+  await expect(progress.locator(".turnSteps li").first()).toBeVisible();
+  expect(
+    await p.evaluate(() => (window as unknown as { shift: number }).shift),
+  ).toBeLessThan(0.1);
+});
+
+test("detener conserva la respuesta parcial marcada y se puede reintentar", async ({
+  page: p,
+}) => {
+  await enableAgent(p);
+  const long = Array(160).fill(note).join("");
+  await p.route("**/api/agent/chat", (route) =>
+    route.fulfill({
+      json: { message: { role: "assistant", content: long } },
+    }),
+  );
+  await p.goto("/assistant/exp0");
+  await ask(p, "Resume el contrato");
+  await expect(p.locator(".answerText")).toContainText("Cada cláusula");
+  await click(p, "Detener");
+  await expect(p.locator(".turnProgress")).toHaveAttribute(
+    "data-status",
+    "stopped",
+  );
+  await expect(p.locator(".stoppedNote")).toBeVisible();
+  const kept = (await p.locator(".answerText").innerText()).length;
+  expect(kept).toBeGreaterThan(10);
+  expect(kept).toBeLessThan(long.length - 500);
+  await p.reload();
+  await expect(p.locator(".stoppedNote")).toBeVisible();
+  await expect(p.locator(".question")).toHaveCount(1);
+  await click(p, "Reintentar");
+  await expect(p.locator(".turnProgress")).toHaveAttribute(
+    "data-status",
+    "done",
+    { timeout: 15000 },
+  );
+  await expect(p.locator(".stoppedNote")).toHaveCount(0);
+  await expect(p.locator(".question")).toHaveCount(1);
+});
+
+test("la cita se numera en el texto, se verifica y abre la fuente con su burbuja", async ({
+  page: p,
+}) => {
+  await p.goto("/assistant/exp0");
+  await ask(p, "¿Cómo funciona la renovación?");
+  const pill = p.locator(".cite").first();
+  await expect(pill).toHaveText("1");
+  await pill.hover();
+  const card = p.locator(".citeCard");
+  await expect(card).toContainText("Contrato de suministro.docx");
+  await expect(card).toContainText("Cita verificada");
+  await expect(card).toContainText("30 días");
+  await p.mouse.move(0, 0);
+  await expect(card).toHaveCount(0);
+  await pill.focus();
+  await p.keyboard.press("Escape");
+  await expect(card).toHaveCount(0);
+  await pill.click();
+  await expect(p.locator("dialog mark").first()).toContainText(
+    "30 días de anticipación",
+  );
+  const bubble = p.getByRole("group", { name: "Cita 1 de 1" });
+  await expect(bubble).toBeVisible();
+  // The bubble stays beside the quote when the document is zoomed.
+  const mark = (await p.locator("dialog mark").first().boundingBox())!;
+  await p.getByRole("button", { name: "Acercar", exact: true }).click();
+  await expect
+    .poll(async () => (await bubble.boundingBox())!.y)
+    .toBeLessThanOrEqual(
+      (await p.locator("dialog mark").first().boundingBox())!.y,
+    );
+  expect(mark).toBeTruthy();
+  await p.getByRole("button", { name: "Cerrar cita" }).click();
+  await expect(p.locator("dialog")).toHaveCount(0);
+});
+
+test("una cita no verificada se dice, y el panel recorre las citas de la respuesta", async ({
+  page: p,
+}) => {
+  await chatWith(p, cited);
+  const pills = p.locator(".cite");
+  await expect(pills).toHaveText(["1", "2", "3"]);
+  await expect(pills.nth(2)).toHaveAttribute("data-state", "unverified");
+  await pills.nth(2).hover();
+  await expect(p.locator(".citeCard")).toContainText(
+    "No se pudo verificar la cita",
+  );
+  await expect(p.locator(".turnSources .source")).toHaveCount(3);
+  await pills.nth(1).click();
+  await expect(p.getByRole("group", { name: "Cita 2 de 3" })).toBeVisible();
+  await expect(p.locator("dialog mark").first()).toContainText("penalización");
+  await p.getByRole("button", { name: "Cita siguiente" }).click();
+  await expect(p.getByRole("group", { name: "Cita 3 de 3" })).toBeVisible();
+  await expect(
+    p.getByRole("button", { name: "Cita siguiente" }),
+  ).toBeDisabled();
+  await expect(p.locator("dialog")).toContainText("No se pudo verificar");
+  await p.getByRole("button", { name: "Cita anterior" }).click();
+  await expect(p.getByRole("group", { name: "Cita 2 de 3" })).toBeVisible();
+});
+
+test("un cambio propuesto se compara y se rechaza o se acepta en el documento", async ({
+  page: p,
+}) => {
+  await p.goto("/assistant/exp0");
+  await ask(p, "Cambia el aviso de renovación a 60 días");
+  const card = p.locator(".editCard");
+  await expect(card).toHaveCount(1);
+  await expect(card.locator("del")).toHaveText("30");
+  await expect(card.locator("ins")).toHaveText("60");
+  await expect(p.locator(".bulkBar")).toHaveCount(0);
+  await card.getByRole("button", { name: "Rechazar" }).click();
+  await expect(card).toContainText("Rechazado");
+  await p.reload();
+  await expect(p.locator(".editCard")).toContainText("Rechazado");
+  await p.goto("/studio/doc0");
+  await expect(p.locator(".sheet .tiptap")).toContainText("30 días");
+  await p.goto("/assistant/exp0");
+  await ask(p, "Cambia el aviso de renovación a 60 días");
+  await p.locator(".editCard").getByRole("button", { name: "Aceptar" }).click();
+  await expect(p.locator(".editCard")).toContainText("Aplicado");
+  await p.goto("/studio/doc0");
+  await expect(p.locator(".sheet .tiptap")).toContainText(
+    "con 60 días de anticipación",
+  );
+});
+
+test("varios cambios traen una barra para decidir todos a la vez", async ({
+  page: p,
+}) => {
+  await chatWith(
+    p,
+    `return [{
+      q: "Ajusta los plazos", a: "Propongo dos cambios.", key: "reply-y", scope: "exp0",
+      proposals: [
+        { proposalId: "p1", docId: doc.id, before: "30 días", after: "60 días", rationale: "Aviso más largo." },
+        { proposalId: "p2", docId: doc.id, before: "12 %", after: "15 %", rationale: "Pena mayor." },
+      ],
+    }];`,
+  );
+  await expect(p.locator(".editCard")).toHaveCount(2);
+  await expect(p.locator(".bulkBar")).toContainText("2 cambios propuestos");
+  await p.getByRole("button", { name: "Aceptar todos" }).click();
+  await expect(p.locator(".editCard[data-state=accepted]")).toHaveCount(2);
+  await expect(p.locator(".bulkBar")).toHaveCount(0);
+  await p.goto("/studio/doc0");
+  await expect(p.locator(".sheet .tiptap")).toContainText(
+    "con 60 días de anticipación",
+  );
+  await expect(p.locator(".sheet .tiptap")).toContainText("del 15 %");
+});
+
+test("dos expedientes parecidos: el agente pregunta y la respuesta se da en línea", async ({
+  page: p,
+}) => {
+  await p.goto("/assistant");
+  await expect(p.locator(".agentStart")).toBeVisible();
+  await p.evaluate((key) => {
+    const db = JSON.parse(localStorage.getItem(key)!);
+    const matter = db.items.find((i: { id: string }) => i.id === "exp0");
+    db.items.push({ ...matter, id: "exp9", folio: "EXP-2026/0999" });
+    localStorage.setItem(key, JSON.stringify(db));
+  }, dataKey);
+  await p.reload();
+  await ask(p, "¿Cómo funciona la renovación del contrato de suministro?");
+  const prompt = p.getByRole("region", { name: "Pregunta del agente" });
+  await expect(prompt).toContainText("¿A qué asunto te refieres?");
+  await expect(prompt.getByRole("button")).toHaveCount(2);
+  await expect(prompt.getByRole("button").first()).toBeFocused();
+  await prompt.getByRole("button").filter({ hasText: "EXP-2026/0418" }).click();
+  await expect(p.locator(".answerText")).toContainText("30 días");
+  await expect(prompt).toHaveCount(0);
 });
