@@ -1,4 +1,4 @@
-import { FileQuestion } from "lucide-react";
+import { CircleQuestionMark } from "lucide-react";
 import { Button, EmptyState } from "@/shared/ui";
 import { go } from "./store";
 import { Header } from "./ui";
@@ -9,7 +9,7 @@ export function NotFound() {
       <Header title="No encontrado" />
       <section className="notFound">
         <EmptyState
-          icon={FileQuestion}
+          icon={CircleQuestionMark}
           title="No encontramos esta página"
           action={
             <Button onClick={() => go("/cases")}>Ir a Expedientes</Button>
