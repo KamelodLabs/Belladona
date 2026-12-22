@@ -1,8 +1,11 @@
 import { go, open } from "./store";
 
 /** The three actions of the palette, also bound to Alt N, Alt U and Alt P. */
-export function newConversation() {
-  go("/assistant/new/" + crypto.randomUUID());
+export function newConversation(text?: string) {
+  const id = crypto.randomUUID();
+  // A new conversation reads its draft under its own address.
+  if (text) sessionStorage.setItem("draft:new-" + id, text);
+  go("/assistant/new/" + id);
 }
 
 export function uploadDocuments() {
@@ -24,10 +27,4 @@ export function newDeadline() {
 }
 
 /** Opens the agent with the typed words waiting in the composer. */
-export function ask(text: string) {
-  if (text) {
-    sessionStorage.setItem("draft:general", text);
-    sessionStorage.removeItem("draft:general:context");
-  }
-  newConversation();
-}
+export const ask = (text: string) => newConversation(text);

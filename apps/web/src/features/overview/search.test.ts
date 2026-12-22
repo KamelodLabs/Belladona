@@ -61,3 +61,14 @@ test("accents do not matter and the passage keeps the original text", () => {
   ]);
   expect(snippet("nada", "pena")).toBeUndefined();
 });
+
+test("the phone detail of a document says its matter and version", () => {
+  const found = search(db, "Contrato").flatMap((g) => g.results);
+  expect(found[0].detail).toBe("Arrendamiento Plaza Reforma · v1");
+});
+
+test("the phone detail of a review counts its documents", () => {
+  const review = row("review", "Portafolio", { id: "r1", ids: ["d1", "d2"] });
+  const found = search({ ...db, items: [review] }, "Portafolio");
+  expect(found[0].results[0].detail).toBe("Revisión · 2 documentos");
+});

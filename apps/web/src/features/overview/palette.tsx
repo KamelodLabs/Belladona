@@ -107,6 +107,9 @@ function useList(rows: Row[], query: string, close: () => void) {
       e.preventDefault();
       const step = e.key === "ArrowDown" ? 1 : -1;
       if (rows.length) setIndex((active + step + rows.length) % rows.length);
+    } else if (e.key === "Home" || e.key === "End") {
+      e.preventDefault();
+      setIndex(e.key === "Home" ? 0 : rows.length - 1);
     } else if (e.key === "Enter") {
       e.preventDefault();
       const agent = e.ctrlKey || e.metaKey;

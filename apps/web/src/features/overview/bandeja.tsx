@@ -142,6 +142,9 @@ function keys(e: KeyboardEvent<HTMLElement>) {
     e.preventDefault();
     const next = at + (e.key === "ArrowDown" ? 1 : -1);
     items[(next + items.length) % items.length]?.focus();
+  } else if (e.key === "Home" || e.key === "End") {
+    e.preventDefault();
+    items.at(e.key === "Home" ? 0 : -1)?.focus();
   } else if (e.key === "Enter" && onItem) {
     e.preventDefault();
     items[at]!.querySelector("button")?.click();
@@ -217,7 +220,12 @@ function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
                             variant={
                               i === 0 && item.group === "decision"
                                 ? "primary"
-                                : i === 2
+                                : i === 2 ||
+                                    (i === 1 &&
+                                      [
+                                        "deadline_soon",
+                                        "reset_request",
+                                      ].includes(item.type))
                                   ? "ghost"
                                   : "secondary"
                             }

@@ -60,7 +60,9 @@ export function search(db: DB, typed: string): Group[] {
     label: d.name,
     href: "/studio/" + d.id,
     meta: ["Documento", version(d)].filter(Boolean).join(" · "),
-    detail: [name(d.matter), version(d), d.status].filter(Boolean).join(" · "),
+    detail: [name(d.matter), version(d) || "v1", d.status]
+      .filter(Boolean)
+      .join(" · "),
   });
 
   if (!query)
@@ -102,7 +104,10 @@ export function search(db: DB, typed: string): Group[] {
       label: d.name,
       href: d.kind === "guide" ? "/firm/playbooks/" + d.id : "/reviews/" + d.id,
       meta: d.kind === "guide" ? "Playbook" : "Revisión",
-      detail: d.kind === "guide" ? "Playbook" : "Revisión",
+      detail:
+        d.kind === "guide"
+          ? "Playbook"
+          : "Revisión" + (d.ids?.length ? ` · ${d.ids.length} documentos` : ""),
     }));
   const rules = of("guide").flatMap((d) =>
     lines(d.text)

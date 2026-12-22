@@ -627,7 +627,7 @@
 :root .appNotices {
   min-block-size: 0;
   overflow: auto;
-  padding: 0 7px 8px;
+  padding: 0 7px 3px;
 }
 
 :root .appNotices h3 {
@@ -691,6 +691,10 @@
   )
   > svg {
   color: var(--c-review);
+}
+
+:root .appNotices li[data-type="deadline_recalculated"] > svg {
+  color: var(--c-info);
 }
 
 :root
@@ -837,7 +841,7 @@
 
   :root .shell.app > .ui-tabbar {
     flex: none;
-    padding-block-end: max(28px, env(safe-area-inset-bottom));
+    padding-block: 5px max(28px, env(safe-area-inset-bottom));
     letter-spacing: normal;
   }
 
@@ -851,7 +855,7 @@
     inline-size: 100%;
     max-inline-size: 100%;
     margin: 0;
-    padding: 24px 16px 26px;
+    padding: 24px 16px 32px;
     border: 0;
     border-radius: var(--r-sheet) var(--r-sheet) 0 0;
     gap: 0;
@@ -877,7 +881,7 @@
     grid-template-columns: auto 1fr;
     column-gap: 12px;
     align-items: center;
-    padding: 0 0 12px;
+    padding: 0 0 18px;
     border: 0;
   }
 
@@ -898,24 +902,21 @@
   :root .appIdentity b {
     color: var(--c-ink);
     font-size: var(--fs-15);
-    line-height: 20px;
-  }
-
-  :root .appIdentity small {
-    font-size: var(--fs-13);
+    line-height: 18px;
   }
 
   :root .ui-menu[aria-label="Cuenta"] .ui-menu-item {
     gap: 12px;
-    block-size: 56px;
-    min-block-size: 56px;
+    block-size: 44px;
+    min-block-size: 44px;
     padding: 0 4px;
     border-radius: 0;
     font-size: var(--fs-15);
   }
 
-  :root .ui-menu[aria-label="Cuenta"] .ui-menu-item + .ui-menu-item {
-    border-block-start: 1px solid var(--c-hairline);
+  :root .ui-menu[aria-label="Cuenta"] .ui-menu-item:not(:last-child) {
+    margin-block-end: 12px;
+    border-block-end: 1px solid var(--c-hairline);
   }
 
   :root .ui-menu[aria-label="Cuenta"] .ui-menu-item > svg {
@@ -939,8 +940,8 @@
     align-items: center;
     gap: 14px;
     align-items: flex-start;
-    block-size: 61px;
-    padding: 9px 19px 0 12px;
+    block-size: 60px;
+    padding: 8px 19px 0 12px;
     border-block-end: 1px solid var(--c-hairline);
   }
 
@@ -984,12 +985,12 @@
   :root .appSearch #app-results > div small[aria-hidden] {
     display: block;
     block-size: 38px;
-    padding: 19px 16px 0;
+    padding: 16px 16px 0;
   }
 
   :root .appSearch .ui-empty p {
-    max-inline-size: 260px;
-    margin-inline: auto;
+    max-inline-size: none;
+    text-wrap: wrap;
   }
 
   :root .appSearch .appResult {
@@ -998,15 +999,25 @@
     padding: 0 16px;
     border-block-end: 1px solid var(--c-hairline);
     border-radius: 0;
-    font-size: var(--fs-15);
+    font-size: var(--fs-13);
   }
 
   :root .appSearch .appResult b {
-    line-height: 20px;
+    line-height: 18px;
   }
 
   :root .appSearch .appResult span > small {
-    font-size: var(--fs-13);
+    font-size: var(--fs-12);
+    line-height: 16px;
+  }
+
+  :root .appSearch .appResult:not(:has(small)) {
+    min-block-size: 48px;
+  }
+
+  /* The phone frame draws every notice icon in the accent colour. */
+  :root .appInboxPage .appNotices li[data-type] > svg {
+    color: var(--c-accent);
   }
 
   /* Bandeja page (frame L7cd8D). The full card is one tap away. */
@@ -1022,7 +1033,7 @@
 
   :root .appInboxPage .appNotices {
     overflow: visible;
-    padding: 0;
+    padding: 7px 0 0;
   }
 
   :root .appInboxPage .appNotices h3 {
@@ -1035,7 +1046,7 @@
 
   :root .appInboxPage .appNotices li {
     gap: 12px;
-    padding: 16px 0 15px;
+    padding: 14px 0 13px;
     border-block-end: 1px solid var(--c-hairline);
     border-radius: 0;
   }
@@ -1061,6 +1072,10 @@
     line-height: 18px;
   }
 
+  :root .appInboxPage .appNotices small {
+    margin-block-start: 2px;
+  }
+
   :root .appInboxPage .appNotices li .ui-btn.ui-compact {
     block-size: 44px;
     min-block-size: 44px;
@@ -1076,14 +1091,14 @@
 
 :root .ui-menu[aria-label="Cambiar de despacho"] > p {
   margin: 0;
-  padding: 10px 10px 8px;
+  padding: 8px 10px 5px;
   color: var(--c-ink-2);
   font-size: var(--fs-12);
   line-height: 16px;
 }
 
 :root .ui-menu[aria-label="Cambiar de despacho"] > p:last-child {
-  padding-block: 8px 10px;
+  padding-block: 8px;
 }
 
 :root .appFirmRow {

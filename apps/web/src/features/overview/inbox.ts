@@ -49,7 +49,8 @@ const templates: Record<InboxType, string> = {
   runs_ready: "{n} trabajos en pausa listos para reanudar",
   schedule_skipped:
     "Omitido: {trabajo}, alcanzaron el límite semanal. Se ejecuta en su próxima hora programada con uso",
-  payment_failed: "No se pudo cobrar la suscripción del despacho",
+  payment_failed:
+    "No se pudo cobrar la suscripción del despacho (solo administradores)",
   report: "El agente dejó un informe: {documento}",
 };
 
