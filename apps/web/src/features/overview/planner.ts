@@ -1,5 +1,6 @@
-import { day, fold, type Item, type Message } from "./model";
+import { day, fold, lines, type Item, type Message } from "./model";
 import type { Job } from "./engine";
+import type { Presentation } from "../../contracts";
 const days = [
   "domingo",
   "lunes",
@@ -266,11 +267,7 @@ export function nextRun(job: Job, now: Date) {
     monthDay: job.monthDay || new Date(job.next).getDate(),
   };
 }
-export type Presentation = {
-  kind: "table" | "checklist" | "timeline";
-  title: string;
-  rows: string[][];
-};
+export type { Presentation };
 export function presentation(input: unknown): Presentation | undefined {
   if (!input || typeof input !== "object") return;
   const x = input as Presentation;
@@ -356,4 +353,68 @@ export function visualize(q: string, docs: Item[]): Presentation | undefined {
         rows: rows.slice(0, 30),
       };
   }
+}
+const unit = /(\d+)\s*(d[ií]as|meses|mes|a[ñn]os)\b/i;
+const requested =
+  /^(?:\W)*(cambia|cambiar|modifica|modificar|ajusta|ajustar|actualiza|actualizar|sustituye|reemplaza|extiende|reduce|amplia)\b/;
+const generic = new Set([
+  "cambia",
+  "cambiar",
+  "modifica",
+  "ajusta",
+  "actualiza",
+  "plazo",
+  "contrato",
+  "documento",
+  "sustituye",
+  "reemplaza",
+]);
+/** A change the agent proposes to a document; the user accepts or rejects it. */
+export type EditProposal = {
+  docId: string;
+  before: string;
+  after: string;
+  rationale: string;
+};
+/**
+ * Proposes changing a duration to the one the question asks for, in the
+ * passages of `docs` that talk about the same subject. Anything else is an
+ * ordinary question, never an edit.
+ */
+export function proposeEdits(q: string, docs: Item[]): EditProposal[] {
+  const wanted = q.match(unit);
+  if (!wanted || !requested.test(fold(q))) return [];
+  const words = tokens(q).filter((w) => w.length >= 5 && !generic.has(w));
+  return docs
+    .flatMap((d) => {
+      const text = d.text ?? "";
+      const best = lines(text)
+        .map((line) => ({
+          line,
+          current: line.match(unit),
+          score: words.filter((w) => fold(line).includes(w.slice(0, 5))).length,
+        }))
+        .filter(
+          (x) =>
+            x.score > 0 &&
+            x.current &&
+            fold(x.current[2]).slice(0, 3) === fold(wanted[2]).slice(0, 3) &&
+            x.current[1] !== wanted[1],
+        )
+        .sort((a, b) => b.score - a.score)[0];
+      if (!best?.current) return [];
+      const before = best.current[0];
+      const target = wanted[1] + " " + best.current[2];
+      if (text.split(before).length !== 2) return [];
+      return [
+        {
+          docId: d.id,
+          before,
+          after: target,
+          rationale:
+            "Plazo actual: " + before + ". Plazo solicitado: " + target + ".",
+        },
+      ];
+    })
+    .slice(0, 3);
 }

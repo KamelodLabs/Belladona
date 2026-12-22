@@ -10,21 +10,22 @@ The web app is a Next.js App Router project. Imports flow one way: route → fea
 
 Use the `@/` alias across layers. Relative imports are for files inside the same feature or layer. ESLint enforces the public feature entry for `src/app`.
 
-## Overview feature
+## Galeeuz workspace feature
 
-`src/features/overview` renders the `/` route as a static SaaS workspace overview. It uses
-feature-local demo data for metrics, revenue, plan usage and customer activity; there is no client
-state, fetching, API coupling or persistence. The feature is a server component. Its icons are
-inline SVG components derived from the pinned KDL Lucide set, and its layout is styled by the
-curated KDL component layer in `design-system/kamelod/components.css`.
+`src/app/page.tsx` renders `Overview` from `src/features/overview` on `/`; the catch-all `src/app/[...route]/page.tsx` re-exports that page. The feature is a client tree (`overview.tsx` starts with `"use client"`) because the workspace needs state and browser storage throughout. This is the exception to the island rule below.
 
-The overview test renders through `renderToStaticMarkup` and checks the primary heading, key metric
-copy and the activity table. Keep mock interactions honest: use buttons with `aria-describedby`
-pointing to the visible mock note instead of dead links.
+- `repository.ts` is the async repository port. The local adapter keeps the workspace as one JSON payload in localStorage and originals in IndexedDB.
+- `src/contracts/` holds the typed wire contract (entities, agent turn events, API envelopes), its fixtures and validators. It imports nothing from features. It is also the specification for a future Go backend.
+- The agent UI consumes the contract's turn events only. `turn-stream.ts` emits them from the local engine, so the interface does not depend on the engine's internals.
+- `src/app/api/agent/[operation]/route.ts` is a thin proxy to the agent gateway named by the deployment (`GALEEUZ_AGENT_ORIGIN`). The client calls it same-origin and never sees the gateway origin.
+
+Product CSS lives in `design-system/belladona` (shell, studio, review, records, agent and other product layers). Shared foundations and components live in `design-system/kamelod`. `src/app/globals.css` only fixes the import order of those layers.
+
+The overview test renders through `renderToStaticMarkup`, checks that the product name appears and that a legacy placeholder string does not. Keep it on the feature's public export.
 
 ## Rendering and interactivity
 
-Components are server components by default. Add `"use client"` only to an island that needs state, effects, or browser events, and keep that island small; server components can render it. Prefer passing data down as props over client-side fetching.
+Outside the workspace feature, components are server components by default. Add `"use client"` only to an island that needs state, effects, or browser events, and keep that island small; server components can render it. Prefer passing data down as props over client-side fetching.
 
 ## Testing seam
 

@@ -1,0 +1,224 @@
+[
+  {
+    "id": "cli0",
+    "kind": "client",
+    "name": "Constructora del Norte",
+    "at": 1767261600000,
+    "email": "contacto0@example.test",
+    "tag": "Persona moral",
+    "permissions": {
+      "canEdit": true,
+      "canDelete": false,
+      "accessRole": "editor"
+    }
+  },
+  {
+    "id": "exp0",
+    "kind": "case",
+    "name": "Contrato de suministro",
+    "at": 1767261600000,
+    "client": "cli0",
+    "folio": "EXP-2026/0418",
+    "tag": "Mercantil",
+    "owner": "Ana Torres",
+    "status": "En revisión",
+    "place": "Monterrey",
+    "text": "El proveedor entregará materiales en Monterrey.",
+    "memory": true
+  },
+  {
+    "id": "fol0",
+    "kind": "folder",
+    "name": "Anexos",
+    "at": 1767261600000,
+    "matter": "exp0"
+  },
+  {
+    "id": "doc0",
+    "kind": "doc",
+    "name": "Contrato de suministro.docx",
+    "at": 1767261600000,
+    "matter": "exp0",
+    "parent": "fol0",
+    "status": "Borrador",
+    "text": "Contrato de suministro\nTERCERA. Renovación\nLa renovación será automática salvo aviso por escrito con 30 días de anticipación.",
+    "json": {
+      "type": "doc",
+      "content": [
+        {
+          "type": "heading",
+          "attrs": { "level": 1 },
+          "content": [{ "type": "text", "text": "Contrato de suministro" }]
+        }
+      ]
+    },
+    "paper": {
+      "size": "Carta",
+      "landscape": false,
+      "top": 20,
+      "bottom": 20,
+      "left": 25,
+      "right": 25,
+      "header": "",
+      "footer": "",
+      "numbering": "center"
+    },
+    "versions": [
+      {
+        "name": "Contrato de suministro.docx",
+        "text": "Contrato de suministro\nAviso con 60 días de anticipación.",
+        "author": "Ana Torres",
+        "label": "Primera ronda",
+        "at": 1767175200000
+      }
+    ],
+    "notes": [
+      {
+        "from": 46,
+        "to": 56,
+        "quote": "automática",
+        "body": "Confirmar con el cliente.",
+        "author": "Diego Ruiz",
+        "at": 1767261000000,
+        "replies": [{ "body": "Confirmado.", "author": "Ana Torres" }]
+      }
+    ]
+  },
+  {
+    "id": "chat0",
+    "kind": "chat",
+    "name": "Condiciones de renovación",
+    "at": 1767261600000,
+    "matter": "exp0",
+    "ids": ["doc0"],
+    "messages": [
+      {
+        "q": "¿Cómo se renueva el suministro?",
+        "a": "La renovación es automática salvo aviso con 30 días de anticipación.",
+        "source": "doc0",
+        "quote": "La renovación será automática salvo aviso por escrito con 30 días de anticipación.",
+        "steps": ["Buscar cláusulas", "Leer el contrato"]
+      }
+    ]
+  },
+  {
+    "id": "task0",
+    "kind": "task",
+    "name": "Contestar vista sobre pericial",
+    "at": 1767261600000,
+    "matter": "exp0",
+    "date": "2026-01-15T14:00",
+    "zone": "America/Monterrey",
+    "instant": 1768507200000,
+    "tag": "Término",
+    "status": "Pendiente",
+    "owner": "Ana Torres"
+  },
+  {
+    "id": "tool0",
+    "kind": "tool",
+    "name": "Extraer obligaciones",
+    "at": 1767261600000,
+    "tag": "Tabular",
+    "text": "Vigencia\nRenovación\nPenalización\nJurisdicción",
+    "place": "México",
+    "format": "Español"
+  },
+  {
+    "id": "tpl0",
+    "kind": "template",
+    "name": "Escrito inicial",
+    "at": 1767261600000,
+    "text": "C. JUEZ DE {{jurisdicción}}\nExpediente {{folio}}"
+  },
+  {
+    "id": "form0",
+    "kind": "form",
+    "name": "Datos del asunto",
+    "at": 1767261600000,
+    "text": "¿Qué sucedió?\n¿Cuándo ocurrió?"
+  },
+  {
+    "id": "guide0",
+    "kind": "guide",
+    "name": "Contratos de suministro",
+    "at": 1767261600000,
+    "tag": "Mercantil",
+    "text": "Penalización | Máximo 5 % | Negociar hasta 10 % | Escalar si supera el 10 %",
+    "owner": "Comprador",
+    "place": "México"
+  },
+  {
+    "id": "flow0",
+    "kind": "flow",
+    "name": "Revisión de contrato",
+    "at": 1767261600000,
+    "text": "Resumir expediente\nRevisar contrato"
+  },
+  {
+    "id": "rev0",
+    "kind": "review",
+    "name": "Obligaciones del suministro",
+    "at": 1767261600000,
+    "matter": "exp0",
+    "ids": ["doc0"],
+    "columns": ["Vigencia", "Renovación"],
+    "cells": { "doc0-0": "Doce meses", "doc0-0-note": "Verificado" },
+    "checked": ["doc0-0"],
+    "tag": "Tabla",
+    "access": "Despacho",
+    "type": "Documento",
+    "owner": "Ana Torres"
+  },
+  {
+    "id": "share0",
+    "kind": "share",
+    "name": "Solicitud de documentos",
+    "at": 1767261600000,
+    "matter": "exp0",
+    "recipient": "Constructora del Norte",
+    "expires": "2026-01-31",
+    "ids": ["doc0"],
+    "download": true,
+    "upload": true,
+    "questions": "¿Qué sucedió?",
+    "status": "Activo",
+    "copies": [
+      {
+        "id": "doc0",
+        "kind": "doc",
+        "name": "Contrato de suministro.docx",
+        "at": 1767261600000,
+        "text": "Contrato de suministro"
+      }
+    ]
+  },
+  {
+    "id": "del0",
+    "kind": "delivery",
+    "name": "Respuestas · Solicitud de documentos",
+    "at": 1767261600000,
+    "matter": "exp0",
+    "parent": "share0",
+    "text": "¿Qué sucedió?\nSe retrasó la entrega.",
+    "status": "Por revisar"
+  },
+  {
+    "id": "mem0",
+    "kind": "member",
+    "name": "Ana Torres",
+    "at": 1767261600000,
+    "tag": "Propietario",
+    "email": "ana@example.test"
+  },
+  {
+    "id": "evt0",
+    "kind": "event",
+    "name": "Enlace preparado · Solicitud de documentos",
+    "at": 1767261600000,
+    "matter": "exp0",
+    "parent": "share0",
+    "owner": "Ana Torres",
+    "trash": false
+  }
+]

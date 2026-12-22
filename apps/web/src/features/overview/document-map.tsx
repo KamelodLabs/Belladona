@@ -4,6 +4,7 @@ import { Search, X, TextSelect, ChevronLeft, ChevronRight } from "lucide-react";
 import { attached } from "./comment-anchors";
 import { fold, type Note } from "./model";
 import { Btn } from "./ui";
+import { isClauseTitle } from "./clauses";
 
 type Block = { text: string; at: number; end: number; level: number };
 export function structure(doc: Editor["state"]["doc"], name: string) {
@@ -12,20 +13,14 @@ export function structure(doc: Editor["state"]["doc"], name: string) {
     if (!node.isTextblock) return;
     const text = node.textContent.trim();
     if (!text) return false;
-    const clause =
-      node.type.name === "paragraph" &&
-      text.length <= 120 &&
-      /^(?:(?:(?:v[ií]g[eé]sima|d[eé]cima|trig[eé]sima)\s*)?(?:primera|segunda|tercera|cuarta|quinta|sexta|s[eé]ptima|octava|novena)|d[eé]cima|vig[eé]sima|cl[aá]usula +[0-9ivxlcdm]+|art[ií]culo +[0-9]+)[.ª:–—-]+\s*\S/iu.test(
-        text,
-      );
     const title =
       pos === 0 && fold(text) === fold(name.replace(/\.[^.]+$/, ""));
     const level = title
       ? 0
-      : node.type.name === "heading"
-        ? Number(node.attrs.level)
-        : clause
-          ? 1
+      : isClauseTitle(text)
+        ? 1
+        : node.type.name === "heading"
+          ? Number(node.attrs.level)
           : 0;
     blocks.push({ text, at: pos + 1, end: pos + 1 + node.content.size, level });
     return false;
@@ -37,6 +32,7 @@ export function DocumentMap({
   ed,
   blocks,
   close,
+  hide,
   notes,
   review: inspectClauses,
   activate,
@@ -45,6 +41,7 @@ export function DocumentMap({
   ed: Editor;
   blocks: Block[];
   close: () => void;
+  hide: () => void;
   notes: Note[];
   review: () => void;
   activate: (index: number) => void;
@@ -91,9 +88,12 @@ export function DocumentMap({
       node.scrollIntoView({ block: "center", inline: "nearest" });
   }
   return (
-    <aside className="documentMap" aria-label="Navegación del documento">
+    <aside className="documentMap" aria-label="Esquema del documento">
       <div className="between">
-        <b>Documento</b>
+        <b>Esquema</b>
+        <Btn label="Ocultar esquema" onClick={hide}>
+          <X />
+        </Btn>
       </div>
       <div className="mapModes">
         <Btn aria-pressed={!review} onClick={() => showReview(false)}>

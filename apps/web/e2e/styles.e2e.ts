@@ -2,6 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { dataKey, type DB } from "../src/features/overview/model";
+import { saveWord } from "./studio";
 
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -52,7 +53,7 @@ test("propiedades reales, selección mixta, vista previa e impresión", async ({
       animations: "disabled",
     });
   await combo(page, "Interlineado").selectOption("2");
-  await expect(ed.locator("h1")).toHaveCSS("line-height", /58\.2/);
+  await expect(ed.locator("h1")).toHaveCSS("line-height", /54\.4/);
   await expect(last).toHaveCSS("line-height", "32px");
   await page.reload();
   await page.getByRole("button", { name: /^Vista y zoom: \d+%$/ }).click();
@@ -66,9 +67,7 @@ test("propiedades reales, selección mixta, vista previa e impresión", async ({
   await page.emulateMedia({ media: "print" });
   await expect(run).toHaveCSS("font-family", "Arial");
   await page.emulateMedia({ media: "screen" });
-  await btn(page, "Descargar").click();
-  const wait = page.waitForEvent("download");
-  await btn(page, "Word (.docx)").click();
+  const wait = await saveWord(page);
   const xml = strFromU8(
     unzipSync(await readFile(await (await wait).path()))["word/document.xml"],
   );

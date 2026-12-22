@@ -1,5 +1,4 @@
-.deskMenu,
-.documentTools {
+.deskMenu {
   display: none;
 }
 @media screen and (min-width: 901px) {
@@ -50,7 +49,7 @@
   }
   .writingShell .studioHeader .writingBar {
     background: var(--soft);
-    border-radius: 10px;
+    border-radius: var(--radius-md);
   }
   .writingShell
     .studioHeader
@@ -59,54 +58,10 @@
     background: var(--wine);
     color: var(--paper);
   }
-  .writingShell .documentTools {
-    display: flex;
-    gap: 6px;
-    font-size: 12px;
-  }
 }
 @media screen and (min-width: 1200px) {
-  .desk[data-workspace="true"] .documentActions {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    flex: none;
-    width: 86px;
-    gap: 6px;
-    padding: 10px 6px;
-    background: var(--paper);
-    border-left: 1px solid var(--rule);
-    overflow: auto;
-  }
-  .desk .documentActions .modePair {
-    display: flex;
-    flex-direction: column;
-    margin: 0;
-    gap: 4px;
-    background: var(--soft);
-    padding: 2px;
-    border-radius: 9px;
-  }
-  .desk[data-workspace="true"] .documentActions button {
-    flex-direction: column;
-    gap: 5px;
-    white-space: normal;
-    line-height: 1.2;
-    font-size: 11px;
-    padding: 9px 3px;
-    min-height: 51px;
-    flex: none;
-  }
-  .desk .documentActions button svg {
-    width: 18px;
-    height: 18px;
-  }
-  .desk[data-workspace="true"] .mapDock {
-    background: var(--soft);
-    border-right: none;
-  }
   .desk[data-workspace="true"] .mapList button {
-    border-radius: 7px;
+    border-radius: var(--radius-sm);
   }
   .desk[data-workspace="true"] .mapList button[aria-current] {
     background: var(--paper);
@@ -118,7 +73,7 @@
   }
   .desk[data-workspace="true"] .canvas[data-continuous="false"] {
     background: var(--soft);
-    padding-block: 16px;
+    padding-block: var(--space-4);
   }
   .desk[data-workspace="true"] .sheet {
     box-shadow:
@@ -148,7 +103,7 @@
     background: var(--soft);
   }
   .desk[data-workspace="true"] .editing .studioAgent[data-open="false"] {
-    padding: 4px 12px;
+    padding: var(--space-1) var(--space-3);
     background: var(--soft);
     border: none;
   }
@@ -157,7 +112,7 @@
     margin-inline: auto;
   }
   .desk[data-workspace="true"] .studioAgent[data-open="false"] .composer {
-    border-radius: 24px;
+    border-radius: var(--radius-2xl);
     background: var(--paper);
     box-shadow: var(--shadow);
   }
@@ -168,23 +123,12 @@
   }
 }
 
-.mobileTools,
 .writingShell main:has(.desk[data-concentration="true"]) .deskMenu {
   display: none;
 }
-@media screen and (max-width: 900px) {
-  .mapDock .mobileTools {
-    display: flex;
-    position: absolute;
-    right: 100px;
-    top: 0;
-    height: 35px;
-    color: var(--wine);
-  }
-}
 .documentMap .reviewLink {
   color: var(--wine);
-  font-size: 12px;
+  font-size: var(--text-xs);
   justify-content: flex-start;
   flex: none;
 }
@@ -195,7 +139,7 @@
   background: var(--paper);
   color: var(--ink);
   border: 1px solid var(--rule);
-  border-radius: 16px;
+  border-radius: var(--radius-xl);
   box-shadow: var(--shadow);
 }
 .clauseReview::backdrop {
@@ -205,18 +149,18 @@
 .reviewFilters {
   display: flex;
   align-items: center;
-  padding: 12px 18px;
+  padding: var(--space-3) 18px;
   justify-content: space-between;
 }
 .reviewFilters {
   justify-content: flex-start;
-  gap: 4px;
+  gap: var(--space-1);
   padding-top: 0;
   flex-wrap: wrap;
 }
 .reviewFilters button,
 .reviewSplit button {
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .clauseReview button[aria-pressed="true"] {
   background: var(--wash, var(--blush));
@@ -251,7 +195,7 @@
   text-overflow: ellipsis;
 }
 .reviewSplit > div:last-child {
-  padding: 32px;
+  padding: var(--space-8);
   overflow-wrap: anywhere;
 }
 .reviewSplit small {
@@ -261,7 +205,7 @@
   font:
     20px/1.65 Georgia,
     serif;
-  margin: 20px 0;
+  margin: var(--space-5) 0;
 }
 .reviewSplit mark {
   background: var(--print-highlight);
@@ -270,11 +214,11 @@
 .reviewSplit > div:last-child button {
   display: inline-flex;
   background: var(--soft);
-  margin: 4px;
+  margin: var(--space-1);
 }
 .reviewHint {
-  font-size: 12px;
-  padding: 14px 20px;
+  font-size: var(--text-xs);
+  padding: 14px var(--space-5);
 }
 @media (max-width: 620px) {
   .reviewSplit {
@@ -286,40 +230,40 @@
     padding: 14px;
   }
   .reviewSplit p {
-    font-size: 17px;
-    margin: 8px 0;
+    font-size: var(--text-xl);
+    margin: var(--space-2) 0;
   }
   .reviewFilters {
     padding-inline: 6px;
   }
   .reviewFilters button {
-    font-size: 12px;
+    font-size: var(--text-xs);
     padding: 5px;
   }
 }
 @media screen and (min-width: 1360px) {
-  .desk:not(:has(.inspector, .explorer))[data-concentration="false"]
+  .desk:not(:has(.inspector))[data-concentration="false"]
     .studioAgent[data-side="true"]
     .conversation {
     height: 100%;
     display: flex;
     flex-direction: column;
   }
-  .desk:not(:has(.inspector, .explorer)) .studioAgent .documentPrompts {
+  .desk:not(:has(.inspector)) .studioAgent .documentPrompts {
     align-items: stretch;
     overflow: auto;
     min-height: 0;
     flex: 1;
-    padding: 16px 3px;
+    padding: var(--space-4) 3px;
     gap: 6px;
   }
   .documentPrompts h3 {
-    font-size: 18px;
+    font-size: var(--text-xl);
     letter-spacing: -0.4px;
     margin-bottom: 10px;
   }
   .documentPrompts > small {
-    margin: 18px 0 4px;
+    margin: 18px 0 var(--space-1);
     color: var(--muted);
   }
   .documentPrompts > .outline {
@@ -335,14 +279,14 @@
   }
   .agentPassage {
     background: var(--soft);
-    border-radius: 12px;
-    padding: 12px;
+    border-radius: var(--radius-lg);
+    padding: var(--space-3);
   }
   .agentPassage strong {
     display: block;
-    font-size: 13px;
+    font-size: var(--text-sm);
     color: var(--wine);
-    margin: 8px 0;
+    margin: var(--space-2) 0;
   }
   .agentPassage blockquote {
     font:
@@ -350,17 +294,17 @@
       serif;
     max-height: 22vh;
     overflow: auto;
-    margin: 10px 0 16px;
+    margin: 10px 0 var(--space-4);
     white-space: pre-wrap;
   }
   .agentPassage > .flex {
-    gap: 4px;
+    gap: var(--space-1);
     flex-wrap: wrap;
   }
   .agentPassage > .flex button {
     background: var(--paper);
-    font-size: 12px;
-    padding: 8px;
+    font-size: var(--text-xs);
+    padding: var(--space-2);
   }
   .agentPassage > .flex button:first-child {
     background: var(--wine);
@@ -387,7 +331,7 @@
   .reviewChoices summary {
     cursor: pointer;
     color: var(--wine);
-    font-size: 13px;
+    font-size: var(--text-sm);
   }
   .reviewChoices p {
     white-space: pre-wrap;
@@ -416,7 +360,7 @@
     max-height: 24dvh;
     overflow: auto;
     display: grid;
-    gap: 8px;
+    gap: var(--space-2);
     padding: 3px;
   }
   .revisionChoice {
@@ -428,8 +372,8 @@
   .revisionChoice button {
     white-space: pre-wrap;
     overflow-wrap: anywhere;
-    padding: 8px 4px;
-    font-size: 13px;
+    padding: var(--space-2) var(--space-1);
+    font-size: var(--text-sm);
     line-height: 1.4;
     border: 1px solid var(--rule);
     font-weight: 400;
@@ -446,13 +390,13 @@
   }
 }
 @media screen and (min-width: 1360px) {
-  .desk:not(:has(.inspector, .explorer))[data-concentration="false"]
+  .desk:not(:has(.inspector))[data-concentration="false"]
     .studioAgent[data-side="true"][data-command="true"] {
     inset: 0 0 0 auto !important;
     max-height: none !important;
     border-radius: 0;
     box-shadow: none;
-    padding: 14px 8px;
+    padding: 14px var(--space-2);
     overflow: auto;
   }
   .studioAgent[data-side="true"][data-command="true"] .composer {
@@ -461,11 +405,11 @@
     padding: 6px;
   }
   .studioAgent[data-side="true"][data-command="true"] .revision > .between b {
-    font-size: 17px;
+    font-size: var(--text-xl);
   }
   .studioAgent[data-side="true"][data-command="true"] .reviewChoices {
     max-height: 37dvh;
-    margin-block: 12px;
+    margin-block: var(--space-3);
   }
   .studioAgent[data-side="true"][data-command="true"] .composer textarea {
     min-height: 110px;
@@ -493,7 +437,7 @@
   .studioAgent[data-reviewing="true"] .reviewChoices {
     grid-template-columns: 1fr 1fr;
     max-height: 16dvh;
-    gap: 4px;
+    gap: var(--space-1);
   }
   .studioAgent[data-reviewing="true"] .composer .end {
     flex-wrap: wrap;
@@ -505,7 +449,7 @@
     padding: 3px;
   }
   .studioAgent[data-reviewing="true"] .reviewChoices summary {
-    font-size: 12px;
+    font-size: var(--text-xs);
   }
   .studioAgent[data-reviewing="true"] .reviewChoices details:not([open]) {
     justify-self: start;
@@ -526,7 +470,7 @@
 }
 .sourcePassages summary,
 .citationOrigin {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--wine);
   cursor: pointer;
   overflow-wrap: anywhere;
@@ -536,12 +480,12 @@
   gap: 6px;
   padding: 10px;
   background: var(--soft);
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   min-width: 0;
 }
 .sourcePassages :is(select, input) {
   display: block;
-  font-size: 13px;
+  font-size: var(--text-sm);
   width: 100%;
   min-width: 0;
   margin-block: 6px;
