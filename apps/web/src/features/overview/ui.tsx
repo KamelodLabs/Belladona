@@ -9,6 +9,7 @@ import {
   useRetained,
 } from "@/shared/ui";
 import { useView } from "./view";
+import { redirect } from "./routes";
 import {
   useLayoutEffect,
   useRef,
@@ -93,7 +94,7 @@ export function A({
     <a
       ref={link}
       aria-current={active ? "page" : undefined}
-      href={to}
+      href={redirect(to)}
       className={className}
       onClick={(e) => {
         if (!e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {

@@ -2,6 +2,7 @@ import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
 import type { Mutation } from "../../contracts";
 import { apply, repository } from "./repository";
+import { legacy, redirect } from "./routes";
 import {
   seed,
   row,
@@ -30,6 +31,7 @@ type State = {
   };
   db: DB;
   path: string;
+  search: string;
   modal?: DialogState;
   panel?: { kind: string; id?: string; ids?: string[] };
   notice?: string;
@@ -50,6 +52,7 @@ const emit = (patch: Partial<State>) => {
 const code = (error: unknown) =>
   error instanceof Error && "code" in error ? error.code : "internal";
 async function load() {
+  settle();
   try {
     const items: Item[] = [];
     let cursor: string | undefined;
@@ -73,7 +76,7 @@ async function load() {
       previous.question?.resolve("");
       emit({
         db,
-        path: location.pathname,
+        ...at(),
         error: "",
         loadFailed: false,
         editorRevision: (previous.editorRevision || 0) + 1,
@@ -81,11 +84,11 @@ async function load() {
         modal: undefined,
       });
       toast("Se actualizó el editor por cambios en otra pestaña.");
-    } else emit({ db, path: location.pathname, error: "", loadFailed: false });
+    } else emit({ db, ...at(), error: "", loadFailed: false });
   } catch {
     emit({
       db: state?.db || seed(),
-      path: location.pathname,
+      ...at(),
       // With data already on screen the unsaved changes stay; otherwise nothing to show.
       loadFailed: !state || state.loadFailed,
       error:
@@ -118,9 +121,17 @@ export function inspect(kind: string, id?: string, ids?: string[]) {
 export function dismiss() {
   emit({ panel: undefined });
 }
+const at = () => ({ path: location.pathname, search: location.search });
+/** An old address becomes the new one before any screen reads it. */
+function settle() {
+  const url = location.pathname + location.search + location.hash;
+  const next = redirect(url);
+  if (next !== url) history.replaceState(history.state, "", next);
+}
 function back() {
+  settle();
   if (/^\/(login|p)(\/|$)/.test(location.pathname)) clearViews();
-  emit({ path: location.pathname, modal: undefined, panel: undefined });
+  emit({ ...at(), modal: undefined, panel: undefined });
 }
 export const useStateDB = () =>
   useSyncExternalStore(
@@ -129,8 +140,10 @@ export const useStateDB = () =>
     () => undefined,
   );
 export function useApp() {
-  const { db, path, modal, editorRevision } = useStateDB()!;
-  const [page = "assistant", id, tab, sub] = path.split("/").filter(Boolean);
+  const { db, path, search, modal, editorRevision } = useStateDB()!;
+  // The screens still read the names they were written with.
+  const screen = legacy(path + search);
+  const [page = "assistant", id, tab, sub] = screen.split("/").filter(Boolean);
   const get = (key?: string) => db.items.find((d) => d.id === key);
   const list = <K extends Kind>(k: K): ItemOf<K>[] =>
     db.items.filter((d): d is Item & ItemOf<K> => d.kind === k && !d.trash);
@@ -138,6 +151,7 @@ export function useApp() {
     db,
     editorRevision,
     path,
+    query: new URLSearchParams(search),
     modal,
     page,
     id,
@@ -150,7 +164,9 @@ export function useApp() {
   };
 }
 export function go(path: string) {
-  if (path !== location.pathname) history.pushState(null, "", path);
+  const next = redirect(path);
+  if (next !== location.pathname + location.search)
+    history.pushState(null, "", next);
   back();
   document.querySelector("main")?.scrollTo(0, 0);
 }

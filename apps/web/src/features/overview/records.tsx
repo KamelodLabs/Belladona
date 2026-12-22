@@ -475,18 +475,18 @@ export function Records() {
   );
 }
 function Detail({ d }: { d: Item }) {
-  const { tab = "summary", get, list, p } = useApp();
+  const { tab = "summary", get, list, p, query } = useApp();
   const client = d.kind === "client",
     base = "/cases/" + d.id;
   const tabs = [
     ["summary", "Resumen"],
     ["docs", "Documentos"],
-    ["chats", "Conversaciones"],
-    ["reviews", "Revisiones"],
-    ["tasks", "Agenda"],
+    ["work", "Trabajo"],
+    ["agenda", "Agenda"],
     ["activity", "Actividad"],
-    ["shared", "Compartidos"],
   ];
+  // Shared links are a header action, not a tab.
+  const sharing = query.get("share") === "1";
   const docs = list("doc").filter((x) => x.matter === d.id),
     tasks = list("task")
       .filter((x) => x.matter === d.id && x.status !== "Hecha")
@@ -503,7 +503,7 @@ function Detail({ d }: { d: Item }) {
             <Btn
               className="outline"
               disabled={p.role === "Lector"}
-              onClick={() => open("share", { matter: d.id })}
+              onClick={() => go(base + "/summary?share=1")}
             >
               <Share2 />
               Compartir
@@ -552,14 +552,14 @@ function Detail({ d }: { d: Item }) {
               {tabs.map(([key, label]) => (
                 <A
                   key={key}
-                  className={tab === key ? "active" : ""}
+                  className={!sharing && tab === key ? "active" : ""}
                   to={base + "/" + key}
                 >
                   {label}
                 </A>
               ))}
             </Tabs>
-            {tab === "summary" && (
+            {!sharing && tab === "summary" && (
               <div className="caseBrief">
                 <div>
                   <small>Cliente</small>
@@ -587,7 +587,7 @@ function Detail({ d }: { d: Item }) {
                 </div>
                 <div>
                   <small>Revisión del cliente</small>
-                  <A to={base + "/shared"}>
+                  <A to={base + "/summary?share=1"}>
                     {
                       list("delivery").filter(
                         (x) => x.matter === d.id && x.status === "Por revisar",
@@ -598,7 +598,7 @@ function Detail({ d }: { d: Item }) {
                 </div>
               </div>
             )}
-            {tab === "summary" && (
+            {!sharing && tab === "summary" && (
               <div className="columns">
                 <div className="stack">
                   <article>
@@ -669,25 +669,23 @@ function Detail({ d }: { d: Item }) {
               </div>
             )}
             {tab === "docs" && <Files matter={d.id} />}
-            {tab === "chats" && (
+            {tab === "work" && (
               <>
+                <h2>Conversaciones</h2>
                 <Btn onClick={() => inspect("ask", d.id)} className="primary">
                   Nueva conversación
                 </Btn>
                 <Rows items={list("chat").filter((x) => x.matter === d.id)} />
-              </>
-            )}
-            {tab === "reviews" && (
-              <>
+                <h2>Revisiones</h2>
                 <A to={"/reviews/new/" + d.id} className="primary">
                   Nueva revisión
                 </A>
                 <Rows items={list("review").filter((x) => x.matter === d.id)} />
               </>
             )}
-            {tab === "tasks" && <Calendar matter={d.id} />}
+            {tab === "agenda" && <Calendar matter={d.id} />}
             {tab === "activity" && <Activity id={d.id} />}
-            {tab === "shared" && <Shared matter={d.id} />}
+            {sharing && <Shared matter={d.id} />}
           </>
         )}
       </section>

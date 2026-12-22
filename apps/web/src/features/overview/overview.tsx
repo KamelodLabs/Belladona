@@ -56,6 +56,7 @@ import { Records, Library } from "./records";
 import { Tools } from "./tools";
 import { Portal } from "./sharing";
 import { Dialog } from "./forms";
+import { NotFound } from "./not-found";
 import { Calendar } from "./tasks";
 import { Access, Settings } from "./settings";
 const Studio = dynamic(() => import("./studio"), {
@@ -87,17 +88,7 @@ function Route() {
     tab &&
     (() => {
       if (page === "cases") {
-        if (
-          ![
-            "summary",
-            "docs",
-            "chats",
-            "reviews",
-            "tasks",
-            "activity",
-            "shared",
-          ].includes(tab)
-        )
+        if (!["summary", "docs", "work", "agenda", "activity"].includes(tab))
           return true;
         return (
           sub &&
@@ -130,64 +121,34 @@ function Route() {
             ? !/^[a-f0-9-]{36}$/i.test(tab)
             : nested?.kind !== "tool" || nested.trash)
         );
-      return true;
+      return page !== "settings";
     })();
+  const kinds: Record<string, string[]> = {
+    studio: ["doc", "case"],
+    clients: ["client"],
+    library: ["folder"],
+    cases: ["case"],
+    assistant: ["chat", "case"],
+    reviews: ["review"],
+    forms: ["form"],
+    templates: ["template"],
+    guides: ["guide"],
+    flows: ["flow"],
+  };
+  // One page for an unknown address, a deleted record and one this person may
+  // not open: the text never says which.
   if (
     invalidNested ||
-    path.split("/").length > 5 ||
+    path.split("/").length > 6 ||
     path.includes("//") ||
     (id && ["history", "calendar"].includes(page)) ||
-    (page === "compare" && id && (current?.kind !== "doc" || current.trash))
+    (page === "compare" && id && (current?.kind !== "doc" || current.trash)) ||
+    (id &&
+      kinds[page] &&
+      !(id === "new" && ["reviews", "assistant"].includes(page)) &&
+      (!current || current.trash || !kinds[page].includes(current.kind)))
   )
-    return (
-      <section>
-        <h1>Enlace incorrecto</h1>
-        <A to="/">Volver al inicio</A>
-      </section>
-    );
-  if (
-    id &&
-    current &&
-    ((page === "studio" && !["doc", "case"].includes(current.kind)) ||
-      (page === "clients" && current.kind !== "client") ||
-      (page === "library" && current.kind !== "folder") ||
-      (page === "cases" && current.kind !== "case") ||
-      (["forms", "templates", "tools", "guides", "flows", "reviews"].includes(
-        page,
-      ) &&
-        page !== current.kind + "s") ||
-      (page === "assistant" && !["chat", "case"].includes(current.kind)))
-  )
-    return (
-      <section>
-        <h1>Enlace incorrecto</h1>
-        <A to="/">Volver</A>
-      </section>
-    );
-  if (
-    id &&
-    (!current || current.trash) &&
-    !(id === "new" && ["reviews", "assistant"].includes(page)) &&
-    [
-      "assistant",
-      "reviews",
-      "library",
-      "clients",
-      "cases",
-      "studio",
-      "guides",
-      "templates",
-      "forms",
-      "tools",
-      "flows",
-    ].includes(page)
-  )
-    return (
-      <section>
-        <h1>Registro no disponible</h1>
-        <A to="/">Volver al inicio</A>
-      </section>
-    );
+    return <NotFound />;
   switch (page) {
     case "assistant":
       return <Assistant />;
@@ -222,12 +183,7 @@ function Route() {
         </>
       );
     default:
-      return (
-        <section>
-          <h1>Página no encontrada</h1>
-          <A to="/">Volver al inicio</A>
-        </section>
-      );
+      return <NotFound />;
   }
 }
 function ContextPanel() {
@@ -647,7 +603,7 @@ function Workspace() {
             />
           )}
           {deliveries.map((d) => (
-            <A key={d.id} to={"/cases/" + d.matter + "/shared"}>
+            <A key={d.id} to={"/cases/" + d.matter + "/summary?share=1"}>
               {d.name} · entrega
             </A>
           ))}
