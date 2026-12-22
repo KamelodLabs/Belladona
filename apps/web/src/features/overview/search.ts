@@ -43,6 +43,8 @@ export function search(db: DB, typed: string): Group[] {
   const has = (...parts: (string | undefined)[]) =>
     fold(parts.filter(Boolean).join(" ")).includes(key);
   const name = (id?: string) => live.find((d) => d.id === id)?.name;
+  const short = (id?: string) =>
+    live.find((d) => d.id === id)?.short ?? name(id);
 
   const matter = (d: Item): Result => ({
     id: d.id,
@@ -60,7 +62,7 @@ export function search(db: DB, typed: string): Group[] {
     label: d.name,
     href: "/studio/" + d.id,
     meta: ["Documento", version(d)].filter(Boolean).join(" · "),
-    detail: [name(d.matter), version(d) || "v1", d.status]
+    detail: [short(d.matter), version(d) || "v1", d.status]
       .filter(Boolean)
       .join(" · "),
   });

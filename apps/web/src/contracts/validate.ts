@@ -49,6 +49,7 @@ type Fields<T> = Record<Exclude<keyof T, keyof typeof base>, Spec>;
 
 const entities = {
   case: {
+    short: "string?",
     client: "string?",
     folio: "string?",
     tag: "string?",

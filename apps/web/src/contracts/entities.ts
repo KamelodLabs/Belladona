@@ -112,6 +112,8 @@ type Base<K extends string> = {
 };
 
 export type Matter = Base<"case"> & {
+  /** The name in a narrow line. */
+  short?: string;
   client?: string;
   folio?: string;
   /** Practice area. */

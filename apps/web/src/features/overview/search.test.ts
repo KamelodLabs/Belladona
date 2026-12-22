@@ -67,6 +67,26 @@ test("the phone detail of a document says its matter and version", () => {
   expect(found[0].detail).toBe("Arrendamiento Plaza Reforma · v1");
 });
 
+test("the phone detail of a document uses the short matter name", () => {
+  const found = search(
+    {
+      prefs: {},
+      items: [
+        {
+          id: "m",
+          kind: "case",
+          name: "Arrendamiento Plaza Reforma",
+          short: "Plaza Reforma",
+          at: 1,
+        },
+        { id: "d", kind: "doc", name: "Addendum", matter: "m", at: 2 },
+      ],
+    },
+    "addendum",
+  );
+  expect(found[0].results[0].detail).toBe("Plaza Reforma · v1");
+});
+
 test("the phone detail of a review counts its documents", () => {
   const review = row("review", "Portafolio", { id: "r1", ids: ["d1", "d2"] });
   const found = search({ ...db, items: [review] }, "Portafolio");
