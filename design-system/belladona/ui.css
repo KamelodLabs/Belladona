@@ -1042,3 +1042,334 @@
     padding-inline: 16px;
   }
 }
+
+/* Status chip, document status, tag, avatar, counter ---------------------- */
+:root :is(.ui-status, .ui-doc-status) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  block-size: 22px;
+  min-block-size: 22px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-unverified-bg);
+  color: var(--c-unverified);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+:root :is(.ui-status, .ui-counter span) svg {
+  inline-size: 13px;
+  block-size: 13px;
+}
+
+:root .ui-status[data-status="verified"] {
+  background: var(--c-verified-bg);
+  color: var(--c-verified);
+}
+
+:root .ui-status[data-status="review"] {
+  background: var(--c-review-bg);
+  color: var(--c-review);
+}
+
+:root .ui-status[data-status="issue"] {
+  background: var(--c-issue-bg);
+  color: var(--c-issue);
+}
+
+:root .ui-status[data-status="info"] {
+  background: var(--c-info-bg);
+  color: var(--c-info);
+}
+
+:root .ui-status[data-status="no-source"] {
+  border: 1px dashed var(--c-ink-3);
+  background: var(--c-surface);
+  color: var(--c-ink-2);
+}
+
+:root .ui-doc-status {
+  padding: 0 7px;
+  border: 1px solid transparent;
+  color: var(--c-ink-2);
+}
+
+:root .ui-doc-status svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+:root .ui-doc-status[data-status="review"] {
+  background: var(--c-info-bg);
+  color: var(--c-info);
+}
+
+:root .ui-doc-status:is([data-status="final"], [data-status="shared"]) {
+  border-color: var(--c-border);
+  background: none;
+  color: var(--c-ink);
+}
+
+:root .ui-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  block-size: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-tag);
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+:root .ui-tag[data-info] {
+  border-color: var(--c-info);
+  color: var(--c-info);
+}
+
+:root .ui-avatar {
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-size: var(--fs-11);
+  font-weight: 600;
+}
+
+:root .ui-avatar[data-large] {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+.ui-avatars {
+  display: inline-flex;
+  gap: 4px;
+}
+
+:root .ui-counter {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  inline-size: 160px;
+  block-size: 72px;
+  padding: 11px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  color: var(--c-ink-2);
+  text-align: start;
+}
+
+:root .ui-counter b {
+  color: var(--c-ink);
+  font-size: var(--fs-22);
+  font-weight: 600;
+  line-height: 28px;
+}
+
+:root .ui-counter span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+:root .ui-counter[data-status="verified"] span {
+  color: var(--c-verified);
+}
+
+:root .ui-counter[data-status="review"] span {
+  color: var(--c-review);
+}
+
+:root .ui-counter[data-status="issue"] span {
+  color: var(--c-issue);
+}
+
+/* The inset line adds the second pixel without moving the content. */
+:root .ui-counter[aria-pressed="true"] {
+  border-color: var(--c-accent);
+  background: var(--c-surface);
+  box-shadow: inset 0 0 0 1px var(--c-accent);
+}
+
+/* Field rows -------------------------------------------------------------- */
+:root .ui-fields {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .ui-fields dt {
+  color: var(--c-ink-2);
+}
+
+:root .ui-fields dd {
+  margin: 0;
+}
+
+/* Table ------------------------------------------------------------------- */
+:root .ui-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: var(--fs-13);
+  line-height: 18px;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The frames use a 12px gap between columns: 6px on each side. */
+:root .ui-table :is(th, td) {
+  block-size: 40px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-block-end: 1px solid var(--c-hairline);
+  background: none;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ui-table :is(th, td):first-child {
+  padding-inline-start: 12px;
+}
+
+:root .ui-table :is(th, td):last-child {
+  padding-inline-end: 12px;
+}
+
+:root .ui-table th {
+  block-size: 33px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+:root .ui-table td[data-secondary] {
+  color: var(--c-ink-2);
+}
+
+:root .ui-table td[data-numeric] {
+  text-align: end;
+}
+
+/* The checkbox sits on the middle line of its row. */
+:root .ui-table .ui-choice {
+  display: flex;
+}
+
+.ui-cell-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+:root .ui-table tbody tr {
+  background: none;
+}
+
+@media (hover: hover) {
+  :root
+    .ui-table
+    tbody
+    tr:is(:hover, [data-state="hover"]):not([data-disabled]) {
+    background: var(--c-hover);
+  }
+}
+
+:root .ui-table tbody tr[aria-selected="true"] {
+  background: var(--c-accent-tint);
+}
+
+:root .ui-table tbody tr:is(:focus-visible, [data-state="focus"]) {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+:root .ui-table tbody tr[data-disabled] {
+  opacity: 0.4;
+}
+
+:root .ui-skeleton-row td span {
+  display: block;
+  max-inline-size: 100%;
+  block-size: 10px;
+  border-radius: var(--r-tag);
+  background: var(--c-hover);
+}
+
+:root .ui-skeleton-row td:first-child span {
+  block-size: 16px;
+}
+
+/* Empty state and progress ------------------------------------------------ */
+:root .empty.ui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 0;
+  padding: 32px 24px;
+  color: var(--c-ink);
+  text-align: center;
+}
+
+:root .ui-empty > svg {
+  inline-size: 24px;
+  block-size: 24px;
+  color: var(--c-ink-2);
+}
+
+:root .ui-empty > b {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+:root .ui-empty > p {
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .ui-empty > :is(button, a) {
+  margin-block-start: 0;
+}
+
+:root .ui-progress {
+  inline-size: 100%;
+  block-size: 4px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--c-hairline);
+}
+
+:root .ui-progress span {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+}

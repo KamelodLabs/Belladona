@@ -5,6 +5,7 @@ import {
   Tabs,
   Modal as ModalBase,
   Toast as ToastBase,
+  EmptyState,
   useRetained,
 } from "@/shared/ui";
 import { useView } from "./view";
@@ -234,20 +235,19 @@ export function Empty({
   action?: ReactNode;
   children?: ReactNode;
 }) {
-  const none = emptyVariant(filtered) === "no-results";
+  const variant = emptyVariant(filtered);
+  const none = variant === "no-results";
   return (
-    <div className="empty" data-variant={none ? "no-results" : "first-run"}>
-      {none ? <Search aria-hidden="true" /> : <Folder aria-hidden="true" />}
-      <b>
-        {title ||
-          children ||
-          (none ? "Sin resultados" : "Aún no hay nada aquí")}
-      </b>
-      {(hint || none) && (
-        <p>{hint || "Prueba con otra búsqueda o quita los filtros."}</p>
-      )}
-      {action}
-    </div>
+    <EmptyState
+      icon={none ? Search : Folder}
+      variant={variant}
+      action={action}
+      title={
+        title || children || (none ? "Sin resultados" : "Aún no hay nada aquí")
+      }
+    >
+      {hint || (none && "Prueba con otra búsqueda o quita los filtros.")}
+    </EmptyState>
   );
 }
 export function Rows({

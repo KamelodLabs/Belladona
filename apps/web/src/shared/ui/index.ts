@@ -7,3 +7,5 @@ export * from "./layers";
 export * from "./toast";
 export * from "./tooltip";
 export * from "./dialog";
+export * from "./data";
+export * from "./marks";
