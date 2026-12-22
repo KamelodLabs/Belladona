@@ -14,6 +14,7 @@ export function SourcePopover({
   reviewer,
   onOpen,
   checks = true,
+  found,
 }: {
   citation: Citation;
   name: string;
@@ -23,6 +24,8 @@ export function SourcePopover({
   reviewer?: Reviewer;
   onOpen: () => void;
   checks?: boolean;
+  /** False when the quote is not in the cited text. */
+  found?: boolean;
 }) {
   const authority = citation.source.type === "authority";
   const context = contextOf(citation, text);
@@ -54,8 +57,12 @@ export function SourcePopover({
           <MachineChecks checks={citation.checks} authority={authority} />
           <div className="sourceReview">
             <span>Tu revisión</span>
-            <HumanChip citation={citation} reviewer={reviewer} />
-            <VerifyButton citation={citation} reviewer={reviewer} />
+            <HumanChip found={found} citation={citation} reviewer={reviewer} />
+            <VerifyButton
+              found={found}
+              citation={citation}
+              reviewer={reviewer}
+            />
           </div>
         </>
       )}

@@ -147,8 +147,16 @@ export function SourceReader({
         />
         {citation && (
           <>
-            <HumanChip citation={citation} reviewer={reviewer} />
-            <VerifyButton citation={citation} reviewer={reviewer} />
+            <HumanChip
+              found={source.found}
+              citation={citation}
+              reviewer={reviewer}
+            />
+            <VerifyButton
+              found={source.found}
+              citation={citation}
+              reviewer={reviewer}
+            />
           </>
         )}
       </nav>
@@ -212,7 +220,13 @@ export function SourceReader({
           </Button>
           <div>
             <b>{count}</b>
-            {citation && <HumanChip citation={citation} reviewer={reviewer} />}
+            {citation && (
+              <HumanChip
+                found={source.found}
+                citation={citation}
+                reviewer={reviewer}
+              />
+            )}
           </div>
           <Button
             aria-label="Cita siguiente"
@@ -232,6 +246,7 @@ export function SourceReader({
               Hay un problema
             </Button>
             <VerifyButton
+              found={source.found}
               citation={citation}
               reviewer={reviewer}
               size="large"

@@ -23,9 +23,21 @@ export const failedCheck = ({ checks }: Citation) =>
 export const hasSource = (c: Citation) =>
   c.checks.origin.result !== "failed" && c.location !== "purged";
 
+/** Only a passage that is there to be read can be verified. */
+const readable = (c: Citation, found: boolean) =>
+  found && c.location === "located" && hasSource(c);
+
+/** Re-checked on saving: no path stores `verified` over a missing passage. */
+export const accepts = (
+  citation: Citation,
+  human: HumanState,
+  found: boolean,
+) => human.state !== "verified" || readable(citation, found);
+
 /**
  * The new human state, or `undefined` when the change is not allowed: the actor
- * is not a person, there is no source, or a check failed and no note says why.
+ * is not a person, the passage was not found, or a check failed and no note
+ * says why.
  */
 export function review(
   citation: Citation | undefined,
@@ -33,12 +45,13 @@ export function review(
   actor: Actor,
   at: number,
   note?: string,
+  found = true,
 ): HumanState | undefined {
   if (!citation || actor.type !== "member") return undefined;
   if (state === "unverified") return unverified;
   if (
     state === "verified" &&
-    (!hasSource(citation) || (failedCheck(citation) && !note?.trim()))
+    (!readable(citation, found) || (failedCheck(citation) && !note?.trim()))
   )
     return undefined;
   return { state, by: actor.id, at, ...(note && { note }) };

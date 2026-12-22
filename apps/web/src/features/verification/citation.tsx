@@ -10,6 +10,7 @@ export type SourceView = {
   /** Number of the cited version of a document. */
   label: number;
   text?: string;
+  found?: boolean;
 };
 
 /** Beside the answer column when it fits, otherwise under or over the chip. */
@@ -151,6 +152,7 @@ export function CitationChip({
           data-authority={authority || undefined}
         >
           <SourcePopover
+            found={source.found}
             citation={citation}
             name={source.name}
             text={source.text}

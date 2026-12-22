@@ -33,21 +33,32 @@ export function change(
   citation: Citation,
   state: HumanState["state"],
   { by, onReview }: Reviewer,
+  found = true,
 ) {
-  const human = review(citation, state, { type: "member", id: by }, Date.now());
+  const actor = { type: "member", id: by } as const;
+  const human = review(citation, state, actor, Date.now(), undefined, found);
   if (human) onReview(citation, human);
 }
 
-export const canVerify = (citation: Citation, by: string) =>
-  !!review(citation, "verified", { type: "member", id: by }, 0);
+export const canVerify = (citation: Citation, { by }: Reviewer, found = true) =>
+  !!review(
+    citation,
+    "verified",
+    { type: "member", id: by },
+    0,
+    undefined,
+    found,
+  );
 
 /** The person's state as a chip; where it can change, the chip is a menu. */
 export function HumanChip({
   citation,
   reviewer,
+  found,
 }: {
   citation: Citation;
   reviewer?: Reviewer;
+  found?: boolean;
 }) {
   const { state } = citation.human;
   const status = states.find(([s]) => s === state)![1];
@@ -65,8 +76,10 @@ export function HumanChip({
           key={value}
           selection="radio"
           checked={value === state}
-          disabled={value === "verified" && !canVerify(citation, reviewer.by)}
-          onClick={() => change(citation, value, reviewer)}
+          disabled={
+            value === "verified" && !canVerify(citation, reviewer, found)
+          }
+          onClick={() => change(citation, value, reviewer, found)}
         >
           {label}
         </MenuItem>
@@ -81,16 +94,18 @@ export function VerifyButton({
   reviewer,
   size = "compact",
   variant,
+  found,
 }: {
   citation: Citation;
   reviewer?: Reviewer;
   size?: "compact" | "large";
   variant?: "primary";
+  found?: boolean;
 }) {
   if (
     !reviewer ||
     citation.human.state === "verified" ||
-    !canVerify(citation, reviewer.by)
+    !canVerify(citation, reviewer, found)
   )
     return null;
   return (
@@ -98,7 +113,7 @@ export function VerifyButton({
       size={size}
       variant={variant}
       icon={Check}
-      onClick={() => change(citation, "verified", reviewer)}
+      onClick={() => change(citation, "verified", reviewer, found)}
     >
       Marcar verificada
     </Button>

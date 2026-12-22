@@ -44,6 +44,7 @@ import { applyEdit, contextOf } from "./edits";
 import { useStickToBottom } from "./stick";
 import { AgentTurn, IconAction, type ProposalView } from "./agent-view";
 import {
+  accepts,
   SourceReader,
   type PanelSource,
   type Reviewer,
@@ -1097,10 +1098,24 @@ export function Chat({
       (doc ? versionOf(doc, c.source.version).text : "")
     );
   }
+  /** Whether the quote is where the citation says: on its page, verbatim. */
+  function foundIn(c: StoredCitation, text: string) {
+    const pages = text.split("\f");
+    const page = c.source.type === "document" ? c.source.page : undefined;
+    return (
+      c.checks.verbatim.result === "passed" &&
+      verifyQuote((page && pages[page - 1]) || text, c.quote ?? "").verified
+    );
+  }
   function sourceView(m: Message, c: StoredCitation): SourceView {
     const text = textOf(m, c);
     if (c.source.type === "authority")
-      return { name: c.source.title, label: 1, text };
+      return {
+        name: c.source.title,
+        label: 1,
+        text,
+        found: foundIn(c, text),
+      };
     const doc = get(c.source.docId);
     if (!doc) return { name: "Documento no disponible", label: 1, text };
     const exact = m.source === c.source.docId && m.revision !== undefined;
@@ -1108,6 +1123,7 @@ export function Chat({
       name: doc.name,
       label: exact ? m.revision! + 1 : versionOf(doc, c.source.version).label,
       text,
+      found: foundIn(c, text),
     };
   }
   function panelOf(m: Message, c: StoredCitation): PanelSource {
@@ -1123,7 +1139,7 @@ export function Chat({
       label: view.label,
       text,
       pages: pages.length > 1 ? pages.length : undefined,
-      found: c.checks.verbatim.result === "passed" && found.verified,
+      found: foundIn(c, view.text!),
       quote: found.range
         ? text.slice(found.range.from, found.range.to)
         : (c.quote ?? ""),
@@ -1153,7 +1169,12 @@ export function Chat({
     return {
       by: p.name,
       onReview: (citation, human) =>
-        save(
+        accepts(
+          citation,
+          human,
+          sourceView(m, citation as StoredCitation).found!,
+        ) &&
+        void save(
           {
             ...current,
             messages: (current.messages ?? []).map((x) =>
