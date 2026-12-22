@@ -6,16 +6,8 @@ import { resolveTheme, themeKey } from "./theme";
 import { Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
-import {
-  inspect,
-  dismiss,
-  visit,
-  useStateDB,
-  useApp,
-  open,
-  retry,
-} from "./store";
-import { Modal, A, Btn, Header, Results, Rows, Question, Toast } from "./ui";
+import { inspect, dismiss, visit, useStateDB, useApp, retry } from "./store";
+import { Modal, Btn, Header, Results, Rows, Question, Toast } from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
 import { Records, Library } from "./records";
 import { Tools } from "./tools";

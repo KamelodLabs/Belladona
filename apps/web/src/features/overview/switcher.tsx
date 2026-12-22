@@ -39,6 +39,8 @@ export function WorkspaceSwitcher() {
           onClick={() => {
             if (firm.id === current) return;
             switchWorkspace(firm.id);
+            // A full load on purpose: no cache of the previous firm may survive.
+            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
             location.assign("/");
           }}
         >

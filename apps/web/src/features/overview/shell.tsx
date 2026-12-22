@@ -55,7 +55,7 @@ function follow(e: MouseEvent<HTMLElement>) {
 }
 
 function Sidebar() {
-  const { p, list, path } = useApp();
+  const { list, path } = useApp();
   const current = destination(path)?.href;
   const recent = list("case")
     .toSorted((a, b) => b.at - a.at)

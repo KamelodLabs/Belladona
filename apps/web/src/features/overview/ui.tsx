@@ -23,7 +23,6 @@ import {
 } from "react";
 import {
   ArrowUpRight,
-  ChevronRight,
   FileText,
   Folder,
   Scale,
