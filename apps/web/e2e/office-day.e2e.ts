@@ -55,7 +55,11 @@ for (const width of [390, 1440]) {
       await expect(page.locator(".messages")).toContainText("30 días");
       await page.locator(".messages .source").first().click();
       await expect(page.locator("mark").first()).toContainText(/renovación/i);
+      // Esc closes only the top layer: first the source, then the consultation.
       await page.keyboard.press("Escape");
+      await expect(page.locator("mark")).toHaveCount(0);
+      await page.keyboard.press("Escape");
+      await expect(page.locator("dialog")).toHaveCount(0);
       await expect(page).toHaveURL(/cases\/exp0$/);
       const contract = desk.getByRole("button", {
         name: /Contrato de suministro.docx/,

@@ -29,11 +29,18 @@ export function inspector(page: Page) {
   return page.getByRole("complementary", { name: "Panel del documento" });
 }
 
+// A toast sits over the top of the panel for at least ten seconds (design).
+export async function dismissToast(page: Page) {
+  const close = page.getByRole("button", { name: "Cerrar aviso" });
+  if (await close.isVisible()) await close.click();
+}
+
 export async function openPanel(page: Page, tab: string) {
   const panel = inspector(page);
   if (!(await panel.isVisible()))
     await page.getByRole("button", { name: "Panel del documento" }).click();
   await expect(panel).toBeVisible();
+  await dismissToast(page);
   // The comments tab carries its count as a badge in its name.
   await panel
     .getByRole("tab", { name: new RegExp(`^${tab}( \\d+)?$`) })

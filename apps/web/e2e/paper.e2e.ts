@@ -2,11 +2,12 @@ import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { test, expect, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { openPanel, saveWord } from "./studio";
+import { openPanel, saveWord, dismissToast } from "./studio";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 async function settings(page: Page) {
+  await dismissToast(page);
   const close = button(page, "Cerrar panel");
   if (await close.isVisible()) await close.click();
   await button(page, "Archivo").click();

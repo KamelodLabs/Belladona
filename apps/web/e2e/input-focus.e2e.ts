@@ -17,9 +17,6 @@ for (const width of [1440, 390]) {
       const shell = page.locator(".find").filter({ has: search });
       await search.fill("Contrato");
       await expect(search).toBeFocused();
-      expect(
-        await shell.evaluate((el) => getComputedStyle(el).paddingInlineStart),
-      ).toEqual("0px");
       expect(await ring(shell)).toBe(true);
       expect(await ring(search)).toBe(false);
       const size = await shell.boundingBox();

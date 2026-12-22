@@ -96,11 +96,20 @@ export function Modal({
   exit: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
-  const unsaved = useRef(false);
+  // Fields typed into. A sent composer is empty again and a saved form is
+  // gone from the DOM: neither has anything left to lose.
+  const typed = useRef(new Set<HTMLInputElement>());
   const [asking, ask] = useState(false);
   const leaveBy = (how: Exit) => {
     const layer = matchMedia("(max-width: 768px)").matches ? "sheet" : "dialog";
-    if (onLayerExit(layer, how, unsaved.current) === "confirm") ask(true);
+    if (
+      onLayerExit(
+        layer,
+        how,
+        [...typed.current].some((f) => f.isConnected && f.value !== ""),
+      ) === "confirm"
+    )
+      ask(true);
     else exit();
   };
   useLayoutEffect(() => {
@@ -159,7 +168,8 @@ export function Modal({
         if (e.target === ref.current) leaveBy("outside");
       }}
       onInput={(e) => {
-        if ((e.target as Element).closest("form")) unsaved.current = true;
+        const field = e.target as HTMLInputElement;
+        if (field.closest("form")) typed.current.add(field);
       }}
     >
       {!drawer && (

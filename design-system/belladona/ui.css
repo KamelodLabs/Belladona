@@ -272,8 +272,8 @@
 :root .ui-field-box:is(:focus-visible, [data-state="focus"]),
 :root .ui-search:is(:has(input:focus-visible), [data-state="focus"]) {
   border-color: var(--c-accent);
-  outline: none;
-  box-shadow: inset 0 0 0 1px var(--c-accent);
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
 }
 
 :root .ui-field-box[aria-invalid="true"]:not(:focus-visible) {
