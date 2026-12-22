@@ -25,7 +25,17 @@ import {
   toast,
 } from "./store";
 import { lines, row, fold, type Kind, type Item } from "./model";
-import { Header, A, Btn, Edit, Empty, Rows, Find, Picker, Tabs } from "./ui";
+import {
+  Header,
+  A,
+  Btn,
+  Edit,
+  Empty,
+  Rows,
+  Find,
+  Picker,
+  FirmTabs,
+} from "./ui";
 import { FirstRun } from "./review-empty";
 import { GuidePositions } from "./guide-positions";
 const kinds: Record<string, [Kind, string]> = {
@@ -85,17 +95,11 @@ export function Tools() {
           <Tool d={current} />
         ) : (
           <>
-            <Tabs>
-              {Object.entries(kinds).map(([key, [, label]]) => (
-                <A
-                  key={key}
-                  className={page === key ? "active" : ""}
-                  to={"/" + key}
-                >
-                  {label}
-                </A>
-              ))}
-            </Tabs>
+            <FirmTabs />
+            {kind === "template" && (
+              <A to="/firm/templates?view=forms">Cuestionarios</A>
+            )}
+            {kind === "form" && <A to="/firm/templates">Plantillas</A>}
             {first ? (
               <FirstRun
                 title="Crea tu primera guía"

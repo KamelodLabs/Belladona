@@ -303,14 +303,17 @@ const banners = { info: Info, warning: TriangleAlert, readonly: Lock };
 
 export function Banner({
   tone = "info",
+  icon,
   action,
   children,
 }: {
   tone?: keyof typeof banners;
+  /** Says the subject when the icon of the tone does not. */
+  icon?: typeof Info;
   action?: { label: string; run: () => void };
   children: ReactNode;
 }) {
-  const Icon = banners[tone];
+  const Icon = icon ?? banners[tone];
   return (
     <div className="ui-banner" data-tone={tone} role="status">
       <Icon aria-hidden="true" />

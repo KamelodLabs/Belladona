@@ -11,7 +11,7 @@ import {
   askText,
 } from "./store";
 import { row, fold, dataKey } from "./model";
-import { A, Btn, Field, Header, Edit, Find } from "./ui";
+import { A, Btn, Field, Header, Edit, Find, FirmTabs } from "./ui";
 import { Activity } from "./records";
 const sections: Record<string, [string, ...[string, string, string?][]]> = {
   account: [
@@ -87,6 +87,7 @@ export function Settings() {
       <Header title="Configuración">
         <Btn onClick={() => go("/login")}>Salir de la demo</Btn>
       </Header>
+      <FirmTabs />
       <section className="settings">
         <nav className="stack">
           <Find value={q} set={set} />

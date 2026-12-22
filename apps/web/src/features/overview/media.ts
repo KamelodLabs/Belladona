@@ -11,3 +11,19 @@ export function useMedia(query: string) {
     () => false,
   );
 }
+
+/** True while the browser has a connection. */
+export function useOnline() {
+  return useSyncExternalStore(
+    (changed) => {
+      window.addEventListener("online", changed);
+      window.addEventListener("offline", changed);
+      return () => {
+        window.removeEventListener("online", changed);
+        window.removeEventListener("offline", changed);
+      };
+    },
+    () => navigator.onLine,
+    () => true,
+  );
+}

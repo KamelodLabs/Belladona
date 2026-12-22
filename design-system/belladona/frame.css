@@ -1133,3 +1133,31 @@
   outline: 2px solid var(--c-accent);
   outline-offset: -2px;
 }
+
+/* Offline (frame Zag29) ------------------------------------------------- */
+:root .appOffline .ui-banner {
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 6px 24px;
+  border-radius: 0;
+  letter-spacing: normal;
+}
+
+:root .appOffline .ui-banner p {
+  flex: 1;
+}
+
+:root .appOffline .ui-banner .ui-btn.ui-compact {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--c-ink);
+}
+
+:root main > .ui-tabs {
+  margin: 32px 32px 0;
+}
+
+:root main > section.stack > .ui-tabs:first-child {
+  margin: -14px -14px 0;
+}

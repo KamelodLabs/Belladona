@@ -1,4 +1,4 @@
-import { History, Menu as MenuIcon, Search } from "lucide-react";
+import { History, Menu as MenuIcon, Search, WifiOff } from "lucide-react";
 import {
   useCallback,
   useEffect,
@@ -9,6 +9,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  Banner,
   CollapsedRail,
   IconButton,
   KeyHint,
@@ -21,11 +22,11 @@ import { Bandeja, InboxPage, useInbox } from "./bandeja";
 import { newConversation, newDeadline, uploadDocuments } from "./commands";
 import { globalKey, keyLabel } from "./keys";
 import { destination, destinations } from "./nav";
-import { useMedia } from "./media";
+import { useMedia, useOnline } from "./media";
 import { Palette, SearchPage } from "./palette";
 import { Slots } from "./slots";
 import { WorkspaceSwitcher } from "./switcher";
-import { go, useApp } from "./store";
+import { go, useApp, toast } from "./store";
 
 /** Arrows, Home and End move through the destinations. */
 function move(e: KeyboardEvent<HTMLElement>) {
@@ -101,6 +102,7 @@ export function Shell({
   const narrow = useMedia("(max-width: 1279px)");
   const pending = useInbox().length;
   const viewer = p.role === "Lector";
+  const online = useOnline();
   const current = destination(path);
   const parts = path.split("/").filter(Boolean);
   // A table review keeps the whole width for its columns.
@@ -244,6 +246,24 @@ export function Shell({
               </button>
               <Bandeja />
             </header>
+          )}
+          {!online && !writing && page !== "search" && (
+            <div className="appOffline">
+              <Banner
+                tone="warning"
+                icon={WifiOff}
+                action={{
+                  label: "Reintentar conexión",
+                  run: () => {
+                    window.dispatchEvent(new Event("online"));
+                    if (!navigator.onLine) toast("Sigue sin conexión.");
+                  },
+                }}
+              >
+                Sin conexión. Puedes leer lo que ya abriste; los cambios se
+                guardan en este equipo y se envían al reconectar.
+              </Banner>
+            </div>
           )}
           {page === "search" ? (
             <SearchPage close={() => show()} />
