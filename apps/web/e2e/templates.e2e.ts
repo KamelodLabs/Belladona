@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync } from "fflate";
+import { openPanel } from "./studio";
 
 test("plantilla reutilizable, borradores separados y exportación con valores finales", async ({
   page,
@@ -57,10 +58,10 @@ test("plantilla reutilizable, borradores separados y exportación con valores fi
   await expect(editor).toContainText("Elena Morales");
   await expect(editor).not.toContainText("Constructora");
   await expect(editor).toContainText("$444.00");
-  for (const format of ["Texto", "Word (.docx)"]) {
-    await page.getByRole("button", { name: "Descargar", exact: true }).click();
-    if (format === "Texto")
-      await page.locator(".editorMenu:popover-open summary").click();
+  for (const format of ["Texto", "Guardar en Word"]) {
+    const panel = await openPanel(page, "Entrega");
+    if (format === "Texto" && !(await panel.locator("details[open]").count()))
+      await panel.locator("details summary").click();
     const downloaded = page.waitForEvent("download");
     await page.getByRole("button", { name: format, exact: true }).click();
     const data = await readFile(await (await downloaded).path());
@@ -84,18 +85,14 @@ test("los campos pendientes permiten guardar JSON pero no emitir el documento", 
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /RFC del cliente/ }).click();
-  await page.getByRole("button", { name: "Descargar", exact: true }).click();
+  const panel = await openPanel(page, "Entrega");
   await expect(page.getByRole("button", { name: /JSON/ })).toHaveCount(0);
-  await page.locator(".editorMenu:popover-open summary").click();
-  for (const name of [
-    "Texto",
-    "Word (.docx)",
-    "Imprimir o guardar PDF",
-    "Compartir",
-  ])
+  await panel.locator("details summary").click();
+  for (const name of ["Texto", "Guardar en Word", "Imprimir / PDF"])
     await expect(
-      page.getByRole("button", { name, exact: true }),
+      panel.getByRole("button", { name, exact: true }),
     ).toBeDisabled();
+  await expect(page.getByLabel("Compartir", { exact: true })).toBeDisabled();
   await expect(
     page.getByRole("button", { name: "Copia editable (.json)" }),
   ).toBeEnabled();

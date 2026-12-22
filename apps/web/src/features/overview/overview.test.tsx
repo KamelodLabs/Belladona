@@ -92,14 +92,17 @@ test("la consulta usa la cláusula correcta incluso con flexión verbal", () => 
 });
 
 test("copiar al crear expediente excluye notas, historial y referencias del asunto anterior", () => {
-  const d = row("doc", "Contrato", {
-    matter: "anterior",
-    text: "Contenido",
-    parent: "carpeta",
-    file: "original",
-    refs: ["interno"],
-    notes: [{ quote: "a", body: "Privado", from: 0, to: 1 }],
-  });
+  const d = Object.assign(
+    row("doc", "Contrato", {
+      matter: "anterior",
+      text: "Contenido",
+      parent: "carpeta",
+      file: "original",
+      notes: [{ quote: "a", body: "Privado", from: 0, to: 1 }],
+    }),
+    // A field older payloads may carry and the contract no longer declares.
+    { refs: ["interno"] },
+  );
   d.versions = [snapshot(d, "Interno")];
   const copy = caseCopy(d, "nuevo");
   expect(copy.id).not.toBe(d.id);

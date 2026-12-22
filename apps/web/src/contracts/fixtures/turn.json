@@ -1,0 +1,138 @@
+[
+  {
+    "seq": 1,
+    "turnId": "turn0",
+    "type": "turn_start",
+    "chatId": "chat0",
+    "question": "¿Cómo se renueva el suministro?"
+  },
+  {
+    "seq": 2,
+    "turnId": "turn0",
+    "type": "step_start",
+    "stepId": "s1",
+    "kind": "search",
+    "label": "Buscar cláusulas de renovación"
+  },
+  {
+    "seq": 3,
+    "turnId": "turn0",
+    "type": "step_done",
+    "stepId": "s1",
+    "ok": true,
+    "detail": "2 documentos"
+  },
+  {
+    "seq": 4,
+    "turnId": "turn0",
+    "type": "step_start",
+    "stepId": "s2",
+    "kind": "read",
+    "label": "Leer Contrato de suministro.docx"
+  },
+  {
+    "seq": 5,
+    "turnId": "turn0",
+    "type": "step_done",
+    "stepId": "s2",
+    "ok": true
+  },
+  {
+    "seq": 6,
+    "turnId": "turn0",
+    "type": "step_start",
+    "stepId": "s3",
+    "kind": "tool",
+    "label": "Consultar agenda"
+  },
+  {
+    "seq": 7,
+    "turnId": "turn0",
+    "type": "step_done",
+    "stepId": "s3",
+    "ok": false,
+    "detail": "Sin vencimientos"
+  },
+  {
+    "seq": 8,
+    "turnId": "turn0",
+    "type": "step_start",
+    "stepId": "s4",
+    "kind": "reasoning",
+    "label": "Contrastar plazos"
+  },
+  {
+    "seq": 9,
+    "turnId": "turn0",
+    "type": "step_done",
+    "stepId": "s4",
+    "ok": true
+  },
+  {
+    "seq": 10,
+    "turnId": "turn0",
+    "type": "content_delta",
+    "text": "La renovación es automática"
+  },
+  {
+    "seq": 11,
+    "turnId": "turn0",
+    "type": "content_delta",
+    "text": " salvo aviso por escrito con 30 días de anticipación."
+  },
+  {
+    "seq": 12,
+    "turnId": "turn0",
+    "type": "citation",
+    "citationId": "c1",
+    "docId": "doc0",
+    "version": 1767261600000,
+    "quote": "La renovación será automática salvo aviso por escrito con 30 días de anticipación.",
+    "verified": true,
+    "range": { "from": 43, "to": 124 }
+  },
+  {
+    "seq": 13,
+    "turnId": "turn0",
+    "type": "citation",
+    "citationId": "c2",
+    "docId": "annex",
+    "version": 1767261600000,
+    "quote": "Renovación por convenio escrito.",
+    "verified": false
+  },
+  {
+    "seq": 14,
+    "turnId": "turn0",
+    "type": "edit_proposal",
+    "proposalId": "p1",
+    "docId": "doc0",
+    "before": "30 días de anticipación",
+    "after": "60 días de anticipación",
+    "rationale": "La guía del despacho pide un aviso de 60 días."
+  },
+  {
+    "seq": 15,
+    "turnId": "turn0",
+    "type": "ask_input",
+    "inputId": "i1",
+    "prompt": "¿Aplico el cambio al contrato?",
+    "choices": ["Aplicar", "Descartar"]
+  },
+  {
+    "seq": 16,
+    "turnId": "turn0",
+    "type": "error",
+    "error": {
+      "code": "unavailable",
+      "message": "El modelo no respondió a tiempo.",
+      "requestId": "req_01JGZ3M8Q3"
+    }
+  },
+  {
+    "seq": 17,
+    "turnId": "turn0",
+    "type": "turn_done",
+    "reason": "awaiting_input"
+  }
+]

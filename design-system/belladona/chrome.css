@@ -1,0 +1,828 @@
+/* ==========================================================================
+   Galeeuz · Application chrome
+   The sidebar, translucent bars, mobile navigation and board surfaces of the
+   product shell. Generic controls, fields, tables and overlays live in
+   Kamelod (design-system/kamelod/components.css); this file only composes
+   them into the Galeeuz layout and loads after the feature layers so the
+   chrome wins ties.
+   ========================================================================== */
+
+/* Shell and sidebar ----------------------------------------------------- */
+.shell {
+  background: var(--soft);
+  grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  padding: 0;
+  gap: 0;
+}
+
+.shell .sidebar {
+  background: var(--sidebar-fill);
+  backdrop-filter: var(--bar-filter);
+  border-right: 1px solid var(--hairline);
+  padding: var(--space-5) 14px var(--space-3);
+  gap: 14px;
+}
+
+.shell .sidebarControls {
+  display: flex;
+  align-items: center;
+  gap: var(--space-sm);
+  flex-wrap: wrap;
+  min-height: 32px;
+}
+
+.shell .sidebar .sidebarControls > button {
+  color: var(--muted);
+}
+
+.shell .sidebar .sidebarControls > button:hover {
+  background: var(--material-fill);
+  color: var(--ink);
+}
+
+.shell .sidebar .navtop {
+  flex: 1 1 120px;
+}
+
+.shell .sidebar .navtop button {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 38px;
+  padding: var(--space-2) var(--space-3);
+  gap: 10px;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 550;
+  box-shadow: var(--shadow-xs);
+}
+
+.shell .sidebar .navtop button:hover {
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+}
+
+.shell .sidebar .navtop button svg {
+  width: 17px;
+  height: 17px;
+  color: var(--muted);
+}
+
+.shell .sidebar nav {
+  gap: 1px;
+}
+
+.shell .sidebar nav a,
+.shell .sidebar nav > button {
+  width: 100%;
+  min-height: 36px;
+  padding: 7px 10px;
+  border-radius: var(--radius-md);
+  gap: 10px;
+  font-size: var(--text-base);
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.shell .sidebar nav a svg {
+  width: 18px;
+  height: 18px;
+  color: var(--muted);
+}
+
+.shell .sidebar nav a:not(.active) {
+  color: var(--ink);
+}
+
+.shell .sidebar nav a:hover:not(.active) {
+  background: var(--material-fill);
+}
+
+.shell .sidebar nav a.active {
+  background: var(--material-fill-strong);
+  color: var(--ink);
+  font-weight: 600;
+  box-shadow: none;
+}
+
+.shell .sidebar nav a.active svg {
+  color: var(--ink);
+}
+
+.shell .sidebar .group {
+  padding: 18px 10px 6px;
+  font-size: var(--text-xs);
+  font-weight: 600;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--subtle);
+}
+
+.shell .sidebar .count {
+  margin-left: auto;
+  background: var(--blush);
+  color: var(--wine);
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+}
+
+.shell .account {
+  border-top: 1px solid var(--hairline);
+  padding-top: var(--space-2);
+  margin-top: auto;
+  gap: 2px;
+}
+
+.shell .account a {
+  gap: 9px;
+  padding: 6px;
+  border-radius: var(--radius-md);
+}
+
+.shell .avatar {
+  width: 34px;
+  height: 34px;
+  background: var(--muted);
+  color: var(--paper);
+  font-size: var(--text-xs);
+  font-weight: 650;
+  letter-spacing: 0.01em;
+}
+
+.shell .account .clip {
+  font-weight: 600;
+  font-size: var(--text-base);
+}
+
+.shell .account small {
+  font-size: var(--text-xs);
+  color: var(--muted);
+}
+
+.shell .account svg {
+  color: var(--muted);
+}
+
+/* Main workspace -------------------------------------------------------- */
+.shell main {
+  background: var(--paper);
+  border: 0;
+  border-left: 1px solid var(--hairline);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+@media (min-width: 901px) {
+  .shell:not(.writingShell) {
+    padding: 0;
+  }
+
+  .shell:not(.writingShell) {
+    grid-template-columns: var(--sidebar-width) minmax(0, 1fr);
+  }
+
+  .shell.mini:not(.writingShell) {
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+
+  .shell:not(.writingShell) main {
+    border: 0;
+    border-left: 1px solid var(--hairline);
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .shell:not(.writingShell) .sidebar {
+    padding: var(--space-5) 14px var(--space-3);
+    gap: 14px;
+  }
+
+  .shell:not(.writingShell) header {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    min-height: 68px;
+    padding: 16px clamp(24px, 3vw, 44px);
+    border-bottom: 1px solid var(--hairline);
+    background: var(--bar-fill);
+    backdrop-filter: var(--bar-filter);
+  }
+
+  .shell:not(.writingShell) header h1 {
+    font-size: var(--text-3xl);
+    font-weight: 650;
+    letter-spacing: -0.035em;
+  }
+
+  .shell:not(.writingShell) main > section {
+    width: min(100%, 1500px);
+    padding: clamp(24px, 3.2vw, 48px);
+  }
+
+  .shell:not(.writingShell) main > section.stack {
+    padding-top: clamp(24px, 3.2vw, 48px);
+  }
+}
+
+/* Keep legacy flat rows clean outside the editor. */
+.shell:not(.writingShell)
+  :is(.line, .file, .task):not(.cards > *, .board *, .week *) {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 1px solid var(--hairline);
+  box-shadow: none;
+}
+
+.shell:not(.writingShell) .caseBrief {
+  background: var(--soft);
+  padding: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-xl);
+}
+
+.shell:not(.writingShell) .settingsContext {
+  background: var(--soft);
+  border: 0;
+  border-left: 0;
+  border-radius: var(--radius-xl);
+  padding: var(--space-4);
+}
+
+.shell:not(.writingShell) .dateRail {
+  background: var(--soft);
+  border-radius: var(--radius-xl);
+}
+
+.shell:not(.writingShell) .dateRail button:not(:disabled) {
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+}
+
+.shell:not(.writingShell) .dateRail button:first-child:not(:disabled) {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.shell:not(.writingShell) .dateRail button[aria-pressed="true"] {
+  background: var(--blush);
+  color: var(--wine);
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+
+/* Boards, cards and lanes ---------------------------------------------- */
+.board .lane,
+.week .lane {
+  background: var(--soft);
+  border-radius: var(--radius-xl);
+  padding: var(--space-3);
+}
+
+.board .task,
+.week .task {
+  background: var(--paper);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-xs);
+}
+
+.directCard {
+  border: 0;
+  box-shadow: var(--shadow-xs);
+  border-radius: var(--radius-xl);
+}
+
+.directCard:hover,
+.directCard:focus-within {
+  border-color: transparent;
+  box-shadow: var(--shadow-sm);
+}
+
+.file.target,
+.target,
+.fileGhost {
+  background: var(--blush);
+  color: var(--wine);
+  outline: 2px solid var(--accent);
+  border-radius: var(--radius-lg);
+}
+
+/* Sidebar collapse (existing .mini toggle) ------------------------------ */
+@media (min-width: 901px) {
+  .shell.mini
+    .sidebar
+    :is(span, kbd, .count, .group, .account button, .account svg) {
+    display: none;
+  }
+
+  .mini .sidebar :is(a, button, .sidebarControls) {
+    justify-content: center;
+  }
+}
+
+/* Mobile chrome --------------------------------------------------------- */
+@media (max-width: 900px) {
+  .shell,
+  .shell.mini {
+    grid-template-columns: 100%;
+    padding: 0;
+  }
+
+  .shell .sidebar {
+    background: var(--sidebar-fill);
+    border-right: 1px solid var(--hairline);
+  }
+
+  .shell.opened .sidebar {
+    background: var(--soft);
+    width: min(304px, 88vw);
+    box-shadow: var(--shadow-lg);
+  }
+
+  .scrim {
+    background: var(--scrim);
+    backdrop-filter: blur(4px);
+  }
+
+  .mobile {
+    background: var(--bar-fill);
+    backdrop-filter: var(--bar-filter);
+    border-bottom: 1px solid var(--hairline);
+    padding: var(--space-2) var(--space-3);
+  }
+
+  .mobile b {
+    font: 650 17px var(--font-display);
+    letter-spacing: -0.03em;
+  }
+
+  .bottom {
+    background: var(--bar-fill);
+    backdrop-filter: var(--bar-filter);
+    border-top: 1px solid var(--hairline);
+    padding: 6px 4px max(env(safe-area-inset-bottom), 8px);
+    gap: 2px;
+  }
+
+  .bottom a {
+    font-size: var(--text-2xs);
+    font-weight: 500;
+    gap: 3px;
+    padding: 6px var(--space-1);
+    border-radius: var(--radius-md);
+    color: var(--muted);
+  }
+
+  .bottom a.active {
+    background: transparent;
+    color: var(--accent);
+  }
+
+  .shell:not(.writingShell) header {
+    background: var(--bar-fill);
+    backdrop-filter: var(--bar-filter);
+    border-bottom: 1px solid var(--hairline);
+  }
+}
+
+.usageSummary {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.usageSummary > div {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--space-md);
+  padding: var(--space-sm) 0;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.usageSummary dd {
+  margin: 0;
+  font-weight: 600;
+}
+
+/* Floating agent: anchored to the viewport's bottom-right corner (never in
+   the flow of the page), above the tab bar on phones. -------------------- */
+:root {
+  --tabbar-h: 50px;
+}
+
+.agentDock {
+  position: fixed;
+  inset: auto max(var(--space-5), var(--safe-right))
+    max(var(--space-5), calc(var(--safe-bottom) + var(--space-3))) auto;
+  z-index: var(--z-sticky);
+  inline-size: 48px;
+  block-size: 48px;
+}
+
+/* The last row of a page scrolls clear of the floating control. */
+main > section {
+  padding-block-end: max(clamp(22px, 3vw, 54px), 88px);
+}
+
+@media (max-width: 900px) {
+  .agentDock {
+    inset-block-end: calc(
+      var(--tabbar-h) + max(var(--safe-bottom), 8px) + var(--space-3)
+    );
+    inset-inline-end: max(var(--space-3), var(--safe-right));
+  }
+
+  /* Steps aside while scrolling down; still focusable and exposed to assistive tech. */
+  .agentDock {
+    transition:
+      opacity var(--dur-exit) var(--ease-out),
+      translate var(--dur-exit) var(--ease-out);
+  }
+  .agentDock[data-hidden="true"]:not(:focus-visible) {
+    opacity: 0;
+    translate: 0 calc(var(--enter-lift) * 4);
+    pointer-events: none;
+  }
+
+  .bottom a {
+    min-block-size: 44px;
+    justify-content: center;
+  }
+
+  .mobile .mobileAgent {
+    display: grid;
+    place-items: center;
+    inline-size: 44px;
+    block-size: 44px;
+    padding: 0;
+  }
+
+  .mobileAgent .orb {
+    inline-size: 28px;
+    block-size: 28px;
+    margin: 0;
+  }
+}
+
+/* First paint while the repository answers: the shell's shape, not a spinner. */
+.bootShell .sidebar {
+  display: grid;
+  align-content: start;
+  gap: var(--space-4);
+  padding: var(--space-6) var(--space-5);
+}
+.bootShell .sidebar .skeleton {
+  block-size: 14px;
+}
+.skeletonTitle {
+  inline-size: min(280px, 60%);
+  block-size: 28px;
+}
+.skeletonRow {
+  block-size: 56px;
+  border-radius: var(--radius-md);
+}
+@media (max-width: 900px) {
+  .bootShell .sidebar {
+    display: none;
+  }
+}
+
+/* Sign-in and onboarding: one calm card, centered in the viewport. */
+.access {
+  align-content: center;
+  min-block-size: 100dvh;
+  padding-block: max(7vh, var(--safe-top)) max(7vh, var(--safe-bottom));
+}
+.access > article {
+  padding: var(--space-6);
+  border-radius: var(--radius-2xl);
+  box-shadow: var(--shadow-sm);
+}
+.access > article > .between {
+  flex-wrap: wrap;
+  gap: var(--space-2) var(--space-4);
+}
+.access > article > .between a {
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+@media (max-width: 480px) {
+  .access > article {
+    padding: var(--space-5);
+  }
+}
+
+/* Agenda: one row anatomy for the list, week and board views. ---------------
+   Title and matter lead, the date aligns in its own column, actions sit last. */
+.agenda .task summary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: var(--target-min);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  list-style: none;
+  cursor: pointer;
+}
+.agenda .task summary::-webkit-details-marker {
+  display: none;
+}
+.agenda .task summary::after {
+  content: "";
+  inline-size: 6px;
+  block-size: 6px;
+  margin-inline-start: var(--space-1);
+  border-inline-end: 1.5px solid currentColor;
+  border-block-end: 1.5px solid currentColor;
+  rotate: 45deg;
+  translate: 0 -2px;
+  transition: rotate var(--dur-fast) var(--ease-out);
+}
+.agenda .task details[open] summary::after {
+  rotate: 225deg;
+  translate: 0 1px;
+}
+.agenda .task summary:hover {
+  color: var(--ink);
+}
+.agenda .task > span {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.agenda .task > small {
+  color: var(--muted);
+}
+.agenda .task select {
+  inline-size: auto;
+  min-inline-size: 9rem;
+  max-inline-size: 100%;
+}
+.agenda .task .start b {
+  font-weight: var(--weight-semibold);
+}
+.agenda .task .caseRef {
+  color: var(--muted);
+}
+.agenda .task .caseRef:hover {
+  color: var(--wine);
+}
+
+.agenda .rows .task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 20ch minmax(14ch, 18ch) auto auto;
+  align-items: center;
+  gap: var(--space-1) var(--space-4);
+  padding: var(--space-3) var(--space-2);
+}
+.agenda .rows .task:has(> input[type="checkbox"]) {
+  grid-template-columns: auto minmax(0, 1fr) 20ch minmax(14ch, 18ch) auto auto;
+}
+.agenda .rows .task > span {
+  text-align: end;
+}
+.agenda .rows .task details {
+  position: relative;
+}
+.agenda .rows .task details[open] > form {
+  position: absolute;
+  z-index: 2;
+  inset-block-start: calc(100% + var(--space-1));
+  inset-inline-end: 0;
+  inline-size: min(280px, 80vw);
+  padding: var(--space-4);
+  border-radius: var(--radius-xl);
+  background: var(--sheet-fill);
+  backdrop-filter: var(--sheet-filter);
+  box-shadow: var(--shadow-md);
+}
+@media (max-width: 720px) {
+  .agenda .rows .task,
+  .agenda .rows .task:has(> input[type="checkbox"]) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    padding-block: var(--space-4);
+  }
+  .agenda .rows .task > div {
+    grid-column: 1 / -1;
+  }
+  .agenda .rows .task > span {
+    text-align: start;
+  }
+  .agenda .rows .task > small {
+    grid-column: 1 / -1;
+    grid-row: 3;
+  }
+  .agenda .rows .task select {
+    grid-column: 2;
+  }
+}
+
+.agenda .week,
+.agenda .board {
+  gap: var(--space-3);
+  scroll-snap-type: x proximity;
+}
+.agenda .week {
+  grid-template-columns: repeat(7, minmax(148px, 1fr));
+  padding-block-end: var(--space-2);
+}
+.agenda .week .lane,
+.agenda .board .lane {
+  scroll-snap-align: start;
+  min-block-size: 220px;
+  padding: var(--space-3);
+  border-radius: var(--radius-xl);
+}
+.agenda .board .lane h3 {
+  padding: var(--space-1) var(--space-2) var(--space-2);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  color: var(--muted);
+}
+.agenda .week .lane > button {
+  align-self: flex-start;
+  min-block-size: 32px;
+  padding-inline: var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+}
+.agenda .week .task,
+.agenda .board .task {
+  gap: var(--space-1);
+  padding: var(--space-3);
+  box-shadow: var(--shadow-xs);
+}
+.agenda .week .task .start,
+.agenda .board .task .start {
+  text-align: start;
+  white-space: normal;
+  overflow-wrap: break-word;
+}
+.agenda .week .task .start b,
+.agenda .board .task .start b {
+  font-size: var(--text-sm);
+  line-height: 1.3;
+}
+.agenda .week .task > span,
+.agenda .board .task > span {
+  font-size: var(--text-sm);
+}
+.agenda .week .task select,
+.agenda .board .task select {
+  inline-size: 100%;
+  min-inline-size: 0;
+}
+.agenda .task.dragging {
+  box-shadow: var(--shadow-lg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .agenda .task summary::after {
+    transition: none;
+  }
+}
+
+/* Client portal and link states. ----------------------------------------- */
+.portal fieldset {
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.portal {
+  gap: var(--space-4);
+  padding-block: max(7vh, var(--safe-top)) max(7vh, var(--safe-bottom));
+}
+.portal > .between {
+  min-block-size: var(--target-min);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.portal > h1 {
+  font-size: var(--text-3xl);
+  line-height: 1.15;
+  text-wrap: balance;
+}
+.portal > h2 {
+  color: var(--muted);
+  font-size: var(--text-lg);
+  font-weight: var(--weight-medium);
+}
+.portal > form,
+.portal > article {
+  padding: var(--space-6);
+  border-radius: var(--radius-xl);
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+}
+.portal > form h2 {
+  font-size: var(--text-lg);
+}
+/* A dead link says so plainly, in the middle of the page. */
+.portal > article:has(> h1) {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-2);
+  margin-block-start: 6vh;
+  padding-block: var(--space-10);
+  text-align: center;
+}
+.portal > article:has(> h1) p {
+  margin: 0;
+  color: var(--muted);
+}
+.portal > article[role="status"] {
+  background: var(--blush);
+  color: var(--wine);
+  font-weight: var(--weight-medium);
+}
+.portal .uploadArea {
+  gap: var(--space-2);
+  padding: var(--space-5);
+  border: 1.5px dashed var(--rule);
+  border-radius: var(--radius-xl);
+  background: var(--soft);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out);
+}
+.portal .uploadArea:hover,
+.portal .uploadArea.over,
+.portal .uploadArea:focus-within {
+  border-color: var(--accent);
+  background: var(--blush);
+  outline: 0;
+}
+.portal .uploadArea input[type="file"] {
+  padding: var(--space-2);
+  border: 0;
+  background: transparent;
+}
+.portal .uploadArea input[type="file"]::file-selector-button {
+  min-block-size: var(--control-height);
+  margin-inline-end: var(--space-3);
+  padding-inline: var(--space-4);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--paper);
+  box-shadow: var(--shadow-xs);
+  color: var(--ink);
+  font: inherit;
+  font-weight: var(--weight-medium);
+  cursor: pointer;
+}
+.portal .between button {
+  min-block-size: var(--target-min);
+}
+
+/* Settings: calm rhythm, actions aligned to the content edge. ----------- */
+.settings form.stack {
+  gap: var(--space-4);
+}
+.settings .stack > :is(button:not(.primary), .outline) {
+  align-self: flex-start;
+}
+.settings button.danger {
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
+  background: transparent;
+}
+.settings button.danger:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--danger) 8%, transparent);
+}
+.settings .stack > a[href="/onboarding"] {
+  align-self: stretch;
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-4);
+  border-block-start: 1px solid var(--hairline);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+.settings .stack > a[href="/onboarding"]:hover {
+  color: var(--ink);
+}
+.settings .line {
+  padding-block: var(--space-3);
+}
+
+/* Component catalogue. ---------------------------------------------------- */
+.lab {
+  inline-size: min(100%, 760px);
+  gap: var(--space-4);
+}
+.lab > h2 {
+  margin-block-start: var(--space-4);
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+.lab > .flex {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+}
+.lab progress {
+  inline-size: 100%;
+  block-size: 6px;
+  border-radius: var(--radius-pill);
+  overflow: hidden;
+}

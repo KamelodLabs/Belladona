@@ -8,6 +8,7 @@ import { snapshot, type Version, type Item } from "./model";
 import { canRestore, askText, toast, update, useApp } from "./store";
 import { DocumentReader } from "./reader";
 import { plain } from "./files";
+import { withClauseHeadings } from "./clauses";
 import { Btn, Modal } from "./ui";
 import { ChevronUp, ChevronDown, GitCompare, RotateCcw } from "lucide-react";
 
@@ -339,7 +340,7 @@ export function VersionHistory({
           closeHistory(tr);
           return true;
         })
-        .setContent(v.json || plain(v.text), {
+        .setContent(withClauseHeadings(v.json || plain(v.text)), {
           emitUpdate: false,
           errorOnInvalidContent: true,
         })

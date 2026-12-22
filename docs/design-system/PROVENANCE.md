@@ -22,7 +22,10 @@ exclude local AI state from integrity checks`). This local hygiene commit does n
 ## What was copied or adapted
 
 - `dist/css/native.css` as an exact, checksummed token snapshot.
-- `design-system/kamelod/components.css` as a curated local component layer adapted from KDL
+- `design-system/kamelod/foundations.css` and `components.css` are written locally and edited directly
+  (Kamelod is the owner's design system); only `native.css` remains the pinned export. The original
+  adaptation below describes the first `components.css`, which is superseded:
+- `design-system/kamelod/components.css` (first version) as a curated local component layer adapted from KDL
   `examples/shared/reference.css` and the application-shell, card, metric, table, badge, button,
   progress and icon contracts. It is a derived product layer, not a copy of the gallery stylesheet
   and not a canonical KDL artifact. It contains only the rules this mock uses.

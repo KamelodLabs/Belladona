@@ -15,7 +15,7 @@ import {
 import { dimensions, outputPaper } from "./paper";
 import type { Item } from "./model";
 import { rich } from "./reader";
-import { plain } from "./files";
+import { documentJson } from "./files";
 import { EditorMenu } from "./toolbar";
 import { Btn } from "./ui";
 import { useView } from "./view";
@@ -326,7 +326,7 @@ function Preview({
                 columnGap: gap + (p.left + p.right) * pixels,
               }}
             >
-              {rich(doc.json || plain(doc.text || doc.name))}
+              {rich(documentJson(doc))}
             </div>
           </div>
         </div>

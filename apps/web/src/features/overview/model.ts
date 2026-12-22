@@ -1,116 +1,42 @@
-import type { Paper } from "./paper";
-import type { JSONContent } from "@tiptap/core";
-
-export type Kind =
-  | "case"
-  | "client"
-  | "doc"
-  | "folder"
-  | "chat"
-  | "task"
-  | "tool"
-  | "template"
-  | "form"
-  | "guide"
-  | "flow"
-  | "review"
-  | "share"
-  | "delivery"
-  | "member"
-  | "event";
-export type Version = {
-  paper?: Paper;
-  author?: string;
-  label?: string;
-  name: string;
-  text: string;
-  json?: JSONContent;
-  at: number;
-};
-export type Message = {
-  generated?: boolean;
-  recipe?: string;
-  scope?: string;
-  job?: string;
-  tasks?: string[];
-  recall?: string[];
-  ui?: import("./planner").Presentation;
-  key?: string;
-  steps?: string[];
-  artifact?: string;
-  q: string;
-  a: string;
-  source?: string;
-  quote?: string;
-  revision?: number;
-  sourceText?: string;
-};
-export type Reply = { body: string; author?: string; at?: number };
-export type Note = Reply & {
-  from: number;
-  to: number;
-  quote: string;
-  detached?: boolean;
-  change?: boolean;
-  done?: string;
-  replies?: (Reply | string)[];
-};
-export type Item = {
-  paper?: Paper;
-  id: string;
-  kind: Kind;
-  name: string;
-  at: number;
-  matter?: string;
-  client?: string;
-  tag?: string;
-  folio?: string;
-  text?: string;
-  status?: string;
-  trash?: boolean;
-  email?: string;
-  phone?: string;
-  date?: string;
-  zone?: string;
-  instant?: number;
-  series?: string;
-  frequency?: string;
-  owner?: string;
-  place?: string;
-  memory?: boolean;
-  access?: string;
-  parent?: string;
-  file?: string;
-  size?: number;
-  versions?: Version[];
-  json?: JSONContent;
-  messages?: Message[];
-  notes?: Note[];
-  ids?: string[];
-  columns?: string[];
-  cells?: Record<string, string>;
-  checked?: string[];
-  format?: string;
-  expires?: string;
-  download?: boolean;
-  upload?: boolean;
-  questions?: string;
-  summary?: string;
-  pin?: string;
-  refs?: string[];
-  recipient?: string;
-  copies?: Item[];
-  review?: string;
-  type?: string;
-  deadline?: string;
-};
-export type DB = { items: Item[]; prefs: Record<string, string> };
+import type {
+  Entity,
+  EntityOf,
+  Kind,
+  Preferences,
+  Version,
+} from "../../contracts";
+export type {
+  EntityOf,
+  Kind,
+  Message,
+  Note,
+  Reply,
+  Version,
+} from "../../contracts";
+type Keys<T> = T extends unknown ? keyof T : never;
+type Loose<T> = T extends unknown
+  ? T & { [K in Exclude<Keys<Entity>, keyof T>]?: never }
+  : never;
+/**
+ * A record whose kind is not known yet. Any contract field can be read from it
+ * and is `undefined` on the kinds that lack it. Writes are checked per kind.
+ */
+export type Item = Loose<Entity>;
+type IsUnion<T, U = T> = T extends unknown
+  ? [U] extends [T]
+    ? false
+    : true
+  : never;
+/** The strict contract entity for one kind, or loose records for several. */
+export type ItemOf<K extends Kind> =
+  IsUnion<K> extends true ? Extract<Item, { kind: K }> : EntityOf<K>;
+export type DB = { items: Item[]; prefs: Preferences };
 export const uid = () => crypto.randomUUID();
-export const row = (
-  kind: Kind,
+export const row = <K extends Kind>(
+  kind: K,
   name: string,
-  fields: Partial<Item> = {},
-): Item => ({ id: uid(), kind, name, at: Date.now(), ...fields });
+  fields: Partial<Omit<ItemOf<K>, "kind">> = {},
+) => ({ id: uid(), kind, name, at: Date.now(), ...fields }) as ItemOf<K>;
 export function day(offset = 0, d = new Date()) {
   const date = new Date(d);
   date.setDate(date.getDate() + offset);
@@ -177,7 +103,11 @@ export const lines = (text = "") =>
     .split("\n")
     .map((x) => x.trim())
     .filter(Boolean);
-export const snapshot = (d: Item, author: string, label?: string): Version => ({
+export const snapshot = (
+  d: Pick<EntityOf<"doc">, "name" | "text" | "json" | "paper">,
+  author: string,
+  label?: string,
+): Version => ({
   author,
   label: label?.trim() || undefined,
   name: d.name,

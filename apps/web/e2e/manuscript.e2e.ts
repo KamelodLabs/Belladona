@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { goToClause, openOutline } from "./studio";
 for (const width of [1440, 390]) {
   test("Del índice al párrafo y su comentario a " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -6,21 +7,10 @@ for (const width of [1440, 390]) {
     const ed = page.locator(".sheet .tiptap");
     await expect(ed).toBeVisible();
     const original = await ed.innerText();
-    await page
-      .getByRole("button", { name: "Herramientas del documento" })
-      .click();
-    const menu = page.getByRole("group", {
-      name: "Herramientas del documento",
-    });
-    await menu.getByText("Ir a una cláusula").click();
-    await menu
-      .getByRole("button", { name: /Renovación/i })
-      .first()
-      .click();
+    await goToClause(page, /Renovación/);
     await expect(ed).toBeFocused();
     const open = async () => {
-      if (width === 390)
-        await page.getByRole("button", { name: "Índice del texto" }).click();
+      await openOutline(page);
       await page
         .getByRole("button", { name: "Revisión por cláusulas" })
         .click();

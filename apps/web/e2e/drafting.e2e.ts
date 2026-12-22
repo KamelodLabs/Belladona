@@ -95,7 +95,9 @@ test("un solo agente conserva la consulta al editar y permite retomar la convers
   const question = page.getByLabel("Consulta", { exact: true });
   await expect(question).toBeVisible();
   await expect(
-    page.getByRole("button", { name: "Redactar", exact: true }),
+    page
+      .locator(".studioAgent")
+      .getByRole("button", { name: "Redactar", exact: true }),
   ).toHaveCount(0);
   await question.fill("¿Cómo funciona la renovación?");
   const editor = page.locator(".tiptap");
@@ -111,6 +113,7 @@ test("un solo agente conserva la consulta al editar y permite retomar la convers
   await expect(question).toHaveValue("¿Cómo funciona la renovación?");
   await question.press("Enter");
   await expect(page.locator(".studioAgent .messages")).toContainText("30 días");
+  await expect(page.locator('.agentTurn[data-phase="running"]')).toHaveCount(0);
   const threads = page.getByLabel("Conversaciones del documento");
   await threads.selectOption("");
   await expect(page.locator(".studioAgent .messages")).toHaveCount(0);

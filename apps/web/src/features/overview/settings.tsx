@@ -383,9 +383,10 @@ function AccessForm() {
     confirm: "Confirmar correo",
   };
   return (
-    <main className="portal stack" id="main-content">
+    <main className="portal access stack" id="main-content">
       <b className="wordmark">Galeeuz</b>
       <article className="stack">
+        {onboarding && <small>Paso {step + 1} de 3</small>}
         <h1>
           {onboarding
             ? ["Perfil profesional", "Tu despacho", "Primeros pasos"][step]

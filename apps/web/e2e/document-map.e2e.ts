@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { openOutline, setMode } from "./studio";
 
 for (const width of [1440, 390]) {
   test(
@@ -8,15 +9,8 @@ for (const width of [1440, 390]) {
       await page.goto("/studio/doc0");
       const ed = page.locator(".sheet .tiptap");
       await expect(ed).toBeVisible();
-      const map = page.getByRole("complementary", {
-        name: "Navegación del documento",
-      });
-      const open = async () => {
-        if (width < 1200)
-          await page.getByRole("button", { name: "Índice del texto" }).click();
-        await expect(map).toBeVisible();
-      };
-      await open();
+      const open = () => openOutline(page);
+      const map = await open();
       const search = map.getByRole("textbox");
       await search.fill("zzzz");
       await expect(map).toContainText("Sin coincidencias");
@@ -24,9 +18,11 @@ for (const width of [1440, 390]) {
       await map.getByRole("button", { name: /aviso por escrito/ }).click();
       await expect(ed).toBeFocused();
       await open();
-      await map
-        .getByRole("button", { name: "Limpiar búsqueda del documento" })
-        .click();
+      // A sheet reopens with a clean search; the docked outline keeps it.
+      const clear = map.getByRole("button", {
+        name: "Limpiar búsqueda del documento",
+      });
+      if (await clear.isVisible()) await clear.click();
       await expect(map.locator("[aria-current]")).toContainText("Renovación");
       await map.getByRole("button", { name: "Seleccionar sección" }).click();
       const selection = await page.evaluate(() =>
@@ -55,16 +51,19 @@ test("lectura, anotación y seguimiento desde el documento", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
-  const actions = page.getByRole("group", { name: "Trabajo con el documento" });
+  const review = page.getByRole("group", { name: "Herramientas de revisión" });
   const ed = page.locator(".sheet .tiptap");
-  await actions.getByText("Leer", { exact: true }).click();
+  await setMode(page, "Leer");
   await expect(ed).toHaveAttribute("contenteditable", "false");
-  await expect(actions.getByText("Registrar cambios")).toHaveCount(0);
-  await actions.getByText("Redactar").click();
+  await expect(review).toHaveCount(0);
+  await setMode(page, "Redactar");
   await expect(ed).toHaveAttribute("contenteditable", "true");
-  await actions.getByText("Registrar cambios").click();
+  await expect(review).toHaveCount(0);
+  await setMode(page, "Revisar");
+  await expect(ed).toHaveAttribute("contenteditable", "true");
   await expect(page.locator(".inspector")).toBeVisible();
-  await expect(actions.getByText("Ver seguimiento")).toBeVisible();
+  await review.getByText("Registrar cambios").click();
+  await expect(review.getByText("Ver seguimiento")).toBeVisible();
 });
 test("el índice sigue al cursor hasta la última cláusula y vuelve al inicio", async ({
   page,

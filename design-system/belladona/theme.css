@@ -1,17 +1,15 @@
 /* ==========================================================================
-   Galeeuz · Product design layer (KDL A2)
+   Galeeuz · Product theme (KDL A2)
    Direction: Apple-grade calm × Harvey legal intelligence.
 
-   The pinned KDL Native base remains the structural authority. This local
-   product layer re-maps the semantic roles to a restrained Apple-like
-   material system: hairline surfaces, translucent chrome, SF-style
-   typography, a single blue accent and ink primary actions. Every rule
-   below is a product decision; the KDL snapshot in design-system/kamelod
-   is not modified.
+   Kamelod is the design system and is edited directly: structure, scale,
+   motion and components live in design-system/kamelod. This file is the
+   only place a literal color may appear. It supplies the palette roles
+   (light, dark, more-contrast) that Kamelod consumes by name; native.css
+   remains the generated, pinned KDL token export it builds on.
    ========================================================================== */
 
 :root[data-theme] {
-  --space: var(--space-md);
   --on-accent: var(--stock);
   --shade: #000;
   --button-depth:
@@ -37,25 +35,6 @@
   --print-remove-bg: #ffe5e7;
   --print-insert: #075c43;
   --print-insert-bg: #d9f5e7;
-  --shadow-ink: rgb(0 0 0 / 10%);
-  --shadow-faint: rgb(0 0 0 / 4%);
-  --shadow-deep: rgb(0 0 0 / 22%);
-
-  /* Typography ----------------------------------------------------------- */
-  --font-ui:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display",
-    "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui,
-    sans-serif;
-  --font-display:
-    -apple-system, BlinkMacSystemFont, "SF Pro Display",
-    "Segoe UI Variable Display", "Segoe UI Variable", "Segoe UI", system-ui,
-    sans-serif;
-  --font-mono:
-    "SF Mono", ui-monospace, "Cascadia Code", "Segoe UI Mono", Menlo, Consolas,
-    monospace;
-  --font-editorial:
-    "New York", "Iowan Old Style", "Palatino Linotype", Georgia, serif;
-  --ui-family: var(--font-ui);
 
   /* Core palette --------------------------------------------------------- */
   --soft: #f5f5f7;
@@ -68,6 +47,7 @@
   --blush: var(--print-field);
   --wine: #0066cc;
   --accent: #0071e3;
+  --accent-fill: var(--accent);
   --focus: var(--accent);
   --danger: #d70015;
   --green: #248a3d;
@@ -94,28 +74,28 @@
   --kdl-semantic-color-action-primary-foreground: var(--on-accent);
   --kdl-semantic-color-focus: var(--focus);
 
-  /* Elevation ------------------------------------------------------------ */
-  --shadow-xs: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
-  --shadow-sm: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 2px 8px rgba(0, 0, 0, 0.06);
-  --shadow-md: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 10px 30px rgba(0, 0, 0, 0.1);
-  --shadow-lg: 0 0 0 0.5px rgba(0, 0, 0, 0.06), 0 28px 80px rgba(0, 0, 0, 0.18);
-  --shadow: var(--shadow-md);
+  /* Elevation colors (composed into --shadow-* by Kamelod) ---------------- */
+  --shadow-edge: rgb(0 0 0 / 6%);
+  --shadow-umbra: rgb(0 0 0 / 7%);
+  --shadow-penumbra: rgb(0 0 0 / 13%);
+  --shadow-ink: rgb(0 0 0 / 10%);
+  --shadow-faint: rgb(0 0 0 / 4%);
+  --shadow-deep: rgb(0 0 0 / 22%);
 
-  /* Materials ------------------------------------------------------------ */
+  /* Materials: translucent for blur, solid for fallback ------------------ */
   --material-sidebar: rgba(245, 245, 247, 0.82);
   --material-bar: rgba(255, 255, 255, 0.74);
   --material-sheet: rgba(255, 255, 255, 0.88);
+  --material-sidebar-solid: #f2f2f5;
+  --material-bar-solid: #fbfbfd;
+  --material-sheet-solid: #fff;
   --material-fill: rgba(0, 0, 0, 0.045);
   --material-fill-strong: rgba(0, 0, 0, 0.075);
-
-  /* Geometry ------------------------------------------------------------- */
-  --chrome-radius: 12px;
-  --round: 10px;
-  --sidebar-width: 252px;
 }
 
 :root[data-theme="dark"] {
   color-scheme: dark;
+  --shade: #000;
   --soft: #000000;
   --paper: #1c1c1e;
   --ink: #f5f5f7;
@@ -126,21 +106,50 @@
   --blush: rgba(10, 132, 255, 0.18);
   --wine: #4da3ff;
   --accent: #0a84ff;
+  --accent-fill: #0a6fd6;
   --focus: #4da3ff;
   --danger: #ff6961;
   --green: #30d158;
   --info: #64b5ff;
+  --scrim: rgb(0 0 0 / 55%);
+  --shadow-edge: rgb(255 255 255 / 9%);
+  --shadow-umbra: rgb(0 0 0 / 40%);
+  --shadow-penumbra: rgb(0 0 0 / 55%);
   --material-sidebar: rgba(22, 22, 24, 0.82);
   --material-bar: rgba(28, 28, 30, 0.72);
   --material-sheet: rgba(28, 28, 30, 0.88);
+  --material-sidebar-solid: #161618;
+  --material-bar-solid: #1c1c1e;
+  --material-sheet-solid: #1c1c1e;
   --material-fill: rgba(255, 255, 255, 0.07);
   --material-fill-strong: rgba(255, 255, 255, 0.12);
-  --shadow-xs:
-    0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 1px 2px rgba(0, 0, 0, 0.4);
-  --shadow-sm:
-    0 0 0 0.5px rgba(255, 255, 255, 0.08), 0 2px 8px rgba(0, 0, 0, 0.45);
-  --shadow-md:
-    0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 10px 30px rgba(0, 0, 0, 0.55);
-  --shadow-lg:
-    0 0 0 0.5px rgba(255, 255, 255, 0.1), 0 28px 80px rgba(0, 0, 0, 0.7);
+}
+
+/* More contrast: opaque separators, darker secondary text, stronger accent. */
+@media (prefers-contrast: more) {
+  :root[data-theme] {
+    --rule: rgba(0, 0, 0, 0.5);
+    --hairline: rgba(0, 0, 0, 0.32);
+    --muted: #3a3a3c;
+    --subtle: #48484a;
+    --wine: #0040a8;
+    --accent: #0040dd;
+    --accent-fill: #0033b3;
+    --danger: #b00012;
+    --green: #17632a;
+    --shadow-edge: rgb(0 0 0 / 30%);
+  }
+
+  :root[data-theme="dark"] {
+    --rule: rgba(255, 255, 255, 0.6);
+    --hairline: rgba(255, 255, 255, 0.38);
+    --muted: #d1d1d6;
+    --subtle: #c7c7cc;
+    --wine: #8fc6ff;
+    --accent: #409cff;
+    --accent-fill: #0a58ca;
+    --danger: #ff8a82;
+    --green: #5fe07f;
+    --shadow-edge: rgb(255 255 255 / 40%);
+  }
 }

@@ -67,7 +67,7 @@ test("la búsqueda compartida no se recorta en móvil", async ({ page }) => {
   for (const path of [
     "/clients",
     "/library",
-    "/reviews",
+    "/guides",
     "/settings/account",
     "/templates",
     "/studio",
