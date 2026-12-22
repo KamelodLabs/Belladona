@@ -43,8 +43,20 @@ import {
   matchesRecord,
   type Item,
 } from "./model";
-import { A, Btn, Edit, Empty, Find, Header, Icon, Rows, Picker } from "./ui";
+import {
+  A,
+  Btn,
+  Edit,
+  Empty,
+  Find,
+  Header,
+  Icon,
+  Rows,
+  Picker,
+  Tabs,
+} from "./ui";
 import { importFiles, csv } from "./files";
+import { dueUrgency } from "./list-state";
 import { Shared } from "./sharing";
 import { Calendar } from "./tasks";
 
@@ -283,7 +295,7 @@ export function Records() {
             <Btn onClick={() => check([])}>Cancelar</Btn>
           </div>
         )}
-        <div className="scroll">
+        <div className="scroll" hidden={!arr.length}>
           <table className="records">
             <thead>
               <tr>
@@ -335,7 +347,7 @@ export function Records() {
                   </td>
                   <td>
                     <A className="start" to={"/" + page + "/" + d.id}>
-                      <Icon kind={kind} />
+                      <Icon kind={kind} tag={d.tag} />
                       <b>
                         {d.name}
                         <small>{d.folio || d.place}</small>
@@ -363,11 +375,8 @@ export function Records() {
                         ) : !clients && i === 3 ? (
                           <Btn
                             disabled={!deadline(d) && p.role === "Lector"}
-                            className={
-                              deadline(d) && deadline(d).slice(0, 10) <= day()
-                                ? "danger"
-                                : "inlineLink"
-                            }
+                            className="due"
+                            data-urgency={dueUrgency(deadline(d), day())}
                             onClick={() => {
                               const t = list("task").find(
                                 (t) =>
@@ -417,7 +426,46 @@ export function Records() {
           </table>
         </div>
         {!arr.length && (
-          <Empty>Ajusta los filtros para ver más resultados.</Empty>
+          <Empty
+            filtered={!!(q || tag || status)}
+            title={
+              all.length || q || tag || status
+                ? undefined
+                : clients
+                  ? "Aún no tienes clientes"
+                  : "Aún no tienes expedientes"
+            }
+            hint={
+              all.length || q || tag || status
+                ? undefined
+                : "Crea el primero para reunir documentos, tareas y conversaciones."
+            }
+            action={
+              all.length ? (
+                <Btn
+                  className="outline"
+                  onClick={() => {
+                    check([]);
+                    set("");
+                    filter("");
+                    stage("");
+                    sort("");
+                  }}
+                >
+                  Restablecer filtros
+                </Btn>
+              ) : (
+                <Btn
+                  className="primary"
+                  disabled={p.role === "Lector"}
+                  onClick={() => open("edit", { kind })}
+                >
+                  <Plus />
+                  Crear mi primer {label}
+                </Btn>
+              )
+            }
+          />
         )}
         <small>
           {arr.length} de {all.length} registros
@@ -467,14 +515,16 @@ function Detail({ d }: { d: Item }) {
         )}
       </Header>
       <section className="stack">
-        <div className="flex">
-          <span className="pill">{d.tag}</span>
-          {d.folio} {d.place} {d.status}{" "}
+        <div className="meta">
+          {d.tag && <span className="pill">{d.tag}</span>}
+          {[d.folio, d.place, d.status].filter(Boolean).map((x) => (
+            <span key={x}>{x}</span>
+          ))}
           {client && d.email && (
             <a className="inlineLink" href={"mailto:" + d.email}>
               {d.email}
             </a>
-          )}{" "}
+          )}
           {d.phone && (
             <a className="inlineLink" href={"tel:" + d.phone}>
               {d.phone}
@@ -498,7 +548,7 @@ function Detail({ d }: { d: Item }) {
           </>
         ) : (
           <>
-            <nav className="tabs">
+            <Tabs>
               {tabs.map(([key, label]) => (
                 <A
                   key={key}
@@ -508,7 +558,7 @@ function Detail({ d }: { d: Item }) {
                   {label}
                 </A>
               ))}
-            </nav>
+            </Tabs>
             {tab === "summary" && (
               <div className="caseBrief">
                 <div>
@@ -518,7 +568,10 @@ function Detail({ d }: { d: Item }) {
                   ) : (
                     <b>Sin cliente</b>
                   )}
-                  <small>{d.owner || "Sin responsable"}</small>
+                </div>
+                <div>
+                  <small>Responsable</small>
+                  <b>{d.owner || "Sin responsable"}</b>
                 </div>
                 <div>
                   <small>Siguiente compromiso</small>
@@ -595,16 +648,6 @@ function Detail({ d }: { d: Item }) {
                     </Btn>
                   </article>
                   <article className="stack">
-                    <small>Cliente</small>
-                    {d.client ? (
-                      <Btn onClick={() => inspect("client", d.client)}>
-                        {get(d.client)?.name}
-                      </Btn>
-                    ) : (
-                      "Sin asignar"
-                    )}
-                    <small>Responsable</small>
-                    {d.owner}
                     <small>Acceso · {d.access || "Despacho"}</small>
                     <label>
                       <input
@@ -764,7 +807,11 @@ export function Files({ matter }: { matter?: string }) {
   const scope = matter || folder?.matter || requestedScope;
   const base = matter ? "/cases/" + matter + "/docs" : "/library";
   const ancestors: Item[] = [];
-  for (let f = folder; f && !ancestors.includes(f); f = get(f.parent))
+  for (
+    let f: Item | undefined = folder;
+    f && !ancestors.includes(f);
+    f = get(f.parent)
+  )
     ancestors.unshift(f);
   const all = db.items.filter(
     (d) =>
@@ -1203,7 +1250,19 @@ export function Files({ matter }: { matter?: string }) {
         {busy ? (
           <p role="status">Incorporando documentos…</p>
         ) : (
-          !all.length && <Empty>Sin archivos en esta vista</Empty>
+          !all.length && (
+            <Empty
+              filtered={!!(q || filter !== "Todos")}
+              title={
+                q || filter !== "Todos" ? undefined : "Aún no hay archivos"
+              }
+              hint={
+                q || filter !== "Todos"
+                  ? undefined
+                  : "Arrastra documentos aquí o usa Nuevo documento."
+              }
+            />
+          )
         )}
         <small>
           Arrastra archivos aquí · PDF, DOCX, TXT, MD o imágenes · PDF con texto

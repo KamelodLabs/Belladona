@@ -5,6 +5,7 @@ import { useState } from "react";
 import { Copy, Link2, ExternalLink, Download } from "lucide-react";
 import {
   acceptsDelivery,
+  deliver,
   isCurrent,
   useApp,
   open,
@@ -29,7 +30,8 @@ import { discardUploads, getFile, importFiles } from "./files";
 import { Btn, Field, Multi, DialogActions, Modal, opts, Empty } from "./ui";
 export function ShareForm() {
   const { list, get, modal, p } = useApp();
-  const existing = get(modal?.id);
+  const record = get(modal?.id);
+  const existing = record?.kind === "share" ? record : undefined;
   const matter = get(modal?.matter || existing?.matter)!;
   const [selected, set] = useState(
     existing?.ids || (modal?.parent ? [modal.parent] : []),
@@ -330,7 +332,10 @@ export function Shared({ matter }: { matter: string }) {
         </Btn>
       </div>
       {!links.length && (
-        <Empty>Crea un enlace para recibir documentos o respuestas.</Empty>
+        <Empty
+          title="Aún no hay enlaces"
+          hint="Crea uno para recibir documentos o respuestas del cliente."
+        />
       )}
       {links.map((d) => (
         <article className="stack" key={d.id}>
@@ -404,13 +409,15 @@ export function Shared({ matter }: { matter: string }) {
                         return toast("La entrega cambió. Vuelve a revisarla.");
                       saveTogether([
                         {
-                          item: {
-                            ...d,
-                            id: crypto.randomUUID(),
-                            kind: "doc",
-                            parent: undefined,
+                          item: row("doc", d.name, {
+                            matter: d.matter,
+                            text: d.text,
+                            json: d.json,
+                            file: d.file,
+                            size: d.size,
+                            format: d.format,
                             status: "Recibido",
-                          },
+                          }),
                           event: "",
                         },
                         {
@@ -692,7 +699,7 @@ export function Portal() {
                       item: { ...s, status: "Completado" },
                       event: "Entrega recibida",
                     });
-                    sent = !!saveTogether(changes, false, true);
+                    sent = await deliver(changes);
                   } finally {
                     if (!sent)
                       await discardUploads(staged).catch(() =>

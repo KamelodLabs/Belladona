@@ -45,7 +45,7 @@
   align-items: center;
   justify-content: safe center;
   gap: 22px;
-  padding: 40px 24px 64px;
+  padding: var(--space-10) var(--space-6) 64px;
   background: var(--paper);
 }
 .agentStart {
@@ -53,7 +53,7 @@
   flex: none;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: var(--space-3);
   max-width: 720px;
   text-align: center;
 }
@@ -63,7 +63,7 @@
   font-size: clamp(28px, 3vw, 40px);
   font-weight: 550;
   line-height: 1.04;
-  letter-spacing: -0.045em;
+  letter-spacing: var(--tracking-display);
   color: var(--ink);
   text-wrap: balance;
 }
@@ -87,7 +87,7 @@
 .greet p {
   margin-top: 6px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 /* Composer -------------------------------------------------------------- */
@@ -106,12 +106,12 @@
   gap: 6px;
   padding: 14px 14px 10px;
   border: 1px solid var(--rule);
-  border-radius: 22px;
+  border-radius: var(--radius-2xl);
   background: var(--paper);
   box-shadow: var(--shadow-md);
   transition:
-    border-color 0.18s ease,
-    box-shadow 0.18s ease;
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
 }
 
 .studioAgent[data-open="false"] .composer {
@@ -134,11 +134,11 @@
   width: 100%;
   min-height: 64px;
   max-height: 24vh;
-  padding: 4px 6px 2px;
+  padding: var(--space-1) 6px 2px;
   border: 0;
   border-radius: 0;
   background: transparent;
-  font-size: 16px;
+  font-size: var(--text-lg);
   line-height: 1.5;
   letter-spacing: -0.01em;
   field-sizing: content;
@@ -147,7 +147,7 @@
 
 .agentStart + .composeArea .composer > textarea {
   min-height: 82px;
-  font-size: 17px;
+  font-size: var(--text-xl);
 }
 
 .composer > textarea:focus-visible {
@@ -226,7 +226,7 @@
   flex-wrap: wrap;
   align-items: center;
   justify-content: flex-start;
-  gap: 4px 6px;
+  gap: var(--space-1) 6px;
   margin: 0 0 6px;
   padding: 0 0 6px;
   border-bottom: 1px solid var(--hairline);
@@ -238,10 +238,10 @@
   min-height: 36px;
   padding: 6px 11px;
   border: 0;
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   background: var(--soft);
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   font-weight: 500;
 }
 
@@ -262,8 +262,8 @@
 
 .shell .agentContext summary::after {
   content: "⌄";
-  padding-left: 4px;
-  font-size: 11px;
+  padding-left: var(--space-1);
+  font-size: var(--text-2xs);
 }
 
 .shell .agentContext .sourceShelf[open] summary::after {
@@ -274,14 +274,14 @@
   flex-basis: 100%;
   max-height: min(30dvh, 260px);
   overflow: auto;
-  padding: 10px 12px;
-  border-radius: 14px;
+  padding: 10px var(--space-3);
+  border-radius: var(--radius-lg);
   background: var(--soft);
 }
 
 .shell .agentContext .sourceShelf p {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .sourceChoice {
@@ -311,8 +311,8 @@
 }
 
 .composeArea > small.center {
-  margin-top: 12px;
-  font-size: 11.5px;
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
   color: var(--subtle);
 }
 
@@ -329,22 +329,22 @@
   min-height: 0;
   width: min(100%, 780px);
   margin: 0 auto;
-  padding: 28px 24px 16px;
+  padding: 28px var(--space-6) var(--space-4);
   overflow: auto;
-  font-size: 15.5px;
+  font-size: var(--text-lg);
   scrollbar-width: thin;
 }
 
 .conversation:not(.fresh) .composeArea {
   width: min(100%, 780px);
   margin: 0 auto;
-  padding: 6px 24px 14px;
+  padding: 6px var(--space-6) 14px;
   background: linear-gradient(to bottom, transparent, var(--paper) 18%);
 }
 
 .messages > .stack {
   margin-bottom: 36px;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .messages .turn {
@@ -357,12 +357,12 @@
 .messages .question {
   align-self: flex-end;
   max-width: 78%;
-  margin: 0 0 4px auto;
-  padding: 10px 16px;
+  margin: 0 0 var(--space-1) auto;
+  padding: 10px var(--space-4);
   border-radius: 20px 20px 6px 20px;
   background: var(--soft);
   color: var(--ink);
-  font-size: 15px;
+  font-size: var(--text-md);
   font-weight: 450;
   line-height: 1.5;
   letter-spacing: -0.01em;
@@ -372,7 +372,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
   min-width: 0;
   max-width: 100%;
 }
@@ -380,8 +380,8 @@
 .messages .answerWho {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  font-size: 13px;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
   font-weight: 600;
   color: var(--ink);
 }
@@ -393,11 +393,11 @@
 
 .messages .response {
   align-items: flex-start;
-  gap: 8px;
+  gap: var(--space-2);
 }
 
 .messages .response .pre {
-  font-size: 15.5px;
+  font-size: var(--text-lg);
   line-height: 1.68;
   letter-spacing: -0.005em;
   color: var(--ink);
@@ -408,7 +408,7 @@
   gap: 2px;
   padding: 0;
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 
 .messages .response .trail svg {
@@ -421,12 +421,12 @@
 }
 
 .messages details summary {
-  font-size: 12.5px;
+  font-size: var(--text-sm);
   color: var(--muted);
 }
 
 .messages details small {
-  padding: 4px 0;
+  padding: var(--space-1) 0;
 }
 
 .messages .flex {
@@ -435,7 +435,7 @@
 
 .messages .flex button:not(.source) {
   padding: 7px;
-  border-radius: 9px;
+  border-radius: var(--radius-md);
   color: var(--muted);
 }
 
@@ -447,7 +447,7 @@
 .messages .flex button:not(:has(> svg:only-child)) {
   gap: 6px;
   padding: 6px 10px;
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 
 .messages .flex button:not(:has(> svg:only-child)) svg {
@@ -457,11 +457,11 @@
 
 .messages .source {
   gap: 6px;
-  padding: 6px 12px;
-  border-radius: 999px;
+  padding: 6px var(--space-3);
+  border-radius: var(--radius-pill);
   background: var(--blush);
   color: var(--wine);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 550;
 }
 
@@ -475,7 +475,7 @@
   align-items: center;
   gap: 10px;
   color: var(--muted);
-  font-size: 14px;
+  font-size: var(--text-base);
 }
 
 /* Matter context rail (Harvey-style provenance beside the thread) ------- */
@@ -485,7 +485,7 @@
   flex-direction: column;
   gap: 18px;
   width: 300px;
-  padding: 28px 22px 32px;
+  padding: 28px 22px var(--space-8);
   overflow: auto;
   border-left: 1px solid var(--hairline);
   background: color-mix(in srgb, var(--soft) 72%, var(--paper));
@@ -495,9 +495,9 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: var(--space-2);
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
 }
 
 .agentRail .railHead a {
@@ -505,7 +505,7 @@
   align-items: center;
   gap: 3px;
   color: var(--wine);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 550;
 }
 
@@ -515,13 +515,13 @@
 }
 
 .agentRail h3 {
-  font-size: 17px;
+  font-size: var(--text-xl);
   line-height: 1.25;
 }
 
 .agentRail .railMeta {
   color: var(--muted);
-  font-size: 12.5px;
+  font-size: var(--text-sm);
 }
 
 .agentRail .railFacts {
@@ -537,25 +537,25 @@
 
 .agentRail .railFacts dt {
   color: var(--subtle);
-  font-size: 11.5px;
+  font-size: var(--text-xs);
 }
 
 .agentRail .railFacts dd {
   margin: 0;
-  font-size: 13.5px;
+  font-size: var(--text-base);
   font-weight: 500;
 }
 
 .agentRail .railSection {
   display: grid;
-  gap: 8px;
+  gap: var(--space-2);
   padding-top: 14px;
   border-top: 1px solid var(--hairline);
 }
 
 .agentRail .railSection > b {
   color: var(--muted);
-  font-size: 12px;
+  font-size: var(--text-xs);
   font-weight: 600;
 }
 
@@ -564,9 +564,9 @@
   flex-direction: row;
   align-items: center;
   gap: 9px;
-  padding: 7px 8px;
-  border-radius: 10px;
-  font-size: 13px;
+  padding: 7px var(--space-2);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
   font-weight: 450;
   cursor: pointer;
   justify-content: flex-start;
@@ -585,7 +585,7 @@
 }
 
 .agentRail .railDoc small {
-  font-size: 11.5px;
+  font-size: var(--text-xs);
 }
 
 @media (max-width: 1100px) {
@@ -598,7 +598,7 @@
 @media (max-width: 900px) {
   .conversation.fresh {
     gap: 18px;
-    padding: 28px 16px 44px;
+    padding: 28px var(--space-4) 44px;
   }
 
   .agentStart h2 {
@@ -606,16 +606,16 @@
   }
 
   .agentStart + .composeArea .composer {
-    padding: 12px 12px 8px;
-    border-radius: 20px;
+    padding: var(--space-3) var(--space-3) var(--space-2);
+    border-radius: var(--radius-xl);
   }
 
   .conversation:not(.fresh) .messages {
-    padding: 20px 14px 12px;
+    padding: var(--space-5) 14px var(--space-3);
   }
 
   .conversation:not(.fresh) .composeArea {
-    padding: 6px 12px 12px;
+    padding: 6px var(--space-3) var(--space-3);
   }
 
   .messages .question {
@@ -625,7 +625,7 @@
 
 @media (pointer: coarse) {
   .shell .agentContext :is(summary, select, a) {
-    min-height: 44px;
+    min-height: var(--target-min);
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -641,9 +641,9 @@
   gap: 6px;
 }
 .agentIntents button {
-  border-radius: 99px;
+  border-radius: var(--radius-pill);
   background: var(--soft);
-  padding: 8px 15px;
+  padding: var(--space-2) 15px;
   color: var(--ink);
 }
 .agentIntents button:hover {
@@ -655,7 +655,7 @@
   gap: 14px;
   width: 48%;
   min-width: 0;
-  padding: 24px;
+  padding: var(--space-6);
   background: var(--paper);
   border-left: 1px solid var(--rule);
   overflow: auto;
@@ -671,7 +671,7 @@
   border: 0;
   border-radius: 0;
   width: 100%;
-  padding: 12px 4px;
+  padding: var(--space-3) var(--space-1);
 }
 .agentSheet input:not([type="range"]) {
   font: 600 21px/1.4 var(--font-display);
@@ -693,7 +693,7 @@
   .agentSheet {
     flex-grow: 1;
     width: 100%;
-    padding: 16px;
+    padding: var(--space-4);
     border: 0;
   }
 }
@@ -704,7 +704,7 @@
   cursor: ew-resize;
 }
 .sheetQuotes {
-  font-size: 13px;
+  font-size: var(--text-sm);
   color: var(--accent);
   max-height: 26%;
   overflow: auto;
@@ -729,7 +729,7 @@
 .sessionFilters {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  gap: 12px;
+  gap: var(--space-3);
 }
 .sessionFilters select,
 .memoryEntry textarea {
@@ -742,12 +742,12 @@
 }
 .memoryEntry summary {
   cursor: pointer;
-  padding-block: 8px;
+  padding-block: var(--space-2);
 }
 .operationReview {
-  padding: 16px;
+  padding: var(--space-4);
   border: 1px solid var(--rule);
-  border-radius: 14px;
+  border-radius: var(--radius-lg);
   background: var(--soft);
   overflow-wrap: anywhere;
 }
@@ -756,9 +756,698 @@
 }
 .operationReview dt {
   color: var(--muted);
-  font-size: 13px;
+  font-size: var(--text-sm);
 }
 .operationReview dd {
-  margin: 4px 0 10px;
+  margin: var(--space-1) 0 10px;
   white-space: pre-wrap;
+}
+
+/* ==========================================================================
+   Agent turn · status, timeline, answer, citations, changes and questions.
+   One quiet column: nothing here moves text that is already on screen.
+   ========================================================================== */
+
+.composer {
+  position: relative;
+}
+
+.agentTurn {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* Status line and timeline ---------------------------------------------- */
+.turnProgress {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  max-width: 100%;
+}
+
+.turnStatus {
+  min-height: 28px;
+  padding: 2px var(--space-2) 2px 0;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.turnStatus .spinner {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+}
+
+.turnStatus > svg:not(.chevron) {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+}
+
+button.turnStatus:hover {
+  color: var(--ink);
+}
+
+.turnProgress[data-status="done"] .turnStatus > svg:not(.chevron) {
+  color: var(--green);
+}
+
+.turnProgress[data-status="stopped"] .turnStatus {
+  color: var(--subtle);
+}
+
+.turnStepsFrame {
+  max-width: 100%;
+}
+
+.turnSteps {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: var(--space-1) 0 0;
+  padding: 0 0 0 var(--space-3);
+  border-left: 2px solid var(--hairline);
+  list-style: none;
+}
+
+.turnSteps li {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: 26px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.turnSteps li > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  flex: none;
+  color: var(--subtle);
+}
+
+.turnSteps li > small {
+  color: var(--subtle);
+  font-size: var(--text-xs);
+}
+
+.turnSteps li[data-state="running"] {
+  color: var(--ink);
+}
+
+.turnSteps .stepMark {
+  display: grid;
+  place-items: center;
+  inline-size: 16px;
+  block-size: 16px;
+  margin-inline-start: auto;
+}
+
+.turnSteps .stepMark svg {
+  inline-size: 13px;
+  block-size: 13px;
+  color: var(--green);
+}
+
+.turnSteps li[data-state="failed"] .stepMark svg {
+  color: var(--warning);
+}
+
+.turnSteps .spinner {
+  inline-size: 12px;
+  block-size: 12px;
+  border-width: 1.5px;
+}
+
+/* The answer: a calm reading column ------------------------------------- */
+.answerText {
+  max-inline-size: 68ch;
+  color: var(--ink);
+  font-size: var(--text-lg);
+  letter-spacing: var(--tracking-body);
+  line-height: var(--leading-reading);
+  overflow-wrap: anywhere;
+  text-wrap: pretty;
+}
+
+.answerText > :first-child {
+  margin-top: 0;
+}
+
+.answerText > :last-child {
+  margin-bottom: 0;
+}
+
+.answerText p {
+  margin: 0 0 0.85em;
+  white-space: pre-line;
+}
+
+.answerText :is(ul, ol) {
+  margin: 0 0 0.85em;
+  padding-inline-start: 1.4em;
+}
+
+.answerText li + li {
+  margin-top: 0.3em;
+}
+
+.answerText li::marker {
+  color: var(--subtle);
+}
+
+.answerText h4 {
+  margin: 1.1em 0 0.4em;
+  font-size: var(--text-lg);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-title);
+}
+
+.answerScroll {
+  max-inline-size: 100%;
+  margin: 0 0 0.85em;
+  overflow-x: auto;
+}
+
+.answerText table {
+  border-collapse: collapse;
+  min-inline-size: 60%;
+  font-size: var(--text-base);
+  line-height: var(--leading-body);
+}
+
+.answerText :is(th, td) {
+  padding: var(--space-2) var(--space-3);
+  border-bottom: 1px solid var(--hairline);
+  text-align: start;
+  vertical-align: top;
+}
+
+.answerText th {
+  color: var(--muted);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+.stoppedNote {
+  margin: 0;
+  color: var(--subtle);
+  font-size: var(--text-sm);
+}
+
+/* Citation hover card ----------------------------------------------------- */
+.citeWrap {
+  position: relative;
+  display: inline-block;
+}
+
+.citeCard {
+  position: absolute;
+  z-index: var(--z-overlay);
+  inset-block-start: calc(100% + 6px);
+  inset-inline-start: 0;
+  display: grid;
+  gap: var(--space-1);
+  inline-size: min(320px, 78vw);
+  padding: var(--space-3);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-regular);
+  letter-spacing: 0;
+  line-height: var(--leading-ui);
+  text-align: start;
+  white-space: normal;
+  opacity: 1;
+  pointer-events: none;
+  transition: opacity var(--dur-fast) var(--ease-out);
+}
+
+@starting-style {
+  .citeCard {
+    opacity: 0;
+  }
+}
+
+.citeCard[data-end="true"] {
+  inset-inline-start: auto;
+  inset-inline-end: 0;
+}
+
+.citeCard strong {
+  font-weight: var(--weight-semibold);
+}
+
+.citeCard small {
+  color: var(--muted);
+}
+
+.citeCard q {
+  display: -webkit-box;
+  overflow: hidden;
+  margin-block: var(--space-1);
+  padding-inline-start: var(--space-2);
+  border-inline-start: 2px solid var(--rule);
+  color: var(--ink);
+  quotes: none;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.citeCard .badge {
+  justify-self: start;
+}
+
+.badge svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+/* Sources under the answer -------------------------------------------------- */
+.turnSources {
+  max-inline-size: 68ch;
+}
+
+.turnSources .sourcesTitle {
+  margin: 0 0 var(--space-1);
+  color: var(--subtle);
+  font-size: var(--text-xs);
+  font-weight: var(--weight-semibold);
+  letter-spacing: var(--tracking-label);
+  text-transform: uppercase;
+}
+
+.turnSources ol {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.messages .turnSources .source {
+  gap: var(--space-2);
+  padding: 5px var(--space-3) 5px 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: start;
+}
+
+.messages .turnSources .source:hover {
+  background: var(--material-fill);
+}
+
+.turnSources .source > svg {
+  color: var(--subtle);
+}
+
+.citeNum {
+  display: inline-grid;
+  place-items: center;
+  min-inline-size: 1.25rem;
+  block-size: 1.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--blush);
+  color: var(--wine);
+  font-size: var(--text-2xs);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--weight-semibold);
+}
+
+.turnSources .source[data-state="unverified"] .citeNum {
+  background: color-mix(in srgb, var(--warning) 16%, transparent);
+  color: color-mix(in srgb, var(--warning) 80%, var(--ink));
+}
+
+/* Tracked changes ----------------------------------------------------------- */
+.editCards {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-inline-size: 68ch;
+}
+
+.bulkBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-2);
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-lg);
+  background: var(--soft);
+  color: var(--muted);
+  font-size: var(--text-sm);
+}
+
+.bulkBar > span {
+  margin-inline-end: auto;
+  font-weight: var(--weight-medium);
+}
+
+.editCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--paper);
+  box-shadow: var(--shadow-sm);
+}
+
+.editCard[data-state="rejected"] {
+  opacity: 0.62;
+}
+
+.editCard header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  font-size: var(--text-sm);
+}
+
+.editDiff {
+  margin: 0;
+  font-size: var(--text-md);
+  line-height: var(--leading-reading);
+  overflow-wrap: anywhere;
+}
+
+.editDiff del {
+  background: color-mix(in srgb, var(--danger) 12%, transparent);
+  color: var(--danger);
+  text-decoration: line-through;
+}
+
+.editCard[data-state="accepted"] .editDiff del {
+  text-decoration-thickness: 1px;
+}
+
+.editCard > small {
+  color: var(--muted);
+}
+
+.editCard footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.editCard footer button,
+.bulkBar button {
+  min-block-size: 32px;
+  padding: 5px var(--space-3);
+  border-radius: var(--radius-pill);
+  font-size: var(--text-sm);
+}
+
+.editCard footer .quiet {
+  margin-inline-start: auto;
+  color: var(--wine);
+}
+
+/* A question the agent asks before going on ----------------------------------- */
+.askCard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-inline-size: 68ch;
+  padding: var(--space-3) var(--space-4);
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+  background: var(--soft);
+}
+
+.askCard > div {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+/* Actions: one quiet icon style --------------------------------------------- */
+.turnActions {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  min-block-size: 36px;
+  margin-inline-start: -7px;
+}
+
+.turnActions .iconAction {
+  display: grid;
+  place-items: center;
+  inline-size: 34px;
+  block-size: 34px;
+  min-block-size: 0;
+  padding: 0;
+  border-radius: var(--radius-md);
+  color: var(--subtle);
+}
+
+.turnActions .iconAction:hover:not(:disabled) {
+  background: var(--material-fill);
+  color: var(--ink);
+}
+
+.turnActions .iconAction svg {
+  inline-size: 17px;
+  block-size: 17px;
+}
+
+/* Source panel bubble ---------------------------------------------------------- */
+.sourceHost {
+  position: relative;
+}
+
+.sourceNotice {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin: 0;
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-md);
+  background: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: color-mix(in srgb, var(--warning) 80%, var(--ink));
+  font-size: var(--text-sm);
+}
+
+.sourceNotice svg {
+  inline-size: 16px;
+  block-size: 16px;
+  flex: none;
+}
+
+.citeBubble {
+  position: absolute;
+  inset: 0 auto auto 0;
+  z-index: var(--z-overlay);
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 3px 4px 3px var(--space-3);
+  border: var(--hairline-width) solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--sheet-fill);
+  backdrop-filter: var(--sheet-filter);
+  -webkit-backdrop-filter: var(--sheet-filter);
+  box-shadow: var(--shadow-md);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  white-space: nowrap;
+  will-change: transform;
+}
+
+.citeBubble > span {
+  margin-inline-end: var(--space-1);
+  font-variant-numeric: tabular-nums;
+}
+
+.citeBubble button {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  min-block-size: 0;
+  padding: 0;
+  border-radius: 50%;
+}
+
+.citeBubble button svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+/* Jump to the end ------------------------------------------------------------------ */
+.composeArea {
+  position: relative;
+}
+
+.jumpEnd {
+  position: absolute;
+  z-index: var(--z-sticky);
+  inset-block-end: calc(100% - 2px);
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-block-size: 32px;
+  padding: 5px var(--space-3);
+  border: var(--hairline-width) solid var(--hairline);
+  border-radius: var(--radius-pill);
+  background: var(--sheet-fill);
+  backdrop-filter: var(--sheet-filter);
+  -webkit-backdrop-filter: var(--sheet-filter);
+  box-shadow: var(--shadow-md);
+  color: var(--ink);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  transition:
+    opacity var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+@starting-style {
+  .jumpEnd {
+    opacity: 0;
+    transform: translateY(var(--enter-lift));
+  }
+}
+
+.jumpEnd svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+/* Composer: attachments, drop target, "/" menu, locked scope ------------------------- */
+.composer .chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dropOverlay {
+  position: absolute;
+  z-index: var(--z-sticky);
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  border: 2px dashed var(--accent);
+  border-radius: inherit;
+  background: color-mix(in srgb, var(--accent) 8%, var(--paper));
+  color: var(--wine);
+  font-size: var(--text-md);
+  font-weight: var(--weight-medium);
+  pointer-events: none;
+}
+
+.dropOverlay svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+.slashMenu {
+  position: absolute;
+  z-index: var(--z-overlay);
+  inset-inline: var(--space-2);
+  inset-block-end: calc(100% + 6px);
+  max-block-size: 264px;
+  overflow: auto;
+}
+
+.slashMenu > button {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-2);
+}
+
+.slashMenu > button small {
+  margin-inline-start: auto;
+  color: var(--subtle);
+}
+
+.slashMenu > button[aria-selected="true"] {
+  background: var(--material-fill-strong);
+}
+
+.shell .agentContext .scopeRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1) 6px;
+}
+
+.scopeRow label {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+}
+
+.scopeRow label > svg {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: 50%;
+  inset-inline-start: 11px;
+  translate: 0 -50%;
+  inline-size: 12px;
+  block-size: 12px;
+  color: var(--subtle);
+  pointer-events: none;
+}
+
+.scopeRow[data-locked] select,
+.shell .agentContext .scopeRow[data-locked] select {
+  padding-inline-start: 28px;
+  opacity: 1;
+  color: var(--ink);
+}
+
+.scopeRow .scopeChange {
+  min-block-size: 32px;
+  padding: 4px var(--space-2);
+  color: var(--wine);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+}
+
+@media (pointer: coarse) {
+  .turnActions .iconAction {
+    inline-size: var(--target-min);
+    block-size: var(--target-min);
+  }
+
+  .editCard footer button,
+  .bulkBar button,
+  .scopeRow .scopeChange {
+    min-block-size: var(--target-min);
+  }
+}
+
+@media (max-width: 900px) {
+  .turnActions {
+    flex-wrap: wrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .citeCard,
+  .jumpEnd {
+    transition: none;
+  }
 }

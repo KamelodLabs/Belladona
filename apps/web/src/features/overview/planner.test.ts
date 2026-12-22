@@ -4,6 +4,7 @@ import {
   objective,
   parseSchedule,
   presentation,
+  proposeEdits,
   visualize,
 } from "./planner";
 import { seed, row } from "./model";
@@ -72,4 +73,21 @@ test("las consultas sobre frecuencia no crean programaciones", () => {
   expect(
     parseSchedule("Cada lunes a las 8:15 pm revisa la agenda", now)?.next,
   ).toBe("2026-06-08T20:15");
+});
+test("propone un cambio de plazo solo donde el documento lo contiene", () => {
+  const docs = seed().items.filter((d) => d.kind === "doc");
+  const [edit, ...rest] = proposeEdits(
+    "Cambia el aviso de renovación a 60 días",
+    docs,
+  );
+  expect(rest).toEqual([]);
+  expect(edit).toMatchObject({
+    docId: "doc0",
+    before: "30 días",
+    after: "60 días",
+  });
+  expect(edit.rationale).toContain("30 días");
+  expect(proposeEdits("¿Cuál es el aviso de renovación?", docs)).toEqual([]);
+  expect(proposeEdits("Cambia el aviso a 30 días", docs)).toEqual([]);
+  expect(proposeEdits("Cambia la jurisdicción a 60 días", docs)).toEqual([]);
 });

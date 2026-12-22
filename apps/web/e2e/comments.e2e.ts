@@ -1,5 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
+import { openPanel, setMode } from "./studio";
 
 async function selectLast(page: Page) {
   await page.goto("/studio/doc0");
@@ -54,7 +55,7 @@ test("ancla el segundo fragmento, conserva formato, responde y reabre tras edita
   await ed.press("Control+Home");
   await page.keyboard.type("Anterior ");
   await page.reload();
-  await click(page, "Comentarios");
+  await openPanel(page, "Comentarios");
   await page.getByRole("button", { name: /Resueltos/ }).click();
   await expect(rail).toContainText("Confirmado por el cliente.");
   await click(page, "Reabrir");
@@ -85,7 +86,7 @@ test("el borrador móvil sobrevive al cierre, se puede cancelar y no se publica 
       path: ".cache/legal-comment-mobile.png",
     });
   await click(page, "Cerrar panel");
-  await click(page, "Comentarios");
+  await openPanel(page, "Comentarios");
   await expect(box).toHaveValue("Borrador privado");
   await click(page, "Cancelar");
   await expect(box).toHaveCount(0);
@@ -98,7 +99,7 @@ test("el borrador móvil sobrevive al cierre, se puede cancelar y no se publica 
   await ed.press("Control+End");
   await page.keyboard.press("Shift+Home");
   await page.keyboard.press("Backspace");
-  await click(page, "Comentarios");
+  await openPanel(page, "Comentarios");
   await expect(page.getByRole("button", { name: "Publicar" })).toBeDisabled();
   await expect(page.locator(".inspector")).toContainText("Texto modificado");
 });
@@ -110,8 +111,8 @@ test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas
   await comment(page);
   await ed.press("Control+Home");
   await page.keyboard.press("Shift+End");
-  await click(page, "Archivo");
-  await click(page, "Proponer cambio");
+  await setMode(page, "Revisar");
+  await click(page, "Sugerir");
   await page.getByLabel("Texto propuesto").fill("Nuevo título");
   await click(page, "Publicar");
   await click(page, "Aceptar");
@@ -121,8 +122,8 @@ test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas
   );
   await ed.press("Control+End");
   await page.keyboard.press("Shift+Home");
-  await click(page, "Archivo");
-  await click(page, "Proponer cambio");
+  await setMode(page, "Revisar");
+  await click(page, "Sugerir");
   await page.getByLabel("Texto propuesto").fill("Otro importe");
   await click(page, "Publicar");
   await ed.press("Control+End");
@@ -155,7 +156,7 @@ test("lectura conserva comentarios anteriores y no permite alterarlos", async ({
     localStorage.setItem(key, JSON.stringify(db));
   }, dataKey);
   await page.reload();
-  await click(page, "Comentarios");
+  await openPanel(page, "Comentarios");
   const rail = page.locator(".inspector");
   await expect(rail).toContainText("Respuesta anterior");
   await expect(

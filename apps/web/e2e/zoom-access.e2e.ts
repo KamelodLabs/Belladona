@@ -38,7 +38,10 @@ test("Chrome al 200 % permite leer la primera cláusula, abrir el índice y volv
     await expect(
       p.getByRole("link", { name: "Saltar al contenido" }),
     ).toBeFocused();
-    const explorer = p.getByRole("button", { name: "Explorador", exact: true });
+    const explorer = p.getByRole("button", {
+      name: "Mostrar esquema",
+      exact: true,
+    });
     await explorer.focus();
     await p.keyboard.press("Enter");
     const clause = p.getByRole("button", { name: "TERCERA. Renovación" });

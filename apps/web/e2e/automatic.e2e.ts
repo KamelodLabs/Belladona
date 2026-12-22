@@ -5,6 +5,8 @@ async function send(p: Page, q: string) {
   await input.fill(q);
   await input.press("Enter");
   await expect(p.locator(".question").last()).toHaveText(q);
+  // The answer is written out over time; it is saved once the turn ends.
+  await expect(p.locator('.agentTurn[data-phase="running"]')).toHaveCount(0);
 }
 test("continúa desde una cita hasta un informe y una programación", async ({
   page: p,
@@ -116,10 +118,10 @@ test("recuerda y olvida una preferencia desde el hilo", async ({ page: p }) => {
   await p.goto("/");
   await send(p, "Prefiero respuestas en español");
   await send(p, "¿Qué recuerdas?");
-  await expect(p.locator(".response").last()).toContainText(
+  await expect(p.locator(".answerText").last()).toContainText(
     "respuestas en español",
   );
   await send(p, "Olvida respuestas en español");
   await send(p, "¿Qué recuerdas?");
-  await expect(p.locator(".response").last()).toContainText("Sin notas");
+  await expect(p.locator(".answerText").last()).toContainText("Sin notas");
 });

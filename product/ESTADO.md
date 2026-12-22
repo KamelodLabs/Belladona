@@ -1,8 +1,18 @@
 # Estado del programa
 
+## Programa de producción de Galeeuz · 21 de diciembre de 2026
+
+Rama `feature/galeeuz-production`. Seis flujos de trabajo (T1–T6) integrados; detalle en [odd/tasks/galeeuz-production.md](../odd/tasks/galeeuz-production.md).
+
+- **Kamelod se edita directamente.** Los cambios de sistema de diseño van a [design-system/kamelod](../design-system/kamelod); la identidad del producto vive en [design-system/belladona](../design-system/belladona). Se actualiza el `source-sha256` fijado en `tokens.yaml` con cada cambio de `native.css`.
+- **El contrato tipado es la especificación para el backend en Go.** Vive en `apps/web/src/contracts` y el repositorio asíncrono lo implementa en local.
+- **Costura SSE del agente.** El motor local emite el flujo de eventos del contrato (`turn_start`, `step_start`/`step_done`, `content_delta`, `citation`, `edit_proposal`, `ask_input`, `turn_done`), así que la interfaz no depende de sus internos y un servicio Go puede ocupar su lugar.
+
+Verificación final: `pnpm verify` y `pnpm smoke` pasan. Pasaron 153 pruebas unitarias y 304 de 305 pruebas de navegador; la única falla fue un tiempo de espera al abrir el navegador y la prueba pasó al repetirla (5 de 5). Hubo además un recorrido manual a 390 y 1280 px. Falta conectar un backend real.
+
 ## Decisión de producto vigente
 
-El agente es la primera pantalla. El despacho consulta expedientes por contacto en Expedientes y gestiona encargos en Programaciones. Se retiraron el tablero alternativo, las estrellas y las listas de accesos personales. Conservar historial, actividad y versiones. La identidad A2 de Kamelod se define en [theme.css](../design-system/belladona/theme.css). [workspace.css](../design-system/belladona/workspace.css) carga esa identidad y los componentes de agente y estudio. Consulta [decisiones, referencias y límites](agente/kamelod.md). Los resultados posteriores a este apartado corresponden al ciclo anterior.
+El agente es la primera pantalla. El despacho consulta expedientes por contacto en Expedientes y gestiona encargos en Programaciones. Se retiraron el tablero alternativo, las estrellas y las listas de accesos personales. Conservar historial, actividad y versiones. La identidad A2 de Kamelod se define en [theme.css](../design-system/belladona/theme.css). Los tokens y componentes compartidos viven en [foundations.css](../design-system/kamelod/foundations.css) y [components.css](../design-system/kamelod/components.css); [chrome.css](../design-system/belladona/chrome.css) compone el shell del producto. Consulta [decisiones, referencias y límites](agente/kamelod.md). Los resultados posteriores a este apartado corresponden al ciclo anterior.
 
 ## Navegación y agente gestionado · 0270c99
 

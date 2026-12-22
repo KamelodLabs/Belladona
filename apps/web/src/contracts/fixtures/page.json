@@ -1,0 +1,14 @@
+{
+  "items": [
+    {
+      "id": "task0",
+      "kind": "task",
+      "name": "Contestar vista sobre pericial",
+      "at": 1767261600000,
+      "matter": "exp0",
+      "date": "2026-01-15T14:00",
+      "status": "Pendiente"
+    }
+  ],
+  "nextCursor": "eyJhdCI6MTc2NzI2MTYwMDAwMCwiaWQiOiJ0YXNrMCJ9"
+}
