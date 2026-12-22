@@ -24,7 +24,7 @@ const sections: Record<string, [string, ...[string, string, string?][]]> = {
   ],
   style: [
     "Apariencia",
-    ["theme", "Tema", "light|dark"],
+    ["theme", "Tema", "light|dark|system"],
     ["density", "Densidad", "standard|compact"],
     [
       "font",
@@ -190,6 +190,7 @@ export function Settings() {
                         {
                           light: "Claro",
                           dark: "Oscuro",
+                          system: "Sistema",
                           standard: "Normal",
                           compact: "Compacta",
                           "var(--font-doc)": "Source Serif 4",

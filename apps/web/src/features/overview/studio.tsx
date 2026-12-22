@@ -993,7 +993,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                       comments.activate(Number(anchor.dataset.thread));
                   }}
                 >
-                  <div className="sheet" style={views.style}>
+                  <div className="sheet" data-theme="light" style={views.style}>
                     <EditorContent editor={ed} />
                     <BubbleMenu
                       editor={ed}

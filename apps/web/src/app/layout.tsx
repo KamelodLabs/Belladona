@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter, Source_Serif_4 } from "next/font/google";
+import { themeScript } from "@/features/overview";
 import "./globals.css";
 
 // Downloaded at build time and served by the app: no request to Google.
@@ -34,8 +35,13 @@ export default function RootLayout({
       lang="es-MX"
       data-theme="light"
       data-density="standard"
+      // The script below sets the saved theme before React hydrates.
+      suppressHydrationWarning
       className={inter.variable + " " + sourceSerif.variable}
     >
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: themeScript }} />
+      </head>
       <body>
         <a className="skip-link" href="#main-content">
           Saltar al contenido

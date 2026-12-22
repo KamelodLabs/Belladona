@@ -281,6 +281,7 @@ export function DocumentReader({
       ) : (
         <article
           className="readerPaper"
+          data-theme="light"
           style={{ fontSize: (17 * zoom) / 100 + "px" }}
         >
           {doc.json ? (

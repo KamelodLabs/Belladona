@@ -264,7 +264,9 @@ function Changes({
             {lines}
           </div>
         )}
-        <article className="readerPaper">{groups}</article>
+        <article className="readerPaper" data-theme="light">
+          {groups}
+        </article>
       </div>
     </section>
   );

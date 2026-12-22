@@ -2,6 +2,7 @@
 import { DocumentReader, isBinary } from "./reader";
 
 import { AgentService } from "./service";
+import { resolveTheme, themeKey } from "./theme";
 import { Orb, Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
@@ -422,7 +423,6 @@ function Workspace() {
       document.removeEventListener("scroll", scrolled, { capture: true });
   }, []);
   useEffect(() => {
-    document.documentElement.dataset.theme = p.theme;
     document.documentElement.dataset.density = p.density;
     document.title = portal
       ? "Portal · Galeeuz"
@@ -446,7 +446,24 @@ function Workspace() {
       window.removeEventListener("pointerdown", outside);
       window.removeEventListener("keydown", key);
     };
-  }, [page, p.theme, p.density, portal]);
+  }, [page, p.density, portal]);
+  useEffect(() => {
+    const system = matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => {
+      document.documentElement.dataset.theme = resolveTheme(
+        p.theme,
+        system.matches,
+      );
+    };
+    apply();
+    try {
+      localStorage.setItem(themeKey, p.theme);
+    } catch {
+      // Without storage the theme still applies, only after hydration.
+    }
+    system.addEventListener("change", apply);
+    return () => system.removeEventListener("change", apply);
+  }, [p.theme]);
   if (portal)
     return /^\/p\/[^/]+$/.test(path) ? (
       <Portal key={path} />

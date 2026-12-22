@@ -283,6 +283,7 @@ function Preview({
         >
           <div
             className="pageTrack"
+            data-theme="light"
             style={{
               transform:
                 "scale(" + ratio + ") translateX(" + -page * stride + "px)",
@@ -317,6 +318,7 @@ function Preview({
             ))}
             <div
               className="sheet pageFlow"
+              data-theme="light"
               ref={flow}
               style={{
                 left: p.left * pixels,

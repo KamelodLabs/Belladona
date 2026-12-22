@@ -220,7 +220,11 @@ export function Compare({ selection }: { selection?: string[] }) {
               }
             >
               {(mode === "Paralela" ? ["old", "new"] : ["both"]).map((s) => (
-                <article key={s} className="pre paper readerPaper">
+                <article
+                  key={s}
+                  className="pre paper readerPaper"
+                  data-theme="light"
+                >
                   {diff.map((x, i) =>
                     x.added
                       ? s !== "old" &&
