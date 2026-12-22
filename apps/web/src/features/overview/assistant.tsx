@@ -39,7 +39,12 @@ import {
 import { turnEvents, type Body, type Outcome } from "./turn-stream";
 import { apiBase } from "./config";
 import { httpTurns, remoteTurn } from "./sse";
-import { legacyCitation, verifyQuote, versionOf } from "./citations";
+import {
+  legacyCitation,
+  passageFound,
+  verifyQuote,
+  versionOf,
+} from "./citations";
 import { applyEdit, contextOf } from "./edits";
 import { useStickToBottom } from "./stick";
 import { AgentTurn, IconAction, type ProposalView } from "./agent-view";
@@ -1091,42 +1096,42 @@ export function Chat({
     m.citations ?? legacyCitation(m, get(m.source));
   const docOf = (c: StoredCitation) =>
     c.source.type === "document" ? c.source.docId : "";
-  /** The text of the cited version, with the page it sits on. */
-  function textOf(m: Message, c: StoredCitation) {
-    if (c.source.type === "authority") return c.text ?? c.quote ?? "";
+  /**
+   * The text kept of the cited version, apart from the quote itself; `stale`
+   * when only a newer version is left to read.
+   */
+  function textOf(
+    m: Message,
+    c: StoredCitation,
+  ): { text?: string; stale?: boolean } {
+    if (c.source.type === "authority") return { text: c.text };
+    const kept =
+      c.text ?? (m.source === c.source.docId ? m.sourceText : undefined);
+    if (kept !== undefined) return { text: kept };
     const doc = get(c.source.docId);
-    return (
-      c.text ??
-      (m.source === c.source.docId ? m.sourceText : undefined) ??
-      (doc ? versionOf(doc, c.source.version).text : "")
-    );
-  }
-  /** Whether the quote is where the citation says: on its page, verbatim. */
-  function foundIn(c: StoredCitation, text: string) {
-    const pages = text.split("\f");
-    const page = c.source.type === "document" ? c.source.page : undefined;
-    return (
-      c.checks.verbatim.result === "passed" &&
-      verifyQuote((page && pages[page - 1]) || text, c.quote ?? "").verified
-    );
+    return doc ? versionOf(doc, c.source.version) : {};
   }
   function sourceView(m: Message, c: StoredCitation): SourceView {
-    const text = textOf(m, c);
+    const kept = textOf(m, c);
+    const found = passageFound(c, kept);
     if (c.source.type === "authority")
       return {
         name: c.source.title,
         label: 1,
-        text,
-        found: foundIn(c, text),
+        // Shown when nothing else was kept; it never counts as finding it.
+        text: kept.text ?? c.quote ?? "",
+        found,
       };
     const doc = get(c.source.docId);
-    if (!doc) return { name: "Documento no disponible", label: 1, text };
+    const text = kept.text ?? "";
+    if (!doc)
+      return { name: "Documento no disponible", label: 1, text, found: false };
     const exact = m.source === c.source.docId && m.revision !== undefined;
     return {
       name: doc.name,
       label: exact ? m.revision! + 1 : versionOf(doc, c.source.version).label,
       text,
-      found: foundIn(c, text),
+      found,
     };
   }
   function panelOf(m: Message, c: StoredCitation): PanelSource {
@@ -1142,7 +1147,7 @@ export function Chat({
       label: view.label,
       text,
       pages: pages.length > 1 ? pages.length : undefined,
-      found: foundIn(c, view.text!),
+      found: view.found!,
       quote: found.range
         ? text.slice(found.range.from, found.range.to)
         : (c.quote ?? ""),

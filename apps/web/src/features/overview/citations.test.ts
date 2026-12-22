@@ -1,5 +1,12 @@
 import { expect, test } from "vitest";
-import { legacyCitation, verifyQuote, versionOf } from "./citations";
+import type { StoredCitation } from "../../contracts";
+import { accepts } from "../verification";
+import {
+  legacyCitation,
+  passageFound,
+  verifyQuote,
+  versionOf,
+} from "./citations";
 
 const text =
   "Cláusula 4.\nLa renovación será automática salvo aviso por escrito\ncon 30 días de anticipación.";
@@ -73,4 +80,59 @@ test("un mensaje antiguo se lee como una cita comprobada contra su texto", () =>
   ).toBe("failed");
   expect(legacyCitation(msg, undefined)).toEqual([]);
   expect(legacyCitation({ a: "x" }, doc)).toEqual([]);
+});
+
+const cited = (
+  source: StoredCitation["source"],
+  quote = "tres meses",
+): StoredCitation => ({
+  id: "c",
+  number: 1,
+  source,
+  quote,
+  language: "es",
+  location: "located",
+  checks: {
+    origin: { result: "passed" },
+    verbatim: { result: "passed" },
+    support: { result: "passed" },
+    currency: { result: "passed" },
+    at: 0,
+  },
+  human: { state: "unverified" },
+  at: 0,
+});
+const law = cited({
+  type: "authority",
+  title: "Código",
+  publisher: "DOF",
+  jurisdiction: { code: "MX", label: "México" },
+});
+const page = (n?: number) =>
+  cited({ type: "document", docId: "d", version: 1, page: n });
+const verifiable = (c: StoredCitation, text?: string, stale?: boolean) =>
+  accepts(
+    c,
+    { state: "verified", by: "m1", at: 1 },
+    passageFound(c, { text, stale }),
+  );
+
+test("a law with no stored text is not found by comparing it with itself", () => {
+  expect(verifiable(law)).toBe(false);
+  expect(verifiable(law, "pena de tres meses")).toBe(true);
+});
+
+test("a version that cannot be resolved is not found", () => {
+  expect(verifiable(page(), "pena de tres meses", true)).toBe(false);
+  expect(verifiable(page(), "pena de tres meses")).toBe(true);
+});
+
+test("a cited page is the only place the passage counts", () => {
+  const paged = "tres meses\fotra cosa";
+  expect(verifiable(page(2), paged)).toBe(false);
+  expect(verifiable(page(3), paged)).toBe(false);
+  expect(verifiable(page(1), paged)).toBe(true);
+  // Without page separators, or without a cited page, the whole text counts.
+  expect(verifiable(page(3), "tres meses")).toBe(true);
+  expect(verifiable(page(), paged)).toBe(true);
 });

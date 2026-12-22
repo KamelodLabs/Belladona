@@ -45,6 +45,23 @@ export function versionOf(doc: Source, version: number) {
     : { text: doc.text ?? "", label, stale: true };
 }
 
+/**
+ * Whether the quote is where the citation says, in text kept apart from it: the
+ * cited version, on the cited page.
+ */
+export function passageFound(
+  citation: StoredCitation,
+  { text, stale }: { text?: string; stale?: boolean },
+) {
+  if (text === undefined || stale) return false;
+  if (citation.checks.verbatim.result !== "passed") return false;
+  const pages = text.split("\f");
+  const page =
+    citation.source.type === "document" ? citation.source.page : undefined;
+  const where = page !== undefined && pages.length > 1 ? pages[page - 1] : text;
+  return !!where && verifyQuote(where, citation.quote ?? "").verified;
+}
+
 /** Messages saved before citations were stored carry one in their source fields. */
 export function legacyCitation(
   msg: Pick<Message, "a" | "source" | "quote" | "sourceText" | "revision">,
