@@ -10,6 +10,7 @@ import {
 } from "react";
 import { initials, KeyHint, NavItem } from "@/shared/ui";
 import { AccountMenu } from "./account";
+import { Bandeja } from "./bandeja";
 import { destination, destinations } from "./nav";
 import { Palette } from "./palette";
 import { Slots } from "./slots";
@@ -169,6 +170,7 @@ export function Shell({
                 <span>Buscar o ir a…</span>
                 <KeyHint>Ctrl K</KeyHint>
               </button>
+              <Bandeja />
             </header>
           )}
           {children}

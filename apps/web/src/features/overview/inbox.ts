@@ -1,0 +1,149 @@
+/** What waits for this person: only things that need an action. */
+import { day, type DB } from "./model";
+
+export type InboxType =
+  | "confirmation"
+  | "approval"
+  | "review_finished"
+  | "client_response"
+  | "read_failed"
+  | "deadline_soon"
+  | "deadline_recalculated"
+  | "usage_notice"
+  | "usage_warning"
+  | "limit_reached"
+  | "ceiling_reached"
+  | "reset_request"
+  | "runs_ready"
+  | "schedule_skipped"
+  | "payment_failed"
+  /** A report the agent left; the local data has these. */
+  | "report";
+
+export type InboxItem = {
+  id: string;
+  type: InboxType;
+  group: "decision" | "review";
+  /** Values for the text template of the type. */
+  values: Record<string, string>;
+  matterId?: string;
+  from?: { type: "agent" } | { type: "member"; name: string };
+  targetId: string;
+  at: number;
+};
+
+const templates: Record<InboxType, string> = {
+  confirmation: "El agente espera tu confirmación para {accion}",
+  approval: "{persona} pide aprobar {que}",
+  review_finished: "Revisión terminada: {n} celdas por revisar",
+  client_response: "{cliente} respondió la solicitud",
+  read_failed: "Falló la lectura de {documento}",
+  deadline_soon: "{plazo} {vence}",
+  deadline_recalculated: "{plazo} pasa del {anterior} al {nueva}",
+  usage_notice: "Uso del despacho al 75 %: queda el 25 % del límite semanal",
+  usage_warning: "Uso del despacho al 90 %: queda el 10 % del límite semanal",
+  limit_reached:
+    "Alcanzaron el límite semanal. Se restablece el {dia} a las {hora}.",
+  ceiling_reached: "{persona} llegó a su tope y pide más",
+  reset_request: "{persona} pide un restablecimiento · USD {precio}",
+  runs_ready: "{n} trabajos en pausa listos para reanudar",
+  schedule_skipped:
+    "Omitido: {trabajo}, alcanzaron el límite semanal. Se ejecuta en su próxima hora programada con uso",
+  payment_failed: "No se pudo cobrar la suscripción del despacho",
+  report: "El agente dejó un informe: {documento}",
+};
+
+export const text = (item: Pick<InboxItem, "type" | "values">) =>
+  templates[item.type].replace(/\{(\w+)\}/g, (_, key) => item.values[key]!);
+
+export function when(at: number, now = new Date()) {
+  const date = new Date(at);
+  const time =
+    date.getHours() + ":" + String(date.getMinutes()).padStart(2, "0");
+  if (day(0, date) === day(0, now)) return time;
+  if (day(0, date) === day(-1, now)) return "ayer " + time;
+  return date.toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+}
+
+/** Weekdays from today to `date`; holidays need a calendar we do not have. */
+function workdays(date: string, now: Date) {
+  let n = 0;
+  for (let i = 1; day(i, now) <= date && i < 60; i++)
+    if (new Date(day(i, now) + "T12:00").getDay() % 6) n++;
+  return n;
+}
+
+export function inboxItems(db: DB, now = new Date()): InboxItem[] {
+  const p = db.prefs;
+  const live = db.items.filter((d) => !d.trash);
+  const get = (id?: string) => live.find((d) => d.id === id);
+  const today = day(0, now);
+  const until = day(p.alerts === "Esta semana" ? 7 : 0, now);
+  const deadlines = live
+    .filter(
+      (t) =>
+        t.kind === "task" &&
+        p.alerts !== "Desactivar" &&
+        t.status !== "Hecha" &&
+        t.date!.slice(0, 10) <= until,
+    )
+    .map((t): InboxItem => {
+      const date = t.date!.slice(0, 10);
+      const n = workdays(date, now);
+      return {
+        id: "deadline:" + t.id,
+        type: "deadline_soon",
+        group: "review",
+        values: {
+          plazo: t.name,
+          vence:
+            date < today
+              ? "está vencido"
+              : date === today
+                ? "vence hoy"
+                : `vence en ${n} ${n === 1 ? "día hábil" : "días hábiles"}`,
+        },
+        matterId: t.matter,
+        targetId: t.id,
+        at: t.at,
+      };
+    });
+  const deliveries = live
+    .filter(
+      (d) =>
+        d.kind === "delivery" &&
+        p.delivery !== "No" &&
+        d.status === "Por revisar",
+    )
+    .map((d): InboxItem => ({
+      id: "delivery:" + d.id,
+      type: "client_response",
+      group: "review",
+      values: {
+        cliente: get(get(d.matter)?.client)?.name ?? d.name,
+      },
+      matterId: d.matter,
+      targetId: d.id,
+      at: d.at,
+    }));
+  const reports = live
+    .filter((d) => d.type === "agent-report")
+    .slice(0, 4)
+    .map((d): InboxItem => ({
+      id: "report:" + d.id,
+      type: "report",
+      group: "review",
+      values: { documento: d.name },
+      matterId: d.matter,
+      from: { type: "agent" },
+      targetId: d.id,
+      at: d.at,
+    }));
+  // ponytail: the server owns these notices; until its endpoint exists the
+  // local adapter reads fixtures from the `inbox` preference.
+  const served: InboxItem[] = JSON.parse(p.inbox || "[]");
+  const archived: string[] = JSON.parse(p.inboxArchived || "[]");
+  return [...served, ...deadlines, ...deliveries, ...reports].filter(
+    (i) => !archived.includes(i.id),
+  );
+}

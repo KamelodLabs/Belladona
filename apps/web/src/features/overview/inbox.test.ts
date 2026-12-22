@@ -1,0 +1,58 @@
+import { expect, test } from "vitest";
+import { row, type DB } from "./model";
+import { inboxItems, text, when } from "./inbox";
+
+const now = new Date(2027, 0, 12, 12, 0); // a Tuesday
+const db = (prefs: Record<string, string> = {}): DB => ({
+  prefs: prefs as DB["prefs"],
+  items: [
+    row("case", "Plaza Reforma", { id: "m1" }),
+    row("client", "Grupo Altavista", { id: "c1" }),
+    row("task", "Contestar", {
+      id: "t1",
+      matter: "m1",
+      date: "2027-01-12T14:00",
+      status: "Pendiente",
+    }),
+    row("task", "Alegatos", {
+      id: "t2",
+      matter: "m1",
+      date: "2027-02-12T14:00",
+      status: "Pendiente",
+    }),
+    row("delivery", "Respuesta", {
+      id: "e1",
+      matter: "m1",
+      status: "Por revisar",
+    }),
+  ],
+});
+
+test("today's data gives due deadlines and client answers", () => {
+  expect(inboxItems(db(), now).map((i) => [i.type, text(i)])).toEqual([
+    ["deadline_soon", "Contestar vence hoy"],
+    ["client_response", "Respuesta respondió la solicitud"],
+  ]);
+});
+
+test("an archived notice and a muted kind stay out", () => {
+  expect(
+    inboxItems(
+      db({
+        inboxArchived: '["deadline:t1"]',
+        delivery: "No",
+      }),
+      now,
+    ),
+  ).toEqual([]);
+});
+
+test("nothing is pending in an empty firm", () => {
+  expect(inboxItems({ items: [], prefs: {} as DB["prefs"] }, now)).toEqual([]);
+});
+
+test("the time says today, yesterday or the date", () => {
+  expect(when(new Date(2027, 0, 12, 9, 58).getTime(), now)).toBe("9:58");
+  expect(when(new Date(2027, 0, 11, 17, 15).getTime(), now)).toBe("ayer 17:15");
+  expect(when(new Date(2027, 0, 8, 10, 0).getTime(), now)).toBe("8 ene");
+});

@@ -521,3 +521,225 @@
 :root .appPalette footer > span {
   margin-inline-end: 10px;
 }
+
+/* Bandeja (frames H9gtVj, X46Jq and M8kuGn) ----------------------------- */
+:root .appBell {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  inline-size: 44px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink-2);
+}
+
+:root .appBell > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:root .appBell > b {
+  color: var(--c-accent);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 16px;
+}
+
+:root .appBell[aria-expanded="true"] {
+  background: var(--c-accent-tint);
+}
+
+:root .appInbox[popover] {
+  position: fixed;
+  inset: 50px 12px auto auto;
+  inline-size: 428px;
+  max-inline-size: calc(100vw - 24px);
+  max-block-size: calc(100dvh - 62px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  background: var(--c-raised);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-overlay);
+  letter-spacing: normal;
+}
+
+:root .appInbox:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+:root .appInbox > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 44px;
+  min-block-size: 44px;
+  margin: 0;
+  padding: 0 15px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .appInbox > header h2 {
+  margin: 0;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 20px;
+}
+
+:root .appInbox > header span {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+
+:root .appInbox > footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  block-size: 36px;
+  padding: 0 15px;
+  border-block-start: 1px solid var(--c-hairline);
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+}
+
+:root .appInbox > footer > span {
+  margin-inline-end: 10px;
+}
+
+:root .appInbox > .ui-empty {
+  min-block-size: 0;
+  padding: 31px 24px;
+  border-block-end: 0;
+}
+
+:root .appNotices {
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0 7px 8px;
+}
+
+:root .appNotices h3 {
+  margin: 0;
+  padding: 12px 8px 6px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 16px;
+}
+
+:root .appNotices section + section h3 {
+  padding-block-start: 16px;
+}
+
+:root .appNotices ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .appNotices li {
+  display: flex;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: var(--r-segment);
+}
+
+:root .appNotices li:is(:focus, :focus-within) {
+  background: var(--c-hover);
+}
+
+:root .appNotices li > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root
+  .appNotices
+  li:is([data-type="confirmation"], [data-type="approval"])
+  > svg,
+:root .appNotices li[data-type="reset_request"] > svg,
+:root .appNotices li[data-type="runs_ready"] > svg {
+  color: var(--c-accent);
+}
+
+:root
+  .appNotices
+  li:is(
+    [data-type="review_finished"],
+    [data-type="deadline_soon"],
+    [data-type^="usage"],
+    [data-type="limit_reached"],
+    [data-type="ceiling_reached"]
+  )
+  > svg {
+  color: var(--c-review);
+}
+
+:root
+  .appNotices
+  li:is([data-type="read_failed"], [data-type="payment_failed"])
+  > svg {
+  color: var(--c-issue);
+}
+
+:root .appNotices li > div {
+  min-inline-size: 0;
+}
+
+/* Compact buttons of a notice have 12 of side padding. */
+:root .appNotices li .ui-btn.ui-compact {
+  padding: 0 12px;
+}
+
+:root .appNotices b,
+:root .appNotices small {
+  display: block;
+  line-height: 16px;
+}
+
+:root .appNotices b {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .appNotices small {
+  margin-block-start: 4px;
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .appNotices li > div > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+:root .appRunning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 8px 0;
+  font-size: var(--fs-13);
+}
