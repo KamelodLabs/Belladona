@@ -1,3 +1,4 @@
+import { Btn, Find, Field } from "@/shared/ui";
 import { useView } from "./view";
 import {
   useEffect,
@@ -5,7 +6,6 @@ import {
   useRef,
   useState,
   type ReactNode,
-  type ButtonHTMLAttributes,
 } from "react";
 import {
   ArrowUpRight,
@@ -59,17 +59,7 @@ export const names: Record<Kind, string> = {
   member: "Integrante",
   share: "Enlace",
 };
-export function Btn({
-  label,
-  children,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label?: string }) {
-  return (
-    <button type="button" title={label} aria-label={label} {...props}>
-      {children}
-    </button>
-  );
-}
+export { Btn, Find, Field };
 export function A({
   to,
   children,
@@ -230,11 +220,11 @@ export function Modal({
           `${t.left + t.width / 2 - r.left}px ${t.top + t.height / 2 - r.top}px`,
         );
     }
-    if (!drawer || d.querySelector(".find")) {
+    if (!drawer || d.querySelector("[role=search]")) {
       const first = d.querySelector<HTMLElement>(
         drawer
-          ? ".find input"
-          : "form input:not([type=hidden],[type=file],[type=checkbox]), form textarea, .find input",
+          ? "[role=search] input"
+          : "form input:not([type=hidden],[type=file],[type=checkbox]), form textarea, [role=search] input",
       );
       if (first && !first.closest("details:not([open])"))
         first.focus({ preventScroll: true });
@@ -287,49 +277,6 @@ export function Modal({
     </dialog>
   );
 }
-export function Field({
-  name,
-  title,
-  value = "",
-  options,
-  area = false,
-  required = false,
-  type = "text",
-  hint,
-}: {
-  name: string;
-  title: string;
-  value?: string;
-  options?: string[] | [string, string][];
-  area?: boolean;
-  required?: boolean;
-  type?: string;
-  hint?: string;
-}) {
-  const common = { name, defaultValue: value, required, placeholder: hint };
-  return (
-    <label>
-      {title}
-      {area ? (
-        <textarea rows={5} {...common} />
-      ) : options ? (
-        <select {...common}>
-          {options.map((o) =>
-            typeof o === "string" ? (
-              <option key={o}>{o}</option>
-            ) : (
-              <option key={o[0]} value={o[0]}>
-                {o[1]}
-              </option>
-            ),
-          )}
-        </select>
-      ) : (
-        <input type={type} {...common} />
-      )}
-    </label>
-  );
-}
 function optionLabel(d: Item) {
   return d.kind === "case" && d.folio ? d.name + " · " + d.folio : d.name;
 }
@@ -374,46 +321,6 @@ export const opts = (a: Item[]): [string, string][] => [
   ["", "Sin asignar"],
   ...a.map((d): [string, string] => [d.id, optionLabel(d)]),
 ];
-export function Find({
-  value,
-  set,
-  hint = "Buscar…",
-}: {
-  value: string;
-  set: (v: string) => void;
-  hint?: string;
-}) {
-  return (
-    <div className="find">
-      <Search />
-      <input
-        aria-label={hint}
-        placeholder={hint}
-        value={value}
-        onChange={(e) => set(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape" && value) {
-            e.preventDefault();
-            e.stopPropagation();
-            set("");
-          }
-          if (e.key === "Enter" && e.currentTarget.form) e.preventDefault();
-        }}
-      />
-      {value && (
-        <Btn
-          label="Borrar búsqueda"
-          onClick={(e) => {
-            set("");
-            e.currentTarget.parentElement?.querySelector("input")?.focus();
-          }}
-        >
-          <X />
-        </Btn>
-      )}
-    </div>
-  );
-}
 const matterIcons: Record<string, LucideIcon> = {
   Mercantil: Handshake,
   Familiar: UsersRound,

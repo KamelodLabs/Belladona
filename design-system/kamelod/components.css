@@ -342,66 +342,6 @@ input[type="range"] {
   outline: var(--ring-width) solid var(--focus);
 }
 
-/* Search field: the wrapper owns the ring, never the inner input. */
-.find {
-  display: flex;
-  align-items: center;
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  border: var(--hairline-width) solid transparent;
-  border-radius: var(--radius-md);
-  background: var(--material-fill);
-  color: var(--muted);
-  transition:
-    background-color var(--dur-fast) var(--ease-out),
-    border-color var(--dur-fast) var(--ease-out),
-    box-shadow var(--dur-fast) var(--ease-out);
-}
-
-.find > svg {
-  flex: none;
-  margin-inline-start: var(--space-sm);
-}
-
-.find > input {
-  flex: 1;
-  min-block-size: var(--control-height-lg);
-  border: 0;
-  background: transparent;
-  color: var(--ink);
-}
-
-.find > button {
-  flex: none;
-  min-inline-size: var(--control-height-lg);
-  min-block-size: var(--control-height-lg);
-  margin: 0;
-}
-
-.find > button:focus-visible {
-  outline-offset: -3px;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .find:hover {
-    background: var(--material-fill-strong);
-  }
-}
-
-@supports selector(:has(> input:focus-visible)) {
-  .find:has(> input:focus-visible) {
-    border-color: var(--accent);
-    background: var(--paper);
-    outline: var(--ring-width) solid var(--focus);
-    outline-offset: -1px;
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
-  }
-
-  .find > input:focus-visible {
-    outline: none;
-  }
-}
-
 /* Surfaces ---------------------------------------------------------------- */
 .panel,
 article {
