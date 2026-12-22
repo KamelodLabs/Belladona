@@ -7,6 +7,7 @@ import {
   useState,
   type ComponentProps,
   type ReactNode,
+  type RefObject,
 } from "react";
 import { Button, IconButton } from "./button";
 import { onLayerExit, type Exit } from "./layers";
@@ -244,6 +245,41 @@ function Discard({ keep, discard }: { keep: () => void; discard: () => void }) {
   );
 }
 
+/**
+ * The life of a panel that is not modal: focus moves to `start`, `Esc` closes
+ * it unless a layer above takes it, and the focus goes back where it was.
+ */
+export function usePanelLayer(
+  start: RefObject<HTMLElement | null>,
+  onClose: () => void,
+) {
+  const close = useRef(onClose);
+  useEffect(() => {
+    close.current = onClose;
+  });
+  useEffect(() => {
+    const origin = document.activeElement;
+    start.current!.focus({ preventScroll: true });
+    function escape(e: KeyboardEvent) {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // A dialog, menu or popover above takes this Esc; one holding the panel
+      // is below it.
+      const above = [
+        ...document.querySelectorAll("dialog:modal, [popover]:popover-open"),
+      ].some((layer) => !layer.contains(start.current));
+      if (above) return;
+      e.preventDefault();
+      close.current();
+    }
+    window.addEventListener("keydown", escape);
+    return () => {
+      window.removeEventListener("keydown", escape);
+      if (origin instanceof HTMLElement && origin.isConnected)
+        origin.focus({ preventScroll: true });
+    };
+  }, [start]);
+}
+
 /** Not modal: the page stays usable and a click outside does not close it. */
 export function SidePanel({
   title,
@@ -260,29 +296,7 @@ export function SidePanel({
 }) {
   const id = useId();
   const heading = useRef<HTMLHeadingElement>(null);
-  const close = useRef(onClose);
-  useEffect(() => {
-    close.current = onClose;
-  });
-  useEffect(() => {
-    const origin = document.activeElement;
-    heading.current!.focus({ preventScroll: true });
-    function escape(e: KeyboardEvent) {
-      // A dialog, menu or popover above takes this Esc.
-      if (
-        e.key === "Escape" &&
-        !e.defaultPrevented &&
-        !document.querySelector("dialog:modal, [popover]:popover-open")
-      )
-        close.current();
-    }
-    window.addEventListener("keydown", escape);
-    return () => {
-      window.removeEventListener("keydown", escape);
-      if (origin instanceof HTMLElement && origin.isConnected)
-        origin.focus({ preventScroll: true });
-    };
-  }, []);
+  usePanelLayer(heading, onClose);
   return (
     <aside className="ui-panel" aria-labelledby={id}>
       <DialogFrame

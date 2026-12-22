@@ -10,6 +10,7 @@ import {
   Unlink,
   Users,
 } from "lucide-react";
+import type { ButtonHTMLAttributes } from "react";
 
 const statuses = {
   unverified: ["Sin verificar", CircleDashed],
@@ -24,17 +25,19 @@ export type Status = keyof typeof statuses;
 export function StatusChip({
   status,
   label,
-  onClick,
-}: {
+  ...props
+}: ButtonHTMLAttributes<HTMLButtonElement> & {
   status: Status;
   label?: string;
-  onClick?: () => void;
 }) {
   const [text, Icon] = statuses[status];
-  const Tag = onClick ? "button" : "span";
+  // A chip that acts, or opens a menu, is a button.
+  const acts = !!(props.onClick || props.popoverTarget);
+  const Tag = acts ? "button" : "span";
   return (
     <Tag
-      {...(onClick && { type: "button" as const, onClick })}
+      {...props}
+      {...(acts && { type: "button" as const })}
       className="ui-status"
       data-status={status}
     >
