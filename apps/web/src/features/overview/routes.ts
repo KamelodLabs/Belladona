@@ -31,13 +31,12 @@ export function redirect(url: string): string {
       return url;
     case "studio":
       return id ? url : "/library";
+    // ponytail: the review list, the compare first run and the tools have no
+    // new home yet. Unit 8, 9 and 11 add their redirects with the replacement.
     case "reviews":
-      if (!id) return "/cases";
       // ponytail: a guide or a tool travels as `matter` too; unit 8 rebuilds
       // the new-review screen with its own parameters.
       return id === "new" && tab ? "/reviews/new?matter=" + tab : url;
-    case "compare":
-      return id ? url : "/library";
     case "guides":
       return "/firm/playbooks" + rest;
     case "templates":
@@ -46,8 +45,6 @@ export function redirect(url: string): string {
       return "/firm/templates" + rest + "?view=forms";
     case "flows":
       return "/firm/scheduled" + rest;
-    case "tools":
-      return "/assistant";
     case "history":
       return "/assistant/all";
     case "firm":

@@ -235,6 +235,11 @@ test("consulta contextual, retorno al foco y navegación consolidada", async ({
   ).toBeFocused();
   await p.locator("aside nav a[href='/firm']").click();
   await expect(p.locator("main a[href='/firm/templates']")).toBeVisible();
+  // The tools keep their screen until the unit that replaces them.
+  await p.goto("/tools");
+  await expect(
+    p.getByRole("heading", { name: "Herramientas", level: 1 }),
+  ).toBeVisible();
 });
 test("conserva filtros entre vistas y permite mover con teclado", async ({
   page: p,
