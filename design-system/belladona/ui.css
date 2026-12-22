@@ -1,0 +1,204 @@
+/* Galeeuz primitives (components spec, sections 1 to 6). Tokens only.
+   `:root` lifts each rule over the element defaults of the previous system. */
+
+:root [class*="ui-"] {
+  letter-spacing: 0;
+}
+
+:root [class*="ui-"] svg {
+  inline-size: 16px;
+  block-size: 16px;
+  stroke-width: 2;
+}
+
+/* Actions ----------------------------------------------------------------- */
+:root :is(.ui-btn, .ui-icon-btn) {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  box-shadow: none;
+  transition:
+    background-color var(--dur-press) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+:root .ui-btn.ui-compact {
+  block-size: 28px;
+  min-block-size: 28px;
+  padding: 0 7px;
+}
+
+:root .ui-btn.ui-large {
+  block-size: 40px;
+  min-block-size: 40px;
+}
+
+:root .ui-btn-primary {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+:root .ui-btn-secondary {
+  border-color: var(--c-border);
+  background: var(--c-surface);
+}
+
+:root .ui-btn-danger {
+  border-color: var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-issue);
+}
+
+/* Only the last step of a destructive confirmation. */
+:root .ui-btn-destroy {
+  background: var(--c-issue);
+  color: var(--c-surface);
+}
+
+:root .ui-btn-link {
+  color: var(--c-accent);
+}
+
+:root .ui-icon-btn {
+  inline-size: 32px;
+  padding: 0;
+  color: var(--c-ink-2);
+}
+
+:root .ui-icon-btn.ui-compact {
+  inline-size: 28px;
+  block-size: 28px;
+  min-block-size: 28px;
+}
+
+@media (hover: hover) {
+  :root .ui-btn-primary:is(:hover, [data-state="hover"]):not(:disabled) {
+    background: var(--c-accent-hover);
+  }
+
+  :root .ui-btn-secondary:is(:hover, [data-state="hover"]):not(:disabled) {
+    background: linear-gradient(var(--c-hover), var(--c-hover)) var(--c-surface);
+  }
+
+  :root
+    :is(.ui-btn-ghost, .ui-btn-link, .ui-icon-btn):is(
+      :hover,
+      [data-state="hover"]
+    ):not(:disabled) {
+    background: var(--c-hover);
+  }
+
+  :root .ui-btn-danger:is(:hover, [data-state="hover"]):not(:disabled) {
+    background: var(--c-issue-bg);
+  }
+}
+
+:root .ui-btn-primary:is(:active, [data-state="pressed"]):not(:disabled) {
+  background: var(--c-accent-hover);
+  box-shadow: var(--shadow-pressed);
+}
+
+:root
+  :is(.ui-btn-secondary, .ui-btn-ghost, .ui-icon-btn):is(
+    :active,
+    [data-state="pressed"]
+  ):not(:disabled) {
+  border-color: var(--c-border);
+  background:
+    linear-gradient(var(--c-hover), var(--c-hover)),
+    linear-gradient(var(--c-hover), var(--c-hover)) var(--c-surface);
+  box-shadow: var(--shadow-pressed);
+}
+
+:root .ui-btn-danger:is(:active, [data-state="pressed"]):not(:disabled) {
+  border-color: var(--c-issue);
+  background: var(--c-issue-bg);
+  box-shadow: var(--shadow-pressed);
+}
+
+:root :is(.ui-btn, .ui-icon-btn):active:not(:disabled) {
+  transform: scale(var(--press-scale));
+}
+
+:root [class*="ui-"][data-state="focus"] {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+:root [class*="ui-"]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ui-hidden-label {
+  opacity: 0;
+}
+
+:root .ui-btn .ui-spin-over {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.ui-spin {
+  animation: ui-spin 1s linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ui-spin {
+    animation-duration: 3s;
+  }
+}
+
+@media (pointer: coarse) {
+  :root :is(.ui-btn, .ui-btn.ui-large) {
+    block-size: var(--target-min);
+    min-block-size: var(--target-min);
+  }
+
+  :root .ui-icon-btn {
+    inline-size: var(--target-min);
+    block-size: var(--target-min);
+    min-block-size: var(--target-min);
+  }
+}
+
+:root .ui-key {
+  display: inline-flex;
+  align-items: center;
+  block-size: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-tag);
+  background: var(--c-surface);
+  color: var(--c-ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-11);
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  :root .ui-key {
+    display: none;
+  }
+}
