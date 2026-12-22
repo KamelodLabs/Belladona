@@ -11,10 +11,9 @@ for (const width of [390, 1440]) {
     await expect(page.locator("main")).not.toContainText(
       "Audiencia de herederos",
     );
-    await expect(page.locator("aside nav a").first()).toHaveAttribute(
-      "href",
-      "/assistant",
-    );
+    await expect(
+      page.getByRole("link", { name: "Agente", exact: true }),
+    ).toHaveAttribute("href", "/assistant");
     expect(
       await page.evaluate(() => document.documentElement.scrollWidth),
     ).toBeLessThanOrEqual(width);

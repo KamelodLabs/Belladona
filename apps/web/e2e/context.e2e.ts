@@ -47,7 +47,7 @@ test("móvil: un cambio de etapa no oculta el filtro activo y se puede deshacer"
   await expect(
     page.getByRole("button", { name: /Etapa actualizada · Amparo/ }),
   ).toHaveCount(0);
-  await page.locator(".crumb a").click();
+  await page.getByRole("button", { name: "Volver", exact: true }).click();
   await expect(stage).toHaveValue("Pruebas");
 });
 

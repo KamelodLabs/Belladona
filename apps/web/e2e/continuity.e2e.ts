@@ -12,7 +12,7 @@ test(
     await stage.selectOption("Sentencia");
     await expect(stage).toHaveValue("Sentencia");
     await p.locator("tbody a.start").click();
-    await p.locator(".crumb a").click();
+    await p.locator(".ui-crumbs a").click();
     await expect(q).toHaveValue("amparo");
     await q.press("Escape");
     await expect(p.locator("tbody tr")).toHaveCount(5);
@@ -101,16 +101,6 @@ test("comentario de revisión sobrevive cambio de celda y ampliación de tabla",
   await press(p, "Cancelar");
   await expect(comment).toHaveValue("Verificar firma");
 });
-test("móvil abre el agente desde la barra y conserva la lista", async ({
-  page: p,
-}) => {
-  await p.setViewportSize({ width: 390, height: 844 });
-  await p.goto("/library");
-  await p.locator(".mobileAgent").click();
-  await expect(p.locator("dialog")).toBeVisible();
-  await p.keyboard.press("Escape");
-  await expect(p.locator(".file").first()).toBeVisible();
-});
 test("portal admite soltar, añadir y quitar antes del envío", async ({
   page: p,
 }) => {
@@ -142,9 +132,9 @@ test("las pestañas activas quedan a la vista en pantallas estrechas", async ({
   page: p,
 }) => {
   await p.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/templates", "/cases/exp0/shared", "/settings/data"]) {
+  for (const url of ["/templates", "/cases/exp0/activity", "/settings/data"]) {
     await p.goto(url);
-    const tab = p.locator("section nav a[aria-current=page]");
+    const tab = p.locator("main .tabs a[aria-current=page]").first();
     await expect(tab).toBeInViewport({ ratio: 0.95 });
   }
 });

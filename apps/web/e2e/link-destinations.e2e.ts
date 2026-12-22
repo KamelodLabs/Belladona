@@ -16,7 +16,7 @@ test("las rutas anidadas no aceptan registros ajenos ni segmentos sobrantes", as
     "templates/exp0/extra",
   ]) {
     await page.goto("/" + path);
-    await expect(page.locator("main h1")).toHaveText("Enlace incorrecto");
+    await expect(page.locator("main h1")).toHaveText("No encontrado");
     await expect(page.locator("main")).not.toContainText(
       "La renovación será automática",
     );

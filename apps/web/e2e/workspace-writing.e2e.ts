@@ -68,9 +68,9 @@ for (const width of [1440, 390]) {
         .click();
       const exit = page.getByRole("button", { name: "Salir de concentración" });
       await expect(exit).toBeInViewport({ ratio: 1 });
-      await expect(page.locator(".sidebar")).not.toBeVisible();
-      await expect(page.locator(".bottom")).not.toBeVisible();
-      await expect(page.locator(".mobile")).not.toBeVisible();
+      await expect(page.locator(".appSide")).not.toBeVisible();
+      await expect(page.locator(".ui-tabbar")).not.toBeVisible();
+      await expect(page.locator(".ui-rail")).not.toBeVisible();
       await expect(page.locator(".toolbar")).not.toBeVisible();
       await expect(editor).toBeFocused();
       await page.keyboard.type(" completo");
@@ -128,7 +128,7 @@ test("el nombre del despacho no se corta y el agente no tapa la última línea",
   page,
 }) => {
   await page.goto("/studio/doc0");
-  const firm = page.locator(".account small").first();
+  const firm = page.locator(".appFirm b").first();
   await expect(firm).toHaveAttribute("title", /Torres Legal/);
   await expect(firm).toHaveCSS("text-overflow", "ellipsis");
   const editor = page.locator(".sheet .tiptap");

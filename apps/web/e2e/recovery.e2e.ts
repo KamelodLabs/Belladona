@@ -120,8 +120,7 @@ test("el despacho vacío crea un asunto con documento y tarea y retoma al volver
   await press("Crear");
   await expect(page.locator("h1")).toHaveText("Convenio de suministro");
   const matter = page.url();
-  await press("Crear nuevo");
-  await dialog.getByRole("button", { name: "Documento" }).click();
+  await press("Nuevo documento");
   await dialog.locator("input[name=name]").fill("Condiciones iniciales");
   await press("Crear");
   const editor = page.locator(".sheet .tiptap");
@@ -129,7 +128,7 @@ test("el despacho vacío crea un asunto con documento y tarea y retoma al volver
   await page.keyboard.type(" Plazo de prueba");
   await page.locator(".documentTitle a").click();
   await expect(page).toHaveURL(matter);
-  await page.locator("main a[href$='/tasks']").click();
+  await page.locator("main a[href$='/agenda']").click();
   const quick = page.locator(".quickTask input").first();
   await quick.fill("Revisar el plazo");
   await quick.press("Enter");
@@ -163,13 +162,13 @@ test("un enlace de tipo incorrecto no abre el contenido de otro módulo", async 
     "library/exp0",
   ]) {
     await page.goto("/" + path);
-    await expect(page.locator("main h1")).toHaveText("Enlace incorrecto");
+    await expect(page.locator("main h1")).toHaveText("No encontrado");
     await expect(page.locator("main")).not.toContainText(
       "La renovación será automática",
     );
   }
   await page.goto("/reviews/inexistente");
-  await expect(page.locator("main h1")).toHaveText("Registro no disponible");
+  await expect(page.locator("main h1")).toHaveText("No encontrado");
 });
 
 test("el índice reconoce cláusulas de texto y los campos guardan una identidad al renombrar", async ({

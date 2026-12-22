@@ -95,9 +95,6 @@ test("el lector no puede crear registros ni borrar la demostración y puede camb
   await page.goto("/cases");
   const create = page.getByRole("button", { name: "Nuevo expediente" });
   await expect(create).toBeDisabled();
-  await expect(
-    page.getByRole("button", { name: "Crear nuevo" }),
-  ).toBeDisabled();
   await page.goto("/settings/data");
   await expect(
     page.getByRole("button", { name: "Restablecer demostración" }),

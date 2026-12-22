@@ -1,45 +1,5 @@
 import { test, expect } from "@playwright/test";
 
-for (const [width, height] of [
-  [390, 844],
-  [1280, 800],
-] as const)
-  for (const route of ["cases", "reviews"])
-    test(`el agente flotante queda en la esquina inferior derecha ${width}px ${route}`, async ({
-      page,
-    }) => {
-      await page.setViewportSize({ width, height });
-      await page.goto("/" + route);
-      const dock = page.locator(".agentDock");
-      await expect(dock).toBeVisible();
-      const box = (await dock.boundingBox())!;
-      expect(box.x + box.width).toBeGreaterThan(width - 40);
-      expect(box.x + box.width).toBeLessThanOrEqual(width);
-      expect(box.y + box.height).toBeGreaterThan(height - 140);
-      expect(box.y + box.height).toBeLessThanOrEqual(height);
-      expect(box.width).toBe(box.height);
-      if (width < 900) {
-        const bar = (await page.locator(".bottom").boundingBox())!;
-        expect(box.y + box.height).toBeLessThanOrEqual(bar.y);
-      }
-    });
-
-test("la barra inferior móvil tiene material, línea fina y no deforma el orbe", async ({
-  page,
-}) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/cases/exp0");
-  const bar = await page.locator(".bottom").evaluate((e) => {
-    const s = getComputedStyle(e);
-    return [s.backdropFilter, s.borderTopWidth, s.position];
-  });
-  expect(bar[0]).toContain("blur");
-  expect(bar[1]).not.toBe("0px");
-  expect(bar[2]).toBe("sticky");
-  const orb = (await page.locator(".mobileAgent .orb").boundingBox())!;
-  expect(orb.width).toBe(orb.height);
-});
-
 const routes = [
   "assistant",
   "cases",
@@ -134,30 +94,89 @@ test("en móvil el diálogo es una hoja inferior con asa", async ({ page }) => {
   expect((await dialog.boundingBox())!.width).toBe(390);
 });
 
-test("en el teléfono el agente flotante se aparta al bajar y vuelve al subir sin dejar de ser accesible", async ({
+test("el enlace de salto lleva al contenido", async ({ page }) => {
+  await page.goto("/cases");
+  await page.locator("h1").first().waitFor();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#main-content")).toBeFocused();
+});
+
+for (const [width, chrome] of [
+  [1440, "aside.appSide"],
+  [1024, ".ui-rail"],
+  [390, ".ui-tabbar"],
+] as const)
+  test("la navegación tiene cinco destinos a " + width, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await page.goto("/cases");
+    const links = page.locator(chrome).getByRole("navigation").first();
+    const nav = chrome === ".ui-tabbar" ? page.locator(chrome) : links;
+    await expect(nav.getByRole("link")).toHaveCount(5);
+  });
+
+test("un identificador desconocido y uno sin acceso dan la misma página", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/calendar");
-  const dock = page.locator(".agentDock");
-  await expect(dock).toBeVisible();
-  const scroll = (top: number) =>
-    page.evaluate((y) => {
-      const list = [...document.querySelectorAll("main, main > section")]
-        .reverse()
-        .find((el) => el.scrollHeight > el.clientHeight + 100);
-      (list ?? document.scrollingElement)!.scrollTo(0, y);
-    }, top);
-  await scroll(400);
-  await expect(dock).toHaveAttribute("data-hidden", "true");
-  await expect(dock).toHaveCSS("opacity", "0");
-  await expect(dock).toBeAttached();
-  await expect(dock).not.toHaveAttribute("aria-hidden");
-  await dock.focus();
-  await page.keyboard.press("Shift+Tab");
-  await page.keyboard.press("Tab");
-  await expect(dock).toHaveCSS("opacity", "1");
-  await scroll(100);
-  await expect(dock).toHaveAttribute("data-hidden", "false");
-  await expect(dock).toHaveCSS("opacity", "1");
+  const seen = [];
+  for (const path of ["/cases/no-existe", "/cases/cli0"]) {
+    await page.goto(path);
+    await expect(page.getByText("No encontramos esta página")).toBeVisible();
+    seen.push(await page.locator("main").innerText());
+  }
+  expect(seen[0]).toBe(seen[1]);
+});
+
+test("Alt N abre una conversación salvo dentro de un campo", async ({
+  page,
+}) => {
+  await page.goto("/cases");
+  await page
+    .getByRole("textbox")
+    .or(page.getByRole("searchbox"))
+    .first()
+    .focus();
+  await page.keyboard.press("Alt+n");
+  await expect(page).toHaveURL(/\/cases$/);
+  await page.locator("h1").first().click();
+  await page.keyboard.press("Alt+n");
+  await expect(page).toHaveURL(/\/assistant\/new\//);
+});
+
+test("sin conexión un aviso lo dice hasta que vuelve", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/cases");
+  await page.locator("h1").first().waitFor();
+  await context.setOffline(true);
+  const banner = page.getByText("Sin conexión. Puedes leer lo que ya abriste");
+  await expect(banner).toBeVisible();
+  await context.setOffline(false);
+  await expect(banner).toBeHidden();
+});
+
+test("cambiar de despacho no deja datos del anterior", async ({ page }) => {
+  await page.goto("/cases");
+  await page.locator("h1").first().waitFor();
+  await page.evaluate(() => {
+    localStorage.setItem(
+      "galeeuz-workspaces",
+      JSON.stringify([
+        { id: "", name: "Primero", job: "Propietario" },
+        { id: "otro", name: "Segundo despacho", job: "Miembro" },
+      ]),
+    );
+    sessionStorage.setItem("draft:general", "del primero");
+  });
+  await page.reload();
+  const recent = page.getByRole("navigation", { name: "Recientes" });
+  await expect(recent.getByRole("link").first()).toBeVisible();
+  await page.locator("button.appFirm").click();
+  await page.getByRole("menuitemradio", { name: /Segundo/ }).click();
+  await expect(page.locator("button.appFirm")).toContainText("Segundo");
+  await expect(recent.getByRole("link")).toHaveCount(0);
+  expect(
+    await page.evaluate(() => sessionStorage.getItem("draft:general")),
+  ).toBeNull();
 });

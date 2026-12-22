@@ -9,8 +9,7 @@ async function ask(p: Page, q: string) {
 }
 test("inicio limpio sin comandos ni sugerencias", async ({ page: p }) => {
   await p.goto("/");
-  await expect(p.locator(".orb")).toBeVisible();
-  await p.keyboard.press("Control+k");
+  await expect(p.locator(".agentStart")).toBeVisible();
   await expect(p.locator("dialog")).toHaveCount(0);
   await expect(p.locator("body")).not.toContainText(
     /Retomar trabajo|Resumir expediente|Probar con|Revisar contrato/,

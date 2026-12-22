@@ -117,12 +117,13 @@ test("revisión en tabla y corrección", async ({ page: p }) => {
 test("navegación móvil, tema y filtros", async ({ page: p }) => {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto("/");
-  await click(p, "Abrir navegación");
-  await p.locator(".account a").click();
-  await p.locator('main a[href="/settings/style"]').click();
+  await p.locator(".ui-tabbar a[href='/firm']").click();
+  await p.locator(".appAccountMark").click();
+  await p.getByRole("menuitem", { name: "Ajustes" }).click();
+  await p.locator('main a[href="/firm/settings/style"]').click();
   await p.locator("[name=theme]").selectOption("dark");
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
-  await p.locator('.bottom a[href="/cases"]').click();
+  await p.locator('.ui-tabbar a[href="/cases"]').click();
   await p.getByPlaceholder("Buscar expediente").fill("Amparo");
   await expect(p.locator("tbody tr")).toHaveCount(1);
   await p.goBack();
@@ -219,7 +220,7 @@ test("consulta contextual, retorno al foco y navegación consolidada", async ({
   page: p,
 }) => {
   await p.goto("/cases/exp0");
-  await expect(p.locator("aside nav a[href='/templates']")).toHaveCount(0);
+  await expect(p.locator("aside nav a[href='/firm/templates']")).toHaveCount(0);
   await click(p, "Consultar al asistente");
   await p
     .locator("dialog textarea")
@@ -232,8 +233,8 @@ test("consulta contextual, retorno al foco y navegación consolidada", async ({
   await expect(
     p.getByRole("button", { name: "Consultar al asistente" }),
   ).toBeFocused();
-  await p.locator("aside nav a[href='/tools']").click();
-  await expect(p.locator("main a[href='/templates']")).toBeVisible();
+  await p.locator("aside nav a[href='/firm']").click();
+  await expect(p.locator("main a[href='/firm/templates']")).toBeVisible();
 });
 test("conserva filtros entre vistas y permite mover con teclado", async ({
   page: p,
@@ -303,11 +304,10 @@ test("compara desde Biblioteca y conserva la selección", async ({
 });
 test("crear desde el expediente hereda el asunto", async ({ page: p }) => {
   await p.goto("/cases/exp0");
-  await click(p, "Crear nuevo");
-  await p.locator("dialog").getByRole("button", { name: "Tarea" }).click();
+  await click(p, "Añadir tarea");
   await p.locator("dialog input[name=name]").fill("Revisar anexos");
   await click(p, "Crear");
   await expect(p).toHaveURL(/cases\/exp0$/);
-  await p.locator("main a[href='/cases/exp0/tasks']").click();
+  await p.locator("main a[href='/cases/exp0/agenda']").click();
   await expect(p.locator("main")).toContainText("Revisar anexos");
 });

@@ -18,14 +18,11 @@ test("el lateral da acceso directo al trabajo sin marca ni paleta", async ({
   page,
 }) => {
   await page.goto("/assistant");
-  const sidebar = page.locator("aside.sidebar");
+  const sidebar = page.locator("aside.appSide");
   await expect(
-    sidebar.getByRole("button", { name: "Cambiar barra lateral" }),
-  ).toBeVisible();
+    sidebar.getByRole("navigation", { name: "Principal" }).getByRole("link"),
+  ).toHaveText(["Agente", "Expedientes", "Documentos", "Agenda", "Despacho"]);
   await expect(sidebar).not.toContainText("Galeeuz");
-  await expect(
-    sidebar.locator(".emblem, .wordmark, .sidebarSearch"),
-  ).toHaveCount(0);
   await page.keyboard.press("Control+/");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await page.getByRole("button", { name: "Configurar agente" }).click();

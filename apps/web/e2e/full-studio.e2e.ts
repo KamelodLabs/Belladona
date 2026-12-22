@@ -17,7 +17,7 @@ for (const width of [1440, 390]) {
       await page.setViewportSize({ width, height: 900 });
       const click = (name: string) =>
         page.getByRole("button", { name, exact: true }).click();
-      await page.goto("/studio");
+      await page.goto("/studio/exp0");
       await click("Vista previa de Contrato de suministro.docx");
       await expect(page.locator(".studioPreview")).toContainText("Renovación");
       await click("Abrir documento");
@@ -61,8 +61,8 @@ for (const width of [1440, 390]) {
 test("los datos de la plantilla y la vista del borrador se corresponden", async ({
   page,
 }) => {
-  await page.goto("/studio");
-  await page.getByRole("link", { name: "Escrito inicial" }).click();
+  await page.goto("/templates");
+  await page.getByRole("link", { name: /Escrito inicial/ }).click();
   const client = page.getByLabel("cliente", { exact: true });
   const occurrences = page.locator(
     ".assemblyPaper [data-reader-field=cliente]",

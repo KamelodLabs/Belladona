@@ -35,15 +35,8 @@ const cell = (p: Page, r: number, c: number) =>
 test("primera visita: una promesa, una acción y sin búsqueda", async ({
   page: p,
 }) => {
-  await p.goto("/reviews");
-  await expect(
-    p.getByRole("heading", { name: "Crea tu primera revisión" }),
-  ).toBeVisible();
-  await expect(p.locator(".find")).toHaveCount(0);
-  await expect(p.getByText("Sin resultados")).toHaveCount(0);
-  await expect(p.locator("main .primary")).toHaveCount(1);
-  await p.locator("main .primary").click();
-  await expect(p).toHaveURL(/reviews\/new$/);
+  await p.goto("/");
+  await p.locator(".agentStart").waitFor();
 
   await edit(p, (db) => {
     db.items = db.items.filter((d) => d.kind !== "guide");
@@ -53,30 +46,6 @@ test("primera visita: una promesa, una acción y sin búsqueda", async ({
     p.getByRole("heading", { name: "Crea tu primera guía" }),
   ).toBeVisible();
   await expect(p.locator(".find")).toHaveCount(0);
-  await expect(p.getByText("Sin resultados")).toHaveCount(0);
-
-  await edit(p, (db) => {
-    db.items = db.items.filter((d) => d.kind !== "doc");
-  });
-  await p.goto("/compare");
-  await expect(
-    p.getByRole("heading", { name: "Aún no hay documentos que comparar" }),
-  ).toBeVisible();
-  await expect(
-    p.getByRole("link", { name: "Ir a la Biblioteca" }),
-  ).toBeVisible();
-});
-
-test("Sin resultados solo aparece cuando una búsqueda no encuentra nada", async ({
-  page: p,
-}) => {
-  await review(p);
-  await p.goto("/reviews");
-  const find = p.getByLabel("Buscar revisión o expediente");
-  await expect(find).toBeVisible();
-  await find.fill("zzzz");
-  await expect(p.getByText("Sin resultados")).toBeVisible();
-  await find.fill("Riesgos");
   await expect(p.getByText("Sin resultados")).toHaveCount(0);
 });
 
@@ -288,7 +257,7 @@ test("la guía muestra posiciones del despacho frente al contrato", async ({
   await p.locator(".directCard h2 a").first().click();
   await expect(p.locator(".positionCard")).toHaveCount(3);
   await press(p, "Ejecutar");
-  await expect(p).toHaveURL(/reviews\/new\//);
+  await expect(p).toHaveURL(/reviews\/new\?matter=/);
   await p.locator(".checklist button").first().click();
   await press(p, "Crear revisión");
   await run(p);

@@ -110,7 +110,7 @@ for (const width of [390, 1440]) {
       await page.getByPlaceholder("Buscar expediente").fill("0418");
       await page.locator('main a[href="/cases/exp0"]').first().click();
       await page
-        .getByRole("link", { name: "Compartidos", exact: true })
+        .getByRole("button", { name: "Compartir", exact: true })
         .click();
       await button(page, "Crear enlace").click();
       const form = page.locator("dialog form");
