@@ -65,7 +65,7 @@ export function TextField({
   );
 }
 
-export type Options = string[] | [string, string][];
+export type Options = (string | [value: string, text: string])[];
 
 export function SelectField({
   label,

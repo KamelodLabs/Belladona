@@ -371,3 +371,143 @@
     font-size: 1rem;
   }
 }
+
+/* Checkbox, radio, switch ------------------------------------------------- */
+:root .ui-choice {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 24px;
+  font-size: var(--fs-13);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+:root .ui-choice:has(:disabled) {
+  cursor: not-allowed;
+}
+
+:root :is(.ui-checkbox, .ui-radio, .ui-switch) {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-content: center;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--r-tag);
+  background: var(--c-surface);
+  appearance: none;
+  cursor: inherit;
+}
+
+/* A 24px target around the 16px box. */
+:root :is(.ui-checkbox, .ui-radio, .ui-switch)::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+
+:root .ui-checkbox:is(:checked, [data-mixed]) {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+}
+
+/* The mark is the lucide check or minus, cut out of the accent box. */
+:root .ui-checkbox:is(:checked, [data-mixed])::after {
+  content: "";
+  inline-size: 12px;
+  block-size: 12px;
+  background: var(--c-on-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+:root .ui-checkbox[data-mixed]::after {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+
+:root .ui-radio {
+  border-radius: var(--r-pill);
+}
+
+:root .ui-radio:checked {
+  border: 5px solid var(--c-accent);
+}
+
+:root .ui-switch {
+  display: block;
+  inline-size: 32px;
+  block-size: 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-border-control);
+}
+
+:root .ui-switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  transition: translate var(--dur-press) var(--ease-out);
+}
+
+:root .ui-switch:checked {
+  background: var(--c-accent);
+}
+
+:root .ui-switch:checked::after {
+  translate: 12px 0;
+}
+
+:root .ui-switch:is(:focus-visible, [data-state="focus"]) {
+  border-radius: var(--r-pill);
+}
+
+@media (hover: hover) {
+  :root
+    :is(.ui-checkbox, .ui-radio):is(:hover, [data-state="hover"]):not(
+      :disabled
+    ) {
+    border-color: var(--c-accent);
+  }
+
+  :root
+    :is(.ui-checkbox:is(:checked, [data-mixed]), .ui-radio:checked):is(
+      :hover,
+      [data-state="hover"]
+    ):not(:disabled) {
+    border-color: var(--c-accent-hover);
+  }
+
+  :root
+    .ui-checkbox:is(:checked, [data-mixed]):is(
+      :hover,
+      [data-state="hover"]
+    ):not(:disabled),
+  :root .ui-switch:checked:is(:hover, [data-state="hover"]):not(:disabled) {
+    background: var(--c-accent-hover);
+  }
+
+  :root
+    .ui-switch:not(:checked):is(:hover, [data-state="hover"]):not(:disabled) {
+    background: var(--c-accent);
+  }
+}
+
+@media (pointer: coarse) {
+  :root .ui-choice {
+    min-block-size: var(--target-min);
+  }
+
+  :root :is(.ui-checkbox, .ui-radio, .ui-switch)::before {
+    inset: -14px;
+  }
+}
