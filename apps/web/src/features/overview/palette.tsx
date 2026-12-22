@@ -13,6 +13,7 @@ import {
 import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { EmptyState, KeyHint } from "@/shared/ui";
 import { ask, newConversation, newDeadline, uploadDocuments } from "./commands";
+import { keyLabel } from "./keys";
 import { search, type Result } from "./search";
 import { go, useApp } from "./store";
 
@@ -61,12 +62,22 @@ function useRows(query: string, phone: boolean) {
   ) => ({ id: label, group: "Acciones", label, icon, meta, run });
   if (!text && !phone)
     rows.push(
-      action("Nueva conversación", MessageCircle, "Alt N", newConversation),
+      action(
+        "Nueva conversación",
+        MessageCircle,
+        keyLabel("Alt N"),
+        newConversation,
+      ),
       ...(p.role === "Lector"
         ? []
         : [
-            action("Subir documentos", Upload, "Alt U", uploadDocuments),
-            action("Nuevo plazo", CalendarPlus, "Alt P", newDeadline),
+            action(
+              "Subir documentos",
+              Upload,
+              keyLabel("Alt U"),
+              uploadDocuments,
+            ),
+            action("Nuevo plazo", CalendarPlus, keyLabel("Alt P"), newDeadline),
           ]),
     );
   if (!phone || (text && rows.length))
@@ -75,7 +86,7 @@ function useRows(query: string, phone: boolean) {
       group: "Agente",
       label: `Preguntar al agente: «${text || "…"}»`,
       icon: MessageCircle,
-      meta: phone ? undefined : "Ctrl Enter",
+      meta: phone ? undefined : keyLabel("Ctrl Enter"),
       run: () => ask(text),
     });
   return rows;
@@ -230,7 +241,7 @@ export function Palette({ close }: { close: () => void }) {
         <span>Moverse</span>
         <KeyHint>Enter</KeyHint>
         <span>Abrir</span>
-        <KeyHint>Ctrl Enter</KeyHint>
+        <KeyHint>{keyLabel("Ctrl Enter")}</KeyHint>
         <span>Preguntar al agente</span>
       </footer>
     </dialog>

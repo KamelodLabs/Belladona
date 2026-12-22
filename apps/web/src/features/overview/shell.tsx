@@ -19,6 +19,8 @@ import {
 } from "@/shared/ui";
 import { AccountMenu } from "./account";
 import { Bandeja, InboxPage, useInbox } from "./bandeja";
+import { newConversation, newDeadline, uploadDocuments } from "./commands";
+import { globalKey, keyLabel } from "./keys";
 import { destination, destinations } from "./nav";
 import { useMedia } from "./media";
 import { Palette, SearchPage } from "./palette";
@@ -103,6 +105,7 @@ export function Shell({
   const phone = useMedia("(max-width: 768px)");
   const narrow = useMedia("(max-width: 1279px)");
   const pending = useInbox().length;
+  const viewer = p.role === "Lector";
   const current = destination(path);
   const parts = path.split("/").filter(Boolean);
   // A table review keeps the whole width for its columns.
@@ -133,16 +136,20 @@ export function Shell({
   );
   useEffect(() => {
     function keys(e: globalThis.KeyboardEvent) {
-      // The editor binds Ctrl K to its own palette.
+      // The editor binds these keys itself, and a dialog is the top layer.
       if (writing || e.defaultPrevented) return;
-      if (e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) {
-        e.preventDefault();
-        show("search");
-      }
+      const action = globalKey(e);
+      if (!action || document.querySelector("dialog:modal")) return;
+      if (viewer && (action === "upload" || action === "deadline")) return;
+      e.preventDefault();
+      if (action === "palette") show("search");
+      else if (action === "conversation") newConversation();
+      else if (action === "upload") uploadDocuments();
+      else newDeadline();
     }
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [writing, show]);
+  }, [writing, show, viewer]);
   const page = phone && !writing ? open : undefined;
   const heading = (
     <div className="appTitle">
@@ -238,7 +245,7 @@ export function Shell({
               >
                 <Search aria-hidden="true" />
                 <span>Buscar o ir a…</span>
-                <KeyHint>Ctrl K</KeyHint>
+                <KeyHint>{keyLabel("Ctrl K")}</KeyHint>
               </button>
               <Bandeja />
             </header>
