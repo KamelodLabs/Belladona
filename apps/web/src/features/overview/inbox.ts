@@ -54,7 +54,9 @@ const templates: Record<InboxType, string> = {
   report: "El agente dejó un informe: {documento}",
 };
 
+/** A notice the server words itself brings `titulo`. */
 export const text = (item: Pick<InboxItem, "type" | "values">) =>
+  item.values.titulo ??
   templates[item.type].replace(/\{(\w+)\}/g, (_, key) => item.values[key]!);
 
 export function when(at: number, now = new Date()) {

@@ -190,14 +190,17 @@ function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
               {shown.map((item) => {
                 const Icon = icons[item.type];
                 const done = () => archive(item.id, p.inboxArchived);
-                const line = [
-                  item.values.detalle ??
-                    (item.from?.type === "agent"
-                      ? "Agente, para ti"
-                      : item.from?.name),
-                  get(item.matterId)?.name,
-                  when(item.at),
-                ].filter(Boolean);
+                // Such a notice also writes its whole second line.
+                const line = item.values.titulo
+                  ? [item.values.detalle]
+                  : [
+                      item.values.detalle ??
+                        (item.from?.type === "agent"
+                          ? "Agente, para ti"
+                          : item.from?.name),
+                      get(item.matterId)?.name,
+                      when(item.at),
+                    ].filter(Boolean);
                 return (
                   <li
                     key={item.id}

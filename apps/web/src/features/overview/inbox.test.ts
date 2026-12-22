@@ -56,3 +56,9 @@ test("the time says today, yesterday or the date", () => {
   expect(when(new Date(2027, 0, 11, 17, 15).getTime(), now)).toBe("ayer 17:15");
   expect(when(new Date(2027, 0, 8, 10, 0).getTime(), now)).toBe("8 ene");
 });
+
+test("un aviso redactado por el servidor usa su propio título", () => {
+  expect(
+    text({ type: "confirmation", values: { titulo: "Confirmar envío" } }),
+  ).toBe("Confirmar envío");
+});
