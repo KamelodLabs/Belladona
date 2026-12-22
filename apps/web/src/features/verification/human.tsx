@@ -1,25 +1,29 @@
 import { Check } from "lucide-react";
 import type { Citation, HumanState } from "../../contracts";
 import { Button, Menu, MenuItem, StatusChip } from "@/shared/ui";
-import { review } from "./rules";
+import { review, stateNames } from "./rules";
 
 const states = [
-  ["unverified", "unverified", "Sin verificar"],
-  ["verified", "verified", "Verificada"],
-  ["needs_review", "review", "Por revisar"],
-  ["problem", "issue", "Problema"],
+  ["unverified", "unverified"],
+  ["verified", "verified"],
+  ["needs_review", "review"],
+  ["problem", "issue"],
 ] as const;
 
-/** Only a person writes it: `by` is who is looking at the screen. */
+/**
+ * Who is looking at the screen: `by` is their member id, `name` puts a name on
+ * a recorded id. Without `onReview` they can only read.
+ */
 export type Reviewer = {
   by: string;
-  onReview: (citation: Citation, human: HumanState) => void;
+  name: (by: string) => string;
+  onReview?: (citation: Citation, human: HumanState) => void;
 };
 
-const who = (human: HumanState) =>
-  human.state === "unverified"
+const who = (human: HumanState, reviewer?: Reviewer) =>
+  human.state === "unverified" || !reviewer
     ? undefined
-    : human.by +
+    : reviewer.name(human.by) +
       " · " +
       new Date(human.at).toLocaleString("es-MX", {
         day: "numeric",
@@ -37,7 +41,7 @@ export function change(
 ) {
   const actor = { type: "member", id: by } as const;
   const human = review(citation, state, actor, Date.now(), undefined, found);
-  if (human) onReview(citation, human);
+  if (human) onReview?.(citation, human);
 }
 
 export const canVerify = (citation: Citation, { by }: Reviewer, found = true) =>
@@ -62,8 +66,8 @@ export function HumanChip({
 }) {
   const { state } = citation.human;
   const status = states.find(([s]) => s === state)![1];
-  const title = who(citation.human);
-  if (!reviewer) return <StatusChip status={status} title={title} />;
+  const title = who(citation.human, reviewer);
+  if (!reviewer?.onReview) return <StatusChip status={status} title={title} />;
   return (
     <Menu
       label="Tu revisión"
@@ -71,7 +75,7 @@ export function HumanChip({
         <StatusChip status={status} title={title} {...props} />
       )}
     >
-      {states.map(([value, , label]) => (
+      {states.map(([value]) => (
         <MenuItem
           key={value}
           selection="radio"
@@ -81,7 +85,7 @@ export function HumanChip({
           }
           onClick={() => change(citation, value, reviewer, found)}
         >
-          {label}
+          {stateNames[value]}
         </MenuItem>
       ))}
     </Menu>
@@ -103,7 +107,7 @@ export function VerifyButton({
   found?: boolean;
 }) {
   if (
-    !reviewer ||
+    !reviewer?.onReview ||
     citation.human.state === "verified" ||
     !canVerify(citation, reviewer, found)
   )

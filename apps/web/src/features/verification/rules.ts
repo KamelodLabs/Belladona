@@ -57,6 +57,31 @@ export function review(
   return { state, by: actor.id, at, ...(note && { note }) };
 }
 
+type Person = { id: string; name: string; email?: string };
+type Self = { name?: string; email?: string };
+
+/** A stable id for who is reviewing; alone in the workspace it is `self`. */
+export const memberId = (self: Self, members: Person[]) =>
+  members.find((m) =>
+    self.email ? m.email === self.email : m.name === self.name,
+  )?.id ?? "self";
+
+export const memberName = (by: string, self: Self, members: Person[]) =>
+  by === memberId(self, members)
+    ? (self.name ?? "Miembro")
+    : (members.find((m) => m.id === by)?.name ?? "Miembro");
+
+export const stateNames = {
+  unverified: "Sin verificar",
+  verified: "Verificada",
+  needs_review: "Por revisar",
+  problem: "Problema",
+} as const;
+
+/** The activity line a change of state leaves behind. */
+export const reviewEvent = (citation: Citation, { state }: HumanState) =>
+  "Cita " + citation.number + " marcada: " + stateNames[state];
+
 type Legacy = {
   citationId: string;
   docId: string;

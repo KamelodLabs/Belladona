@@ -29,7 +29,7 @@ const popover = (value: Citation) =>
       text="pagará tres meses de renta"
       version={1}
       total={2}
-      reviewer={{ by: "Mariana Solís", onReview: () => {} }}
+      reviewer={{ by: "m1", name: () => "Mariana", onReview: () => {} }}
       onOpen={() => {}}
     />,
   );

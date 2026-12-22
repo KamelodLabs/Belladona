@@ -236,7 +236,7 @@ export function SourceReader({
             <ArrowRight aria-hidden="true" />
           </Button>
         </div>
-        {citation && reviewer && (
+        {citation && reviewer?.onReview && (
           <div className="sourceActions">
             <Button
               size="large"

@@ -1028,7 +1028,7 @@ function CheckSamples() {
             text={sampleSource.text}
             version={1}
             total={5}
-            reviewer={{ by: "Mariana Solís", onReview: noop }}
+            reviewer={{ by: "m1", name: () => "Mariana Solís", onReview: noop }}
             onOpen={noop}
           />
         </div>

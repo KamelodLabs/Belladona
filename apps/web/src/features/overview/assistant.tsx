@@ -45,6 +45,9 @@ import { useStickToBottom } from "./stick";
 import { AgentTurn, IconAction, type ProposalView } from "./agent-view";
 import {
   accepts,
+  memberId,
+  memberName,
+  reviewEvent,
   SourceReader,
   type PanelSource,
   type Reviewer,
@@ -1165,9 +1168,16 @@ export function Chat({
       : [];
   /** Only a person writes their state on a citation, and it is saved. */
   function reviewer(m: Message | undefined): Reviewer | undefined {
-    if (!m || !current || p.role === "Lector") return undefined;
+    if (!m || !current) return undefined;
+    const members = list("member");
+    const who = {
+      by: memberId(p, members),
+      name: (by: string) => memberName(by, p, members),
+    };
+    if (p.role === "Lector") return who;
     return {
-      by: p.name,
+      ...who,
+      // The server must set `by` and `at` from the session, not from here.
       onReview: (citation, human) =>
         accepts(
           citation,
@@ -1188,7 +1198,7 @@ export function Chat({
                 : x,
             ),
           },
-          "",
+          reviewEvent(citation, human),
           true,
         ),
     };

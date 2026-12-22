@@ -26,7 +26,7 @@ const lost: Citation = { ...citation, location: "not_located" };
 
 describe("a passage that was not found cannot become Verificada", () => {
   const onReview = vi.fn();
-  const reviewer = { by: "m1", onReview };
+  const reviewer = { by: "m1", name: () => "Ana", onReview };
 
   it("by the rule, with or without a note", () => {
     expect(review(lost, "verified", member, 1)).toBeUndefined();

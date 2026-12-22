@@ -417,7 +417,23 @@ test("solo una persona marca la cita como verificada, y queda guardado", async (
   await reader.getByRole("button", { name: "Marcar verificada" }).click();
   const chip = reader.locator("nav .ui-status");
   await expect(chip).toHaveText("Verificada");
-  await expect(chip).toHaveAttribute("title", /·/);
+  await expect(chip).toHaveAttribute("title", /^Ana Torres ·/);
+  // What is stored is the member's id, and the change is in the activity.
+  await expect
+    .poll(() =>
+      p.evaluate((key) => {
+        const { items } = JSON.parse(localStorage.getItem(key)!);
+        const chat = items.find((d: { kind: string }) => d.kind === "chat");
+        return {
+          named: chat.messages.at(-1).citations[0].human.by.includes(" "),
+          logged: items.some(
+            (d: { kind: string; name: string }) =>
+              d.kind === "event" && d.name.includes("Cita 1 marcada"),
+          ),
+        };
+      }, dataKey),
+    )
+    .toEqual({ named: false, logged: true });
   await expect(
     reader.getByRole("button", { name: "Marcar verificada" }),
   ).toHaveCount(0);

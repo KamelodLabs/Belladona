@@ -17,6 +17,7 @@ export type MachineChecks = {
 };
 
 /** Written by people only. The server rejects any other actor. */
+// The server must set `by` (a member id) and `at` from the session.
 export type HumanState =
   | { state: "unverified" }
   | {
