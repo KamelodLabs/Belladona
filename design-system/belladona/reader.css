@@ -419,7 +419,13 @@ img.viewer {
   color: var(--c-ink-2);
 }
 
+/* Their buttons stand closer to the edge than the text does. */
+.sourceReview {
+  padding-inline-end: 12px;
+}
+
 .sourceFoot {
+  padding-inline-end: 8px;
   min-block-size: 43px;
 }
 
