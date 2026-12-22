@@ -1,16 +1,18 @@
 # Belladona product design authority
 
-This document records the product design decisions that sit on top of Kamelod Design Language
-(KDL). It is the design authority for the Belladona implementation; KDL remains the system authority
-for structure, accessibility and quality obligations.
+The design authority for Belladona is the Galeeuz redesign in `docs/galeeuz/` (start with
+`implementation-spec.md`: tokens, typography, motion, accessibility). Where this document disagrees,
+`docs/galeeuz/` wins. What follows records the layering on Kamelod Design Language (KDL), which
+remains the system authority for structure, accessibility and quality obligations, and the adoption
+history.
 
 ## Current workspace decisions
 
 The legal agent owns the root route. The first screen provides a single place to write, choose a matter and inspect sources. Keep deadlines in the calendar and case work in the matter record. Avoid supplementary dashboards, personal shortcut lists and repeated calls to action. Conversation history, audit events and document versions have separate recovery purposes.
 
-Kamelod is the design system and is edited directly. `design-system/kamelod/foundations.css` holds the non-color tokens and baseline (type scale, 4 pt spacing, radii, layered elevation, material recipe, motion, safe areas, touch targets, reduced-motion/transparency/contrast and forced-colors handling); `components.css` holds the Apple-grade controls, fields, overlays and feedback; `native.css` stays the pinned, generated token export. The Galeeuz layer in `design-system/belladona/` is the palette (`theme.css`, the only file that may hold literal colors) plus product layout (`shell.css`, `chrome.css`, `agent.css`, `studio.css`, `editor.css`, `reader.css`, `manuscript.css`, `workbench.css`, `records.css`). `apps/web/src/app/globals.css` only imports them in cascade order. The KDL variable fonts are no longer declared; the system stack supplies optical sizing.
+Kamelod is the design system and is edited directly. `design-system/kamelod/foundations.css` holds the non-color tokens and baseline (type scale, 4 pt spacing, radii, layered elevation, material recipe, motion, safe areas, touch targets, reduced-motion/transparency/contrast and forced-colors handling); `components.css` holds the Apple-grade controls, fields, overlays and feedback; `native.css` stays the pinned, generated token export. The Galeeuz layer in `design-system/belladona/` is the palette (`theme.css`, the only file that may hold literal colors) plus product layout (`shell.css`, `chrome.css`, `agent.css`, `studio.css`, `editor.css`, `reader.css`, `manuscript.css`, `workbench.css`, `records.css`). `apps/web/src/app/globals.css` only imports them in cascade order. The KDL variable fonts are no longer declared: the interface uses Inter and legal document sheets use Source Serif 4, both served by the app through `next/font`.
 
-Use the A2 product layer in [theme.css](../../design-system/belladona/theme.css) over the pinned KDL base. Neutral chrome, restrained primary actions, a single editorial heading, system typography and quiet row separators keep the working content prominent. Use explicit focus states, retain the user's document typeface and keep mobile navigation reachable. Both light and dark appearance are local mappings. The native preview's resolver result does not certify the custom theme.
+Use the A2 product layer in [theme.css](../../design-system/belladona/theme.css) over the pinned KDL base. Neutral chrome, a plum accent, restrained primary actions and quiet row separators keep the working content prominent. Use explicit focus states, retain the user's document typeface (Source Serif 4 by default) and keep mobile navigation reachable. Light, dark and system appearance are local mappings; document sheets stay light in all of them. The native preview's resolver result does not certify the custom theme.
 
 The product manifest at the repository root and the current workspace decisions above supersede the original starter assumptions below. The following sections preserve the adoption history for the original static preview.
 
