@@ -117,3 +117,33 @@ test("un evento incompleto o desconocido no pasa la validación", () => {
     }),
   ).toBe(false);
 });
+
+test("un idioma o una fecha mal formados no pasan la validación", () => {
+  const event = turn.find((e) => e.type === "cited")!;
+  const citation = event.citation!;
+  const with_ = (patch: object) =>
+    isAgentEvent({ ...event, citation: { ...citation, ...patch } });
+  const dated = (asOf: string) =>
+    with_({
+      checks: { ...citation.checks, currency: { result: "passed", asOf } },
+    });
+  const published = (date: string) =>
+    with_({
+      source: {
+        type: "authority",
+        title: "t",
+        publisher: "p",
+        published: date,
+        jurisdiction: { code: "MX", label: "México" },
+      },
+    });
+  expect(with_({ language: "en-GB" })).toBe(true);
+  for (const bad of ["", "español", "en_GB", "x y"])
+    expect(with_({ language: bad })).toBe(false);
+  expect(dated("2027-01-12")).toBe(true);
+  expect(published("2027-01-12")).toBe(true);
+  for (const bad of ["ayer", "2027-13-01", "2027-02-30", "12/01/2027"]) {
+    expect(dated(bad)).toBe(false);
+    expect(published(bad)).toBe(false);
+  }
+});

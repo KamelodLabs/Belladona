@@ -222,6 +222,24 @@ const isChecks = (v: unknown) =>
     currency: "object",
     at: "number",
   }) && checkNames.every((k) => isCheck((v as Record<string, unknown>)[k]));
+/** A real calendar day written `YYYY-MM-DD`, or nothing. */
+const isDay = (v: unknown) => {
+  if (v === undefined) return true;
+  const time = Date.parse(v + "T00:00:00Z");
+  return (
+    typeof v === "string" &&
+    !Number.isNaN(time) &&
+    new Date(time).toISOString().slice(0, 10) === v
+  );
+};
+/** A well-formed BCP 47 tag. */
+const isLanguage = (v: string) => {
+  try {
+    return Intl.getCanonicalLocales(v).length === 1;
+  } catch {
+    return false;
+  }
+};
 const isSource = (v: unknown) =>
   kindOf(v, "type") === "document"
     ? conforms(v, {
@@ -267,6 +285,9 @@ function isAgentCitation(v: unknown): boolean {
   return (
     isSource(c.source) &&
     isChecks(c.checks) &&
+    isLanguage(c.language) &&
+    isDay(c.checks.currency.asOf) &&
+    (c.source.type !== "authority" || isDay(c.source.published)) &&
     oneOf(["located", "not_located", "purged"], c.location) &&
     conforms(c.human, { state: "string" }) &&
     c.human.state === "unverified"

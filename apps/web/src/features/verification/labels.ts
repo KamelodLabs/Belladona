@@ -8,13 +8,24 @@ export function fileTag(citation: Citation | undefined, name: string) {
   return /\.(\w{2,5})$/.exec(name)?.[1].toUpperCase() ?? "DOC";
 }
 
+/** `Intl` throws on what it cannot read; the raw value is shown instead. */
+const orRaw = (value: string, format: () => string | undefined) => {
+  try {
+    return format() ?? value;
+  } catch {
+    return value;
+  }
+};
+
 const day = (value: string) =>
-  new Intl.DateTimeFormat("es-MX", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  }).format(new Date(value + "T00:00:00Z"));
+  orRaw(value, () =>
+    new Intl.DateTimeFormat("es-MX", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      timeZone: "UTC",
+    }).format(new Date(value + "T00:00:00Z")),
+  );
 
 /** `Página 7 · Cláusula Décima Segunda`, or the version that was cited. */
 export function place(
@@ -54,7 +65,9 @@ export function shortSource(citation: Citation, name: string) {
 export function contextOf(citation: Citation, text = "") {
   const { quote = "", language } = citation;
   if (!language.startsWith("es")) {
-    const name = new Intl.DisplayNames("es", { type: "language" }).of(language);
+    const name = orRaw(language, () =>
+      new Intl.DisplayNames("es", { type: "language" }).of(language),
+    );
     return "Cita en el idioma original (" + name + ")";
   }
   const at = quote ? text.indexOf(quote) : -1;
