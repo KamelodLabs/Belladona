@@ -1,0 +1,106 @@
+/* The development-only component page: the layout of the state frames. */
+.lab-gallery {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 32px;
+  block-size: 100dvh;
+  padding: 16px;
+  overflow: auto;
+  background: var(--c-canvas);
+}
+
+.lab-frame {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 16px;
+  padding: 32px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+
+:root .lab-frame > h2 {
+  font-size: var(--fs-17);
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: 0;
+}
+
+.lab-note {
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0;
+}
+
+.lab-text {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+  letter-spacing: 0;
+}
+
+.lab-row {
+  display: flex;
+  align-items: center;
+  row-gap: 16px;
+}
+
+.lab-cell {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.lab-cell > span:first-child:not(.ui-tooltip) {
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  line-height: 14px;
+  letter-spacing: 0;
+}
+
+.lab-cell > :is(.ui-btn, .ui-icon-btn) {
+  align-self: flex-start;
+}
+
+.lab-top {
+  align-items: flex-start;
+  column-gap: 24px;
+}
+
+:root .ui-tooltip.lab-still {
+  position: static;
+  translate: none;
+  opacity: 1;
+  visibility: visible;
+}
+
+.lab-dialog {
+  display: flex;
+  flex-direction: column;
+  inline-size: 520px;
+  block-size: 268px;
+  overflow: hidden;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-sheet);
+  background: var(--c-raised);
+  box-shadow: var(--shadow-overlay);
+}
+
+:root .lab-panel.ui-panel {
+  block-size: 480px;
+  animation: none;
+}
+
+.lab-docked {
+  position: fixed;
+  inset: 52px 0 0 auto;
+  z-index: var(--z-overlay);
+  display: flex;
+}

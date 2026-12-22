@@ -100,9 +100,6 @@ export function Settings() {
               {title}
             </A>
           ))}
-          {fold("Catálogo KDL").includes(fold(q)) && (
-            <A to="/lab">Catálogo KDL</A>
-          )}
         </nav>
         <div className="stack" key={id}>
           <div className="settingsContext">

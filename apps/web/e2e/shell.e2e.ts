@@ -67,7 +67,6 @@ const routes = [
   "settings/team",
   "onboarding",
   "login",
-  "lab",
   "p/invalid",
 ];
 for (const route of routes)

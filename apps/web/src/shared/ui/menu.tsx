@@ -133,7 +133,7 @@ export function Menu({
           onKeyDown: (e: KeyboardEvent) => {
             if (e.key !== "ArrowDown") return;
             e.preventDefault();
-            menu.current!.showPopover();
+            document.getElementById(id)!.showPopover();
           },
         },
         open,
@@ -146,7 +146,15 @@ export function Menu({
         aria-label={label}
         className="ui-menu"
         onKeyDown={move}
-        onToggle={(e) => set(e.newState === "open")}
+        onToggle={(e) => {
+          set(e.newState === "open");
+          // A click on nothing focusable leaves the focus nowhere.
+          if (
+            e.newState === "closed" &&
+            document.activeElement === document.body
+          )
+            opener().focus({ preventScroll: true });
+        }}
       >
         {children}
       </div>

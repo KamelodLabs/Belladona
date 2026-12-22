@@ -28,7 +28,6 @@ import {
   Menu,
   X,
   Bell,
-  ArrowRight,
 } from "lucide-react";
 import {
   inspect,
@@ -39,7 +38,6 @@ import {
   open,
   prefs,
   retry,
-  toast,
 } from "./store";
 import { day } from "./model";
 import {
@@ -48,7 +46,6 @@ import {
   Btn,
   Header,
   Results,
-  Field,
   Rows,
   Question,
   Toast,
@@ -83,7 +80,7 @@ const links: [string, string, typeof Menu][] = [
   ["history", "Historial", Clock3],
 ];
 function Route() {
-  const { page, id, current, list, tab, sub, path, get } = useApp();
+  const { page, id, current, tab, sub, path, get } = useApp();
   const nested = get(tab);
   const folder = get(sub);
   const invalidNested =
@@ -139,7 +136,7 @@ function Route() {
     invalidNested ||
     path.split("/").length > 5 ||
     path.includes("//") ||
-    (id && ["history", "lab", "calendar"].includes(page)) ||
+    (id && ["history", "calendar"].includes(page)) ||
     (page === "compare" && id && (current?.kind !== "doc" || current.trash))
   )
     return (
@@ -221,44 +218,6 @@ function Route() {
           <Header title="Historial" />
           <section>
             <Results />
-          </section>
-        </>
-      );
-    case "lab":
-      return (
-        <>
-          <Header title="Galeeuz · KDL A2" />
-          <section className="stack lab">
-            <h2>Controles</h2>
-            <div className="flex">
-              <Btn
-                className="primary"
-                onClick={() => toast("Acción principal de prueba")}
-              >
-                Principal
-              </Btn>
-              <Btn
-                className="outline"
-                onClick={() => toast("Acción secundaria de prueba")}
-              >
-                Secundario
-              </Btn>
-              <Btn disabled>Desactivado</Btn>
-              <span className="pill">Revisión</span>
-              <Btn onClick={() => open("create")}>Diálogo</Btn>
-            </div>
-            <Field name="example" title="Campo de texto" />
-            <Field
-              name="select"
-              title="Selector"
-              options={["Visible", "Oculto"]}
-            />
-            <progress value={2} max={3} />
-            <h2>Referencias documentales</h2>
-            <Rows items={list("doc")} />
-            <A to="/studio">
-              Laboratorio de edición <ArrowRight />
-            </A>
           </section>
         </>
       );
