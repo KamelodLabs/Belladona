@@ -26,7 +26,11 @@ const sections: Record<string, [string, ...[string, string, string?][]]> = {
     "Apariencia",
     ["theme", "Tema", "light|dark"],
     ["density", "Densidad", "standard|compact"],
-    ["font", "Fuente del documento", "Georgia|Arial|Times New Roman"],
+    [
+      "font",
+      "Fuente del documento",
+      "var(--font-doc)|Georgia|Arial|Times New Roman",
+    ],
     ["size", "Tamaño", "16|18|20|22"],
   ],
   assistant: [
@@ -188,6 +192,7 @@ export function Settings() {
                           dark: "Oscuro",
                           standard: "Normal",
                           compact: "Compacta",
+                          "var(--font-doc)": "Source Serif 4",
                         } as Record<string, string>
                       )[v] || v,
                     ])}

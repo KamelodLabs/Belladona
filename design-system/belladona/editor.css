@@ -446,6 +446,7 @@
 
 .sheet {
   width: min(100%, 800px);
+  font-family: var(--font-doc);
   min-height: 1035px;
   margin: auto;
   padding: clamp(36px, 6cqw, 72px) clamp(32px, 8cqw, 88px);

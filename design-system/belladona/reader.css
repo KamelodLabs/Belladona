@@ -53,9 +53,7 @@
   padding: clamp(24px, 6cqw, 68px) clamp(18px, 7.5cqw, 80px);
   border: 1px solid var(--rule);
   border-radius: var(--radius-xs);
-  font:
-    17px/1.7 Georgia,
-    serif;
+  font: 17px/1.7 var(--font-doc);
   box-shadow: 0 3px 10px var(--shadow-faint);
   overflow-wrap: anywhere;
   white-space: pre-wrap;

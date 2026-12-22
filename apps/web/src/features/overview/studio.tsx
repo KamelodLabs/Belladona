@@ -269,7 +269,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     };
   }, [ed, binary, d.id]);
   const views = usePageViews(canvas, d, binary ? null : ed, {
-    fontFamily: p.font || "Georgia",
+    fontFamily: p.font || "var(--font-doc)",
     fontSize: Number(p.size || 16) + "px",
   });
   // Only one panel at a time on phones; wide screens may dock both.
