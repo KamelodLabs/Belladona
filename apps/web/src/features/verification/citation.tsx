@@ -139,7 +139,8 @@ export function CitationChip({
         }}
       >
         {citation.number}
-        <span className="citeLabel">{label}</span>
+        {/* The space is for the text a screen reader compares with the name. */}
+        <span className="citeLabel"> {label}</span>
       </button>
       {shown && (
         <div
