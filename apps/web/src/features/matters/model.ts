@@ -183,7 +183,9 @@ export const daysFrom = (day: string, today: string) =>
   );
 export const clock = (at: number) => {
   const d = new Date(at);
-  return d.getHours() + ":" + String(d.getMinutes()).padStart(2, "0");
+  return [d.getHours(), d.getMinutes()]
+    .map((n) => String(n).padStart(2, "0"))
+    .join(":");
 };
 /** `Hoy, 10:30`, `Ayer, 17:40` or the date. */
 export function moment(at: number, today: string) {

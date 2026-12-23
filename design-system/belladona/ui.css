@@ -1531,7 +1531,9 @@
   margin: 0;
 }
 
-:root .ui-matter {
+:root header.ui-matter {
+  position: static;
+  backdrop-filter: none;
   display: flex;
   flex-direction: column;
   align-items: stretch;
@@ -1548,7 +1550,7 @@
   block-size: 32px;
 }
 
-:root .ui-matter-title h1 {
+:root .ui-matter .ui-matter-title h1 {
   margin: 0;
   overflow: hidden;
   font-size: var(--fs-22);

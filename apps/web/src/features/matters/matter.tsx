@@ -115,7 +115,9 @@ export function MatterHead({
             </Button>
           )}
           <Button variant="primary" icon={MessageCircle} onClick={onAsk}>
-            Preguntar<span className="mx-long"> al agente</span>
+            <span>
+              Preguntar<span className="mx-long"> al agente</span>
+            </span>
           </Button>
           {!readOnly && (
             <Menu
@@ -191,7 +193,7 @@ function when(step: NextStep, today: string) {
     n < 0 ? "vencido" : n === 0 ? "hoy" : n === 1 ? "mañana" : `en ${n} días`;
   return [
     date(step.due, far) + " · " + distance,
-    n < 0 ? "issue" : n <= 3 ? "review" : "",
+    n < 0 ? "issue" : step.kind === "deadline" && n <= 14 ? "review" : "",
   ];
 }
 
@@ -255,7 +257,7 @@ export function Summary({
     ],
   ];
   return (
-    <div className="mx-summary">
+    <div className="mx-summary" data-readonly={readOnly || undefined}>
       <div className="mx-main">
         <section aria-labelledby="mx-next">
           <div className="mx-head">

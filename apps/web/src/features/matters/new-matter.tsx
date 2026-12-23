@@ -240,10 +240,17 @@ export function NewMatterForm({
   );
   const clientField = newClient
     ? text("clientName", "Nombre del cliente", { autoFocus: true })
-    : select("client", "Cliente", [
-        ["", "Selecciona un cliente"],
-        ...clients.map((c): [string, string] => [c.id, c.legal ?? c.name]),
-      ]);
+    : select(
+        "client",
+        "Cliente",
+        [
+          ["", "Selecciona un cliente"],
+          ...clients.map((c): [string, string] => [c.id, c.legal ?? c.name]),
+          // The phone has no room for a second control under the field.
+          ...(phone ? [["+", "Crear cliente nuevo"] as [string, string]] : []),
+        ],
+        (id) => (id === "+" ? create(true) : patch({ client: id })),
+      );
   const toggleClient = (
     <button
       type="button"
@@ -317,7 +324,7 @@ export function NewMatterForm({
       <form className="mx-form mx-form-phone" onSubmit={submit}>
         {text("name", "Nombre del expediente")}
         {clientField}
-        {toggleClient}
+        {newClient && toggleClient}
         {text("counterparty", "Contraparte")}
         {areaSelect}
         {lawSelect}

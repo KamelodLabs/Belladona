@@ -12,6 +12,7 @@ import type {
   Task,
 } from "../../contracts";
 import { canon } from "./fixtures";
+import { clock } from "./model";
 import { MatterHead, ShareContent, Summary } from "./matter";
 import { Activity, AgendaList, DocumentsTable, WorkList } from "./tabs";
 
@@ -56,7 +57,7 @@ test("the header follows the type of the matter", () => {
 
 test("a reader may ask but not share, edit or change the stage", () => {
   const out = head(plaza, true);
-  expect(out).toContain("Preguntar<span");
+  expect(out).toContain("<span>Preguntar<span");
   expect(out).not.toContain("Compartir");
   expect(out).not.toContain("solicitud abierta");
   expect(out).not.toContain('<button type="button" class="ui-stage"');
@@ -180,4 +181,31 @@ test("activity reads as who did what, by day", () => {
   expect(out).toContain("Hoy · 12 ene 2027");
   expect(out).toContain("Ayer · 11 ene 2027");
   expect(out).toContain("<b>El agente</b> sugirió 2 cambios en");
+});
+
+test("a deadline of the next two weeks is marked; other steps are not", () => {
+  const out = html(
+    <Summary
+      matter={plaza}
+      client={client}
+      steps={[
+        { kind: "deadline", title: "A", detail: "", due: "2027-01-22" },
+        { kind: "review", title: "B", detail: "", due: "2027-01-14" },
+      ]}
+      work={[]}
+      today={today}
+      readOnly={false}
+      onStep={nothing}
+      onWork={nothing}
+      onAllWork={nothing}
+      onSource={nothing}
+      onEditFacts={nothing}
+    />,
+  );
+  expect(out.match(/data-tone="review"/g)).toHaveLength(1);
+  expect(out).toContain('data-tone="review">22 ene');
+});
+
+test("hours are written with two digits", () => {
+  expect(clock(new Date("2027-01-12T09:40:00").getTime())).toBe("09:40");
 });

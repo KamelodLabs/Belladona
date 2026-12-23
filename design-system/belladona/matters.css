@@ -441,7 +441,7 @@
 :root .mx-actions {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
 }
 
 :root :is(.mx-short, .mx-only-narrow, .mx-props-link) {
@@ -468,7 +468,7 @@
 :root .mx-main {
   display: flex;
   flex-direction: column;
-  gap: 24px;
+  gap: 28px;
   min-inline-size: 0;
 }
 
@@ -510,6 +510,7 @@
   gap: 12px;
   block-size: 56px;
   margin: 0;
+  padding-block-end: 1px;
   border-block-end: 1px solid var(--c-hairline);
 }
 
@@ -634,17 +635,15 @@
 }
 
 :root .mx-props h2 {
-  margin-block-end: 9px;
+  margin-block-end: 6px;
 }
 
 :root .mx-props dl {
   margin: 0;
-  padding-block: 2px;
 }
 
 :root .mx-props dl + dl {
   border-block-start: 1px solid var(--c-hairline);
-  padding-block-start: 1px;
 }
 
 :root .mx-props dl div {
@@ -666,6 +665,7 @@
 }
 
 :root .mx-props dd {
+  padding-inline-end: 5px;
   color: var(--c-ink);
 }
 
@@ -676,7 +676,7 @@
 }
 
 :root .mx-props .mx-access-label {
-  margin-block-start: 12px;
+  margin-block-start: 14px;
   color: var(--c-ink-3);
 }
 
@@ -1095,12 +1095,12 @@
 }
 
 :root .mx-people {
-  padding: 13px 15px 12px;
+  padding: 13px 15px 7px;
   border-block-start: 1px solid var(--c-hairline);
 }
 
 :root .mx-popover h3 {
-  margin: 0 0 4px;
+  margin: 0 0 2px;
   color: var(--c-ink-2);
   font-size: var(--fs-12);
   font-weight: 600;
@@ -1108,7 +1108,7 @@
 }
 
 :root .mx-popover ul {
-  margin: 0 0 10px;
+  margin: 0 0 8px;
   padding: 0;
   list-style: none;
 }
@@ -1200,10 +1200,23 @@
   border-radius: var(--r-sheet);
 }
 
+/* The sheet has no rule under its name and 24px around the form. */
+@media (min-width: 769px) {
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head {
+    block-size: auto;
+    padding: 23px 23px 0;
+    border: 0;
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-body {
+    padding: 10px 23px 21px;
+  }
+}
+
 :root .mx-form {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 :root .mx-form .ui-field {
@@ -1617,5 +1630,117 @@
 
   :root .mx-form-phone .ui-field-box {
     block-size: 44px;
+  }
+}
+
+/* The frames give the buttons of "Qué sigue" more room than a table row. */
+:root .mx-act .ui-btn {
+  padding-inline: 12px;
+}
+
+@media (min-width: 769px) {
+  :root .mx-summary[data-readonly] li.mx-step {
+    grid-template-columns: 16px minmax(0, 1fr) 135px 0;
+  }
+
+  :root .mx-summary[data-readonly] .mx-note {
+    min-block-size: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  :root .mx-matter .ui-matter .ui-tag {
+    display: none;
+  }
+
+  :root .mx-matter .ui-matter-meta {
+    gap: 4px;
+  }
+
+  :root .mx-matter .ui-matter .ui-tabs > a {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0 7px;
+    border: 0;
+    border-radius: var(--r-control);
+  }
+
+  :root .mx-phone .mx-due {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  :root .mx-phone li > button > span:first-child {
+    min-inline-size: 0;
+  }
+
+  :root .mx-phone li > button:not(.mx-phone-doc) > span:first-child {
+    flex: 1;
+  }
+
+  /* The new matter page: close on the left, its name in the middle. */
+  :root dialog.ui-dialog:has(.mx-form) > [class*="grabber"] {
+    display: none;
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head {
+    flex-direction: row-reverse;
+    padding-inline: 14px;
+    text-align: center;
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head > :not(button) {
+    flex: 1;
+    padding-inline-end: 38px;
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .mx-form {
+    margin: -5px -4px 0;
+  }
+
+  :root .mx-form-phone .ui-select svg {
+    inset-block-start: 15px;
+  }
+
+  :root .mx-matter .ui-matter .ui-tabs {
+    margin-block-start: 6px;
+  }
+
+  :root .mx-matter .mx-body {
+    padding-block-start: 6px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root .appTitleText,
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head > :not(button) {
+    font-size: var(--fs-17);
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head button svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  :root .mx-form-phone {
+    gap: 12px;
+  }
+
+  :root .mx-phone h2 {
+    padding-block: 8px 6px;
+  }
+
+  :root .mx-phone li.mx-request {
+    min-block-size: 67px;
+  }
+
+  :root .mx-phone .mx-request small,
+  :root .mx-phone .mx-phone-doc small {
+    font-size: var(--fs-12);
+    line-height: 16px;
+  }
+
+  :root .mx-phone .mx-ext {
+    margin: 0;
   }
 }

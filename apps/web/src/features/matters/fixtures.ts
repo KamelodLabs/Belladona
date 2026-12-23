@@ -466,7 +466,7 @@ const work: Line[] = [
     at("2027-01-08"),
     "Documento generado: carta.docx",
     "plaza",
-    { problem: 1, review: 2 },
+    { problem: 1 },
   ],
   [
     "review",
