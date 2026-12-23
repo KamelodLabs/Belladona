@@ -26,6 +26,8 @@ export type Paper = {
 };
 /** An immutable snapshot of a document. `at` identifies the version. */
 export type Version = {
+  /** Where this version came from, such as `Enviada al cliente`. */
+  origin?: string;
   paper?: Paper;
   author?: string;
   label?: string;
@@ -43,6 +45,10 @@ export type Presentation = {
 /** A citation kept with its answer. `at` is the answer offset it follows. */
 export type StoredCitation = Citation & {
   at: number;
+  /** Short form of the quote for a list of citations. */
+  excerpt?: string;
+  /** The statement of the answer that cites it. */
+  claim?: string;
   /** Text of the cited version, kept when the document may change later. */
   text?: string;
 };
@@ -180,6 +186,8 @@ export type Matter = Base<"case"> & {
   owner?: string;
   /** Procedural stage. */
   status?: string;
+  /** Name of its folder in the library, when shorter than `name`. */
+  folderName?: string;
   /** Jurisdiction. */
   place?: string;
   /** Summary. */
@@ -228,6 +236,42 @@ export type Document = Base<"doc"> & {
   /** Origin marker such as `agent-report`. */
   type?: string;
   ids?: string[];
+  /** Kind of document, such as `Contrato`. */
+  docType?: string;
+  /** Drafting state shown in the library. */
+  stage?: "draft" | "review" | "final" | "shared";
+  /** BCP 47 code, set when it is not the firm's language. */
+  language?: string;
+  tags?: string[];
+  /** Where the current version came from. */
+  origin?: string;
+  /** Pages of the original, when the server has counted them. */
+  pageCount?: number;
+  /** Text by page and paragraph; written by the server. */
+  sheets?: Sheet[];
+  outline?: { label: string; page: number }[];
+  /** Text the preview shows, when it is not the whole page. */
+  excerpt?: { page: number; paragraphs: string[] };
+  /** Title of the document when the file name does not say it. */
+  title?: string;
+  /** One line about its content, such as `Vigente hasta 14 mar 2027`. */
+  detail?: string;
+  /** Data read from the document; a proposal waits for a person. */
+  facts?: { label: string; value: string; proposed?: boolean }[];
+  /** Read-only view of pending tracked changes. */
+  redline?: Redline[];
+  pending?: number;
+  deleted?: { by: string; at: number };
+  /** Deleted for good: the name stays so citations keep their reference. */
+  purged?: boolean;
+};
+export type Sheet = {
+  page: number;
+  blocks: { clause?: string; text: string }[];
+};
+export type Redline = {
+  title: string;
+  parts: (string | { del?: string; ins?: string })[];
 };
 export type Folder = Base<"folder"> & {
   matter?: string;

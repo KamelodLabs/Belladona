@@ -38,7 +38,44 @@ const is = {
     ["person", "paid_reset", "ceiling_raised"].includes(v as never),
   range: (v: unknown) => conforms(v, { from: "number", to: "number" }),
   cited: isAgentCitation,
+  sheets: (v: unknown) =>
+    listOf(v, (s) => {
+      const sheet = s as { page?: unknown; blocks?: unknown };
+      return (
+        conforms(s, { page: "number", blocks: "array" }) &&
+        listOf(sheet.blocks, (b) =>
+          conforms(b, { clause: "string?", text: "string" }),
+        )
+      );
+    }),
+  outline: (v: unknown) =>
+    listOf(v, (x) => conforms(x, { label: "string", page: "number" })),
+  excerpt: (v: unknown) =>
+    conforms(v, { page: "number", paragraphs: "strings" }),
+  facts: (v: unknown) =>
+    listOf(v, (x) =>
+      conforms(x, { label: "string", value: "string", proposed: "boolean?" }),
+    ),
+  redline: (v: unknown) =>
+    listOf(v, (x) => {
+      const clause = x as { parts?: unknown };
+      return (
+        conforms(x, { title: "string", parts: "array" }) &&
+        listOf(
+          clause.parts,
+          (p) =>
+            typeof p === "string" ||
+            conforms(p, { del: "string?", ins: "string?" }),
+        )
+      );
+    }),
+  stamp: (v: unknown) => conforms(v, { by: "string", at: "number" }),
+  stage: (v: unknown) =>
+    ["draft", "review", "final", "shared"].includes(v as never),
 };
+function listOf(v: unknown, item: (x: unknown) => boolean) {
+  return Array.isArray(v) && v.every(item);
+}
 type Type = keyof typeof is;
 type Spec = Type | `${Type}?`;
 
@@ -68,6 +105,7 @@ type Fields<T> = Record<Exclude<keyof T, keyof typeof base>, Spec>;
 const entities = {
   case: {
     short: "string?",
+    folderName: "string?",
     client: "string?",
     folio: "string?",
     tag: "string?",
@@ -128,6 +166,22 @@ const entities = {
     format: "string?",
     type: "string?",
     ids: "strings?",
+    docType: "string?",
+    stage: "stage?",
+    language: "string?",
+    tags: "strings?",
+    origin: "string?",
+    pageCount: "number?",
+    sheets: "sheets?",
+    outline: "outline?",
+    excerpt: "excerpt?",
+    facts: "facts?",
+    redline: "redline?",
+    pending: "number?",
+    deleted: "stamp?",
+    purged: "boolean?",
+    title: "string?",
+    detail: "string?",
   },
   folder: { matter: "string?", parent: "string?", ids: "strings?" },
   chat: {
