@@ -612,12 +612,12 @@ function nordhaven(expired: boolean): Demo {
           checks: checks(
             {
               result: "partial",
-              note: "Parcial: no trata contratos de suministro",
+              note: "no trata contratos de suministro",
             },
             expired
               ? {
                   result: "failed",
-                  note: "No vigente: superada por una sentencia posterior [ejemplo]",
+                  note: "superada por una sentencia posterior [ejemplo]",
                 }
               : { result: "not_checked" },
           ),

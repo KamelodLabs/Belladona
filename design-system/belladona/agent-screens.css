@@ -19,7 +19,19 @@
   :root
     .shell.app:not(:has(.sourceReader))
     .agColumn:has(.sourcePopover[data-pinned]) {
-    padding-inline-end: 504px;
+    padding-inline-end: 508px;
+  }
+  :root
+    .shell.app:not(:has(.sourceReader))
+    .agColumn:has(.sourcePopover[data-pinned])
+    .agThread {
+    padding-inline: 32px;
+  }
+  :root
+    .shell.app:not(:has(.sourceReader))
+    .agColumn:has(.sourcePopover[data-pinned])
+    .agDock {
+    inline-size: calc(100% - 64px);
   }
 }
 :root .sourcePopover[data-beside] {
