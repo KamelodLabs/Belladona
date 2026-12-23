@@ -67,6 +67,7 @@ test("un redline no pasa por texto vigente hasta resolver sus cambios", async ({
     .getByRole("checkbox", { name: "Vista previa sin cambios" })
     .check();
   await page.getByRole("button", { name: "Aceptar todos" }).click();
+  await page.getByRole("button", { name: /^Aceptar \d+ cambios?$/ }).click();
   await expect(editor.locator("del, ins")).toHaveCount(0);
   await expect(editor).toContainText("30 días");
 });
@@ -159,7 +160,14 @@ test("cada cambio se decide por separado y todos tras la vista previa", async ({
   await expect(editor.locator("del, ins")).toHaveCount(0);
   await expect(editor).toContainText("30 días");
   await expect(editor).toContainText("5 %");
-  // The redline flattened the styles, so closing it is still a decision.
+  // The redline flattened the styles, so closing it is still a decision, and
+  // the export dialog says which one.
+  await page.getByRole("button", { name: "Exportar", exact: true }).click();
+  const dialog = page.getByRole("dialog", { name: /^Exportar / });
+  await expect(dialog.getByRole("alert")).toContainText(
+    "No quedan cambios marcados",
+  );
+  await dialog.getByRole("button", { name: "Ver cambios" }).click();
   await page.getByRole("button", { name: "Aceptar todos" }).click();
   await expect(editor).toContainText("30 días");
 });

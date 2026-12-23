@@ -1162,6 +1162,14 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                       oneByOne={oneByOne}
                       decide={decideOne}
                       acceptAll={() => endTracking(true)}
+                      name={d.title || d.name.replace(/\.docx$/i, "")}
+                      version={(d.versions?.length || 0) + 1}
+                      clause={(at) => {
+                        const c = entries.findLast((e) => e.at <= at + 1);
+                        return c?.number
+                          ? "Cláusula " + c.number
+                          : (c?.label ?? "");
+                      }}
                     />
                   )}
                   {!(historyMode || marked) && (

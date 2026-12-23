@@ -1,5 +1,7 @@
 import { Mark, getText, getTextSerializersFromSchema } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
+import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { initials } from "../../shared/ui/marks";
 import { Fragment, Slice, type Node, type Schema } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import { Transform } from "@tiptap/pm/transform";
@@ -22,6 +24,15 @@ const author = {
     "data-author": byline(a.author),
   }),
 };
+/** A reason or source for a change: plain text, bounded. */
+export const note = (value: unknown) =>
+  typeof value === "string" ? value.slice(0, 300) : "";
+const about = (name: "reason" | "source") => ({
+  default: "",
+  parseHTML: (e: HTMLElement) => note(e.dataset[name]),
+  renderHTML: (a: Record<string, unknown>) =>
+    note(a[name]) ? { ["data-" + name]: note(a[name]) } : {},
+});
 const at = {
   default: 0,
   parseHTML: (e: HTMLElement) => stamp(e.dataset.at).getTime(),
@@ -33,7 +44,12 @@ const tracked = (name: "insertion" | "deletion", tag: "ins" | "del") =>
   Mark.create({
     name,
     inclusive: false,
-    addAttributes: () => ({ author, at }),
+    addAttributes: () => ({
+      author,
+      at,
+      reason: about("reason"),
+      source: about("source"),
+    }),
     parseHTML: () => [{ tag: tag + "[data-author]" }],
     renderHTML: ({ HTMLAttributes }) => [tag, HTMLAttributes, 0],
   });
@@ -54,7 +70,40 @@ function clean(content: Fragment): Fragment {
 }
 
 /** Tracked changes are real `<ins>` and `<del>` with their author and time. */
-export const Insertion = tracked("insertion", "ins");
+export const Insertion = tracked("insertion", "ins").extend({
+  addProseMirrorPlugins: () => [
+    new Plugin({
+      props: {
+        decorations: (state) =>
+          DecorationSet.create(
+            state.doc,
+            changes(state.doc).map((c) =>
+              Decoration.widget(
+                c.from,
+                () => {
+                  const el = document.createElement("span");
+                  el.className = "ed-who";
+                  // Drawn by CSS, so it is never part of the text.
+                  el.dataset.who = authorMark(c.author);
+                  el.setAttribute("aria-hidden", "true");
+                  return el;
+                },
+                { side: -1, key: c.from + ":" + c.author },
+              ),
+            ),
+          ),
+      },
+    }),
+  ],
+});
+
+/** The initials a margin or a card shows for an author. */
+export const authorMark = (author: string) =>
+  author === "Contraparte"
+    ? "CP"
+    : author === "Agente"
+      ? "Ag"
+      : initials(author) || "?";
 export const Deletion = tracked("deletion", "del").extend({
   addProseMirrorPlugins: () => [
     new Plugin({
@@ -192,6 +241,9 @@ export type Change = {
   at: number;
   removed: string;
   added: string;
+  /** Why the author proposes it and what supports it, when they said. */
+  reason: string;
+  source: string;
 };
 
 /** Each run of one author's struck and inserted text, in reading order. */
@@ -212,6 +264,8 @@ export function changes(doc: Node) {
         at: stamp(mark.attrs.at).getTime(),
         removed: "",
         added: "",
+        reason: note(mark.attrs.reason),
+        source: note(mark.attrs.source),
       };
       out.push(change);
     }
