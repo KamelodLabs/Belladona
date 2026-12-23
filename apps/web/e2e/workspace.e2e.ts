@@ -1,3 +1,4 @@
+import { docRow, upload } from "./library";
 import { test, expect, type Page } from "@playwright/test";
 import { openPanel, saveWord, startTracking } from "./studio";
 const click = (p: Page, name: string) =>
@@ -88,18 +89,15 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   const file = await saveWord(p);
   const path = await (await file).path();
   await p.goto("/library");
-  await p.locator("input[type=file]").setInputFiles({
+  await upload(p, {
     name: "prueba.docx",
     mimeType:
       "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
     buffer: await (await import("node:fs/promises")).readFile(path),
   });
-  await p
-    .getByRole("button", { name: /^prueba[.]docx/ })
-    .first()
-    .click();
-  await expect(p.locator("dialog article")).toContainText("Aprobado");
-  await click(p, "Editar en Estudio");
+  await docRow(p, "prueba.docx").locator(".dc-open").click();
+  await expect(p.locator(".dc-preview")).toContainText("Aprobado");
+  await click(p, "Abrir");
   await expect(editor).toContainText("Aprobado");
 });
 test("revisión en tabla y corrección", async ({ page: p }) => {
@@ -174,17 +172,21 @@ test("PDF local con capa de texto", async ({ page: p }) => {
   await printer.setContent("<p>Penalización del 8 %</p>");
   const buffer = await printer.pdf();
   await printer.close();
-  await p
-    .locator("input[type=file]")
-    .setInputFiles({ name: "prueba.pdf", mimeType: "application/pdf", buffer });
-  await expect(p.locator(".files")).toContainText("PDF con texto", {
+  await upload(p, {
+    name: "prueba.pdf",
+    mimeType: "application/pdf",
+    buffer,
+  });
+  await expect(p.locator(".dc-tray")).toContainText("Listo", {
     timeout: 12000,
   });
-  await p.getByRole("checkbox", { name: "Seleccionar prueba.pdf" }).check();
-  await click(p, "Consultar");
+  await p
+    .getByRole("checkbox", { name: "Seleccionar prueba.pdf" })
+    .check({ force: true });
+  await click(p, "Preguntar al agente");
   await p.getByLabel("Consulta", { exact: true }).fill("Penalización");
   await click(p, "Enviar");
-  await expect(p.locator(".messages")).toContainText("8 %");
+  await expect(p.locator(".agThread")).toContainText("8 %");
 });
 test("configurar cuestionario, completar y convertir en borrador", async ({
   page: p,
@@ -258,20 +260,20 @@ test("conserva filtros entre vistas y permite mover con teclado", async ({
   await click(p, "Deshacer");
   await expect(p.locator(".lane").first().getByLabel(name!)).toBeVisible();
 });
-test("vista previa de documento móvil conserva la biblioteca", async ({
+test("en el teléfono un documento se lee y se vuelve a la lista", async ({
   page: p,
 }) => {
   await p.setViewportSize({ width: 390, height: 844 });
   await p.goto("/library");
   await p
-    .locator(".files .start")
+    .locator(".dc-phone button")
     .filter({ hasText: "Contrato de suministro" })
     .first()
     .click();
-  await expect(p.locator("dialog article")).toContainText("Renovación");
+  await expect(p.locator(".dc-reading")).toContainText("Renovación");
+  await click(p, "Volver");
   await expect(p).toHaveURL(/library$/);
-  await click(p, "Cerrar");
-  await expect(p.locator("dialog")).toHaveCount(0);
+  await expect(p.locator(".dc-phone")).toBeVisible();
 });
 test("arrastra una tarea y conserva el destino", async ({ page: p }) => {
   await p.goto("/calendar");
@@ -289,21 +291,26 @@ test("arrastra una tarea y conserva el destino", async ({ page: p }) => {
   await click(p, "Kanban");
   await expect(p.locator(".lane").last().getByLabel(name!)).toBeVisible();
 });
-test("compara desde Biblioteca y conserva la selección", async ({
+test("un duplicado se guarda como versión y se compara", async ({
   page: p,
 }) => {
   await p.emulateMedia({ reducedMotion: "reduce" });
   await p.goto("/library");
-  await p
-    .getByLabel("Seleccionar Contrato de suministro.docx", { exact: true })
-    .check();
-  await p
-    .getByLabel("Seleccionar Inventario de bienes.docx", { exact: true })
-    .check();
-  await click(p, "Comparar");
-  await expect(p.locator("dialog .pair")).toBeVisible();
-  await click(p, "Cerrar");
-  await expect(p.locator(".files input:checked")).toHaveCount(2);
+  const file = (text: string) => ({
+    name: "Nota.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from(text),
+  });
+  await upload(p, file("Plazo de treinta días."));
+  await upload(p, file("Plazo de sesenta días."));
+  await p.getByRole("button", { name: "Guardar como versión" }).click();
+  await expect(docRow(p, "Nota.txt")).toContainText("v2");
+  // The settled tray is closed so it does not cover the panel.
+  await click(p, "Cerrar subidas");
+  await docRow(p, "Nota.txt").locator(".dc-open").click();
+  await click(p, "Comparar versiones");
+  await expect(p).toHaveURL(/compare\//);
+  await expect(p.locator("main")).toContainText("sesenta");
 });
 test("crear desde el expediente hereda el asunto", async ({ page: p }) => {
   await p.goto("/cases/exp0/agenda");

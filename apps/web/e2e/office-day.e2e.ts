@@ -68,11 +68,16 @@ for (const width of [390, 1440]) {
         await expect(page).toHaveURL(/cases\/exp0$/);
       }
       await desk.getByRole("link", { name: "Documentos" }).click();
+      // Editing is for the desktop: the phone only reads.
+      const edit = async () => {
+        await contract.click();
+        if (width > 768) await button(page, "Abrir").click();
+        else await page.goto("/studio/doc0");
+      };
       const contract = desk.getByRole("button", {
-        name: /Contrato de suministro.docx/,
+        name: /Contrato de suministro/,
       });
-      await contract.click();
-      await page.locator("dialog").getByText("Editar en Estudio").click();
+      await edit();
       const editor = page.locator(".sheet .tiptap");
       await editor
         .locator("p")
@@ -98,14 +103,11 @@ for (const width of [390, 1440]) {
         .fill("Validar plazo antes de firmar");
       await button(page, "Publicar").click();
       await expect(page.locator(".inspector")).toContainText("Validar plazo");
-      await page.goBack();
-      await page.goBack();
-      await page.goBack();
+      for (let i = 0; i < 4; i++) await page.goBack();
       await expect(search).toHaveValue("contacto0@example.test");
       await page.locator('main a[href="/cases/exp0"]').first().click();
       await desk.getByRole("link", { name: "Documentos" }).click();
-      await contract.click();
-      await page.locator("dialog").getByText("Editar en Estudio").click();
+      await edit();
       await expect(editor).toContainText("Renovación por convenio escrito.");
     },
   );

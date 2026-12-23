@@ -1,3 +1,4 @@
+import { openDoc, upload } from "./library";
 import { test, expect, type Page } from "@playwright/test";
 import { type DB, dataKey } from "../src/features/overview/model";
 import { openPanel } from "./studio";
@@ -6,7 +7,7 @@ const click = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
 async function rich(page: Page) {
   await page.goto("/library");
-  await page.locator(".files").waitFor();
+  await page.locator(".dc-list, .dc-phone").waitFor();
   await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
     const doc = db.items.find((d) => d.id === "doc0")!;
@@ -83,18 +84,14 @@ for (const width of [1440, 390])
         return route.abort();
       });
       await rich(page);
-      const trigger = page
-        .locator(".files .start")
-        .filter({ hasText: "Contrato de suministro.docx" })
-        .first();
-      await trigger.click();
-      const reader = page.locator("dialog .readerPaper");
-      await expect(page.locator("dialog .readerControls")).toContainText(
+      await page.goto("/read/doc0");
+      const reader = page.locator(".dc-original .readerPaper");
+      await expect(page.locator(".dc-original .readerControls")).toContainText(
         "EXP-2026/0418",
       );
-      await expect(page.locator("dialog .readerControls")).not.toContainText(
-        "Contrato de suministro",
-      );
+      await expect(
+        page.locator(".dc-original .readerControls"),
+      ).not.toContainText("Contrato de suministro");
       await expect(reader.locator("h1")).toHaveText("Acta de entrega");
       await expect(reader.locator("strong")).toHaveText("Texto importante");
       await expect(reader.locator("li")).toContainText("Entrega inicial");
@@ -120,11 +117,6 @@ for (const width of [1440, 390])
       ).toBe(true);
       await reader.getByText(/Folio X/).scrollIntoViewIfNeeded();
       await expect(reader.getByText(/Folio X/)).toBeInViewport();
-      await expect(
-        page.getByRole("button", { name: "Cerrar", exact: true }),
-      ).toBeInViewport();
-      await page.keyboard.press("Escape");
-      await expect(trigger).toBeFocused();
       expect(requests).toBe(0);
     },
   );
@@ -247,11 +239,16 @@ test("la vista PDF conserva el archivo local original", async ({ page }) => {
   const buffer = await printer.pdf();
   await printer.close();
   await page.goto("/library");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({ name: "prueba.pdf", mimeType: "application/pdf", buffer });
-  await page.locator(".files .start").filter({ hasText: "prueba.pdf" }).click();
-  await expect(page.locator("dialog iframe")).toHaveAttribute("src", /^blob:/);
+  await upload(page, {
+    name: "prueba.pdf",
+    mimeType: "application/pdf",
+    buffer,
+  });
+  await openDoc(page, "prueba.pdf");
+  await expect(page.locator(".dc-original iframe")).toHaveAttribute(
+    "src",
+    /^blob:/,
+  );
   const download = page.waitForEvent("download");
   await click(page, "Descargar original");
   expect(

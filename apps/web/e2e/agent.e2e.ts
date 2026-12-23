@@ -24,26 +24,36 @@ test("memoria aislada, entrega en Biblioteca y persistencia", async ({
   await click(p, "Abrir informe");
   await expect(p.locator(".tiptap")).toContainText("30 días");
 });
-test("mover a carpeta por arrastre, deshacer y abrir con un clic", async ({
+test("mover varios documentos a un expediente y persistir", async ({
   page: p,
 }) => {
   await p.goto("/library");
-  await click(p, "Crear carpeta");
-  await p.locator("input[name=name]").fill("Carpeta Azul");
-  await click(p, "Crear");
-  const source = p
-      .locator(".file")
-      .filter({ hasText: "Contrato de suministro.docx" }),
-    dest = p.locator(".file").filter({ hasText: "Carpeta Azul" });
-  await source.locator(".grow").dragTo(dest);
-  await expect(source).toHaveCount(0);
-  await p.getByRole("button", { name: "Deshacer" }).click({ delay: 110 });
-  await expect(source).toBeVisible();
-  await source.locator(".grow").dragTo(dest);
-  await expect(source).toHaveCount(0);
-  await dest.locator(".grow").click({ delay: 110 });
-  await expect(p).toHaveURL(/library\//);
-  await expect(source).toBeVisible();
+  const names = ["Contrato de suministro.docx", "Inventario de bienes.docx"];
+  for (const name of names)
+    await p
+      .getByLabel("Seleccionar " + name, { exact: true })
+      .check({ force: true });
+  await click(p, "Mover");
+  const target = p.getByRole("menuitem").nth(1);
+  const matter = (await target.textContent())!;
+  await target.click();
+  await expect(p.getByText("Documentos movidos")).toBeVisible();
+  await p.reload();
+  const moved = await p.evaluate(
+    ({ key, names }) => {
+      const items = JSON.parse(localStorage.getItem(key)!).items as {
+        id: string;
+        name: string;
+        matter?: string;
+      }[];
+      return names.map((n) => {
+        const d = items.find((i) => i.name === n)!;
+        return items.find((i) => i.id === d.matter)?.name;
+      });
+    },
+    { key: dataKey, names },
+  );
+  expect(moved).toEqual([matter, matter]);
 });
 test("el agente pide una herramienta y recibe sus datos", async ({
   page: p,
@@ -102,35 +112,9 @@ test("el objetivo continúa al cambiar de vista", async ({ page: p }) => {
   await ask(p, "Analizar resoluciones");
   await expect(p.locator('.agTurn[data-phase="running"]')).toBeVisible();
   await p.locator('aside nav a[href="/library"]').click();
-  await expect(p.locator("h1")).toHaveText("Biblioteca");
+  await expect(p.locator("h1")).toHaveText("Documentos");
   finish();
-  await expect(p.locator(".files")).toContainText("Analizar resoluciones");
-});
-test("arrastre de varios archivos con ratón y persistencia", async ({
-  page: p,
-}) => {
-  await p.goto("/library");
-  await click(p, "Crear carpeta");
-  await p.locator("input[name=name]").fill("Nuevo archivo");
-  await click(p, "Crear");
-  const source = p
-      .locator(".file")
-      .filter({ hasText: "Contrato de suministro.docx" }),
-    dest = p.locator(".file").filter({ hasText: "Nuevo archivo" });
-  await source.getByRole("checkbox").check();
-  await p
-    .getByLabel("Seleccionar Inventario de bienes.docx", { exact: true })
-    .check();
-  const a = (await source.locator(".grow").boundingBox())!,
-    b = (await dest.boundingBox())!;
-  await p.mouse.move(a.x + 10, a.y + 10);
-  await p.mouse.down();
-  await p.mouse.move(b.x + 60, b.y + 20, { steps: 15 });
-  await p.mouse.up();
-  await expect(source).toHaveCount(0);
-  await p.reload();
-  await dest.locator(".grow").click();
-  await expect(p.locator(".file")).toHaveCount(2);
+  await expect(p.locator(".dc-list")).toContainText("Analizar resoluciones");
 });
 const note =
   "Cada cláusula se contrasta con su texto original antes de citarla. ";

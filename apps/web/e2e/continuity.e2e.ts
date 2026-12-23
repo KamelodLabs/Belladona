@@ -48,22 +48,26 @@ test("mover en semana con teclado conserva hora y permite deshacer", async ({
   await press(p, "Deshacer");
   await expect(today.getByLabel(name!)).toBeVisible();
 });
-test("Biblioteca descarta selección oculta y permite recuperar documentos", async ({
+test("Documentos sustituye la búsqueda por la selección y permite recuperar", async ({
   page: p,
 }) => {
   await p.goto("/library");
-  const item = p.locator(".file input").first();
-  await item.check();
-  const q = p.locator("section .find input");
-  await q.fill("nada-xyz");
-  await expect(p.getByText("1 seleccionados")).toHaveCount(0);
-  await q.press("Escape");
-  const count = await p.locator(".file").count();
-  await item.check();
-  await press(p, "Papelera");
-  await expect(p.locator(".file")).toHaveCount(count - 1);
-  await press(p, "Deshacer");
-  await expect(p.locator(".file")).toHaveCount(count);
+  const item = p.locator(".dc-list tbody input").first();
+  const search = p.getByLabel("Buscar por nombre o contenido");
+  const count = await p.locator(".dc-list tbody tr").count();
+  await item.check({ force: true });
+  await expect(p.getByText("1 seleccionado")).toBeVisible();
+  await expect(search).toHaveCount(0);
+  await p.getByRole("button", { name: "Quitar selección" }).click();
+  await expect(search).toBeVisible();
+  await item.check({ force: true });
+  await press(p, "Eliminar");
+  await press(p, "Mover a la papelera");
+  await expect(p.locator(".dc-list tbody tr")).toHaveCount(count - 1);
+  await p.getByRole("link", { name: "Papelera" }).click();
+  await press(p, "Restaurar");
+  await p.getByRole("link", { name: "Documentos", exact: true }).click();
+  await expect(p.locator(".dc-list tbody tr")).toHaveCount(count);
 });
 test("plantilla mantiene los hechos al asociar expediente", async ({
   page: p,

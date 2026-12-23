@@ -1,3 +1,4 @@
+import { upload } from "./library";
 import { enableAgent } from "./service";
 import { test, expect, type Page } from "@playwright/test";
 async function send(p: Page, q: string) {
@@ -39,12 +40,12 @@ test("automatización por llegada de archivos sin bucles", async ({
   await send(p, "Cuando suba un documento genera un informe");
   await expect(p.locator(".agThread")).toContainText("Documento nuevo");
   await p.goto("/library");
-  await p.locator("input[type=file]").setInputFiles({
+  await upload(p, {
     name: "poliza.txt",
     mimeType: "text/plain",
     buffer: Buffer.from("El importe pendiente vence el 20 de febrero."),
   });
-  await expect(p.locator(".files")).toContainText("Informe · Cuando suba");
+  await expect(p.locator(".dc-list")).toContainText("Informe · Cuando suba");
   await p.reload();
   await expect(p.getByText(/Informe · Cuando suba/)).toHaveCount(1);
 });

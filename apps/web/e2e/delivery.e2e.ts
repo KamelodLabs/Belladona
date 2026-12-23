@@ -105,25 +105,6 @@ test("el índice salta al título exacto incluso si se repite", async ({
   ).toBe(true);
 });
 
-test("la Biblioteca ofrece formatos finales sin abrir una vista previa al desplegar Avanzado", async ({
-  page,
-}) => {
-  await page.goto("/library");
-  const doc = page
-    .locator(".file")
-    .filter({ hasText: "Contrato de suministro.docx" })
-    .first();
-  await doc.getByRole("button", { name: "Descargar", exact: true }).click();
-  const menu = page.locator(".editorMenu:popover-open");
-  await expect(menu.getByText("Word (.docx)")).toBeVisible();
-  await expect(menu.getByRole("button", { name: /json/i })).toHaveCount(0);
-  await menu.locator("summary").click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(menu.getByText("Copia editable (.json)")).toBeVisible();
-  await menu.getByRole("link", { name: /imprimir o guardar PDF/ }).click();
-  await expect(page).toHaveURL(/studio\/doc0$/);
-});
-
 test("las acciones de entrega y edición no se superponen al cambiar de ancho", async ({
   page,
 }) => {

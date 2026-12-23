@@ -88,19 +88,16 @@ test("recuperar la etapa de un flujo después de recargar", async ({ page }) => 
   await page.getByText("Reabrir paso anterior").click();
   await expect(active).toContainText("Resumir expediente");
 });
-test("buscar biblioteca por folio y contrastar el resultado en el lector", async ({
+test("buscar un documento por su contenido y contrastarlo en el lector", async ({
   page,
 }) => {
   await page.goto("/library");
-  const input = page.locator("section .find input");
-  await input.fill("EXP-2026/0418");
-  await expect(page.locator(".file")).toHaveCount(2);
-  await page.getByLabel("Orden de archivos").selectOption("Nombre");
-  await expect(page.locator(".file").first()).toContainText(
-    "Anexo de condiciones",
-  );
-  await input.fill("convenio escrito");
-  await expect(page.locator(".file .matchLine")).toContainText("Renovación");
-  await page.locator(".file .grow").first().click();
-  await expect(page.locator("dialog")).toContainText("convenio escrito");
+  await page
+    .getByLabel("Buscar por nombre o contenido")
+    .fill("convenio escrito");
+  const passage = page.locator(".dc-passage").first();
+  await expect(passage).toContainText(/convenio escrito/i);
+  await passage.getByRole("button").click();
+  await expect(page).toHaveURL(/read\//);
+  await expect(page.locator("main")).toContainText("convenio escrito");
 });

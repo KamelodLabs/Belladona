@@ -61,13 +61,7 @@ test("alto contraste: el área de escritura cede el foco a las herramientas", as
 
 test("la búsqueda compartida no se recorta en móvil", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of [
-    "/library",
-    "/guides",
-    "/settings/account",
-    "/templates",
-    "/studio",
-  ]) {
+  for (const path of ["/guides", "/settings/account", "/templates"]) {
     await page.goto(path);
     const shell = page.locator(".find").first();
     const input = shell.locator("input");

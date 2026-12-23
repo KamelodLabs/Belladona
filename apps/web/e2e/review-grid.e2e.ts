@@ -62,9 +62,7 @@ test("primera visita: una promesa, una acción y sin búsqueda", async ({
   await expect(
     p.getByRole("heading", { name: "Aún no hay documentos que comparar" }),
   ).toBeVisible();
-  await expect(
-    p.getByRole("link", { name: "Ir a la Biblioteca" }),
-  ).toBeVisible();
+  await expect(p.getByRole("link", { name: "Ir a Documentos" })).toBeVisible();
 });
 
 test("Sin resultados solo aparece cuando una búsqueda no encuentra nada", async ({
@@ -249,7 +247,7 @@ test("cancelar un análisis restaura la revisión anterior con sus correcciones"
 
 test("una celda con error se reintenta y se completa", async ({ page: p }) => {
   await p.goto("/library");
-  await p.locator(".files").waitFor();
+  await p.locator(".dc-list").waitFor();
   await edit(p, (db) => {
     db.items.push({
       id: "vacio",
