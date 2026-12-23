@@ -13,13 +13,16 @@ const icons = {
 export function MachineChecks({
   checks,
   authority,
+  hint,
 }: {
   checks: Checks;
   authority?: boolean;
+  /** Added to the heading, such as that it replaces no verification. */
+  hint?: string;
 }) {
   return (
     <div className="checks">
-      <b>Comprobaciones automáticas</b>
+      <b>Comprobaciones automáticas{hint && " · " + hint}</b>
       <ul>
         {checkRows(checks, authority).map(({ key, name, result, value }) => {
           const Icon = icons[result];
