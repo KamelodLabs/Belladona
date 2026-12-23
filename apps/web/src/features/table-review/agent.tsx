@@ -1,6 +1,15 @@
 // The agent beside the table: what it answered about it, and a composer that
 // takes the next question to a conversation with these documents.
-import { Check, Maximize2, Table2, X, ArrowUp, Paperclip } from "lucide-react";
+import {
+  ArrowUp,
+  Briefcase,
+  Check,
+  Files,
+  Maximize2,
+  Paperclip,
+  Table2,
+  X,
+} from "lucide-react";
 import { useRef, useState } from "react";
 import type { TableReview } from "../../contracts";
 import { IconButton, usePanelLayer } from "@/shared/ui";
@@ -86,8 +95,14 @@ export function AgentPanel({
         }}
       >
         <span>
-          <small>{matter ?? "Sin expediente"}</small>
-          <small>Esta tabla</small>
+          <small>
+            <Briefcase aria-hidden="true" />
+            {matter ?? "Sin expediente"}
+          </small>
+          <small>
+            <Files aria-hidden="true" />
+            Esta tabla
+          </small>
         </span>
         <textarea
           aria-label="Pregunta sobre esta tabla"

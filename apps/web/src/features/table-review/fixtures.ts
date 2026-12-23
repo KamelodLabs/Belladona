@@ -119,7 +119,7 @@ const labor: Col[] = [
   [
     "nocompete",
     "No competencia",
-    "yes_no",
+    "text",
     100,
     "No pactada",
     "Cláusula de no competencia",

@@ -50,7 +50,7 @@ import { useView } from "../overview/view";
 import { date, dayOf } from "../matters/model";
 import { memberId, memberName } from "../verification/rules";
 import { AgentPanel } from "./agent";
-import { ColumnEditor, DocumentPicker } from "./columns";
+import { ColumnEditor, DocumentPicker, typeNames } from "./columns";
 import { gridRows, ReviewGrid } from "./grid";
 import {
   answerText,
@@ -808,7 +808,10 @@ export function ReviewScreen({ review }: { review: Review }) {
                 disabled={readOnly}
                 onClick={() => setMenu({ ...menu, editing: true })}
               >
-                Tipo: {column.type === "text" ? "Texto" : "Otro"}
+                Tipo:{" "}
+                {column.type === "text"
+                  ? "Texto"
+                  : typeNames.find(([v]) => v === column.type)![1]}
               </MenuItem>
               <MenuItem
                 icon={RefreshCw}

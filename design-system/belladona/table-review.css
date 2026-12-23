@@ -1938,7 +1938,7 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding-block: 68px 0;
+  padding-block: 42px 0;
   font-size: var(--fs-13);
   line-height: 19px;
   letter-spacing: normal;
@@ -2010,4 +2010,52 @@
 :root .tr-none li small {
   color: var(--c-ink-2);
   font-size: var(--fs-12);
+}
+
+:root .tr-agent h2:focus-visible {
+  outline: none;
+}
+
+:root .tr-ask small {
+  gap: 6px;
+}
+
+:root .tr-ask small svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .tr-screen[data-panel="agent"] .tr-toolbar .tr-action {
+  display: none;
+}
+
+:root
+  .tr-screen[data-panel="agent"]
+  .tr-grid
+  td[data-state="needs_review"]:not([data-cited]) {
+  background: var(--c-surface);
+}
+
+:root .tr-grid td[data-cited] {
+  background: var(--c-highlight);
+}
+
+:root .tr-toolbar [role="menuitemcheckbox"]::before {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  box-sizing: border-box;
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--r-tag);
+  content: "";
+}
+
+:root .tr-toolbar [role="menuitemcheckbox"][aria-checked="true"]::before {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+}
+
+:root dialog:has(.tr-confirm) {
+  inset-block-start: 30vh;
+  margin-block-start: 0;
 }

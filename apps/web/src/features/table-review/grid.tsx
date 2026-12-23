@@ -25,7 +25,15 @@ import {
   X,
   Ban,
 } from "lucide-react";
-import { Fragment, memo, type KeyboardEvent, type MouseEvent } from "react";
+import {
+  Fragment,
+  memo,
+  type KeyboardEvent,
+  type MouseEvent,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+} from "react";
 import type {
   AnswerType,
   Document,
@@ -354,6 +362,7 @@ const Row = memo(
     a.open === b.open &&
     a.cited === b.cited &&
     a.lit === b.lit &&
+    a.actions === b.actions &&
     a.columns.length === b.columns.length &&
     a.columns.every((c, i) => c === b.columns[i]) &&
     a.cells.every((c, i) => c === b.cells[i]),
@@ -385,7 +394,22 @@ export function ReviewGrid({
     table.cells.map((c) => [c.docId + ":" + c.columnId, c]),
   );
   const groups = gridRows(table, grouped, order);
-  const actions = { onCell, onExpand, onSelect, onRetry };
+  // Rows are memoized: they must call the handlers of the latest render, or a
+  // second selection would overwrite the first.
+  const latest = useRef({ onCell, onExpand, onSelect, onRetry });
+  useLayoutEffect(() => {
+    latest.current = { onCell, onExpand, onSelect, onRetry };
+  });
+  const retries = !!onRetry;
+  const actions = useMemo<RowProps["actions"]>(
+    () => ({
+      onCell: (...x) => latest.current.onCell?.(...x),
+      onExpand: (...x) => latest.current.onExpand?.(...x),
+      onSelect: (...x) => latest.current.onSelect?.(...x),
+      onRetry: retries ? (...x) => latest.current.onRetry?.(...x) : undefined,
+    }),
+    [retries],
+  );
   let row = -1;
   return (
     <table
