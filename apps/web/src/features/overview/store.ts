@@ -17,6 +17,7 @@ import {
   type Kind,
   keepsDate,
   withoutStale,
+  stale,
 } from "./model";
 type DialogState = {
   action: string;
@@ -411,7 +412,13 @@ function mutations(changes: Change[], timestamp: number): Mutation[] {
     seen.set(item.id, date);
     const put: Mutation = {
       op: "put",
-      entity: { ...item, at: date },
+      entity: {
+        ...stale(
+          db.items.find((d) => d.id === item.id),
+          item,
+        ),
+        at: date,
+      },
       expectedAt,
     };
     return event

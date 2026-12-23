@@ -152,6 +152,7 @@ export function ShareForm() {
               d.matter === matter.id &&
               !!d.text &&
               !(d.json && tracks(d.json)) &&
+              !(d.kind === "doc" && d.parallel?.review !== undefined) &&
               d.tag !== "Seguimiento" &&
               !pendingFields(d),
           )}
@@ -295,6 +296,17 @@ export function ShareForm() {
 /** Why a document with unresolved changes is missing from the list above. */
 export function TrackedNotice({ docs }: { docs: Item[] }) {
   const held = docs.filter((d) => d.json && tracks(d.json));
+  const behind = docs.filter(
+    (d) => d.kind === "doc" && d.parallel?.review !== undefined,
+  );
+  if (behind.length)
+    return (
+      <p role="status">
+        No se puede compartir {behind.map((d) => `«${d.name}»`).join(", ")}{" "}
+        porque una de sus dos columnas está por revisar. Ponla al día en el
+        editor.
+      </p>
+    );
   return held.length ? (
     <p role="status">
       No se puede compartir {held.map((d) => `«${d.name}»`).join(", ")} porque

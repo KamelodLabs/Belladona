@@ -166,6 +166,23 @@ const textOf = (n: RichText): string =>
 export const seesInternal = (p: { guest?: string; external?: string }) =>
   !p.guest && p.external !== "Sí";
 
+/** A new first text leaves an untouched second column to be checked. */
+export function stale<T extends Item | Entity>(
+  before: Item | undefined,
+  next: T,
+): T {
+  if (before?.kind !== "doc" || next.kind !== "doc") return next;
+  const same = (a: unknown, b: unknown) =>
+    JSON.stringify(a) === JSON.stringify(b);
+  if (
+    !next.parallel ||
+    !same(before.parallel, next.parallel) ||
+    (same(before.json, next.json) && before.text === next.text)
+  )
+    return next;
+  return { ...next, parallel: { ...next.parallel, review: 1 } };
+}
+
 export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
   return items
     .filter(
@@ -175,6 +192,7 @@ export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
         !(d.json && tracks(d.json)) &&
         !d.conflicts?.length &&
         !(d.parallel && tracks(d.parallel.json)) &&
+        d.parallel?.review === undefined &&
         !d.trash &&
         d.matter === share.matter &&
         share.ids?.includes(d.id),

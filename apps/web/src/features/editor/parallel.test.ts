@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import { getSchema } from "@tiptap/core";
 import { extensions } from "../overview/extensions";
-import { decideClause, figuresMatch, pairs } from "./parallel";
+import { decideClause, figuresMatch, pairs, restored } from "./parallel";
 import { bilingual } from "./fixtures";
 import { tracks } from "./tracked";
 
@@ -45,4 +45,14 @@ test("las cifras coinciden solo si las dos columnas dicen los mismos números", 
     true,
   );
   expect(figuresMatch("(45) days", "(60) días")).toBe(false);
+});
+
+test("restaurar una versión sin segunda columna no deja una atrasada", () => {
+  const current = { ...doc.parallel!, review: 1 };
+  expect(restored(current, undefined)).toEqual({ parallel: undefined });
+  expect(restored(current, doc.json)).toEqual({
+    parallel: { ...doc.parallel!, json: doc.json },
+  });
+  // A document that never had one gets no key at all.
+  expect(restored(undefined, doc.json)).toEqual({});
 });

@@ -439,6 +439,8 @@ export async function addVersion(id: string, f: File) {
       ...d,
       ...data,
       json: undefined,
+      // The second language translated the text that is being replaced.
+      parallel: undefined,
       ...derived,
       size: f.size,
       file,

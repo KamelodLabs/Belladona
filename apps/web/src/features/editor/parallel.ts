@@ -1,6 +1,6 @@
 import type { Node, Schema } from "@tiptap/pm/model";
 import { EditorState } from "@tiptap/pm/state";
-import type { RichText } from "../../contracts";
+import type { Parallel, RichText } from "../../contracts";
 import { changes, decideChange, type Change } from "./tracked";
 
 /** The number of the clause a position falls in: headings below the title. */
@@ -94,3 +94,13 @@ const figures = (text: string) =>
   (text.match(/\d+(?:[.,]\d+)*/g) ?? []).sort().join(" ");
 export const figuresMatch = (first: string, second: string) =>
   figures(first) === figures(second);
+
+/** What restoring a version does to the second column: never leaves it behind. */
+export function restored(current: Parallel | undefined, version?: RichText) {
+  if (!current) return {};
+  return {
+    parallel: version
+      ? { ...current, json: version, review: undefined }
+      : undefined,
+  };
+}

@@ -1,3 +1,4 @@
+import { restored } from "./parallel";
 import type { Editor } from "@tiptap/react";
 import { closeHistory } from "@tiptap/pm/history";
 import { Pencil } from "lucide-react";
@@ -179,10 +180,7 @@ export function Versions({
       doc.id,
       {
         paper: v.paper,
-        ...(doc.parallel &&
-          v.parallel && {
-            parallel: { ...doc.parallel, json: v.parallel, review: undefined },
-          }),
+        ...restored(doc.parallel, v.parallel),
         json: ed.getJSON(),
         text: liveText(ed.schema, ed.getJSON()),
         notes,
