@@ -1402,7 +1402,7 @@
 }
 
 :root .dc-phone h2 {
-  margin: 16px 0 2px;
+  margin: 14px 0 2px;
   color: var(--c-ink-2);
   font-size: var(--fs-12);
   font-weight: 600;
@@ -1423,10 +1423,11 @@
 :root .dc-phone li button {
   display: grid;
   grid-template-columns: 46px 1fr;
-  column-gap: 8px;
+  gap: 0 8px;
   align-items: center;
   justify-items: start;
   inline-size: 100%;
+  align-content: center;
   min-block-size: 59px;
   padding: 0;
   border: 0;
@@ -1475,20 +1476,27 @@
   flex: 1;
   min-block-size: 0;
   margin: 0 12px 12px;
-  padding: 20px;
+  padding: 23px 19px 20px;
   font-size: var(--fs-15);
   line-height: 24px;
 }
 
 :root .dc-reading h3 {
-  margin: 0 0 12px;
+  margin: 0 0 16px;
   font-family: var(--font-doc);
+  font-variation-settings: "opsz" 20;
   font-size: var(--fs-15);
   font-weight: 700;
 }
 
 :root .dc-reading .dc-sheet p {
+  max-inline-size: 16rem;
   margin: 0 0 16px;
+}
+
+:root .dc-reading :is(ins, del) {
+  background: none;
+  white-space: nowrap;
 }
 
 :root .dc-reading ins {
@@ -1507,7 +1515,7 @@
   position: sticky;
   inset-block-end: 0;
   gap: 8px;
-  padding: 8px 12px;
+  padding: 9px 12px 17px;
   border-block-start: 1px solid var(--c-hairline);
   background: var(--c-surface);
 }

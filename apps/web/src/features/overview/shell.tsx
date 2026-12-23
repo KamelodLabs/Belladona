@@ -97,7 +97,7 @@ export function Shell({
   writing: boolean;
   children: ReactNode;
 }) {
-  const { path, p } = useApp();
+  const { path, p, query } = useApp();
   const phone = useMedia("(max-width: 768px)");
   const narrow = useMedia("(max-width: 1279px)");
   const pending = useInbox().length;
@@ -172,6 +172,7 @@ export function Shell({
   // A conversation keeps the Agente header; only its list has a way back.
   const inside =
     page === "inbox" ||
+    (parts[0] === "library" && !!query.get("doc")) ||
     (parts.length > (parts[0] === "firm" ? 2 : 1) &&
       (parts[0] !== "assistant" || parts[1] === "all"));
   return (
