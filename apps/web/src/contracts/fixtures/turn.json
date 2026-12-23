@@ -192,6 +192,93 @@
   {
     "seq": 18,
     "turnId": "turn0",
+    "type": "progress",
+    "label": "Leyendo 1 documento",
+    "elapsed": 4
+  },
+  {
+    "seq": 19,
+    "turnId": "turn0",
+    "type": "source_read",
+    "docId": "doc0",
+    "name": "Contrato de suministro.docx",
+    "percent": 100
+  },
+  {
+    "seq": 20,
+    "turnId": "turn0",
+    "type": "to_verify",
+    "items": ["La fecha del aviso."]
+  },
+  {
+    "seq": 21,
+    "turnId": "turn0",
+    "type": "scope_receipt",
+    "read": [
+      {
+        "docId": "doc0",
+        "name": "Contrato de suministro.docx"
+      }
+    ],
+    "skipped": [],
+    "failed": []
+  },
+  {
+    "seq": 22,
+    "turnId": "turn0",
+    "type": "applied_law",
+    "text": "México · federal"
+  },
+  {
+    "seq": 23,
+    "turnId": "turn0",
+    "type": "no_coverage",
+    "jurisdiction": "EUIPO",
+    "detail": "Sin reglas cargadas."
+  },
+  {
+    "seq": 24,
+    "turnId": "turn0",
+    "type": "confirmation",
+    "confirmation": {
+      "id": "k1",
+      "action": "apply_changes",
+      "title": "Aplicar el cambio",
+      "verb": "Aplicar",
+      "will": [],
+      "wont": [],
+      "authority": "confirm",
+      "state": "pending"
+    }
+  },
+  {
+    "seq": 25,
+    "turnId": "turn0",
+    "type": "draft",
+    "docId": "doc0",
+    "title": "Addendum",
+    "version": "v1",
+    "sources": [],
+    "paragraphs": [],
+    "pending": []
+  },
+  {
+    "seq": 26,
+    "turnId": "turn0",
+    "type": "paused",
+    "reason": "weekly_limit",
+    "done": [],
+    "pending": []
+  },
+  {
+    "seq": 27,
+    "turnId": "turn0",
+    "type": "resumed",
+    "cause": "person"
+  },
+  {
+    "seq": 28,
+    "turnId": "turn0",
     "type": "turn_done",
     "reason": "awaiting_input"
   }

@@ -1,3 +1,4 @@
+import type { AgentEvent } from "./agent";
 // Wire contract for Galeeuz entities. Framework-free: plain JSON shapes.
 // The Go backend implements these shapes; the local adapter stores them as they are.
 
@@ -72,6 +73,8 @@ export type Message = {
   key?: string;
   steps?: string[];
   artifact?: string;
+  /** The turn as the agent reported it; replayed to draw its state. */
+  events?: AgentEvent[];
   q: string;
   a: string;
   source?: string;

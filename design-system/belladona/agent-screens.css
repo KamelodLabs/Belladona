@@ -1,0 +1,1304 @@
+/* The Agente screens of the design: home, conversations, thread and draft. */
+
+/* Layout ---------------------------------------------------------------- */
+:root .shell.app .agPage {
+  display: grid;
+  flex: 1;
+  min-block-size: 0;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+:root .shell.app:has(.sourceReader) .agPage {
+  padding-inline-end: 460px;
+}
+:root .shell.app .agPage[data-draft] {
+  grid-template-columns: 453px minmax(0, 1fr);
+}
+/* A pinned authority has no document: the thread makes room for its card. */
+@media (min-width: 1280px) {
+  :root
+    .shell.app:not(:has(.sourceReader))
+    .agColumn:has(.sourcePopover[data-pinned]) {
+    padding-inline-end: 504px;
+  }
+}
+:root .sourcePopover[data-beside] {
+  overflow: visible;
+}
+:root .sourcePopover[data-beside]::before {
+  position: absolute;
+  inset-block-start: var(--lead-top);
+  inset-inline-end: 100%;
+  inline-size: var(--lead);
+  block-size: 1px;
+  background: var(--c-accent);
+  content: "";
+}
+/* The product styles every header as a page bar; these are section heads. */
+:root :is(.agTurn, .agDraft) header {
+  block-size: auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+:root .agColumn {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+}
+:root .agThread {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 24px 36px;
+}
+:root .agThread > * {
+  inline-size: 100%;
+  max-inline-size: 720px;
+  margin-inline: auto;
+}
+:root .agThread .turn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+:root .agThread .turn + .turn {
+  margin-block-start: 32px;
+}
+:root .agThread .turn:has(.agTurn[data-phase="running"]) {
+  gap: 24px;
+}
+:root .agPage[data-draft] .agThread .turn:has(.agTurn) {
+  gap: 16px;
+}
+:root .agDock {
+  inline-size: calc(100% - 72px);
+  max-inline-size: 720px;
+  margin-inline: auto;
+  padding-block-end: 24px;
+}
+:root .agPage[data-draft] .agThread {
+  padding-inline: 20px;
+}
+:root .agPage[data-draft] .agUser {
+  max-inline-size: 373px;
+}
+:root .agPage[data-draft] .agDock {
+  inline-size: calc(100% - 40px);
+}
+:root .agUser {
+  align-self: flex-end;
+  max-inline-size: 532px;
+  inline-size: fit-content;
+  margin: 0 0 0 auto;
+  padding: 12px 16px;
+  border-radius: 14px;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  font-size: var(--fs-15);
+  line-height: 23px;
+  white-space: pre-wrap;
+}
+
+/* A turn ---------------------------------------------------------------- */
+:root :is(.agTurn, .agRun) {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+:root .agTurn {
+  gap: 16px;
+  color: var(--c-ink);
+}
+:root .agTurn :is(h2, h3, p, ul, ol, dl, dd, blockquote, fieldset) {
+  margin: 0;
+  padding: 0;
+}
+:root .agTurn :is(ul, ol):not(.answerText *) {
+  list-style: none;
+}
+:root :is(.agProse, .agTurn .answerText) {
+  max-inline-size: 580px;
+  color: var(--c-ink);
+  font-size: var(--fs-15);
+  letter-spacing: 0;
+  line-height: 23px;
+  white-space: pre-line;
+}
+:root .agTurn .answerText {
+  white-space: normal;
+}
+:root .agTurn .answerText :is(p, .p, ul, ol) {
+  margin-block-end: 16px;
+}
+:root .agTurn .answerText > :last-child {
+  margin-block-end: 0;
+}
+:root .agTurn .answerText h2 {
+  margin: 0 0 14px;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 23px;
+}
+:root .agTurn .answerText:has(h2) {
+  line-height: 24px;
+}
+:root .agTurn .answerText:has(h2) :is(.p) {
+  margin-block-end: 14px;
+}
+:root .agStatus {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 24px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+  justify-content: flex-start;
+  text-align: start;
+}
+:root button.agStatus:disabled {
+  opacity: 1;
+  cursor: default;
+}
+:root .agStatus > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+}
+:root .agStatus > span:not([role]) {
+  color: var(--c-ink-2);
+  font-weight: 400;
+  font-variant-numeric: tabular-nums;
+}
+:root .agStatus > .agChevron {
+  color: var(--c-ink-2);
+}
+:root [data-tone="accent"] {
+  color: var(--c-accent);
+}
+:root [data-tone="review"] {
+  color: var(--c-review);
+}
+:root [data-tone="issue"] {
+  color: var(--c-issue);
+}
+:root .agTrace {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 7px 0 0 7px !important;
+  padding-inline-start: 15px !important;
+  border-inline-start: 1px solid var(--c-hairline);
+}
+:root .agTrace li > b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 20px;
+}
+:root .agTrace svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+:root .agTrace li > p {
+  margin-block-start: 5px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+:root .agTrace li[data-state="failed"] :is(b, p) {
+  color: var(--c-issue);
+}
+:root .agSources {
+  margin-block-start: 5px !important;
+  border: 1px solid var(--c-hairline);
+  border-radius: 10px;
+}
+:root .agSources li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 36px;
+  padding-inline: 9px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+:root .agSources li + li {
+  border-block-start: 1px solid var(--c-hairline);
+}
+:root .agSources[data-long] li {
+  block-size: 34px;
+  padding-inline: 11px 12px;
+  font-size: var(--fs-13);
+  font-weight: 400;
+}
+:root .agSourceName {
+  flex: 1;
+  overflow: hidden;
+  min-inline-size: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .agTerm {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 20px;
+  padding-inline: 7px;
+  border-radius: var(--r-pill);
+  background: var(--c-unverified-bg);
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 500;
+}
+:root .agTerm svg {
+  inline-size: 11px;
+  block-size: 11px;
+}
+:root .agRead {
+  min-inline-size: 62px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  text-align: end;
+}
+:root .agSources[data-long] .agRead {
+  font-size: var(--fs-12);
+}
+:root .agRead[data-done] {
+  color: var(--c-verified);
+}
+:root .agRead[data-failed] {
+  color: var(--c-issue);
+}
+:root .agTrack {
+  overflow: hidden;
+  inline-size: 40px;
+  block-size: 3px;
+  border-radius: var(--r-track);
+  background: var(--c-unverified-bg);
+}
+:root .agTrack > span {
+  display: block;
+  block-size: 100%;
+  background: var(--c-accent);
+}
+:root .agRead[data-done] + .agTrack > span {
+  background: var(--c-verified);
+}
+:root .agRun > .agQueue {
+  margin-block-start: 23px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+/* Long run -------------------------------------------------------------- */
+:root .agProgress {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--c-sunken);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+:root .agProgress :is(header, footer) {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+}
+:root .agProgress header span {
+  color: var(--c-ink-2);
+}
+:root .agProgress footer {
+  justify-content: flex-start;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+:root .agBar {
+  overflow: hidden;
+  block-size: 6px;
+  border-radius: var(--r-pill);
+  background: var(--c-unverified-bg);
+}
+:root .agBar span {
+  display: block;
+  block-size: 100%;
+  background: var(--c-accent);
+}
+:root .agNote {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+/* Cards ----------------------------------------------------------------- */
+:root .agCard {
+  border: 1px solid var(--c-hairline);
+  border-radius: 10px;
+  background: var(--c-surface);
+}
+:root :is(.agQuestion, .agConfirm) {
+  border-color: var(--c-accent);
+}
+:root :is(.agQuestion, .agConfirm, .agPaused) {
+  display: flex;
+  flex-direction: column;
+  padding: 15px;
+}
+:root .agQuestion fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  border: 0;
+}
+:root .agQuestion legend {
+  float: inline-start;
+  inline-size: 100%;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+}
+:root .agQuestion fieldset > p {
+  margin-block-end: 6px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+:root .agQuestion fieldset > label {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 50px;
+  padding: 8px 12px;
+  border-radius: var(--r-control);
+  cursor: pointer;
+}
+:root .agQuestion label[data-chosen] {
+  background: var(--c-accent-tint);
+}
+:root .agQuestion label > span {
+  display: flex;
+  flex-direction: column;
+}
+:root .agQuestion label b {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+}
+:root .agQuestion label small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+:root .agCard > footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+:root .agQuestion > footer {
+  margin-block-start: 12px;
+}
+:root .agQuestion > footer > span {
+  flex: 1;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+:root .agAwait {
+  font-weight: 500;
+}
+:root .agConfirm {
+  gap: 12px;
+}
+:root .agCardTitle {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 20px;
+}
+:root .agRows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px 168px;
+  gap: 4px 8px;
+}
+:root .agRows > span {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+:root .agRow {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  row-gap: 4px;
+  margin-block-end: 4px;
+}
+:root .agRow .ui-field-box {
+  inline-size: 100%;
+  block-size: 32px;
+  min-block-size: 32px;
+  font-size: var(--fs-13);
+}
+:root .agRow > small {
+  display: flex;
+  grid-column: 1 / -1;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+:root .agRow > small svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+:root .agDate {
+  position: relative;
+  display: flex;
+  border: 1px solid var(--c-border);
+  background: var(--c-surface);
+  align-items: center;
+  justify-content: space-between;
+  padding-inline: 10px;
+}
+:root .agDate svg {
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+:root .agDate input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  opacity: 0;
+}
+:root .agDate:focus-within {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -1px;
+}
+:root .agConfirm .ui-choice {
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
+:root .agOutbound {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-control);
+  background: var(--c-sunken);
+}
+:root :is(.agOutbound, .agEffects) h3 {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 16px;
+}
+:root .agOutbound dl {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 8px 0;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+:root .agOutbound dt {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+:root .agWarning {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px !important;
+  border-radius: var(--r-control);
+  background: var(--c-review-bg);
+  color: var(--c-review);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+:root .agWarning svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+:root .agEffects {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+:root .agEffects li {
+  min-block-size: 24px;
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+:root .agEffects li svg {
+  flex: none;
+  align-self: center;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+:root .agApproval {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border-radius: var(--r-control);
+  background: var(--c-accent-tint);
+}
+:root :is(.agApproval, .agWaiting header) span {
+  display: flex;
+  flex-direction: column;
+}
+:root .agApproval b {
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+:root :is(.agApproval, .agWaiting) small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+:root .agWaiting header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 17px 16px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+:root .agWaiting header > svg {
+  inline-size: 16px;
+  color: var(--c-review);
+}
+:root .agWaiting header > span {
+  flex: 1;
+}
+:root .agWaiting header b {
+  font-size: var(--fs-15);
+  line-height: 20px;
+}
+:root .agWaiting dl div {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  padding: 8px 16px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+:root .agWaiting dt {
+  color: var(--c-ink-2);
+}
+:root .agWaiting div[data-warning] dd {
+  color: var(--c-review);
+}
+:root .agDone header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 45px;
+  padding-inline: 15px;
+  border-block-end: 1px solid var(--c-hairline);
+  font-size: var(--fs-13);
+}
+:root .agDone li {
+  display: grid;
+  grid-template-columns: 380px 140px minmax(0, 1fr);
+  align-items: center;
+  block-size: 40px;
+  padding-inline: 15px;
+  font-size: var(--fs-13);
+}
+:root .agDone li span + span {
+  color: var(--c-ink-2);
+}
+:root .agPaused {
+  gap: 16px;
+  padding: 19px;
+  font-size: var(--fs-13);
+}
+:root .agPaused h3 {
+  margin-block-end: 6px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+:root .agPaused li {
+  line-height: 18px;
+}
+
+/* Banners, points, receipt ---------------------------------------------- */
+:root .agCoverage {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 10px;
+  background: var(--c-review-bg);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+:root .agCoverage h2 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-review);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+:root .agCoverage h2 svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+:root .agCoverage footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:root .agCoverage .ui-btn {
+  block-size: 28px;
+  min-block-size: 28px;
+}
+:root .agFailed {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  border-radius: 10px;
+  background: var(--c-issue-bg);
+}
+:root .agFailed > svg {
+  flex: none;
+  inline-size: 16px;
+  color: var(--c-issue);
+}
+:root .agFailed > span {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+:root .agFailed b {
+  color: var(--c-issue);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+:root .agFailed small {
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+:root .agGeneral {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+:root .agTurn blockquote {
+  padding-inline-start: 12px;
+  border-inline-start: 2px solid var(--c-border);
+  color: var(--c-ink-2);
+}
+:root .agTurn blockquote .agProse,
+:root .agTurn blockquote .answerText {
+  color: var(--c-ink-2);
+}
+:root .agStart {
+  align-self: flex-start;
+}
+:root .agVerify {
+  padding: 15px 16px;
+  border-radius: 10px;
+  background: var(--c-sunken);
+}
+:root .agVerify header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block-end: 7px;
+}
+:root .agVerify h2 {
+  flex: 1;
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+:root .agVerify li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 26px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+:root .agVerify li svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+:root .agReceipt {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  min-block-size: 36px;
+  border-block: 1px solid var(--c-hairline);
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+:root .agReceipt span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+:root .agReceipt svg,
+:root .agLaw svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+:root .agReceipt span[data-failed] {
+  color: var(--c-issue);
+}
+:root .agReceipt button {
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--c-accent);
+  font: inherit;
+  min-block-size: 24px;
+}
+:root .agDetail li {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  font-size: var(--fs-12);
+  line-height: 24px;
+}
+:root .agSearched {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+:root .agSearched .agTerm {
+  block-size: 24px;
+  font-size: var(--fs-12);
+}
+:root .agLaw {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+:root .agVerify ~ .agLaw {
+  margin-block-start: -8px;
+}
+:root .agActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:root .agDraftSources h2 {
+  margin-block-end: 8px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+:root .agDraftSources li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 26px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+
+/* Composer -------------------------------------------------------------- */
+:root .agComposer {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-block-size: 152px;
+  padding: 11px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-sheet);
+  background: var(--c-surface);
+  box-shadow: var(--shadow-composer);
+}
+:root .agComposer:focus-within {
+  border-color: var(--c-accent);
+}
+:root .agScope {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:root .agChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 28px;
+  block-size: 28px;
+  padding: 0 9px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  box-shadow: none;
+  color: var(--c-ink);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+:root .agChip[data-locked] {
+  border-color: var(--c-hairline);
+  background: var(--c-canvas);
+}
+:root .agChip svg {
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+:root .agComposer textarea {
+  inline-size: 100%;
+  min-block-size: 44px;
+  max-block-size: 200px;
+  margin: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  outline: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--c-ink);
+  field-sizing: content;
+  font-size: var(--fs-15);
+  line-height: 20px;
+  resize: none;
+}
+:root .agComposer textarea::placeholder {
+  color: var(--c-ink-2);
+}
+:root .agBar2 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+:root .agBar2 button {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  background: none;
+  box-shadow: none;
+  color: var(--c-ink-2);
+}
+:root .agBar2 button svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+:root .agBar2 button.agSend {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+:root .agBar2 button.agSend:disabled {
+  opacity: 1;
+}
+:root .agBar2 button.agStop {
+  border-color: var(--c-border);
+}
+:root .agBar2 button.agStop svg {
+  inline-size: 10px;
+  block-size: 10px;
+  border-radius: 2px;
+  fill: currentColor;
+  color: var(--c-ink);
+}
+
+/* Home and conversations ------------------------------------------------ */
+:root .agHome,
+:root .agAll {
+  inline-size: calc(100% - 32px);
+  margin-inline: auto;
+}
+:root .shell.app .agPage > .agHome {
+  overflow-y: auto;
+  inline-size: 100%;
+}
+:root .agHome {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 32px;
+  padding: 88px 16px 32px;
+}
+:root .agHome > * {
+  flex: none;
+  inline-size: 100%;
+  max-inline-size: 720px;
+}
+:root :is(.agHome, .agAll) :is(h2, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+:root :is(.agHome, .agAll) h2 {
+  padding-inline: 4px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 16px;
+}
+:root .agHome section > h2 {
+  margin-block-end: 4px;
+}
+:root .agHome header {
+  display: flex;
+  block-size: auto;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  justify-content: space-between;
+  padding-block-end: 7px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+:root .agHome header a {
+  padding-inline: 4px;
+  color: var(--c-accent);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+:root .agExamples li {
+  border-block-end: 1px solid var(--c-hairline);
+}
+:root .agExamples button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  inline-size: 100%;
+  min-block-size: 31px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 400;
+  text-align: start;
+}
+:root .agExamples svg {
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+:root .agExamples span {
+  flex: 1;
+}
+:root .agExamples small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+:root .agRecent li {
+  border-block-end: 1px solid var(--c-hairline);
+}
+:root .agRecent a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 200px 88px;
+  align-items: center;
+  block-size: 51px;
+  padding-inline: 4px;
+  color: var(--c-ink);
+  text-decoration: none;
+}
+:root .agRecent a > span:first-child {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+:root .agRecent b {
+  overflow: hidden;
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .agRecent small {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+:root .agRecent time {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  text-align: end;
+}
+:root .agState {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+:root .agState svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+:root .agState[data-tone="review"] {
+  color: var(--c-review);
+}
+:root .agState[data-tone="accent"] {
+  color: var(--c-accent);
+}
+:root .agState[data-tone="issue"] {
+  color: var(--c-issue);
+}
+:root .agBackground {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 36px;
+  padding-inline: 12px;
+  border-radius: 8px;
+  background: var(--c-sunken);
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  text-decoration: none;
+}
+:root .agBackground svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+:root .agBackground b {
+  color: var(--c-ink);
+}
+:root .agBackground small {
+  margin-inline-start: auto;
+  font-size: var(--fs-12);
+}
+:root .agAll {
+  max-inline-size: 820px;
+  padding-block: 24px 32px;
+}
+:root .agFilters {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 260px;
+  gap: 8px;
+}
+:root .agFilters .ui-field-box {
+  inline-size: 100%;
+}
+:root .agAll section {
+  margin-block-start: 16px;
+}
+:root .agAll h2 {
+  padding-block-end: 3px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+/* Draft ----------------------------------------------------------------- */
+:root .agDraft {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  min-inline-size: 0;
+  border-inline-start: 1px solid var(--c-hairline);
+}
+:root .shell.app .agDraft header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 12px 2px 20px;
+}
+:root .agDraft header h2 {
+  overflow: hidden;
+  margin: 0;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:root .agDraft header button {
+  margin-inline-start: auto;
+}
+:root .agDraftBar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 12px 6px 20px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+:root .agDraftBar .ui-segmented {
+  margin-inline-end: auto;
+}
+:root .agDesk {
+  flex: 1;
+  overflow: auto;
+  padding: 24px 24px 0;
+  background: var(--c-canvas);
+}
+:root .agSheet {
+  max-inline-size: 600px;
+  min-block-size: 100%;
+  margin-inline: auto;
+  border-radius: 0;
+  padding: 48px 52px 48px 56px;
+  border: 1px solid var(--c-hairline);
+  background: var(--c-paper);
+  color: var(--c-paper-ink);
+  font-family: var(--font-doc);
+  font-size: var(--fs-13);
+  line-height: 22px;
+}
+:root .agSheet :is(h3, h4, p) {
+  margin: 0 0 14px;
+  font: inherit;
+}
+:root .agSheet h3 {
+  font-weight: 700;
+  text-align: center;
+}
+:root .agSheet h4 {
+  color: var(--c-ink-2);
+  font-weight: 700;
+}
+:root .agPending span {
+  display: block;
+  block-size: 8px;
+  margin-block-end: 8px;
+  border-radius: 4px;
+  background: var(--c-sunken);
+}
+:root .agPending span:last-child {
+  max-inline-size: 60%;
+}
+:root .agCaret {
+  display: inline-block;
+  inline-size: 5px;
+  block-size: 14px;
+  margin-inline-start: 4px;
+  background: currentColor;
+  vertical-align: middle;
+}
+
+/* Phone ----------------------------------------------------------------- */
+@media (max-width: 1279px) {
+  :root .shell.app .agPage[data-draft] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root .shell.app .agPage[data-draft] .agColumn {
+    display: none;
+  }
+  :root .shell.app:has(.sourceReader) .agPage {
+    padding-inline-end: 0;
+  }
+}
+@media (max-width: 768px) {
+  :root .agThread {
+    padding: 16px;
+  }
+  :root .agDock {
+    inline-size: calc(100% - 24px);
+    padding-block-end: 12px;
+  }
+  :root .agHome {
+    gap: 24px;
+    padding-block-start: 16px;
+  }
+  :root .agUser {
+    max-inline-size: 300px;
+  }
+  :root .agComposer {
+    min-block-size: 0;
+    padding: 9px;
+  }
+  :root .agChip {
+    block-size: 44px;
+    min-block-size: 44px;
+    padding-inline: 11px;
+  }
+  :root .agBar2 button {
+    inline-size: 44px;
+    block-size: 44px;
+    border-radius: 10px;
+  }
+  :root .agRows,
+  :root .agDone li {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root .agRows > span {
+    display: none;
+  }
+  :root .agDone li {
+    block-size: auto;
+    padding-block: 8px;
+  }
+  :root :is(.agRecent a) {
+    grid-template-columns: minmax(0, 1fr) auto;
+    block-size: auto;
+    min-block-size: 52px;
+  }
+  :root .agRecent .agState {
+    grid-column: 1;
+  }
+  :root .agFilters {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  :root .agSources li .agTerm {
+    display: none;
+  }
+  :root .shell.app .agConfirm:has(> footer) {
+    position: fixed;
+    z-index: 30;
+    inset: auto 0 0;
+    overflow-y: auto;
+    max-block-size: 70dvh;
+    border: 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    box-shadow: 0 0 0 100vmax var(--c-scrim);
+  }
+  :root .agConfirm:has(> footer) .agOutbound {
+    order: -1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root .agTurn .ui-spin {
+    animation: none;
+  }
+}

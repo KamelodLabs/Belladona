@@ -1,0 +1,46 @@
+import type { AgentEvent, Authority, Confirmation } from "../../contracts";
+
+const outbound = ["send", "share", "export"];
+const never = [...outbound, "publish_playbook", "buy_reset"];
+
+/**
+ * What this person may do with a confirmation. `Externo` is a flag, not a
+ * role: it never confirms anything outbound, approves, publishes or buys.
+ * The server repeats this check; here it only decides what to draw.
+ */
+export function canAct(
+  c: Pick<Confirmation, "action" | "authority" | "outbound">,
+  person: { external?: boolean },
+): Authority {
+  if (person.external && (c.outbound || never.includes(c.action)))
+    return "denied";
+  return c.authority;
+}
+
+/** A double click or a repeated Enter runs the action once. */
+export function confirmOnce<A extends unknown[]>(act: (...args: A) => void) {
+  let done = false;
+  return (...args: A) => {
+    if (done) return;
+    done = true;
+    act(...args);
+  };
+}
+
+/** The stored log with a confirmation as it now stands. */
+export function settle(
+  events: AgentEvent[],
+  confirmation: Confirmation,
+): AgentEvent[] {
+  return events.map((e) => {
+    if (e.type === "confirmation") return { ...e, confirmation };
+    if (e.type !== "turn_done") return e;
+    const reason =
+      confirmation.state !== "pending"
+        ? "complete"
+        : confirmation.approval?.state === "pending"
+          ? "awaiting_approval"
+          : "awaiting_confirmation";
+    return { ...e, reason };
+  });
+}

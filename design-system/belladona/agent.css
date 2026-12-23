@@ -876,7 +876,7 @@ button.turnStatus:hover {
   color: var(--subtle);
 }
 
-.answerText h4 {
+.answerText h2 {
   margin: 1.1em 0 0.4em;
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);

@@ -17,7 +17,25 @@ const is = {
   error: isApiError,
   step: (v: unknown) => stepKinds.includes(v as never),
   reason: (v: unknown) =>
-    ["complete", "stopped", "error", "awaiting_input"].includes(v as never),
+    [
+      "complete",
+      "stopped",
+      "error",
+      "awaiting_input",
+      "awaiting_confirmation",
+      "awaiting_approval",
+      "paused",
+    ].includes(v as never),
+  receipts: (v: unknown) =>
+    Array.isArray(v) &&
+    v.every((x) =>
+      conforms(x, { docId: "string", name: "string", reason: "string?" }),
+    ),
+  confirmation: isConfirmation,
+  pause: (v: unknown) =>
+    ["weekly_limit", "own_ceiling", "agent_read_only"].includes(v as never),
+  cause: (v: unknown) =>
+    ["person", "paid_reset", "ceiling_raised"].includes(v as never),
   range: (v: unknown) => conforms(v, { from: "number", to: "number" }),
   cited: isAgentCitation,
 };
@@ -233,7 +251,52 @@ const events = {
     after: "string",
     rationale: "string",
   },
-  ask_input: { inputId: "string", prompt: "string", choices: "strings?" },
+  ask_input: {
+    inputId: "string",
+    prompt: "string",
+    choices: "strings?",
+    context: "string?",
+    details: "strings?",
+    verb: "string?",
+  },
+  progress: {
+    label: "string",
+    elapsed: "number?",
+    read: "number?",
+    total: "number?",
+    running: "number?",
+    queued: "number?",
+    failed: "number?",
+    next: "strings?",
+    found: "string?",
+  },
+  source_read: {
+    docId: "string",
+    name: "string",
+    percent: "number",
+    error: "string?",
+    terms: "strings?",
+  },
+  to_verify: { items: "strings" },
+  scope_receipt: {
+    read: "receipts",
+    skipped: "receipts",
+    failed: "receipts",
+    searched: "strings?",
+  },
+  applied_law: { text: "string" },
+  no_coverage: { jurisdiction: "string", detail: "string" },
+  confirmation: { confirmation: "confirmation" },
+  draft: {
+    docId: "string",
+    title: "string",
+    version: "string",
+    sources: "strings",
+    paragraphs: "strings",
+    pending: "strings",
+  },
+  paused: { reason: "pause", done: "strings", pending: "strings" },
+  resumed: { cause: "cause" },
   error: { error: "error" },
   turn_done: { reason: "reason" },
 } satisfies {
@@ -298,6 +361,29 @@ const isSource = (v: unknown) =>
         url: "string?",
         jurisdiction: "object",
       });
+
+/** Only the fields the card draws and acts on are trusted. */
+function isConfirmation(v: unknown): boolean {
+  if (!is.object(v)) return false;
+  const c = v as Record<string, unknown>;
+  const text = ["id", "action", "title", "verb"].every((k) => is.string(c[k]));
+  const out = c.outbound as Record<string, unknown> | undefined;
+  return (
+    text &&
+    is.strings(c.will) &&
+    is.strings(c.wont) &&
+    ["confirm", "request", "denied"].includes(c.authority as string) &&
+    ["pending", "working", "done", "cancelled", "failed"].includes(
+      c.state as string,
+    ) &&
+    (c.items === undefined || is.array(c.items)) &&
+    (out === undefined ||
+      (is.array(out.recipients) &&
+        is.string(out.leaves) &&
+        is.string(out.stays) &&
+        is.array(out.warnings)))
+  );
+}
 
 /**
  * A citation as an agent or server event may send it. The human state can only

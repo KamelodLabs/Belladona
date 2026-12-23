@@ -7,8 +7,9 @@ import { Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { inspect, dismiss, visit, useStateDB, useApp, retry } from "./store";
-import { Modal, Btn, Header, Results, Rows, Question, Toast } from "./ui";
+import { Modal, Btn, Results, Rows, Question, Toast } from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
+import { AllConversations } from "./conversations";
 import { Records } from "./records";
 import { Library } from "./documents";
 import { Tools } from "./tools";
@@ -118,14 +119,7 @@ function Route() {
     case "settings":
       return <Settings />;
     case "history":
-      return (
-        <>
-          <Header title="Historial" />
-          <section>
-            <Results />
-          </section>
-        </>
-      );
+      return <AllConversations />;
     default:
       return <NotFound />;
   }

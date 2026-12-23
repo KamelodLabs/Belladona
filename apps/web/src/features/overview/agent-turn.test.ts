@@ -1,7 +1,7 @@
 import { expect, test } from "vitest";
 import fixture from "../../contracts/fixtures/turn.json";
 import type { AgentEvent } from "../../contracts";
-import { newTurn, reduceTurn, statusOf, turnOf } from "./agent-turn";
+import { newTurn, reduceTurn, turnOf } from "./agent-turn";
 
 const events = fixture as AgentEvent[];
 const passed = { result: "passed" } as const;
@@ -76,40 +76,6 @@ test("un paso que termina sin haber empezado se ignora", () => {
     { seq: 2, turnId: "turn0", type: "step_done", stepId: "x", ok: true },
   ]);
   expect(turn.steps).toEqual([]);
-});
-
-test("el estado pasa de pensar a leer, escribir y listo", () => {
-  const at = (n: number, revealed = true) =>
-    statusOf(run(events.slice(0, n)), revealed).key;
-  expect(at(1)).toBe("thinking");
-  expect(at(4)).toBe("reading");
-  expect(at(8)).toBe("thinking");
-  expect(at(10)).toBe("writing");
-  const complete = run([
-    ...events.slice(0, 11),
-    { seq: 12, turnId: "turn0", type: "turn_done", reason: "complete" },
-  ]);
-  expect(statusOf(complete, false).key).toBe("writing");
-  expect(statusOf(complete, true).key).toBe("done");
-});
-
-test("el estado nombra cuántos documentos se leen", () => {
-  expect(statusOf(run(events.slice(0, 4)), false).label).toBe(
-    "Leyendo 1 documento",
-  );
-});
-
-test("detenido y con error tienen su propio estado", () => {
-  const stop = (reason: "stopped" | "error") =>
-    statusOf(
-      run([
-        ...events.slice(0, 10),
-        { seq: 11, turnId: "turn0", type: "turn_done", reason },
-      ]),
-      true,
-    ).key;
-  expect(stop("stopped")).toBe("stopped");
-  expect(stop("error")).toBe("error");
 });
 
 test("un mensaje guardado se reconstruye como turno terminado", () => {

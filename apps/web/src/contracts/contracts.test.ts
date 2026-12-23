@@ -45,6 +45,16 @@ const events: Record<AgentEvent["type"], true> = {
   ask_input: true,
   error: true,
   turn_done: true,
+  progress: true,
+  source_read: true,
+  to_verify: true,
+  scope_receipt: true,
+  applied_law: true,
+  no_coverage: true,
+  confirmation: true,
+  draft: true,
+  paused: true,
+  resumed: true,
 };
 
 test("cada entidad de ejemplo cumple el contrato y cubre todos los tipos", () => {

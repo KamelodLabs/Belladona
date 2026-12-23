@@ -1,27 +1,10 @@
 // How one agent turn looks: status, step timeline, answer with citations,
 // sources, tracked-change cards and questions. It renders a `Turn`, so a live
 // stream and a saved message look the same.
-import {
-  Fragment,
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ButtonHTMLAttributes,
-  type ReactNode,
-} from "react";
-import {
-  Check,
-  ChevronRight,
-  FileText,
-  Search,
-  Sparkles,
-  Square,
-  TriangleAlert,
-  Wrench,
-} from "lucide-react";
-import type { StepKind, StoredCitation } from "../../contracts";
-import { statusOf, type Turn, type TurnProposal } from "./agent-turn";
+import { Fragment, type ButtonHTMLAttributes, type ReactNode } from "react";
+import type { StoredCitation } from "../../contracts";
+import { isGeneral, TurnView, type TurnViewProps } from "../agent";
+import type { Turn, TurnProposal } from "./agent-turn";
 import { blockAt, blocksOf, type Block } from "./agent-text";
 import { StatusChip } from "@/shared/ui";
 import { CitationChip, type Reviewer, type SourceView } from "../verification";
@@ -44,91 +27,6 @@ export function IconAction({
     >
       {children}
     </button>
-  );
-}
-
-const stepIcons: Record<StepKind, typeof Search> = {
-  search: Search,
-  read: FileText,
-  tool: Wrench,
-  reasoning: Sparkles,
-};
-
-function Steps({ turn, id }: { turn: Turn; id: string }) {
-  return (
-    <ol className="turnSteps" id={id}>
-      {turn.steps.map((step) => {
-        const Icon = stepIcons[step.kind];
-        return (
-          <li key={step.id} data-state={step.state}>
-            <Icon aria-hidden="true" />
-            <span>{step.label}</span>
-            {step.detail && <small>{step.detail}</small>}
-            <span className="stepMark">
-              {step.state === "running" ? (
-                <span className="spinner" aria-hidden="true" />
-              ) : step.state === "failed" ? (
-                <TriangleAlert aria-label="Sin resultado" />
-              ) : (
-                <Check aria-label="Listo" />
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** Thinking, reading, writing, done; the timeline opens while the turn runs. */
-function Progress({ turn, revealed }: { turn: Turn; revealed: boolean }) {
-  const status = statusOf(turn, revealed);
-  const running = status.key !== "done" && turn.phase === "running";
-  const [manual, setManual] = useState<boolean>();
-  const open = manual ?? turn.phase === "running";
-  const id = useId();
-  const steps = turn.steps.length;
-  const label =
-    status.label +
-    (steps && !running
-      ? " · " + steps + (steps === 1 ? " paso" : " pasos")
-      : "");
-  const icon =
-    status.key === "stopped" ? (
-      <Square aria-hidden="true" />
-    ) : running || status.key === "writing" ? (
-      <span className="spinner" aria-hidden="true" />
-    ) : (
-      <Check aria-hidden="true" />
-    );
-  return (
-    <div className="turnProgress" data-status={status.key}>
-      {steps ? (
-        <button
-          type="button"
-          className={"disclosure turnStatus" + (running ? " working" : "")}
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setManual(!open)}
-        >
-          {icon}
-          <span role="status">{label}</span>
-          <ChevronRight className="chevron" aria-hidden="true" />
-        </button>
-      ) : (
-        <div className={"turnStatus" + (running ? " working" : "")}>
-          {icon}
-          <span role="status">{label}</span>
-        </div>
-      )}
-      {steps > 0 && (
-        <div className="collapse turnStepsFrame" data-open={open} inert={!open}>
-          <div>
-            <Steps turn={turn} id={id} />
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 
@@ -222,9 +120,9 @@ function Answer({
     switch (b.kind) {
       case "h":
         return (
-          <h4 key={i}>
+          <h2 key={i}>
             {bold(b.text)} {tail}
-          </h4>
+          </h2>
         );
       case "ul":
       case "ol": {
@@ -352,35 +250,6 @@ function EditCard({
   );
 }
 
-function AskCard({
-  ask,
-  onChoose,
-}: {
-  ask: NonNullable<Turn["ask"]>;
-  onChoose: (choice: string) => void;
-}) {
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus({ preventScroll: true }), []);
-  return (
-    <section className="askCard" aria-label="Pregunta del agente">
-      <b>{ask.prompt}</b>
-      <div>
-        {ask.choices?.map((choice, i) => (
-          <button
-            key={choice}
-            ref={i ? undefined : first}
-            type="button"
-            className="outline"
-            onClick={() => onChoose(choice)}
-          >
-            {choice}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export function AgentTurn({
   turn,
   animate,
@@ -393,10 +262,9 @@ export function AgentTurn({
   decide,
   decideAll,
   viewProposal,
-  choose,
   actions,
-}: {
-  turn: Turn;
+  ...view
+}: Omit<TurnViewProps, "answer"> & {
   animate: boolean;
   /** Replaces the text for answers that are cards, tables or schedules. */
   special?: ReactNode;
@@ -408,23 +276,18 @@ export function AgentTurn({
   decide: (p: TurnProposal, action: "accept" | "reject") => void;
   decideAll: (action: "accept" | "reject") => void;
   viewProposal: (p: TurnProposal) => void;
-  choose: (choice: string) => void;
-  actions?: ReactNode;
 }) {
   const running = turn.phase === "running";
   const shown = useSmoothedReveal(turn.text, running, animate);
   const revealed = shown >= turn.text.length;
   const pending = turn.proposals.filter((p) => p.state === "pending");
   const settled = !running && revealed;
-  return (
-    <div className="agentTurn" data-phase={turn.phase}>
-      {(running || turn.steps.length > 0 || !revealed || animate) && (
-        <Progress turn={turn} revealed={revealed} />
-      )}
+  const answer = (
+    <>
       {special ??
         (turn.text && (
           <Answer
-            turn={turn}
+            turn={isGeneral(turn) ? { ...turn, unsourced: [] } : turn}
             shown={shown}
             source={source}
             openSource={openSource}
@@ -432,9 +295,6 @@ export function AgentTurn({
             reviewer={reviewer}
           />
         ))}
-      {turn.phase === "stopped" && (
-        <p className="stoppedNote">Respuesta detenida antes de terminar.</p>
-      )}
       {settled && turn.proposals.length > 0 && (
         <section className="editCards" aria-label="Cambios propuestos">
           {pending.length > 1 && (
@@ -467,12 +327,14 @@ export function AgentTurn({
           ))}
         </section>
       )}
-      {turn.phase === "awaiting_input" && turn.ask && (
-        <AskCard ask={turn.ask} onChoose={choose} />
-      )}
-      <div className="turnActions" data-ready={settled}>
-        {settled && actions}
-      </div>
-    </div>
+    </>
+  );
+  return (
+    <TurnView
+      turn={turn}
+      answer={answer}
+      actions={settled ? actions : undefined}
+      {...view}
+    />
   );
 }

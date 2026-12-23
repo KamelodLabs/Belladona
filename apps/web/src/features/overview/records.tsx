@@ -276,7 +276,7 @@ function Detail({ matter }: { matter: Matter }) {
           phone={phone}
           onStage={(stage) => void changeStage(matter, stage, p.name)}
           onShare={() => go(`${base}/${tab}?share=1`)}
-          onAsk={() => inspect("ask", matter.id)}
+          onAsk={() => go("/assistant/" + matter.id)}
           onEdit={() => open("edit", { id: matter.id })}
           onArchive={() => go("/cases?archive=" + matter.id)}
         />
@@ -344,7 +344,7 @@ function Detail({ matter }: { matter: Matter }) {
                   action={
                     <Btn
                       className="primary"
-                      onClick={() => inspect("ask", matter.id)}
+                      onClick={() => go("/assistant/" + matter.id)}
                     >
                       Preguntar al agente
                     </Btn>
