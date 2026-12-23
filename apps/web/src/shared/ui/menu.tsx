@@ -55,7 +55,8 @@ export function MenuItem({
 
 const itemsOf = (menu: Element) =>
   [...menu.querySelectorAll<HTMLElement>("[role^=menuitem]")].filter(
-    (item) => !item.matches(":disabled"),
+    // An item a narrow screen keeps cannot take focus on a wide one.
+    (item) => !item.matches(":disabled") && item.checkVisibility(),
   );
 
 /** Arrows, Home, End and first letter move inside a menu. */

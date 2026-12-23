@@ -171,3 +171,24 @@ test("el diálogo se cierra con Escape y devuelve el foco al botón", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(trigger).toBeFocused();
 });
+
+test("los menús y el panel del expediente se manejan con el teclado", async ({
+  page,
+}) => {
+  await page.goto("/cases/exp0");
+  const more = page.getByRole("button", { name: "Más acciones" });
+  await more.focus();
+  await page.keyboard.press("Enter");
+  const edit = page.getByRole("menuitem", { name: "Editar expediente" });
+  await expect(edit).toBeFocused();
+  await page.keyboard.press("Escape");
+  await expect(more).toBeFocused();
+
+  const share = page.getByRole("button", { name: "Compartir", exact: true });
+  await share.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(share).toBeFocused();
+});

@@ -416,7 +416,15 @@ function Detail({ matter }: { matter: Matter }) {
           )}
         </div>
         {share === "1" && !readOnly && (
-          <SharePopover onClose={() => amend(`${base}/${tab}`)}>
+          <SharePopover
+            onClose={() => {
+              amend(`${base}/${tab}`);
+              // Opening it was a navigation, so the button that did is a new one.
+              requestAnimationFrame(() =>
+                document.querySelector<HTMLElement>(".mx-share")?.focus(),
+              );
+            }}
+          >
             <ShareContent
               matter={matter}
               shares={shares}
