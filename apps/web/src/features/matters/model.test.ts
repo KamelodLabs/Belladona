@@ -244,3 +244,8 @@ test("related parties of other matters are checked too", () => {
     { name: "Fiadora Uno, S.C.", role: "parte relacionada", matter: "m" },
   ]);
 });
+
+test("a matter without a type can still change stage", () => {
+  expect(stagesOf(undefined, "En revisión")).toContain("Sentencia");
+  expect(stagesOf(undefined, "Demanda")[0]).toBe("Demanda");
+});

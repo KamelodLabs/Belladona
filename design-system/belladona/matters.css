@@ -1755,3 +1755,19 @@
     margin: 0;
   }
 }
+
+/* The legacy header rule wraps; a wrapped column grows as wide as its content. */
+:root .mx-matter header.ui-matter {
+  flex-wrap: nowrap;
+}
+
+/* Long names and folios shorten or wrap; they never widen the page. */
+:root .mx-matter .ui-matter-title h1 {
+  min-inline-size: 0;
+}
+
+@media (max-width: 768px) {
+  :root .mx-matter .ui-matter-meta {
+    flex-wrap: wrap;
+  }
+}

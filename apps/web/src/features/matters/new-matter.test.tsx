@@ -69,3 +69,36 @@ test("a name without more than its legal form asks to be completed", () => {
   expect(out).toContain("escribe el nombre completo");
   expect(out).not.toContain("Dispensar con motivo");
 });
+
+test("a check that could not run names the missing party and offers to fill it", () => {
+  const out = html(
+    <ConflictResult
+      check={{ result: "not_run", searched: [], matches: [] }}
+      missing={["contraparte"]}
+      onNames={nothing}
+      onReview={nothing}
+      onWaive={nothing}
+    />,
+  );
+  expect(out).toContain("Falta el nombre de la contraparte.");
+  expect(out).toContain("Completar partes");
+});
+
+test("a match says which file it is and who is responsible", () => {
+  const out = html(
+    <ConflictResult
+      check={{
+        result: "possible",
+        searched: [],
+        matches: [{ name: "Nébula", role: "contraparte", matter: "X" }],
+      }}
+      about={() => " (1184/2026), responsable Diego Ibarra"}
+      onNames={nothing}
+      onReview={nothing}
+      onWaive={nothing}
+    />,
+  );
+  expect(out).toContain(
+    "la contraparte de X (1184/2026), responsable Diego Ibarra.",
+  );
+});

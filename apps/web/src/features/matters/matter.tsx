@@ -15,6 +15,7 @@ import {
   Table2,
   TriangleAlert,
 } from "lucide-react";
+import { useEffect, useRef } from "react";
 import type {
   Chat,
   Client,
@@ -86,6 +87,13 @@ export function MatterHead({
   onEdit: () => void;
   onArchive: () => void;
 }) {
+  // On a narrow screen the tabs scroll: the current one must be in sight.
+  const nav = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    nav.current
+      ?.querySelector("[aria-current=page]")
+      ?.scrollIntoView({ block: "nearest", inline: "nearest" });
+  }, [tab, phone]);
   const open =
     requests === 1 ? "1 solicitud abierta" : requests + " solicitudes abiertas";
   return (
@@ -114,7 +122,12 @@ export function MatterHead({
               Compartir
             </Button>
           )}
-          <Button variant="primary" icon={MessageCircle} onClick={onAsk}>
+          <Button
+            variant="primary"
+            icon={MessageCircle}
+            aria-label="Preguntar al agente"
+            onClick={onAsk}
+          >
             <span>
               Preguntar<span className="mx-long"> al agente</span>
             </span>
@@ -159,17 +172,19 @@ export function MatterHead({
         />
       }
       tabs={
-        <Tabs label="Secciones del expediente">
-          {matterTabs.map(([key, label]) => (
-            <a
-              key={key}
-              href={`/cases/${matter.id}/${key}`}
-              aria-current={tab === key ? "page" : undefined}
-            >
-              {label}
-            </a>
-          ))}
-        </Tabs>
+        <div className="mx-tabs" ref={nav}>
+          <Tabs label="Secciones del expediente">
+            {matterTabs.map(([key, label]) => (
+              <a
+                key={key}
+                href={`/cases/${matter.id}/${key}`}
+                aria-current={tab === key ? "page" : undefined}
+              >
+                {label}
+              </a>
+            ))}
+          </Tabs>
+        </div>
       }
     />
   );

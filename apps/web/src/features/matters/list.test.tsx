@@ -86,3 +86,9 @@ test("the archive says who archived each matter and when", () => {
   expect(out).toContain("Cobro Aceros del Bajío · 512/2025");
   expect(out).toContain("3 sep 2026");
 });
+
+test("searching finds a matter by the data of its client", () => {
+  const out = list(of<Matter>("case"), 3, "rmendoza@grupoaltavista.mx");
+  expect(out).toContain("Arrendamiento Plaza Reforma");
+  expect(out).not.toContain("Laboral Ortega Ruiz");
+});

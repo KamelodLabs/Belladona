@@ -110,10 +110,10 @@ export function MatterList({
   const [sort, order] = useState<Sort>("due");
   const client = (m: Matter) => clients.find((c) => c.id === m.client);
   const due = (m: Matter) => nextDeadline(m.id, tasks, today)?.date;
-  const rows = filterMatters(matters, filters, (m) => [
-    client(m)?.name,
-    client(m)?.legal,
-  ]).toSorted((a, b) =>
+  const rows = filterMatters(matters, filters, (m) => {
+    const c = client(m);
+    return [c?.name, c?.legal, c?.email, c?.phone, c?.contact, c?.folio];
+  }).toSorted((a, b) =>
     sort === "name"
       ? a.name.localeCompare(b.name)
       : (due(a) ?? "z").localeCompare(due(b) ?? "z"),

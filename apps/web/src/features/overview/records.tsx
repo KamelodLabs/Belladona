@@ -44,9 +44,13 @@ const filterKeys = ["area", "place", "stage", "owner"] as const;
 
 function useFilters(): [Filters, (f: Filters) => void] {
   const { query } = useApp();
-  const read = (k: string) => query.get(k)?.split("|").filter(Boolean) ?? [];
+  // The address wins; without one, the filters are the ones left behind.
+  const [kept, keep] = useView<string>("matterFilters", "");
+  const named = ["q", ...filterKeys].some((k) => query.has(k));
+  const params = named ? query : new URLSearchParams(kept);
+  const read = (k: string) => params.get(k)?.split("|").filter(Boolean) ?? [];
   const filters: Filters = {
-    q: query.get("q") ?? "",
+    q: params.get("q") ?? "",
     area: read("area"),
     place: read("place"),
     stage: read("stage"),
@@ -60,6 +64,7 @@ function useFilters(): [Filters, (f: Filters) => void] {
       for (const k of filterKeys)
         if (next[k].length) params.set(k, next[k].join("|"));
       const text = String(params);
+      keep(text);
       amend("/cases" + (text ? "?" + text : ""));
     },
   ];

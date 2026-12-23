@@ -94,10 +94,19 @@ export const types: Record<
   },
 };
 
+/** Stages of a matter created before types existed. */
+const untyped = [
+  "En revisión",
+  "Negociación",
+  "Pruebas",
+  "Audiencia",
+  "Sentencia",
+  "Cerrado",
+];
+
 export const stagesOf = (typeId?: string, current?: string) =>
   types[typeId ?? ""]?.stages ??
-    // A matter without a type keeps the stage it has.
-    [current || "Apertura"];
+  (current && !untyped.includes(current) ? [current, ...untyped] : untyped);
 
 export const areas = [...new Set(Object.values(types).map((t) => t.area))];
 

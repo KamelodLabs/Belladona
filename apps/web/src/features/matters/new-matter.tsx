@@ -7,7 +7,7 @@ import {
   Upload,
   CircleDashed,
 } from "lucide-react";
-import { useState, type FormEvent } from "react";
+import { useRef, useState, type FormEvent } from "react";
 import type { Client, ConflictCheck, Matter } from "../../contracts";
 import { Button, SelectField, TextField, type Options } from "@/shared/ui";
 import {
@@ -52,16 +52,24 @@ const tones = {
 export function ConflictResult({
   check,
   full,
+  missing = [],
+  about,
   onNames,
   onReview,
   onWaive,
+  onComplete,
 }: {
   check: ConflictCheck;
   /** Shows the names and the whole text instead of one line. */
   full?: boolean;
+  /** The parties still to be written before the check can run. */
+  missing?: ("cliente" | "contraparte")[];
+  /** Folio and owner of a matter that matched. */
+  about?: (matter: string) => string;
   onNames: () => void;
   onReview: (matter: string) => void;
   onWaive: () => void;
+  onComplete?: () => void;
 }) {
   const [title, Icon] = tones[check.result];
   const clear = check.result === "clear";
@@ -95,7 +103,7 @@ export function ConflictResult({
                 ? `«${m.name}» no basta para verificar: escribe el nombre completo.`
                 : `«${m.name}» coincide con ${
                     m.matter
-                      ? `la ${m.role} de ${m.matter}`
+                      ? `la ${m.role} de ${m.matter}${about?.(m.matter) ?? ""}`
                       : `un ${m.role} del despacho`
                   }.`}
             </p>
@@ -120,10 +128,19 @@ export function ConflictResult({
         </>
       )}
       {check.result === "not_run" && (
-        <p>
-          Faltan el cliente o la contraparte. La verificación se ejecuta al
-          completar las partes.
-        </p>
+        <>
+          <p>
+            {missing.length === 1
+              ? `Falta el nombre ${missing[0] === "cliente" ? "del cliente" : "de la contraparte"}.`
+              : "Faltan el cliente y la contraparte."}{" "}
+            La verificación se ejecuta al completar las partes.
+          </p>
+          <p className="mx-conflict-actions">
+            <Button size="compact" onClick={onComplete}>
+              Completar partes
+            </Button>
+          </p>
+        </>
       )}
       {check.result === "waived" && check.waiver && (
         <p>
@@ -175,6 +192,8 @@ export function NewMatterForm({
     access: "team",
     ...initial,
   });
+  const sent = useRef(false);
+  const form = useRef<HTMLFormElement>(null);
   const [files, add] = useState<File[]>([]);
   const [newClient, create] = useState(!!initial?.clientName);
   const [waiver, waive] = useState<{ reason: string; open?: boolean }>({
@@ -212,11 +231,14 @@ export function NewMatterForm({
   const forum = forums[v.forum]!;
   function submit(e: FormEvent) {
     e.preventDefault();
-    if (ready)
-      onSubmit({ ...v, conflict: { ...check, at: Date.now() }, files });
+    // A second submit before the form closes must not create a second one.
+    if (!ready || sent.current) return;
+    sent.current = true;
+    onSubmit({ ...v, conflict: { ...check, at: Date.now() }, files });
   }
   const text = (key: keyof typeof v, label: string, props = {}) => (
     <TextField
+      name={key}
       label={label}
       value={String(v[key] ?? "")}
       onChange={(e) => patch({ [key]: e.target.value })}
@@ -230,6 +252,7 @@ export function NewMatterForm({
     onChange?: (value: string) => void,
   ) => (
     <SelectField
+      name={key}
       label={label}
       options={options}
       value={String(v[key] ?? "")}
@@ -291,6 +314,27 @@ export function NewMatterForm({
     <ConflictResult
       check={check}
       full={names}
+      missing={[
+        ...(clientName.trim() ? [] : ["cliente" as const]),
+        ...(v.counterparty.trim() ? [] : ["contraparte" as const]),
+      ]}
+      about={(name) => {
+        const m = matters.find((other) => other.name === name);
+        return m
+          ? `${m.folio ? ` (${m.folio})` : ""}, responsable ${m.owner}`
+          : "";
+      }}
+      onComplete={() =>
+        form.current
+          ?.querySelector<HTMLElement>(
+            clientName.trim()
+              ? "[name=counterparty]"
+              : newClient
+                ? "[name=clientName]"
+                : "[name=client]",
+          )
+          ?.focus()
+      }
       onNames={() => showNames(true)}
       onReview={(name) => {
         const other = matters.find((m) => m.name === name);
@@ -321,7 +365,7 @@ export function NewMatterForm({
   );
   if (phone)
     return (
-      <form className="mx-form mx-form-phone" onSubmit={submit}>
+      <form ref={form} className="mx-form mx-form-phone" onSubmit={submit}>
         {text("name", "Nombre del expediente")}
         {clientField}
         {newClient && toggleClient}
