@@ -50,7 +50,7 @@ test("alto contraste: el área de escritura cede el foco a las herramientas", as
   await page.emulateMedia({ forcedColors: "active" });
   await page.goto("/");
   const input = page.getByLabel("Consulta", { exact: true });
-  const composer = page.locator(".composer");
+  const composer = page.locator(".agComposer");
   await input.focus();
   expect(await ring(composer)).toBe(true);
   expect(await ring(input)).toBe(false);

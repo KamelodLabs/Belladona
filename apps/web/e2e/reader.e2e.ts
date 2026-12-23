@@ -157,7 +157,7 @@ test("la cita usa la captura exacta, no el texto actual ni una versión posterio
     .getByLabel("Consulta", { exact: true })
     .fill("¿Cómo funciona la renovación?");
   await click(page, "Enviar");
-  await expect(page.locator(".messages .cite")).toBeVisible();
+  await expect(page.locator(".agThread .cite")).toBeVisible();
   await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
     const doc = db.items.find((d) => d.id === "doc0")!;
@@ -170,7 +170,7 @@ test("la cita usa la captura exacta, no el texto actual ni una versión posterio
     localStorage.setItem(key, JSON.stringify(db));
   }, dataKey);
   await page.reload();
-  await page.locator(".messages .cite").click();
+  await page.locator(".agThread .cite").click();
   const capture = page.locator(".sourceReader .readerPaper");
   await expect(capture.locator("mark")).toContainText("renovación");
   await expect(capture).toContainText("30 días");

@@ -27,38 +27,9 @@ test("Enter envía, Shift+Enter agrega una línea y la composición IME no enví
       }),
     ),
   );
-  await expect(p.locator(".question")).toHaveCount(0);
+  await expect(p.locator(".agUser")).toHaveCount(0);
   await input.press("Enter");
-  await expect(p.locator(".question")).toHaveText("Primera línea\nsegunda");
-});
-
-test("la barra diagonal ofrece acciones con teclado y un chip se puede quitar", async ({
-  page: p,
-}) => {
-  await p.goto("/assistant/exp0");
-  const input = box(p);
-  await input.fill("/");
-  const menu = p.getByRole("listbox", { name: "Acciones" });
-  await expect(menu.getByRole("option", { name: /Cronología/ })).toBeVisible();
-  await input.press("ArrowDown");
-  await input.press("Enter");
-  await expect(menu).toHaveCount(0);
-  await expect(input).not.toHaveValue("/");
-  await input.fill("/");
-  await input.press("Escape");
-  await expect(menu).toHaveCount(0);
-  await expect(input).toHaveValue("/");
-  // Sources show as chips that can be removed one by one.
-  await p.getByRole("button", { name: "Adjuntar documentos" }).click();
-  await p.locator("dialog input[type=file]").setInputFiles({
-    name: "nota-demo.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("Nota ficticia del despacho."),
-  });
-  const chips = p.getByLabel("Documentos adjuntos");
-  await expect(chips).toContainText("nota-demo.txt");
-  await chips.getByRole("button", { name: "Quitar nota-demo.txt" }).click();
-  await expect(chips).toHaveCount(0);
+  await expect(p.locator(".agUser")).toHaveText("Primera línea\nsegunda");
 });
 
 test("arrastrar un archivo muestra la zona de entrega y lo adjunta", async ({
@@ -72,7 +43,7 @@ test("arrastrar un archivo muestra la zona de entrega y lo adjunta", async ({
     );
     return t;
   });
-  const zone = p.locator(".composer");
+  const zone = p.locator(".agComposer");
   await zone.dispatchEvent("dragenter", { dataTransfer: transfer });
   await expect(p.locator(".dropOverlay")).toBeVisible();
   await zone.dispatchEvent("dragleave");
@@ -83,21 +54,13 @@ test("arrastrar un archivo muestra la zona de entrega y lo adjunta", async ({
   );
 });
 
-test("el expediente queda fijo y la interfaz explica cómo cambiarlo", async ({
+test("el expediente queda fijo mientras dure la conversación", async ({
   page: p,
 }) => {
   await p.goto("/assistant/exp0");
-  const scope = p.getByLabel("Alcance de la consulta");
-  await expect(scope).toBeDisabled();
-  await expect(p.locator(".composer")).toContainText(
-    "El expediente queda fijo mientras dure la conversación",
-  );
-  await p
-    .getByRole("button", {
-      name: "Nueva conversación para cambiar de expediente",
-    })
-    .click();
-  await expect(box(p)).toBeVisible();
+  await expect(
+    p.getByRole("note", { name: /^Expediente fijo:/ }),
+  ).toBeVisible();
 });
 
 test("«Según el texto seleccionado» solo aparece si hay fuentes elegidas", async ({
@@ -142,7 +105,7 @@ test("al subir en una conversación larga aparece «Ir al final» y lleva abajo"
     localStorage.setItem(key, JSON.stringify(db));
   }, dataKey);
   await p.goto("/assistant/chatLong");
-  const list = p.locator(".messages");
+  const list = p.locator(".agThread");
   await expect(p.getByRole("button", { name: "Ir al final" })).toHaveCount(0);
   await list.evaluate((e) => (e.scrollTop = 0));
   const jump = p.getByRole("button", { name: "Ir al final" });
@@ -166,9 +129,7 @@ for (const scheme of ["light", "dark"] as const)
       await box(p).fill("¿Cómo funciona la renovación?");
       await box(p).press("Enter");
       await expect(p.locator(".cite").first()).toBeVisible();
-      await expect(p.locator('.agentTurn[data-phase="running"]')).toHaveCount(
-        0,
-      );
+      await expect(p.locator('.agTurn[data-phase="running"]')).toHaveCount(0);
       const scroll = await p.evaluate(
         () => document.documentElement.scrollWidth - innerWidth,
       );
@@ -177,3 +138,18 @@ for (const scheme of ["light", "dark"] as const)
       expect(violations.map((v) => v.id + ": " + v.nodes[0].html)).toEqual([]);
     },
   );
+
+test("un documento adjunto se muestra como chip y se puede quitar", async ({
+  page: p,
+}) => {
+  await p.goto("/assistant");
+  await p.locator("input[type=file]").setInputFiles({
+    name: "nota-demo.txt",
+    mimeType: "text/plain",
+    buffer: Buffer.from("Nota ficticia del despacho."),
+  });
+  const chips = p.getByLabel("Documentos adjuntos");
+  await expect(chips).toContainText("nota-demo.txt");
+  await chips.getByRole("button", { name: "Quitar nota-demo.txt" }).click();
+  await expect(chips).toHaveCount(0);
+});

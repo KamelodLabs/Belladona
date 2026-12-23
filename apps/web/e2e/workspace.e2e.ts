@@ -25,11 +25,11 @@ test("expediente, plazo y consulta con cita", async ({ page: p }) => {
     .getByLabel("Consulta", { exact: true })
     .fill("¿Cómo funciona la renovación?");
   await click(p, "Enviar");
-  await expect(p.locator(".messages")).toContainText("30 días");
-  await p.locator(".messages .cite").click();
+  await expect(p.locator(".agThread")).toContainText("30 días");
+  await p.locator(".agThread .cite").click();
   await expect(p.locator("mark")).toContainText("renovación");
   await p.reload();
-  await expect(p.locator(".messages")).toContainText("30 días");
+  await expect(p.locator(".agThread")).toContainText("30 días");
 });
 test("enlace limitado, entrega, aceptación y revocación", async ({
   page: p,
@@ -215,7 +215,7 @@ test("una consulta general devuelve una respuesta con fuente", async ({
     .getByLabel("Consulta", { exact: true })
     .fill("¿Cómo se renueva el contrato?");
   await click(p, "Enviar");
-  await expect(p.locator(".messages")).toContainText("30 días");
+  await expect(p.locator(".agThread")).toContainText("30 días");
   await expect(p.locator(".cite").first()).toBeVisible();
 });
 test("consulta contextual, retorno al foco y navegación consolidada", async ({
@@ -224,17 +224,13 @@ test("consulta contextual, retorno al foco y navegación consolidada", async ({
   await p.goto("/cases/exp0");
   await expect(p.locator("aside nav a[href='/firm/templates']")).toHaveCount(0);
   await click(p, "Preguntar al agente");
+  // The question opens in Agente with the matter already chosen.
+  await expect(p).toHaveURL(/assistant\/exp0$/);
   await p
-    .locator("dialog textarea")
-    .first()
+    .getByLabel("Consulta", { exact: true })
     .fill("¿Cómo se renueva el contrato?");
   await click(p, "Enviar");
-  await expect(p.locator("dialog .messages")).toContainText("30 días");
-  await p.keyboard.press("Escape");
-  await expect(p).toHaveURL(/cases\/exp0$/);
-  await expect(
-    p.getByRole("button", { name: "Preguntar al agente" }),
-  ).toBeFocused();
+  await expect(p.locator(".agThread")).toContainText("30 días");
   await p.locator("aside nav a[href='/firm']").click();
   await expect(p.locator("main a[href='/firm/templates']")).toBeVisible();
   // The tools keep their screen until the unit that replaces them.

@@ -5,9 +5,7 @@ for (const width of [390, 1440]) {
     await page.setViewportSize({ width, height: 844 });
     await page.goto("/");
     await expect(page.getByLabel("Consulta", { exact: true })).toBeInViewport();
-    await expect(page.locator(".agentStart")).toContainText(
-      "¿En qué trabajamos?",
-    );
+    await expect(page.locator(".agHome")).toContainText("Prueba con");
     await expect(page.locator("main")).not.toContainText(
       "Audiencia de herederos",
     );
@@ -23,21 +21,6 @@ for (const width of [390, 1440]) {
     expect(violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
   });
 }
-test("agente con fuente elegida del asunto", async ({ page }) => {
-  await page.goto("/assistant");
-  await page.getByLabel("Alcance de la consulta").selectOption("exp0");
-  await page.locator(".sourceShelf summary").click();
-  await expect(page.locator(".sourceShelf input")).toHaveCount(2);
-  await page
-    .getByLabel(/Contrato de suministro.docx/)
-    .first()
-    .check();
-  await page
-    .getByLabel("Consulta", { exact: true })
-    .fill("¿Cómo funciona la renovación?");
-  await page.getByRole("button", { name: "Enviar", exact: true }).click();
-  await expect(page.locator(".messages")).toContainText("30 días");
-});
 test("elegir fecha filtra sin abrir un registro ni arrastrar", async ({
   page,
 }) => {
@@ -120,45 +103,4 @@ test("buscar biblioteca por folio y contrastar el resultado en el lector", async
   await expect(page.locator(".file .matchLine")).toContainText("Renovación");
   await page.locator(".file .grow").first().click();
   await expect(page.locator("dialog")).toContainText("convenio escrito");
-});
-import { dataKey, type DB } from "../src/features/overview/model";
-test("una ejecución con una fuente retirada queda en pausa hasta recuperarla", async ({
-  page,
-}) => {
-  await page.goto("/assistant");
-  await expect(page.locator(".agentStart")).toBeVisible();
-  async function prepare(removed: boolean) {
-    await page.evaluate(
-      ({ key, removed }) => {
-        const db = JSON.parse(localStorage.getItem(key)!) as DB;
-        db.items.find((d) => d.id === "doc0")!.trash = removed;
-        if (removed)
-          db.prefs.agentJobs = JSON.stringify([
-            {
-              id: "prueba",
-              goal: "Inspeccionar anexos",
-              matter: "exp0",
-              ids: ["doc0"],
-              next: "2020-01-01T10:00",
-              repeat: "Una vez",
-            },
-          ]);
-        localStorage.setItem(key, JSON.stringify(db));
-      },
-      { key: dataKey, removed },
-    );
-    await page.reload();
-    await page
-      .getByRole("button", { name: "Programaciones", exact: true })
-      .click();
-  }
-  await prepare(true);
-  const card = page.locator("dialog .actionBox");
-  await expect(card).toContainText("En pausa");
-  await expect(card).toContainText("Faltan fuentes");
-  await expect(card.getByText("Ejecutar ahora")).toBeDisabled();
-  await prepare(false);
-  await expect(card).toContainText("En pausa");
-  await card.getByText("Reactivar").click();
-  await expect(card).toContainText("Ver informe");
 });

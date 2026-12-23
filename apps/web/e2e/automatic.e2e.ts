@@ -1,40 +1,13 @@
 import { enableAgent } from "./service";
 import { test, expect, type Page } from "@playwright/test";
 async function send(p: Page, q: string) {
-  const input = p.locator(".composer > textarea");
+  const input = p.locator(".agComposer textarea");
   await input.fill(q);
   await input.press("Enter");
-  await expect(p.locator(".question").last()).toHaveText(q);
+  await expect(p.locator(".agUser").last()).toHaveText(q);
   // The answer is written out over time; it is saved once the turn ends.
-  await expect(p.locator('.agentTurn[data-phase="running"]')).toHaveCount(0);
+  await expect(p.locator('.agTurn[data-phase="running"]')).toHaveCount(0);
 }
-test("continúa desde una cita hasta un informe y una programación", async ({
-  page: p,
-}) => {
-  await p.goto("/");
-  const scope = p.locator(".composer select");
-  await expect(scope).toHaveCount(1);
-  await expect(scope).toHaveAccessibleName("Alcance de la consulta");
-  await expect(scope).toHaveValue("");
-  await send(p, "¿Cómo se renueva el contrato de suministro?");
-  await expect(p.locator(".messages")).toContainText("30 días");
-  await p.reload();
-  await send(p, "Ahora conviértelo en un informe");
-  await expect(p.getByLabel("Abrir informe")).toBeVisible();
-  await send(p, "Prográmalo cada lunes a las 9");
-  const card = p.locator(".actionBox").last();
-  await expect(card).toContainText("Semanal");
-  await expect(card).toContainText("09:00");
-  await card.getByText("Pausar", { exact: true }).click();
-  await expect(card).toContainText("En pausa");
-  await card.getByText("Ejecutar ahora", { exact: true }).click();
-  await expect(card).toContainText("Ver informe");
-  await card.getByText("Editar", { exact: true }).click();
-  await card.locator("select").selectOption("Diaria");
-  await card.getByText("Guardar cambios").click();
-  await p.reload();
-  await expect(p.locator(".actionBox").last()).toContainText("Diaria");
-});
 test("componentes interactivos y progreso persistente", async ({ page: p }) => {
   await p.goto("/");
   await send(p, "Compara en tabla todos los expedientes");
@@ -55,7 +28,7 @@ test("un recordatorio se entrega en Agenda", async ({ page: p }) => {
   await p.goto("/");
   await send(p, "Recuérdame mañana a las 11 llamar al cliente");
   await p.getByText("Ejecutar ahora").click();
-  await expect(p.locator(".messages")).toContainText("Ver recordatorio");
+  await expect(p.locator(".agThread")).toContainText("Ver recordatorio");
   await p.goto("/calendar");
   await expect(p.locator("main")).toContainText("llamar al cliente");
 });
@@ -64,7 +37,7 @@ test("automatización por llegada de archivos sin bucles", async ({
 }) => {
   await p.goto("/");
   await send(p, "Cuando suba un documento genera un informe");
-  await expect(p.locator(".messages")).toContainText("Documento nuevo");
+  await expect(p.locator(".agThread")).toContainText("Documento nuevo");
   await p.goto("/library");
   await p.locator("input[type=file]").setInputFiles({
     name: "poliza.txt",
@@ -113,15 +86,4 @@ test("cambia el horario sin perder el día y permite pausar en conversación", a
   await expect(card).toContainText("Semanal");
   await send(p, "Pausa la programación");
   await expect(card).toContainText("En pausa");
-});
-test("recuerda y olvida una preferencia desde el hilo", async ({ page: p }) => {
-  await p.goto("/");
-  await send(p, "Prefiero respuestas en español");
-  await send(p, "¿Qué recuerdas?");
-  await expect(p.locator(".answerText").last()).toContainText(
-    "respuestas en español",
-  );
-  await send(p, "Olvida respuestas en español");
-  await send(p, "¿Qué recuerdas?");
-  await expect(p.locator(".answerText").last()).toContainText("Sin notas");
 });

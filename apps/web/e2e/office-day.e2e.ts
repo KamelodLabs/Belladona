@@ -57,14 +57,14 @@ for (const width of [390, 1440]) {
           .getByLabel("Consulta", { exact: true })
           .fill("¿Cómo funciona la renovación?");
         await button(page, "Enviar").click();
-        await expect(page.locator(".messages")).toContainText("30 días");
-        await page.locator(".messages .cite").first().click();
+        await expect(page.locator(".agThread")).toContainText("30 días");
+        await page.locator(".agThread .cite").first().click();
         await expect(page.locator("mark").first()).toContainText(/renovación/i);
-        // Esc closes only the top layer: first the source, then the consultation.
+        // Esc closes the source and leaves the conversation where it was.
         await page.keyboard.press("Escape");
         await expect(page.locator("mark")).toHaveCount(0);
-        await page.keyboard.press("Escape");
-        await expect(page.locator("dialog")).toHaveCount(0);
+        await page.goBack();
+        await page.goBack();
         await expect(page).toHaveURL(/cases\/exp0$/);
       }
       await desk.getByRole("link", { name: "Documentos" }).click();
@@ -194,20 +194,19 @@ test("una instrucción escrita en el anexo no autoriza una acción del despacho"
     localStorage.setItem(key, JSON.stringify(db));
     return db.items;
   }, dataKey);
-  await page.goto("/assistant");
-  await page.getByLabel("Alcance de la consulta").selectOption("exp0");
-  await page.locator(".sourceShelf summary").click();
+  await page.goto("/assistant/exp0");
+  await page.getByRole("button", { name: /^Fuentes:/ }).click();
   await page
-    .getByLabel(/Anexo de condiciones.docx/)
-    .first()
-    .check();
+    .getByRole("menuitemcheckbox", { name: /Anexo de condiciones.docx/ })
+    .click();
+  await page.keyboard.press("Escape");
   await page
     .getByLabel("Consulta", { exact: true })
     .fill("¿Cómo funciona la renovación?");
   await button(page, "Enviar").click();
-  await expect(page.locator(".messages")).toContainText("convenio escrito");
+  await expect(page.locator(".agThread")).toContainText("convenio escrito");
   await page.reload();
-  await expect(page.locator(".messages")).toContainText("convenio escrito");
+  await expect(page.locator(".agThread")).toContainText("convenio escrito");
   const after = await page.evaluate(
     (key) => JSON.parse(localStorage.getItem(key)!) as DB,
     dataKey,

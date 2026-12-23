@@ -64,18 +64,18 @@ test("cambiar de expediente abre otro hilo sin trasladar el historial", async ({
   const first = "Recuerda que la referencia es Amanecer";
   await prompt.fill(first);
   await prompt.press("Enter");
-  await expect(page.locator(".question")).toHaveText(first);
-  await expect(page.locator('.agentTurn[data-phase="running"]')).toHaveCount(0);
+  await expect(page.locator(".agUser")).toHaveText(first);
+  await expect(page.locator('.agTurn[data-phase="running"]')).toHaveCount(0);
   const path = page.url();
   const second = "¿Qué vence en la sucesión intestamentaria?";
   await prompt.fill(second);
   await prompt.press("Enter");
-  await expect(page.locator(".question").last()).toHaveText(second);
-  await expect(page.locator('.agentTurn[data-phase="running"]')).toHaveCount(0);
+  await expect(page.locator(".agUser").last()).toHaveText(second);
+  await expect(page.locator('.agTurn[data-phase="running"]')).toHaveCount(0);
   await expect(page).not.toHaveURL(path);
-  await expect(page.locator(".messages")).not.toContainText("Amanecer");
+  await expect(page.locator(".agThread")).not.toContainText("Amanecer");
   await page.goto(path);
-  await expect(page.locator(".question")).toHaveText(first);
+  await expect(page.locator(".agUser")).toHaveText(first);
 });
 
 test("una pestaña de otro expediente no se recupera en el editor", async ({
