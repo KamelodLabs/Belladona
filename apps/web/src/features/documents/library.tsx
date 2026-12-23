@@ -331,9 +331,6 @@ export function Library(props: LibraryProps) {
     if (id && !readOnly && e.key === " ") {
       e.preventDefault();
       toggle(id, selected, on.select);
-    } else if (id && !readOnly && e.key === "Delete") {
-      e.preventDefault();
-      on.remove(selected.includes(id) ? selected : [id]);
     } else rove(e);
   };
   const columns = guest ? 7 : narrow ? 4 : 7;
