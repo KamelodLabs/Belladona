@@ -1572,7 +1572,7 @@
   :root .shell.app .agRow .ui-field-box {
     border-color: var(--c-border);
   }
-  :root .shell.app .agConfirm > footer {
+  :root .shell.app .agConfirm:has(.agEffects) > footer {
     margin-block-start: -6px;
   }
   :root .shell.app .agCoverage footer {
