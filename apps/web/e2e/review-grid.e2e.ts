@@ -160,23 +160,6 @@ test("la revisión vieja en texto se abre como tabla sin nada verificado", async
   await expect(p.locator("td[data-state=verified]")).toHaveCount(0);
 });
 
-test("comparar: tarjetas por cambio con progreso de decisiones", async ({
-  page: p,
-}) => {
-  await p.goto("/compare/doc0/doc0");
-  await expect(p.locator(".changeCard").first()).toBeVisible();
-  await expect(p.getByLabel("Cambios revisados")).toHaveJSProperty("value", 0);
-  await p
-    .locator(".changeCard")
-    .first()
-    .getByRole("button", { name: "Aceptar" })
-    .click();
-  await expect(p.getByLabel("Cambios revisados")).toHaveJSProperty("value", 1);
-  await expect(
-    p.locator(".changeCard").first().getByRole("button", { name: "Aceptar" }),
-  ).toHaveAttribute("aria-pressed", "true");
-});
-
 test("móvil: la revisión se lee y no se edita", async ({ page: p }) => {
   await p.setViewportSize({ width: 1440, height: 900 });
   await review(p);

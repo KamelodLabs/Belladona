@@ -30,7 +30,9 @@ const ReviewScreen = dynamic(() =>
 const NewReview = dynamic(() =>
   import("../table-review").then((m) => m.NewReviewScreen),
 );
-const Compare = dynamic(() => import("./compare").then((m) => m.Compare));
+const Compare = dynamic(() =>
+  import("../compare").then((m) => m.CompareScreen),
+);
 function Route() {
   const { page, id, current, tab, sub, path, get, p, query } = useApp();
   const nested = get(tab);

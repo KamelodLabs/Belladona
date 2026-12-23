@@ -3,6 +3,7 @@
  * adds to the canon of the matters; only `import type` so Node can read it.
  */
 import type {
+  RichText,
   Document,
   Entity,
   Matter,
@@ -67,6 +68,108 @@ const outline = (rows: [string, number][]) =>
   rows.map(([label, page]) => ({ label, page }));
 
 type Extra = Partial<Document>;
+/** The convenio as the frames of the editor and the comparison write it. */
+function convenio(countered: boolean): { text: string; json: RichText } {
+  const pick = (ours: string, theirs: string) => (countered ? theirs : ours);
+  const notices =
+    "Las notificaciones se harán en el domicilio señalado en las declaraciones.";
+  const lines: [string, ("h1" | "h2" | "b" | "sub" | "")?][] = [
+    ["PRIMER CONVENIO MODIFICATORIO", "h1"],
+    [
+      "Addendum 2026 al contrato de arrendamiento comercial de Plaza Reforma",
+      "sub",
+    ],
+    [
+      "Que celebran, por una parte, Inmobiliaria Reforma 222, en lo sucesivo «el Arrendador», y por la otra Grupo Altavista, S.A. de C.V., en lo sucesivo «el Arrendatario», al tenor de las siguientes declaraciones y cláusulas.",
+    ],
+    ["DECLARACIONES", "h2"],
+    [
+      "I. Declara el Arrendador que es legítimo propietario del local identificado como L-204 de Plaza Reforma, ubicado en Paseo de la Reforma 222, colonia Juárez, Ciudad de México.",
+    ],
+    [
+      "II. Declaran ambas partes que el 15 de marzo de 2019 celebraron un contrato de arrendamiento sobre dicho local, cuya vigencia vence el 14 de marzo de 2029.",
+    ],
+    ["CLÁUSULAS", "h2"],
+    ["PRIMERA. Objeto.", "b"],
+    [
+      "Las partes convienen en modificar las cláusulas 4.ª, 11.ª, 12.ª y 14.ª del contrato original. Todo lo no modificado por este convenio permanece en sus términos.",
+    ],
+    ["SEGUNDA. Vigencia.", "b"],
+    [
+      "La vigencia del arrendamiento no se modifica: concluye el 14 de marzo de 2029, con plazo forzoso hasta el 31 de diciembre de 2027.",
+    ],
+    ["\f"],
+    ["TERCERA. Renta.", "b"],
+    [
+      `El Arrendatario pagará una renta mensual de ${pick("$185,000.00", "$196,100.00")} más el impuesto al valor agregado, dentro de los primeros cinco días de cada mes.` +
+        pick(
+          "",
+          " La renta se actualizará cada doce meses conforme al Índice Nacional de Precios al Consumidor.",
+        ),
+    ],
+    ["CUARTA. Depósito en garantía y fianza.", "b"],
+    [
+      `El Arrendatario entregará como depósito en garantía el equivalente a ${pick("un mes", "dos meses")} de renta.` +
+        pick(
+          "",
+          " La póliza de fianza deberá renovarse para cubrir las obligaciones hasta el 14 de junio de 2029.",
+        ),
+    ],
+    ["QUINTA. Terminación anticipada.", "b"],
+    [
+      `El Arrendatario podrá dar por terminado el contrato mediante aviso por escrito entregado con ${pick("sesenta", "noventa")} días naturales de anticipación.`,
+    ],
+    ["SEXTA. Pena convencional.", "b"],
+    [
+      `En caso de terminación sin el aviso previsto, el Arrendatario pagará ${pick("sin necesidad de declaración judicial ", "")}una pena equivalente a ${pick("tres", "dos")} meses de renta vigente.` +
+        pick(" " + notices, ""),
+    ],
+    ["SÉPTIMA. Jurisdicción.", "b"],
+    [
+      "Las partes se someten a los tribunales competentes de la Ciudad de México y renuncian a cualquier otro fuero." +
+        pick("", " " + notices),
+    ],
+    ["\f"],
+    ["FIRMAS", "h2"],
+    ["El Arrendador · El Arrendatario" + pick("", " · Dos testigos")],
+  ];
+  return {
+    text: lines.map(([line]) => line).join("\n"),
+    json: {
+      type: "doc",
+      content: lines.map(([line, as], i): RichText => {
+        // What the counterparty only reformatted.
+        const restyled = countered && [7, 9, 12, 20, 23].includes(i);
+        const text = {
+          type: "text",
+          text: line,
+          ...(as === "b" &&
+            (countered || i !== 7) && {
+              marks: [{ type: "bold" }],
+            }),
+        };
+        if (line === "\f") return { type: "pageBreak" };
+        if (as === "h1" || as === "h2")
+          return {
+            type: "heading",
+            attrs: {
+              level: as === "h1" ? 1 : 2,
+              textAlign: restyled ? "left" : "center",
+            },
+            content: [text],
+          };
+        return {
+          type: "paragraph",
+          ...((as === "sub" || restyled) && {
+            attrs: { textAlign: as === "sub" ? "center" : "justify" },
+          }),
+          content: [text],
+        };
+      }),
+    },
+  };
+}
+
 const plazaDocs: Record<string, Extra> = {
   contrato: {
     docType: "Contrato",
@@ -145,10 +248,26 @@ const plazaDocs: Record<string, Extra> = {
       },
       {
         name: "v3",
-        text: "",
         author: MS,
         origin: "Enviada al cliente",
         at: at("2027-01-08", "17:05"),
+        ...convenio(false),
+      },
+    ],
+    ...convenio(true),
+    pageCount: 4,
+    briefing: [
+      {
+        text: "La renta sube 6 % y se actualizará cada año con el INPC.",
+        clause: "Cl. 3",
+      },
+      {
+        text: "El depósito pasa de uno a dos meses y la fianza debe renovarse hasta 2029.",
+        clause: "Cl. 4",
+      },
+      {
+        text: "El preaviso para terminar pasa de 60 a 90 días: menos flexibilidad para el cliente.",
+        clause: "Cl. 5",
       },
     ],
     pending: 11,

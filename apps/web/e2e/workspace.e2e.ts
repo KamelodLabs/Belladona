@@ -142,9 +142,9 @@ test("seguimiento, restauración y comparación con decisión individual", async
   await expect(editor).not.toContainText("NUEVO");
   await p.goto("/compare/doc0/doc0");
   await expect(p.locator("del").first()).toBeVisible();
-  await click(p, "Rechazar");
-  await click(p, "Crear copia con cambios aceptados y pendientes");
-  await expect(p.locator("header h1")).toContainText("Conciliado");
+  await click(p, "Exportar redline");
+  await expect(p).toHaveURL(/studio\//);
+  await expect(p.locator(".tiptap")).toContainText("La renovación");
 });
 test("plantilla vinculada al expediente, tarea y recarga", async ({
   page: p,

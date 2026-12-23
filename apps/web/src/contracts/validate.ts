@@ -58,6 +58,8 @@ const is = {
     listOf(v, (x) =>
       conforms(x, { label: "string", value: "string", proposed: "boolean?" }),
     ),
+  briefing: (v: unknown) =>
+    listOf(v, (x) => conforms(x, { clause: "string", text: "string" })),
   redline: (v: unknown) =>
     listOf(v, (x) => {
       const clause = x as { parts?: unknown };
@@ -179,6 +181,7 @@ const entities = {
     excerpt: "excerpt?",
     facts: "facts?",
     redline: "redline?",
+    briefing: "briefing?",
     pending: "number?",
     deleted: "stamp?",
     purged: "boolean?",

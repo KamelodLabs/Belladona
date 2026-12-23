@@ -36,13 +36,13 @@ test("las hojas de documento quedan claras en modo oscuro", () => {
     "studio",
     "page-views",
     "reader",
-    "compare",
+    "../compare/screen",
     "version-history",
   ]) {
     const source = readFileSync(resolve(__dirname, file + ".tsx"), "utf8");
     const sheets = [
       ...source.matchAll(
-        /<(?:div|article)[^<>]*?className="(?:[^"]* )?(?:sheet|readerPaper|pageTrack)(?: [^"]*)?"[^<>]*?>/g,
+        /<(?:div|article)[^<>]*?className="(?:[^"]* )?(?:sheet|readerPaper|pageTrack|cmp-sheet)(?: [^"]*)?"[^<>]*?>/g,
       ),
     ];
     expect(sheets.length, file).toBeGreaterThan(0);

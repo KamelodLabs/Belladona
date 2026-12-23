@@ -258,6 +258,8 @@ export type Document = Base<"doc"> & {
   detail?: string;
   /** Data read from the document; a proposal waits for a person. */
   facts?: { label: string; value: string; proposed?: boolean }[];
+  /** What the agent says matters in the current version; written by the server. */
+  briefing?: { clause: string; text: string }[];
   /** Read-only view of pending tracked changes. */
   redline?: Redline[];
   pending?: number;
