@@ -73,7 +73,8 @@ export function TrashTable({
                       {row.canPurge && (
                         <Button
                           size="compact"
-                          variant="destroy"
+                          variant="ghost"
+                          className="dc-delete"
                           onClick={() => onPurge(row)}
                         >
                           Eliminar

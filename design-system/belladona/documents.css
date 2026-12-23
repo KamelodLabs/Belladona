@@ -1096,7 +1096,7 @@
   max-inline-size: 640px;
   box-sizing: border-box;
   margin-inline: auto;
-  padding: 39px 55px;
+  padding: 39px 54px 39px 55px;
   font-size: 1rem;
   line-height: 26px;
 }
@@ -1111,7 +1111,7 @@
 }
 
 :root .dc-scroll .dc-sheet p {
-  margin: 0 0 18px;
+  margin: 0 0 16px;
 }
 
 :root .dc-sheet mark {
@@ -1420,7 +1420,7 @@
 }
 
 :root .dc-phone h2 {
-  margin: 14px 0 2px;
+  margin: 14px 0 6px;
   color: var(--c-ink-2);
   font-size: var(--fs-12);
   font-weight: 600;
@@ -1539,7 +1539,8 @@
 }
 
 :root .dc-dock .ui-btn {
-  flex: 1;
+  flex: 1 1 0;
+  min-inline-size: 0;
   min-block-size: 44px;
 }
 
@@ -1558,4 +1559,8 @@
 
 :root .dc-preview > footer {
   flex-wrap: wrap;
+}
+
+:root .dc-trashed .dc-delete {
+  color: var(--c-issue);
 }
