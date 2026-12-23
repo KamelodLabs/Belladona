@@ -180,3 +180,12 @@ test("un fallo al cargar se distingue de un fallo al guardar y se reintenta", as
   expect(state.error).toBe("");
   expect(state.db.items.map((d) => d.id)).toEqual([share.id]);
 });
+
+test("tagging keeps the date the document was modified", async () => {
+  const { share, store, state } = await workspace();
+  vi.setSystemTime(share.at + 60_000);
+  store.update(share.id, { tags: ["Audiencia"] }, "", true, true);
+  await settle();
+  const saved = state().db.items.find((d) => d.id === share.id)!;
+  expect(saved).toMatchObject({ tags: ["Audiencia"], at: share.at });
+});

@@ -278,18 +278,20 @@ export function acceptsDelivery(share: Item) {
 export function save(item: Item, event = "", silent = false) {
   return saveTogether([{ item, event }], silent);
 }
-type Change = { item: Item; event: string };
+type Change = { item: Item; event: string; keepDate?: boolean };
 function mutations(changes: Change[], timestamp: number): Mutation[] {
   const { db, path } = state!;
   const seen = new Map<string, number>();
-  return changes.flatMap(({ item, event }) => {
+  return changes.flatMap(({ item, event, keepDate }) => {
     // Each put names the version it replaces, so a stale cache is refused.
     const expectedAt =
       seen.get(item.id) ?? db.items.find((d) => d.id === item.id)?.at;
-    seen.set(item.id, timestamp);
+    // Metadata such as a tag is not a new version: the date stays.
+    const date = keepDate ? item.at : timestamp;
+    seen.set(item.id, date);
     const put: Mutation = {
       op: "put",
-      entity: { ...item, at: timestamp },
+      entity: { ...item, at: date },
       expectedAt,
     };
     return event
@@ -351,6 +353,8 @@ export function isCurrent(item: Item) {
     !state?.error && !repository.stale() && !!state?.db.items.includes(item)
   );
 }
+/** The record as it is now, for work that outlives the screen that began it. */
+export const find = (id: string) => state?.db.items.find((d) => d.id === id);
 export function canRestore(doc: Item) {
   return doc.tag !== "Seguimiento" && canWriteDocument(doc);
 }
@@ -369,10 +373,15 @@ export function update(
   fields: Partial<Item>,
   event = "",
   silent = false,
+  keepDate = false,
 ) {
   const d = state!.db.items.find((i) => i.id === id);
   // The one generic patch: callers pass fields of the kind they are editing.
-  if (d) save({ ...d, ...fields } as Item, event, silent);
+  if (d)
+    saveTogether(
+      [{ item: { ...d, ...fields } as Item, event, keepDate }],
+      silent,
+    );
 }
 export const routes: Partial<Record<Kind, string>> = {
   case: "cases",
