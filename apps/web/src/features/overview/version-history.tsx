@@ -1,3 +1,4 @@
+import { stamp } from "../editor/tracked";
 import { liveText } from "../editor/tracked";
 import { defaultPaper } from "./paper";
 import { mapNote } from "./comment-anchors";
@@ -17,8 +18,8 @@ function VersionInfo({ version: v }: { version: Version }) {
   return (
     <small>
       {v.author || "Autor no registrado"} ·{" "}
-      <time dateTime={new Date(v.at).toISOString()}>
-        {new Date(v.at).toLocaleString("es-MX", {
+      <time dateTime={stamp(v.at).toISOString()}>
+        {stamp(v.at).toLocaleString("es-MX", {
           dateStyle: "medium",
           timeStyle: "short",
         })}

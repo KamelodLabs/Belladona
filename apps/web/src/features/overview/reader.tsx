@@ -1,3 +1,4 @@
+import { byline, stamp } from "../editor/tracked";
 import { paragraphStyle, textStyle } from "./typography";
 import { useState, useEffect, useRef, Fragment, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/core";
@@ -152,8 +153,8 @@ export function rich(node: JSONContent): ReactNode {
       case "insertion":
       case "deletion": {
         const Tag = mark.type === "insertion" ? "ins" : "del";
-        const by = String(mark.attrs?.author ?? "");
-        const when = new Date(Number(mark.attrs?.at) || 0);
+        const by = byline(mark.attrs?.author);
+        const when = stamp(mark.attrs?.at);
         body = (
           <Tag
             data-author={by}

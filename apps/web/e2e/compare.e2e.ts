@@ -66,3 +66,34 @@ test("un redline no pasa por texto vigente hasta resolver sus cambios", async ({
   await expect(editor.locator("del, ins")).toHaveCount(0);
   await expect(editor).toContainText("30 días");
 });
+
+test("copiar no lleva texto tachado y rechazar devuelve el original", async ({
+  page,
+}) => {
+  await page.goto("/compare/doc0/doc0");
+  await page.getByRole("button", { name: "Exportar redline" }).click();
+  const editor = page.locator(".sheet .tiptap");
+  await expect(editor.locator("del").first()).toContainText("60");
+  await editor.press("Control+a");
+  const copied = await page.evaluate(() => {
+    const data = new DataTransfer();
+    document.querySelector(".sheet .tiptap")!.dispatchEvent(
+      new ClipboardEvent("copy", {
+        clipboardData: data,
+        bubbles: true,
+        cancelable: true,
+      }),
+    );
+    return data.getData("text/html") + data.getData("text/plain");
+  });
+  expect(copied).toContain("30 días");
+  expect(copied).not.toMatch(/60 días|<del|<ins|data-author/);
+  await editor.press("Control+End");
+  await page.keyboard.type(" SIN MARCA");
+  await page.getByRole("button", { name: "Panel del documento" }).click();
+  await page.getByRole("tab", { name: /^Comentarios/ }).click();
+  await page.getByRole("button", { name: "Rechazar todos" }).click();
+  await expect(editor).toContainText("60 días");
+  await expect(editor).not.toContainText("SIN MARCA");
+  await expect(editor.locator("del, ins")).toHaveCount(0);
+});

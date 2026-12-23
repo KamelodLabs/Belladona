@@ -49,7 +49,7 @@ import { snapshot, row, type EntityOf } from "./model";
 import { plain, documentJson } from "./files";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
-import { liveText, resolve, tracks } from "../editor/tracked";
+import { decide, liveText, resolve, tracks } from "../editor/tracked";
 import { Toolbar, Format, EditorMenu } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
 import { useDrafting } from "./drafting";
@@ -322,18 +322,19 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   }
   const marked = !!ed && tracks(ed.getJSON());
   function endTracking(accepted: boolean) {
-    if (!ed?.isEditable || !(marked || baseline)) return;
-    // Marked changes are resolved in place; the older way restores the start.
-    if (marked)
-      ed.commands.setContent(
-        resolve(ed.getJSON(), accepted ? "accept" : "reject"),
-      );
-    else if (!accepted)
-      ed.commands.setContent(baseline!.json || plain(baseline!.text));
+    if (!ed?.isEditable) return;
+    const result = decide(
+      ed.getJSON(),
+      baseline && (baseline.json || plain(baseline.text)),
+      historyMode,
+      accepted ? "accept" : "reject",
+    );
+    if (!result) return toast("No hay un original que restaurar.");
+    ed.commands.setContent(result.json);
     update(
       d.id,
       {
-        tag: "",
+        ...(result.finished && { tag: "" }),
         versions: [
           ...(d.versions || []),
           snapshot(
@@ -343,9 +344,9 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           ),
         ],
       },
-      accepted ? "Cambios aceptados" : "Original restaurado",
+      result.event,
     );
-    track(false);
+    if (result.finished) track(false);
   }
   const version = (label?: string) =>
     historyMode

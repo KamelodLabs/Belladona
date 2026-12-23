@@ -1,21 +1,30 @@
 import { Mark, getText, getTextSerializersFromSchema } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
-import type { Fragment, Schema } from "@tiptap/pm/model";
+import { Fragment, Slice, type Node, type Schema } from "@tiptap/pm/model";
 import type { RichText } from "../../contracts";
+
+/** A stored time as a date; a value no date can hold reads as zero. */
+export function stamp(at: unknown) {
+  const t = Number(at);
+  return new Date(Number.isFinite(t) && Math.abs(t) <= 8.64e15 ? t : 0);
+}
+/** A stored author as a bounded plain string. */
+export const byline = (author: unknown) =>
+  typeof author === "string" ? author.slice(0, 80) : "";
 
 // Attributes are data about a change, never markup of their own.
 const author = {
   default: "",
-  parseHTML: (e: HTMLElement) => (e.dataset.author ?? "").slice(0, 80),
+  parseHTML: (e: HTMLElement) => byline(e.dataset.author),
   renderHTML: (a: Record<string, unknown>) => ({
-    "data-author": String(a.author ?? ""),
+    "data-author": byline(a.author),
   }),
 };
 const at = {
   default: 0,
-  parseHTML: (e: HTMLElement) => Number(e.dataset.at) || 0,
+  parseHTML: (e: HTMLElement) => stamp(e.dataset.at).getTime(),
   renderHTML: (a: Record<string, unknown>) => ({
-    "data-at": String(a.at ?? 0),
+    "data-at": String(stamp(a.at).getTime()),
   }),
 };
 const tracked = (name: "insertion" | "deletion", tag: "ins" | "del") =>
@@ -27,12 +36,30 @@ const tracked = (name: "insertion" | "deletion", tag: "ins" | "del") =>
     renderHTML: ({ HTMLAttributes }) => [tag, HTMLAttributes, 0],
   });
 
+/** A fragment without struck text or the record of who changed what. */
+function clean(content: Fragment): Fragment {
+  const out: Node[] = [];
+  content.forEach((node) => {
+    if (node.marks.some((m) => m.type.name === "deletion")) return;
+    const marks = node.marks.filter((m) => m.type.name !== "insertion");
+    out.push(
+      node.isText
+        ? node.mark(marks)
+        : node.copy(clean(node.content)).mark(marks),
+    );
+  });
+  return Fragment.fromArray(out);
+}
+
 /** Tracked changes are real `<ins>` and `<del>` with their author and time. */
 export const Insertion = tracked("insertion", "ins");
 export const Deletion = tracked("deletion", "del").extend({
   addProseMirrorPlugins: () => [
     new Plugin({
       props: {
+        // Copy, cut and drag all pass here before any flavour is written.
+        transformCopied: (slice) =>
+          new Slice(clean(slice.content), slice.openStart, slice.openEnd),
         clipboardTextSerializer: (slice) => clipText(slice.content),
       },
     }),
@@ -86,4 +113,37 @@ export function clipText(content: Fragment) {
       text += node.text;
   });
   return text;
+}
+
+/**
+ * What accepting or rejecting everything leaves. With tracking on, rejecting
+ * goes back to the baseline: not every edit made meanwhile carries a mark.
+ * `finished` says whether the tracking tag may be cleared.
+ */
+export function decide(
+  current: RichText,
+  baseline: RichText | undefined,
+  tracking: boolean,
+  decision: "accept" | "reject",
+) {
+  const marked = tracks(current);
+  if (!marked && !baseline) return;
+  if (decision === "accept")
+    return {
+      json: marked ? resolve(current, "accept") : current,
+      event: "Cambios aceptados",
+      finished: true,
+    };
+  if (tracking && baseline)
+    return {
+      json: tracks(baseline) ? resolve(baseline, "reject") : baseline,
+      event: "Original restaurado",
+      finished: true,
+    };
+  if (!marked) return;
+  return {
+    json: resolve(current, "reject"),
+    event: "Cambios rechazados",
+    finished: !tracking,
+  };
 }

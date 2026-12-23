@@ -729,6 +729,17 @@ export function CompareScreen() {
           json,
           text: b.text,
           tag: "Seguimiento",
+          // Rejecting everything goes back to the older text.
+          versions: [
+            {
+              name: right.name,
+              text: a.text,
+              json: a.json,
+              author: p.name,
+              label: "Inicio del seguimiento",
+              at: a.at,
+            },
+          ],
         });
         save(copy, "Redline creado");
         visit(copy);

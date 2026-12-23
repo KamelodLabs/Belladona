@@ -1,3 +1,4 @@
+import { stamp } from "../editor/tracked";
 import type { Transaction } from "@tiptap/pm/state";
 import { useState, useLayoutEffect, useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/react";
@@ -17,8 +18,8 @@ function Message({ entry }: { entry: Reply }) {
       <div className="between">
         <b>{entry.author || "Autor no registrado"}</b>
         {entry.at && (
-          <time dateTime={new Date(entry.at).toISOString()}>
-            {new Date(entry.at).toLocaleString("es-MX", {
+          <time dateTime={stamp(entry.at).toISOString()}>
+            {stamp(entry.at).toLocaleString("es-MX", {
               month: "short",
               day: "numeric",
               hour: "2-digit",

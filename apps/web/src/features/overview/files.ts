@@ -1,3 +1,4 @@
+import { byline, stamp } from "../editor/tracked";
 import { paragraphStyle, textStyle } from "./typography";
 import { withClauseHeadings } from "./clauses";
 import { dimensions, outputPaper } from "./paper";
@@ -61,11 +62,8 @@ function trackedRun(n: JSONContent, run: string, next: () => number) {
   );
   if (!mark) return run;
   const tag = mark.type === "insertion" ? "w:ins" : "w:del";
-  const author = xml(String(mark.attrs?.author ?? "")).replaceAll(
-    '"',
-    "&quot;",
-  );
-  const date = new Date(Number(mark.attrs?.at) || 0).toISOString();
+  const author = xml(byline(mark.attrs?.author)).replaceAll('"', "&quot;");
+  const date = stamp(mark.attrs?.at).toISOString();
   if (tag === "w:del")
     run = run.replace("<w:t ", "<w:delText ").replace("</w:t>", "</w:delText>");
   return `<${tag} w:id="${next()}" w:author="${author}" w:date="${date}">${run}</${tag}>`;
