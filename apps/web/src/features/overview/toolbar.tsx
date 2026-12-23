@@ -1,5 +1,4 @@
 import { documentUrl } from "./extensions";
-import type { Section } from "./ribbon";
 import {
   StyleGallery,
   FontProperties,
@@ -181,9 +180,7 @@ export function Format({ ed }: { ed: Editor }) {
 export function Toolbar({
   ed,
   insertField,
-  section,
 }: {
-  section?: Section;
   ed: Editor;
   insertField: () => void;
 }) {
@@ -431,79 +428,6 @@ export function Toolbar({
     </>
   );
 
-  if (section === "Tabla")
-    return (
-      <div className="ribbonActions">
-        <TableActions ed={ed} />
-      </div>
-    );
-  if (section === "Insertar")
-    return (
-      <>
-        <div className="ribbonActions">
-          {field}
-          {!inTable && (
-            <EditorMenu
-              title="Tabla"
-              icon={
-                <>
-                  <Table2 />
-                  Tabla
-                  <ChevronDown />
-                </>
-              }
-            >
-              <TableSize
-                ed={ed}
-                back={() =>
-                  document
-                    .querySelector<HTMLElement>(
-                      ".ribbonPanel .editorMenu:popover-open",
-                    )
-                    ?.hidePopover()
-                }
-              />
-            </EditorMenu>
-          )}
-          {content}
-        </div>
-        <div className="ribbonActions">
-          <EditorMenu title="Referencias jurídicas">
-            <div className="insertTools">{references}</div>
-          </EditorMenu>
-          {extras}
-        </div>
-      </>
-    );
-  if (section === "Inicio")
-    return (
-      <>
-        <div className="ribbonGroup">
-          <FontProperties ed={ed} selected={selected} />
-          <div className="flex">
-            {textActions}
-            <EditorMenu
-              title="Más herramientas de texto"
-              icon={<ChevronDown />}
-            >
-              <div className="textTools">
-                <div className="flex">{effects}</div>
-                <div className="flex">{advanced}</div>
-              </div>
-            </EditorMenu>
-          </div>
-        </div>
-        <div className="ribbonGroup">
-          <ParagraphProperties ed={ed} selected={selected} />
-          <div className="flex">{alignment}</div>
-        </div>
-        <StyleGallery ed={ed} selected={selected} />
-        <div className="ribbonGroup">
-          <div className="flex">{historyTools}</div>
-          {search}
-        </div>
-      </>
-    );
   return (
     <div
       className="toolbar"

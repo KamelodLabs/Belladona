@@ -1,3 +1,4 @@
+import { openTools } from "./studio";
 import { enableAgent } from "./service";
 import { expect, test } from "@playwright/test";
 
@@ -76,6 +77,7 @@ test("una instrucción no compatible conserva el texto; no se reemplazan variabl
   );
   await expect(prompt).toHaveValue("Inventa hechos");
   await prompt.press("Escape");
+  await openTools(page);
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.locator(".tiptap").press("Enter");

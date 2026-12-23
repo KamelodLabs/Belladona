@@ -27,14 +27,14 @@ test("la cabecera ocupa una sola fila y la entrega vive en el panel", async ({
   await menu.getByText("Imprimir / PDF").click();
   await expect(page.locator("body")).toHaveAttribute("data-print", "requested");
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".inspector")).toBeHidden();
+  await expect(page.locator(".ed-panel")).toBeHidden();
   await expect(outline(page)).toBeHidden();
 });
 test("el explorador importa originales en el asunto y consulta sin cambiar de documento", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
-  const explorer = await openPanel(page, "Fuentes");
+  const explorer = await openPanel(page, "Fuentes del expediente");
   const name =
     "Convenio de colaboración para la prestación de servicios jurídicos.txt";
   await explorer.locator("input[type=file]").setInputFiles({
@@ -54,11 +54,11 @@ test("el explorador importa originales en el asunto y consulta sin cambiar de do
       path: ".cache/legal-explorer.png",
     });
   await reference.click();
-  await expect(page.locator(".inspector")).toContainText("Texto de referencia");
+  await expect(page.locator(".ed-panel")).toContainText("Texto de referencia");
   await expect(page.getByLabel("Documento fuente")).toHaveCount(0);
   await expect(page).toHaveURL(/studio\/doc0$/);
   await page.getByLabel("Cerrar panel").click();
-  await openPanel(page, "Fuentes");
+  await openPanel(page, "Fuentes del expediente");
   await page.getByRole("button", { name: "Abrir documento: " + name }).click();
   await openPanel(page, "Entrega");
   const original = page.waitForEvent("download");
@@ -148,7 +148,7 @@ test("el PDF A4 deja margen para imprimir sin controles ni doble sangría", asyn
 }) => {
   await page.goto("/studio/doc0");
   await page.locator(".sheet .tiptap h1").waitFor();
-  await openPanel(page, "Fuentes");
+  await openPanel(page, "Fuentes del expediente");
   const data = await page.pdf({
     format: "A4",
     path:

@@ -16,11 +16,11 @@ for (const width of [1440, 390]) {
       const editor = page.locator(".sheet .tiptap");
       await expect(editor.locator("h1")).toHaveText("Contrato de suministro");
       await editor.getByText(/La renovación será automática/).click();
-      await openPanel(page, "Fuentes");
+      await openPanel(page, "Fuentes del expediente");
       await page
         .getByRole("button", { name: "Anexo de condiciones.docx", exact: true })
         .click();
-      await expect(page.locator(".inspector")).toContainText(
+      await expect(page.locator(".ed-panel")).toContainText(
         "Renovación por convenio escrito.",
       );
       await click("Cerrar panel");

@@ -1,0 +1,653 @@
+/* The document editor: bar, clause outline, format bar, sheet and panel. */
+/* It takes the whole window, like the comparison. */
+:root .shell:has(.ed) {
+  display: block;
+  padding: 0;
+}
+
+:root .shell:has(.ed) > :is(aside, nav),
+:root .shell:has(.ed) > main > :not(.ed) {
+  display: none;
+}
+
+:root .shell:has(.ed) > main {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+:root .ed {
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+  overflow: clip;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  font: 13px/16px var(--font-ui);
+}
+
+:root .ed :is(.ed-bar, .ed-outline, .ed-panel-head) :is(h1, h2, ol) {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-ui);
+  letter-spacing: normal;
+  list-style: none;
+}
+
+/* Bar */
+:root .ed header.ed-bar {
+  position: static;
+  display: flex;
+  flex: none;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 0;
+  block-size: 52px;
+  margin: 0;
+  padding: 0 16px;
+  border-block-end: 1px solid var(--c-hairline);
+  background: var(--c-surface);
+}
+
+:root .ed-bar > .ui-icon-btn:first-child {
+  margin-inline-end: -2px;
+}
+
+:root .ed-crumb a {
+  color: var(--c-ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+:root .ed-sep {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-3);
+}
+
+:root .ed .ed-bar h1 {
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ed-version {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  block-size: 23px;
+  padding: 0 8px;
+  border: 1px solid var(--c-border);
+  border-radius: 6px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: 500 12px/15px var(--font-ui);
+}
+
+:root .ed-version svg,
+:root .ed-saved svg,
+:root .ed-format svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .ed-saved {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  margin-inline-start: 4px;
+  color: var(--c-ink-2);
+  font-size: 12px;
+}
+
+:root .ed-saved[data-state="failed"] {
+  color: var(--c-issue);
+}
+
+:root .ed-modes {
+  display: flex;
+  flex: none;
+  padding: 2px;
+  border: 1px solid var(--c-hairline);
+  border-radius: 9px;
+  background: var(--c-sunken);
+}
+
+:root .ed-modes button {
+  block-size: 26px;
+  padding: 0 14px;
+  border: 1px solid transparent;
+  border-radius: 7px;
+  background: none;
+  color: var(--c-ink-2);
+  font: 500 13px/16px var(--font-ui);
+}
+
+:root .ed-modes button[aria-pressed="true"] {
+  border-color: var(--c-hairline);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-segment);
+}
+
+:root .ed-space {
+  flex: 1;
+}
+
+:root .ed-bar .ed-panel-toggle[aria-pressed="true"],
+:root .ed[data-reading="true"] .ed-panel-toggle {
+  display: none;
+}
+
+/* Body */
+:root .ed-body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-block-size: 0;
+}
+
+:root .ed-body .ed-side {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  inline-size: 220px;
+  min-block-size: 0;
+  border-inline-end: 1px solid var(--c-hairline);
+  background: var(--c-sidebar);
+}
+
+:root .ed-outline {
+  overflow-y: auto;
+  padding: 12px 8px;
+}
+
+:root .ed-outline-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 4px 0 8px;
+  block-size: 28px;
+  margin-block-end: 6px;
+}
+
+:root .ed .ed-outline h2 {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+:root .ed-outline p {
+  padding: 0 8px;
+  color: var(--c-ink-2);
+}
+
+:root .ed .ed-outline li {
+  margin: 0 0 2px;
+}
+
+:root .ed-outline .mapList button {
+  display: flex;
+  align-items: center;
+  inline-size: 100%;
+  min-block-size: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  color: var(--c-ink-2);
+  font: 500 13px/16px var(--font-ui);
+  text-align: start;
+}
+
+:root .ed-outline .mapList button span {
+  flex: none;
+  inline-size: 20px;
+  color: var(--c-ink-3);
+  font-weight: 400;
+}
+
+:root .ed-outline .mapList button[aria-current] {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+:root .ed-main {
+  position: relative;
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+:root .ed-show-outline {
+  position: absolute;
+  inset-block-start: 10px;
+  inset-inline-start: 10px;
+  z-index: 3;
+}
+
+/* Format bar */
+:root .ed-format {
+  position: absolute;
+  inset-block-start: 8px;
+  inset-inline-start: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 36px;
+  padding: 0 7px;
+  border: 1px solid var(--c-hairline);
+  border-radius: 10px;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-composer);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+:root .ed-format button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-ink);
+  font: 500 13px/16px var(--font-ui);
+}
+
+:root .ed-format :is(.ed-style, .ed-field) {
+  block-size: 28px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+}
+
+:root .ed-format .ed-style {
+  gap: 10px;
+}
+
+:root .ed-format .ui-icon-btn[aria-pressed="true"] {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+
+:root .ed-rule {
+  inline-size: 1px;
+  block-size: 20px;
+  margin: 0 3px;
+  background: var(--c-hairline);
+}
+
+/* Sheet */
+:root .ed .canvas {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 57px 16px 0;
+}
+
+:root .ed[data-reading="true"] .canvas {
+  padding-block-start: 24px;
+}
+
+:root .ed .sheet {
+  inline-size: min(680px, 100%);
+  min-block-size: 100%;
+  margin: 0 auto;
+  padding: 56px 64px;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-segment);
+  color: var(--c-ink);
+}
+
+:root .ed[data-reading="true"] .sheet {
+  inline-size: min(736px, 100%);
+  padding-inline: 72px;
+}
+
+:root .ed .sheet .tiptap {
+  outline: none;
+  font: 16px/26px var(--font-doc);
+  font-kerning: normal;
+  letter-spacing: normal;
+  text-rendering: geometricPrecision;
+}
+
+:root .ed .sheet .tiptap :is(p, li) {
+  margin: 0 0 14px;
+  font-size: inherit;
+  line-height: inherit;
+}
+
+:root .ed .sheet .tiptap :is(h1, h2, h3) {
+  margin: 0 0 14px;
+  font-family: var(--font-doc);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 26px;
+  letter-spacing: normal;
+}
+
+:root .ed .sheet .tiptap h2[style*="center"] {
+  font-size: 15px;
+  letter-spacing: 0.06em;
+}
+
+:root .ed .sheet .tiptap h1 {
+  font-size: 20px;
+}
+
+:root .ed .sheet .tiptap h3 {
+  color: var(--c-ink-2);
+  font-weight: 400;
+}
+
+:root .ed .sheet .tiptap :is(h1, h2, h3) strong {
+  font-weight: inherit;
+}
+
+:root .ed .sheet .tiptap > p[style*="center"] {
+  color: var(--c-ink-2);
+}
+
+/* A page break is kept in the text; on screen the sheet runs on. */
+:root .ed .sheet .tiptap hr[data-page] {
+  block-size: 0;
+  margin: 0;
+  border: 0;
+  overflow: hidden;
+}
+
+:root .ed .sheet del {
+  color: var(--c-ink-3);
+}
+
+:root .ed .sheet ins {
+  color: var(--c-accent);
+  text-underline-offset: 3px;
+}
+
+/* Panel */
+:root .ed-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  inline-size: 380px;
+  min-block-size: 0;
+  border-inline-start: 1px solid var(--c-hairline);
+  background: var(--c-surface);
+}
+
+:root .ed-panel[hidden] {
+  display: none;
+}
+
+:root .ed-panel-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  block-size: 44px;
+  padding: 0 16px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .ed .ed-panel-head h2 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+:root .ed-tabs {
+  display: flex;
+  gap: 20px;
+  block-size: 100%;
+}
+
+:root .ed-tabs [role="tab"] {
+  padding: 8px 0 0;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  background: none;
+  color: var(--c-ink-2);
+  font: 500 13px/16px var(--font-ui);
+}
+
+:root .ed-tabs [role="tab"][aria-selected="true"] {
+  border-color: var(--c-accent);
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+:root .ed-close-tabs {
+  display: none;
+}
+
+:root .ed-view {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding: 16px;
+}
+
+:root .ed-view[hidden],
+:root .ed-agent[hidden] {
+  display: none;
+}
+
+:root .ed-agent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+}
+
+:root .ed-agent .studioAgent {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  inline-size: 100%;
+  margin: 0;
+  padding: 0 12px 12px;
+}
+
+:root .ed-shortcuts div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 6px;
+}
+
+:root .ed-shortcuts dd {
+  margin: 0;
+}
+
+/* Export */
+:root .ed-export {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  font: 13px/18px var(--font-ui);
+}
+
+:root .ed-export :is(p, fieldset) {
+  margin: 0;
+}
+
+:root .ed-export fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0;
+  border: 0;
+}
+
+:root .ed-export legend {
+  margin-block-end: 8px;
+  font-weight: 600;
+}
+
+:root .ed-warning {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border-radius: 8px;
+  background: var(--c-review-bg);
+}
+
+:root .ed-warning b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-review);
+}
+
+:root .ed-warning svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:root .ed-warning p {
+  display: flex;
+  justify-content: space-between;
+  padding-inline-start: 24px;
+}
+
+:root .ed-choice {
+  padding: 12px;
+  border: 1px solid var(--c-border);
+  border-radius: 8px;
+}
+
+:root .ed-choice[data-on="true"] {
+  border: 2px solid var(--c-accent);
+  background: var(--c-accent-tint);
+  padding: 11px;
+}
+
+:root .ed-choice label {
+  font-weight: 600;
+}
+
+:root .ed-export .ed-choice p {
+  padding-inline-start: 26px;
+  color: var(--c-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root .ed-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Narrower windows: the panel lies over the sheet; the bar sheds labels. */
+@media (max-width: 1199px) {
+  :root .ed-bar .ed-panel-toggle[aria-pressed="true"] {
+    display: inline-flex;
+  }
+
+  :root .ed-panel {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-end: 0;
+    z-index: 6;
+    box-shadow: var(--shadow-panel);
+  }
+
+  :root .ed-close-tabs {
+    display: inline-flex;
+  }
+
+  :root .ed-crumb,
+  :root .ed-sep {
+    display: none;
+  }
+}
+
+@media (max-width: 900px) {
+  :root .ed header.ed-bar {
+    flex-wrap: wrap;
+    block-size: auto;
+    padding: 8px;
+  }
+
+  :root .ed-bar h1 {
+    flex: 1;
+    min-inline-size: 0;
+  }
+
+  :root .ed-space,
+  :root .ed-saved {
+    display: none;
+  }
+
+  :root .ed-modes {
+    order: 1;
+  }
+
+  :root .ed-bar > :is(button.ui-btn) {
+    order: 1;
+    padding-inline: 8px;
+  }
+
+  :root .ed-body .ed-side,
+  :root .ed-panel {
+    position: absolute;
+    inset-block: auto 0;
+    inset-inline: 0;
+    z-index: 6;
+    inline-size: auto;
+    block-size: min(70%, 560px);
+    border: 0;
+    border-block-start: 1px solid var(--c-hairline);
+    border-radius: 16px 16px 0 0;
+  }
+
+  :root .ed-format {
+    max-inline-size: calc(100% - 16px);
+    overflow-x: auto;
+  }
+
+  :root .ed .sheet,
+  :root .ed[data-reading="true"] .sheet {
+    padding: 24px 20px;
+  }
+}
+
+@media print {
+  :root .ed :is(.ed-bar, .ed-side, .ed-format, .ed-panel, .scrim) {
+    display: none;
+  }
+
+  :root .ed {
+    display: block;
+    block-size: auto;
+    overflow: visible;
+  }
+
+  :root[data-print="clean"] .ed .sheet del {
+    display: none;
+  }
+
+  :root[data-print="clean"] .ed .sheet ins {
+    color: inherit;
+    text-decoration: none;
+  }
+}

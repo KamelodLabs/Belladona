@@ -1,3 +1,4 @@
+import { documentMenu } from "./studio";
 import { enableAgent } from "./service";
 import { expect, test, type Page } from "@playwright/test";
 
@@ -26,14 +27,12 @@ async function select(page: Page, text: string) {
 }
 
 for (const width of [1280, 390]) {
-  test("acciones sin IA en cinta y zoom a " + width, async ({ page }) => {
+  test("acciones sin IA con zoom a " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: width === 390 ? 844 : 720 });
     await page.goto("/studio/doc0");
-    await button(page, "Expandir cinta de opciones").click();
-    await button(page, "Fijar cinta").click();
-    await page.getByRole("tab", { name: "Vista" }).click();
+    await documentMenu(page, "Vista de páginas");
     await button(page, "125 %").click();
-    await page.getByRole("tab", { name: "Inicio" }).click();
+    await button(page, "Cerrar panel").click();
     const original = "No  pagará  $5,000.";
     const line = await select(page, original);
     await expect(page.locator(".studioAgent")).toBeInViewport({ ratio: 1 });

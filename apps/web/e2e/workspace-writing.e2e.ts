@@ -17,7 +17,7 @@ for (const [width, height] of [
       await page.goto("/studio/doc0");
       const editor = page.locator(".tiptap");
       await expect(editor).toBeVisible();
-      await expect(page.locator(".inspector")).toHaveCount(0);
+      await expect(page.locator(".ed-panel")).toHaveCount(0);
       if (process.env.STUDIO_SCREENSHOTS === "1")
         await page.screenshot({ path: ".cache/studio-" + width + ".png" });
       const box = await editor.boundingBox();
@@ -117,7 +117,7 @@ for (const width of [1440, 390]) {
       await expect(page.locator(".shortcutList")).not.toBeVisible();
       expect(
         await page
-          .locator(".editing")
+          .locator(".ed-main")
           .evaluate((el) => el.scrollWidth <= el.clientWidth),
       ).toBe(true);
     },

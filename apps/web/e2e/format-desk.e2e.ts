@@ -1,7 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { expect, test } from "@playwright/test";
-import { openPanel, saveWord } from "./studio";
+import { saveWord, openTools } from "./studio";
 for (const width of [1440, 390]) {
   test(
     "formato contractual reversible y persistente a " + width,
@@ -13,7 +13,7 @@ for (const width of [1440, 390]) {
       await expect(ed.locator("h2")).toHaveCount(6);
       const first = ed.locator("p").first();
       await expect(first).not.toHaveCSS("text-align", "justify");
-      const pane = (await openPanel(page, "Formato")).locator(".formatDesk");
+      const pane = (await openTools(page)).locator(".formatDesk");
       await pane.locator("summary").click();
       await expect(pane.locator("details")).toContainText(
         "párrafos a justificar",
@@ -80,7 +80,7 @@ test("el formato del contrato conserva listas, tablas, citas y negritas", async 
   const html = () =>
     nested.evaluateAll((nodes) => nodes.map((n) => n.outerHTML));
   const before = await html();
-  await openPanel(page, "Formato");
+  await openTools(page);
   await page.locator(".contractStyle summary").click();
   await page.locator(".contractStyle button").click();
   await expect(ed.locator("h2")).toHaveCount(6);
@@ -92,7 +92,7 @@ test("el DOCX conserva las seis cláusulas y el formato del cuerpo", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
-  await openPanel(page, "Formato");
+  await openTools(page);
   await page.locator(".contractStyle summary").click();
   await page.locator(".contractStyle button").click();
   await expect(page.locator(".sheet h2")).toHaveCount(6);

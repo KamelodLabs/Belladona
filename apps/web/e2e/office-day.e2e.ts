@@ -102,7 +102,7 @@ for (const width of [390, 1440]) {
         .getByLabel("Nuevo comentario")
         .fill("Validar plazo antes de firmar");
       await button(page, "Publicar").click();
-      await expect(page.locator(".inspector")).toContainText("Validar plazo");
+      await expect(page.locator(".ed-panel")).toContainText("Validar plazo");
       for (let i = 0; i < 4; i++) await page.goBack();
       await expect(search).toHaveValue("contacto0@example.test");
       await page.locator('main a[href="/cases/exp0"]').first().click();

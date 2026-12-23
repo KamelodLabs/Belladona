@@ -56,12 +56,12 @@ test("lectura, anotación y seguimiento desde el documento", async ({
   await setMode(page, "Leer");
   await expect(ed).toHaveAttribute("contenteditable", "false");
   await expect(review).toHaveCount(0);
-  await setMode(page, "Redactar");
+  await setMode(page, "Editar");
   await expect(ed).toHaveAttribute("contenteditable", "true");
   await expect(review).toHaveCount(0);
-  await setMode(page, "Revisar");
+  await setMode(page, "Sugerir");
   await expect(ed).toHaveAttribute("contenteditable", "true");
-  await expect(page.locator(".inspector")).toBeVisible();
+  await expect(page.locator(".ed-panel")).toBeVisible();
   await review.getByText("Registrar cambios").click();
   await expect(review.getByText("Ver seguimiento")).toBeVisible();
 });

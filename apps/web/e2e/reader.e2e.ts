@@ -127,7 +127,7 @@ test("ampliar una referencia conserva el borrador y devuelve el foco", async ({
   const ed = page.locator(".sheet .tiptap");
   await ed.press("Control+End");
   await page.keyboard.type(" Anotación solo local");
-  await openPanel(page, "Fuentes");
+  await openPanel(page, "Fuentes del expediente");
   await page.getByRole("button", { name: /^Anexo/ }).click();
   const expand = page.getByRole("button", { name: "Ampliar lectura" });
   await expand.click();

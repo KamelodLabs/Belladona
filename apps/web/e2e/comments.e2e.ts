@@ -42,7 +42,7 @@ test("ancla el segundo fragmento, conserva formato, responde y reabre tras edita
   const reply = page.getByLabel("Tu respuesta");
   await reply.fill("Confirmado por el cliente.");
   await reply.press("Control+Enter");
-  const rail = page.locator(".inspector");
+  const rail = page.locator(".ed-panel");
   await expect(rail.locator("time")).toHaveCount(2);
   await expect(rail.getByText("Ana Torres", { exact: true })).toHaveCount(2);
   if (process.env.STUDIO_SCREENSHOTS === "1")
@@ -101,7 +101,7 @@ test("el borrador móvil sobrevive al cierre, se puede cancelar y no se publica 
   await page.keyboard.press("Backspace");
   await openPanel(page, "Comentarios");
   await expect(page.getByRole("button", { name: "Publicar" })).toBeDisabled();
-  await expect(page.locator(".inspector")).toContainText("Texto modificado");
+  await expect(page.locator(".ed-panel")).toContainText("Texto modificado");
 });
 
 test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas", async ({
@@ -111,7 +111,7 @@ test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas
   await comment(page);
   await ed.press("Control+Home");
   await page.keyboard.press("Shift+End");
-  await setMode(page, "Revisar");
+  await setMode(page, "Sugerir");
   await click(page, "Sugerir");
   await page.getByLabel("Texto propuesto").fill("Nuevo título");
   await click(page, "Publicar");
@@ -122,7 +122,7 @@ test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas
   );
   await ed.press("Control+End");
   await page.keyboard.press("Shift+Home");
-  await setMode(page, "Revisar");
+  await setMode(page, "Sugerir");
   await click(page, "Sugerir");
   await page.getByLabel("Texto propuesto").fill("Otro importe");
   await click(page, "Publicar");
@@ -157,7 +157,7 @@ test("lectura conserva comentarios anteriores y no permite alterarlos", async ({
   }, dataKey);
   await page.reload();
   await openPanel(page, "Comentarios");
-  const rail = page.locator(".inspector");
+  const rail = page.locator(".ed-panel");
   await expect(rail).toContainText("Respuesta anterior");
   await expect(
     rail.getByRole("button", { name: /Resolver|Responder|Añadir comentario/ }),

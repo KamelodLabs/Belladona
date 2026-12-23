@@ -1,11 +1,10 @@
-import { DataPanel, SourcesPanel, DeliveryPanel } from "./workbench";
+import { DataPanel, SourcesPanel } from "./workbench";
 import { StudioHome } from "./studio-home";
 import { revisionMarks } from "./review-choices";
 import { AgentPassage } from "./agent-passage";
 import { ClauseReview } from "./clause-review";
 import { FormatDesk } from "./format-desk";
 import { DocumentMap, structure } from "./document-map";
-import { useRibbon, LayoutInfo, RibbonPanel } from "./ribbon";
 import { usePageViews } from "./page-views";
 import { printStyle, templatePaper } from "./paper";
 import { PaperSettings } from "./paper-settings";
@@ -13,13 +12,20 @@ import { DocumentReader, Viewer, isBinary } from "./reader";
 import { commentAnchors, mapNote } from "./comment-anchors";
 import { useComments } from "./comments";
 import { CommandPalette, type Command } from "./command-palette";
+import { useKeyboardInset, useMedia } from "./studio-chrome";
 import {
-  ModeSwitch,
-  inspectorTabs,
-  useKeyboardInset,
-  useMedia,
+  EditorBar,
+  FormatBar,
+  Outline,
+  Panel,
+  ShowOutline,
   type Mode,
-} from "./studio-chrome";
+} from "../editor/frame";
+import { outlineEntries } from "../editor/outline";
+import { ExportDialog } from "../editor/export";
+import { Shortcuts } from "../editor/shortcuts";
+import { changeCount, emptyFields, hasFields } from "../editor/counts";
+import { MenuItem } from "../../shared/ui";
 import { useStateDB, inspect, askText, save } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
@@ -27,22 +33,7 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
 import { redo, undo } from "@tiptap/pm/history";
 import { BubbleMenu } from "@tiptap/react/menus";
-import {
-  Maximize2,
-  GitCompare,
-  ScanText,
-  MessageSquareText,
-  FilePenLine,
-  Minimize2,
-  Keyboard,
-  MessageSquarePlus,
-  PanelLeft,
-  PanelRight,
-  Command as CommandIcon,
-  Ellipsis,
-  Share2,
-  X,
-} from "lucide-react";
+import { MessageCircle, MessageSquare, Minimize2, PenLine } from "lucide-react";
 import { useApp, go, open, update, toast } from "./store";
 import { VersionHistory } from "./version-history";
 import { snapshot, row, type EntityOf } from "./model";
@@ -56,7 +47,7 @@ import {
   resolve,
   tracks,
 } from "../editor/tracked";
-import { Toolbar, Format, EditorMenu } from "./toolbar";
+import { Toolbar } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
 import { useDrafting } from "./drafting";
 import {
@@ -118,36 +109,26 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   const compact = useMedia("(max-width: 900px)");
   const [concentration, focusMode] = useState(false);
   const [outline, showOutline] = useState(() => innerWidth >= 1200),
-    [right, panel] = useState(""),
+    [right, panel] = useState(() =>
+      innerWidth < 1200 || p.role === "Lector"
+        ? ""
+        : d.tag === "Seguimiento"
+          ? "Cambios"
+          : "Agente",
+    ),
     [mode, setMode] = useState<Mode>(
       p.role === "Lector"
         ? "Leer"
         : d.tag === "Seguimiento"
-          ? "Revisar"
-          : "Redactar",
+          ? "Sugerir"
+          : "Editar",
     ),
     [source, show] = useState("");
   const [palette, setPalette] = useState(false);
+  const [exporting, setExporting] = useState(false);
   const [historyMode, track] = useState(d.tag === "Seguimiento");
   const dismissedField = useRef<number | undefined>(undefined);
   const [field, pickField] = useState<FieldTarget>();
-  const [tabs, setTabs] = useState<string[]>(() => {
-    try {
-      return Array.from(
-        new Set([
-          ...(JSON.parse(
-            sessionStorage.getItem("open:" + d.matter) || "[]",
-          ) as string[]),
-          d.id,
-        ]),
-      );
-    } catch {
-      return [d.id];
-    }
-  });
-  useEffect(() => {
-    sessionStorage.setItem("open:" + d.matter, JSON.stringify(tabs));
-  }, [tabs, d.matter]);
   const binary = isBinary(d);
   const ref = useRef<HTMLDivElement>(null);
   useKeyboardInset(ref);
@@ -286,11 +267,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     panel(name);
   }
   const showComments = () => showPanel("Comentarios");
-  useEffect(() => {
-    document
-      .querySelector('.inspectorTabs [aria-selected="true"]')
-      ?.scrollIntoView({ inline: "nearest", block: "nearest" });
-  }, [right]);
   const comments = useComments(
     binary ? null : ed,
     d,
@@ -301,7 +277,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
 
   const baseline = baselineOf(d);
   const tracked =
-    historyMode && baseline && right === "Comentarios"
+    historyMode && baseline && right === "Cambios"
       ? diffWordsWithSpace(baseline.text, d.text || "", {
           timeout: 100,
           maxEditLength: 5000,
@@ -309,7 +285,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       : null;
   function tracking() {
     if (historyMode) {
-      showComments();
+      showPanel("Cambios");
       return;
     }
     update(
@@ -325,7 +301,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       "Seguimiento activado",
     );
     track(true);
-    showComments();
+    showPanel("Cambios");
   }
   const marked = !!ed && tracks(ed.getJSON());
   function endTracking(accepted: boolean) {
@@ -366,25 +342,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           },
           "Versión guardada",
         );
-  function resize(side: string, start: number, size: number) {
-    const el = ref.current!;
-    const move = (e: PointerEvent) =>
-      el.style.setProperty(
-        "--" + side,
-        Math.max(
-          170,
-          Math.min(
-            580,
-            size + (e.clientX - start) * (side === "outline" ? 1 : -1),
-          ),
-        ) + "px",
-      );
-    const stop = () => {
-      window.removeEventListener("pointermove", move);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", stop, { once: true });
-  }
   const others = files.filter((f) => f.id !== d.id);
   const active = others.find((f) => f.id === source);
 
@@ -410,36 +367,17 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   }
   function closeInspector() {
     panel("");
-    if (configuring)
-      document
-        .querySelector<HTMLButtonElement>(
-          '.studioHeader [aria-label="Archivo"]',
-        )
-        ?.focus();
   }
   const error = useStateDB()?.error;
-  const ribbon = useRibbon(
-    !binary && !concentration && mode === "Redactar" && editing ? ed : null,
-    p.pinRibbon === "yes",
-  );
-  const tools = ed && (
-    <Toolbar
-      ed={ed}
-      section={ribbon.tab}
-      insertField={() => {
-        ed.view.focus();
-        pickField({ at: ed.state.selection.from });
-      }}
-    />
-  );
   const pending = pendingFields(d);
   function switchMode(value: Mode) {
     if (!ed || p.role === "Lector") return;
     revision?.close();
     setMode(value);
     ed.setEditable(value !== "Leer", false);
-    if (value === "Revisar") showComments();
-    else if (right === "Formato" && value === "Leer") panel("");
+    // Suggesting records every change from where the text stands now.
+    if (value === "Sugerir" && !historyMode) tracking();
+    else if (value === "Sugerir") showPanel("Cambios");
   }
   function concentrate(active: boolean) {
     focusMode(active);
@@ -457,7 +395,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   const toggleInspector = () =>
     right
       ? closeInspector()
-      : showPanel(editing && !binary ? "Formato" : "Datos");
+      : showPanel(editing && !binary ? "Agente" : "Comentarios");
 
   // Document-scoped command palette: every action lives here too.
   useEffect(() => {
@@ -495,10 +433,10 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
         run: action,
         ...more,
       });
-    add("Modo", "Redactar", () => switchMode("Redactar"), {
+    add("Modo", "Editar", () => switchMode("Editar"), {
       disabled: p.role === "Lector",
     });
-    add("Modo", "Revisar", () => switchMode("Revisar"), {
+    add("Modo", "Sugerir", () => switchMode("Sugerir"), {
       disabled: p.role === "Lector",
       keywords: "comentarios sugerencias cambios",
     });
@@ -550,23 +488,10 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       disabled: !write,
       shortcut: "Ctrl/⌘ Shift Z",
     });
-    add("Formato", "Panel de formato", () => showPanel("Formato"), {
+    add("Formato", "Panel de formato", () => showPanel("Insertar y formato"), {
       disabled: !write,
       keywords: "fuente párrafo estilos contrato cifras plazos",
     });
-    add(
-      "Formato",
-      ribbon.tab ? "Ocultar cinta de opciones" : "Mostrar cinta de opciones",
-      () =>
-        document
-          .querySelector<HTMLElement>(".ribbonNav button:last-child")
-          ?.click(),
-      {
-        disabled: !write,
-        keywords: "herramientas insertar tabla disposición vista",
-        shortcut: "Ctrl F1",
-      },
-    );
     add(
       "Insertar",
       "Campo",
@@ -627,14 +552,15 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     add("Agente", "Consultar al agente", focusAgent, {
       keywords: "preguntar pregunta",
     });
-    add("Documento", "Datos del documento", () => showPanel("Datos"), {
+    add("Documento", "Datos del documento", () => showPanel("Campos"), {
       keywords: "campos",
+      disabled: !hasFields(ed.state.doc),
     });
     add("Documento", "Fuentes del expediente", () => showPanel("Fuentes"), {
       keywords: "documentos anexos explorar importar",
     });
     add("Documento", "Historial de versiones", () => showPanel("Versiones"));
-    add("Documento", "Entrega", () => showPanel("Entrega"), {
+    add("Documento", "Exportar", () => setExporting(true), {
       keywords: "descargar word pdf imprimir exportar",
     });
     add("Documento", "Vista previa de impresión", () => views.openPreview(), {
@@ -676,292 +602,253 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     );
     return list;
   };
-  return (
+  const fields = !!ed && !binary && hasFields(ed.state.doc);
+  const tabNames = binary
+    ? ["Comentarios"]
+    : [...(fields ? ["Campos"] : []), "Cambios", "Comentarios", "Agente"];
+  const openComments = d.notes?.filter((n) => !n.done).length;
+  const shown = revision ? "Agente" : right;
+  const entries = outlineEntries(
+    blocks.filter((b, i) => i > 0 || b.level !== 1),
+  );
+  const caret = ed?.state.selection.from ?? 0;
+  const current = entries.findLastIndex((e) => e.at <= caret + 1);
+  const reading = mode === "Leer";
+  const frameless = reading || concentration;
+  const askName = async () => {
+    const name = await askText(
+      "Nombre de la plantilla. Se vaciarán los campos, el encabezado y el pie de página, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
+    );
+    if (!name || !ed) return;
+    const json = templateSource(resolve(ed.getJSON(), "accept"));
+    save(
+      row("template", name, {
+        json,
+        text: documentText(json),
+        paper: templatePaper(d.paper),
+      }),
+      "Plantilla guardada",
+    );
+  };
+  const view = (name: string) => () => showPanel(name);
+  const menu = (
     <>
-      <header className="studioHeader">
-        <div className="documentStart">
-          {!binary && (
-            <Btn
-              label={outline ? "Ocultar esquema" : "Mostrar esquema"}
-              aria-pressed={outline}
-              onClick={() => {
-                if (!outline && (compact || innerWidth < 1200)) panel("");
-                showOutline(!outline);
-              }}
-            >
-              <PanelLeft />
-            </Btn>
+      {!binary && ed && (
+        <>
+          <MenuItem onClick={view("Buscar en el documento")}>
+            Buscar en el documento
+          </MenuItem>
+          {editing && (
+            <MenuItem onClick={view("Insertar y formato")}>
+              Insertar y formato
+            </MenuItem>
           )}
-          <div className="documentTitle">
+          <MenuItem
+            disabled={!canConfigure}
+            onClick={view("Configurar página")}
+          >
+            Formato del documento
+          </MenuItem>
+          <MenuItem onClick={view("Vista")}>Vista de páginas</MenuItem>
+          <MenuItem onClick={() => views.openPreview()}>
+            Vista previa de impresión
+          </MenuItem>
+          <MenuItem disabled={!ed.isEditable} onClick={() => comments.begin()}>
+            Comentar selección
+          </MenuItem>
+          <MenuItem onClick={reviewClauses}>Revisión por cláusulas</MenuItem>
+          <MenuItem onClick={() => inspect("compare", undefined, [d.id])}>
+            Cotejar con otro documento
+          </MenuItem>
+        </>
+      )}
+      <MenuItem onClick={view("Fuentes")}>Fuentes del expediente</MenuItem>
+      {!binary && ed && (
+        <>
+          <MenuItem onClick={() => concentrate(true)}>Concentración</MenuItem>
+          <MenuItem
+            disabled={historyMode || p.role === "Lector"}
+            onClick={() => void askName()}
+          >
+            Guardar como plantilla
+          </MenuItem>
+          <MenuItem onClick={() => go("/templates")}>Usar plantilla</MenuItem>
+          <MenuItem shortcut="Ctrl/⌘ K" onClick={() => setPalette(true)}>
+            Buscar una acción
+          </MenuItem>
+          <MenuItem onClick={view("Atajos de escritura")}>
+            Atajos de escritura
+          </MenuItem>
+        </>
+      )}
+    </>
+  );
+  return (
+    <div
+      className="ed"
+      data-workspace={!binary && !concentration}
+      data-reading={reading}
+      data-mode={mode}
+      ref={ref}
+      data-concentration={concentration}
+      data-revision={!!revision}
+      onKeyDown={(e) => {
+        if (
+          e.nativeEvent.isComposing ||
+          document.querySelector("dialog[open],:popover-open")
+        )
+          return;
+        const target = e.target as Element;
+        if (e.key === "Escape" && concentration && !field && !revision) {
+          e.preventDefault();
+          concentrate(false);
+        }
+        if (
+          e.key === "Escape" &&
+          compact &&
+          target.closest(".ed-side,.ed-panel") &&
+          !target.closest("input,textarea,select")
+        ) {
+          e.preventDefault();
+          panel("");
+          showOutline(false);
+          ed?.view.focus();
+        }
+        if (e.altKey && e.key === "F10") {
+          e.preventDefault();
+          const bubble = ref.current?.querySelector<HTMLElement>(".bubble");
+          const group = bubble?.checkVisibility({ visibilityProperty: true })
+            ? bubble
+            : ref.current?.querySelector(".ed-format");
+          group
+            ?.querySelector<HTMLElement>(
+              "button:not(:disabled):not([tabindex='-1'])",
+            )
+            ?.focus();
+        }
+      }}
+    >
+      {!concentration && (
+        <EditorBar
+          back={() => go(matter ? "/cases/" + matter.id : "/library")}
+          crumb={
             <A to={matter ? "/cases/" + matter.id : "/library"}>
-              {matter ? matter.folio || "Expediente" : "Biblioteca"}
+              {matter ? matter.name : "Biblioteca"}
             </A>
-            <h1 title={d.name}>{d.name}</h1>
-          </div>
-          {!binary && ed && (
-            <EditorMenu title="Archivo" icon={<Ellipsis />}>
-              <A to="/studio">Volver a Estudio</A>
-              <Btn
-                disabled={!canConfigure}
-                onClick={() => showPanel("Configurar página")}
-              >
-                Configurar página
-              </Btn>
-              <Btn
-                disabled={historyMode || p.role === "Lector" || !ed}
-                onClick={async () => {
-                  const name = await askText(
-                    "Nombre de la plantilla. Se vaciarán los campos, el encabezado y el pie de página, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
-                  );
-                  if (!name || !ed) return;
-                  const json = templateSource(resolve(ed.getJSON(), "accept"));
-                  save(
-                    row("template", name, {
-                      json,
-                      text: documentText(json),
-                      paper: templatePaper(d.paper),
-                    }),
-                    "Plantilla guardada",
-                  );
-                }}
-              >
-                Guardar como plantilla
-              </Btn>
-              <A to="/templates">Usar plantilla</A>
-            </EditorMenu>
-          )}
-        </div>
-        {!binary && (
-          <ModeSwitch
-            mode={mode}
-            set={switchMode}
-            locked={p.role === "Lector"}
-          />
-        )}
-        {!binary && ed && editing && mode === "Redactar" && (
-          <div className="writingBar">
-            {!ribbon.tab && tools}
-            {ribbon.nav}
-          </div>
-        )}
-        {ed && !binary && (
-          <ClauseReview
-            dialog={reviewDialog}
-            blocks={blocks}
-            editable={ed.isEditable}
-            go={(b, comment) => {
-              settle();
-              ed.commands.setTextSelection({ from: b.at, to: b.end });
-              ed.view.focus();
-              ed.commands.scrollIntoView();
-              if (comment) comments.begin();
-            }}
-          />
-        )}
-        <div className="flex">
-          {ed && !binary && (
-            <Btn
-              label="Buscar una acción"
-              title="Buscar una acción (Ctrl/⌘ K)"
-              aria-keyshortcuts="Control+K Meta+K"
-              onClick={() => setPalette(true)}
-            >
-              <CommandIcon />
-            </Btn>
-          )}
+          }
+          title={d.title || d.name.replace(/\.docx$/i, "")}
+          version={
+            "v" +
+            ((d.versions?.length || 0) + 1) +
+            (/contraparte|recibida de/i.test(d.origin || "")
+              ? " · Contraparte"
+              : "")
+          }
+          versions={() => showPanel("Versiones")}
+          save={error ? "failed" : p.role === "Lector" ? "readonly" : "saved"}
+          mode={mode}
+          setMode={switchMode}
+          locked={p.role === "Lector" || binary}
+          menu={menu}
+          panel={{
+            open: !!shown,
+            toggle: toggleInspector,
+            draft: comments.hasDraft,
+          }}
+          share={
+            matter && {
+              disabled: historyMode || !!pending || p.role === "Lector",
+              run: () => open("share", { matter: d.matter, parent: d.id }),
+            }
+          }
+          exportDocument={!binary && ed ? () => setExporting(true) : undefined}
+        />
+      )}
+      {concentration && (
+        <div className="focusBar between">
+          <b>{d.name}</b>
           <Btn
-            label="Panel del documento"
-            aria-pressed={!!right}
-            className={comments.hasDraft ? "hasDraft" : undefined}
-            onClick={toggleInspector}
+            label="Salir de concentración"
+            onClick={() => concentrate(false)}
           >
-            <PanelRight />
-          </Btn>
-          {matter && (
-            <Btn
-              label="Compartir"
-              disabled={historyMode || pending || p.role === "Lector"}
-              onClick={() => open("share", { matter: d.matter, parent: d.id })}
-            >
-              <Share2 />
-            </Btn>
-          )}
-          {!binary && (
-            <Btn
-              className="focusToggle"
-              label="Concentración"
-              onClick={() => concentrate(true)}
-            >
-              <Maximize2 />
-            </Btn>
-          )}
-        </div>
-      </header>
-      {ed && !binary && mode === "Revisar" && (
-        <div
-          className="reviewBar"
-          role="group"
-          aria-label="Herramientas de revisión"
-        >
-          <Btn onClick={() => comments.begin()}>
-            <MessageSquareText />
-            Comentar
-          </Btn>
-          <Btn
-            title="Selecciona un fragmento con un solo formato para sugerir un cambio"
-            disabled={historyMode || ed.state.selection.empty}
-            onClick={() => comments.begin(true)}
-          >
-            <FilePenLine />
-            Sugerir
-          </Btn>
-          <Btn onClick={tracking} aria-pressed={historyMode}>
-            <ScanText />
-            {historyMode ? "Ver seguimiento" : "Registrar cambios"}
-          </Btn>
-          <Btn onClick={() => inspect("compare", undefined, [d.id])}>
-            <GitCompare />
-            Cotejar
+            <Minimize2 />
+            Salir de concentración <kbd>Esc</kbd>
           </Btn>
         </div>
       )}
-      {ribbon.tab && (
-        <RibbonPanel tab={ribbon.tab} key={ribbon.tab}>
-          {ribbon.tab === "Disposición" ? (
-            <LayoutInfo
-              paper={d.paper}
-              configure={() => showPanel("Configurar página")}
-              disabled={!canConfigure}
-            />
-          ) : ribbon.tab === "Vista" ? (
-            views.options
-          ) : (
-            tools
-          )}
-        </RibbonPanel>
+      {ed && !binary && (
+        <ClauseReview
+          dialog={reviewDialog}
+          blocks={blocks}
+          editable={ed.isEditable}
+          go={(b, comment) => {
+            settle();
+            ed.commands.setTextSelection({ from: b.at, to: b.end });
+            ed.view.focus();
+            ed.commands.scrollIntoView();
+            if (comment) comments.begin();
+          }}
+        />
       )}
-      <div
-        className="desk"
-        data-workspace={!binary && !concentration}
-        data-reading={mode === "Leer"}
-        data-mode={mode}
-        ref={ref}
-        data-concentration={concentration}
-        data-revision={!!revision}
-        onKeyDown={(e) => {
-          if (
-            e.nativeEvent.isComposing ||
-            document.querySelector("dialog[open],:popover-open")
-          )
-            return;
-          const target = e.target as Element;
-          if (e.key === "Escape" && concentration && !field && !revision) {
-            e.preventDefault();
-            concentrate(false);
+      {ed && !binary && exporting && (
+        <ExportDialog
+          doc={d}
+          version={(d.versions?.length || 0) + 1}
+          changes={changeCount(ed.getJSON())}
+          fields={emptyFields(ed.state.doc)}
+          blocked={
+            error
+              ? "Reintenta el guardado antes de continuar."
+              : revision
+                ? "Termina la propuesta pendiente."
+                : ""
           }
-          if (
-            e.key === "Escape" &&
-            compact &&
-            target.closest(".dock") &&
-            !target.closest("input,textarea,select")
-          ) {
-            e.preventDefault();
-            panel("");
-            showOutline(false);
-            ed?.view.focus();
-          }
-          if (e.altKey && e.key === "F10") {
-            e.preventDefault();
-            const bubble = ref.current?.querySelector<HTMLElement>(".bubble");
-            const group = bubble?.checkVisibility({ visibilityProperty: true })
-              ? bubble
-              : document.querySelector(".studioHeader .toolbar, .ribbonTabs");
-            group
-              ?.querySelector<HTMLElement>(
-                "button:not(:disabled):not([tabindex='-1'])",
-              )
-              ?.focus();
-          }
-        }}
-      >
-        {ed && outline && !concentration && !binary && (
-          <div className="outline dock" data-edge="start">
-            <div className="dockGrip" aria-hidden="true" />
-            <DocumentMap
-              review={reviewClauses}
-              notes={d.notes || []}
-              activate={comments.activate}
-              comment={ed.isEditable ? () => comments.begin() : undefined}
-              ed={ed}
-              blocks={blocks}
-              close={settle}
+          seeChanges={() => showPanel("Cambios")}
+          seeFields={() => showPanel("Campos")}
+          close={() => setExporting(false)}
+        />
+      )}
+      <div className="ed-body">
+        {ed && outline && !frameless && !binary && (
+          <div className="ed-side">
+            <Outline
+              entries={entries}
+              current={current}
               hide={() => showOutline(false)}
-            />
-            <div
-              className="handle"
-              onPointerDown={(e) =>
-                resize(
-                  "outline",
-                  e.clientX,
-                  e.currentTarget.parentElement!.offsetWidth,
-                )
-              }
+              go={(at) => {
+                settle();
+                ed.commands.setTextSelection(at);
+                ed.view.focus();
+                const node = ed.view.nodeDOM(at - 1);
+                if (node instanceof HTMLElement)
+                  node.scrollIntoView({ block: "center", inline: "nearest" });
+              }}
             />
           </div>
         )}
-        <div className="editing">
-          {concentration && (
-            <div className="focusBar between">
-              <b>{d.name}</b>
-              <Btn
-                label="Salir de concentración"
-                onClick={() => concentrate(false)}
-              >
-                <Minimize2 />
-                Salir de concentración <kbd>Esc</kbd>
-              </Btn>
-            </div>
+        <div className="ed-main">
+          {ed && !binary && !outline && !frameless && (
+            <ShowOutline
+              show={() => {
+                if (compact || innerWidth < 1200) panel("");
+                showOutline(true);
+              }}
+            />
           )}
-
-          <div className="tabs">
-            {tabs.map(
-              (t) =>
-                files.some((file) => file.id === t) && (
-                  <div key={t} className="start">
-                    <A
-                      className={t === d.id ? "active" : ""}
-                      to={"/studio/" + t}
-                    >
-                      {get(t)?.name}
-                    </A>
-                    <Btn
-                      label="Cerrar pestaña"
-                      onClick={() => {
-                        const next = tabs.filter(
-                          (i) => i !== t && files.some((file) => file.id === i),
-                        );
-                        setTabs(next);
-                        sessionStorage.setItem(
-                          "open:" + d.matter,
-                          JSON.stringify(next),
-                        );
-                        if (t === d.id)
-                          go(
-                            next.length ? "/studio/" + next.at(-1) : "/studio",
-                          );
-                      }}
-                    >
-                      <X />
-                    </Btn>
-                  </div>
-                ),
-            )}
-          </div>
           {binary ? (
             <Viewer d={d} />
           ) : (
             ed && (
               <>
+                {editing && !concentration && (
+                  <FormatBar
+                    ed={ed}
+                    insertField={() => {
+                      ed.view.focus();
+                      pickField({ at: ed.state.selection.from });
+                    }}
+                  />
+                )}
                 {editing && field && (
                   <FieldPicker
                     ed={ed}
@@ -982,7 +869,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                 {!pending && <style media="print">{printStyle(d.paper)}</style>}
                 <div
                   className="canvas"
-                  onInputCapture={ribbon.dismiss}
                   ref={canvas}
                   data-continuous={views.continuous}
                   data-incomplete={pending}
@@ -1000,7 +886,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                     }
                   }}
                   onClickCapture={(e) => {
-                    ribbon.dismiss();
                     const anchor = (e.target as Element).closest<HTMLElement>(
                       "[data-thread]",
                     );
@@ -1017,117 +902,32 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                       aria-label="Formato de selección"
                       options={selectionPosition}
                     >
-                      {mode === "Redactar" && <Format ed={ed} />}
                       <Btn
                         disabled={!ed.isEditable}
-                        label="Comentar"
                         onClick={() => comments.begin()}
                       >
-                        <MessageSquarePlus />
+                        <MessageSquare />
+                        Comentar
                       </Btn>
-                      {mode === "Revisar" && (
-                        <Btn
-                          label="Proponer cambio"
-                          disabled={historyMode}
-                          onClick={() => comments.begin(true)}
-                        >
-                          <FilePenLine />
-                        </Btn>
-                      )}
-                      {editing && (
-                        <Btn
-                          label="Editar con el agente"
-                          className="selectionAgent"
-                          onClick={() => begin()}
-                        >
-                          Agente
-                        </Btn>
-                      )}
+                      <Btn disabled={!ed.isEditable} onClick={() => begin()}>
+                        <MessageCircle />
+                        Preguntar al agente
+                      </Btn>
+                      <Btn
+                        disabled={!ed.isEditable || historyMode}
+                        onClick={() => comments.begin(true)}
+                      >
+                        <PenLine />
+                        Proponer redacción
+                      </Btn>
                     </BubbleMenu>
                   </div>
                 </div>
               </>
             )
           )}
-
-          <Chat
-            studio={{
-              passage:
-                // The agent never reads text somebody struck.
-                ed && !binary && !marked ? (
-                  <AgentPassage
-                    ed={ed}
-                    blocks={blocks}
-                    edit={ed.isEditable ? () => begin() : undefined}
-                    comment={ed.isEditable ? () => comments.begin() : undefined}
-                  />
-                ) : null,
-              revision,
-              begin: !binary && editing ? () => begin() : undefined,
-            }}
-            initial={d.matter}
-            document={d}
-            chat={list("chat").find(
-              (c) =>
-                c.parent === d.id &&
-                (c.matter || "") === (d.matter || "") &&
-                c.tag !== "Secundario",
-            )}
-            onQuote={(q) => {
-              if (binary) toast(q);
-              else if (ed) locate(ed, q);
-            }}
-          />
-          {ed && !binary && (
-            <div className="between status">
-              <EditorMenu title="Atajos de escritura" icon={<Keyboard />}>
-                <div className="stack shortcutList">
-                  <b>Atajos de escritura</b>
-                  <div className="between">
-                    Buscar una acción <kbd>Ctrl/⌘ K</kbd>
-                  </div>
-                  <div className="between">
-                    Insertar campo <kbd>@</kbd>
-                  </div>
-                  <div className="between">
-                    Agente en línea vacía <kbd>/</kbd>
-                  </div>
-                  <div className="between">
-                    Editar con el agente <kbd>Ctrl/⌘ J</kbd>
-                  </div>
-                  <div className="between">
-                    Comentar selección <kbd>Ctrl/⌘ Alt M</kbd>
-                  </div>
-                  <div className="between">
-                    Ir a herramientas <kbd>Alt F10</kbd>
-                  </div>
-                  <div className="between">
-                    Alternar cinta <kbd>Ctrl F1</kbd>
-                  </div>
-                </div>
-              </EditorMenu>
-              <small>
-                {historyMode && "Seguimiento activo · "}
-                {ed.getText().trim().split(/\s+/).length} palabras · v
-                {(d.versions?.length || 0) + 1}
-              </small>
-              <small
-                className="saveState"
-                role="status"
-                aria-label="Estado de guardado"
-                data-error={!!error}
-              >
-                {error
-                  ? "Sin guardar"
-                  : p.role === "Lector"
-                    ? "Solo lectura"
-                    : "Guardado local"}
-              </small>
-              {views.controls}
-            </div>
-          )}
         </div>
-        {(outline || right) && compact && (
+        {(outline || shown) && compact && (
           <button
             type="button"
             className="scrim"
@@ -1139,96 +939,36 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
             }}
           />
         )}
-        {right && (
-          <aside
-            className="inspector dock"
-            aria-label="Panel del documento"
-            data-edge="end"
-            data-paper={configuring}
-            onKeyDown={(e) => {
-              if (
-                configuring &&
-                e.key === "Escape" &&
-                !e.nativeEvent.isComposing
-              ) {
-                e.stopPropagation();
-                closeInspector();
-              }
-            }}
-            data-comments={right === "Comentarios"}
-            data-reference-panel={right === "Consultar documento"}
+        <aside
+          className="ed-panel"
+          aria-label="Panel del documento"
+          hidden={!shown || frameless}
+          onKeyDown={(e) => {
+            if (
+              configuring &&
+              e.key === "Escape" &&
+              !e.nativeEvent.isComposing
+            ) {
+              e.stopPropagation();
+              closeInspector();
+            }
+          }}
+          data-view={shown}
+        >
+          <Panel
+            tabs={tabNames.map((name) => ({
+              name,
+              count: name === "Comentarios" ? openComments : undefined,
+            }))}
+            active={shown}
+            choose={panel}
+            close={closeInspector}
           >
-            <div className="dockGrip" aria-hidden="true" />
             <div
-              className="handle"
-              onPointerDown={(e) =>
-                resize(
-                  "inspector",
-                  e.clientX,
-                  e.currentTarget.parentElement!.offsetWidth,
-                )
-              }
-            />
-            <div className="between modes">
-              <div
-                className="segmented inspectorTabs"
-                role="tablist"
-                aria-label="Secciones del panel"
-                onKeyDown={(e) => {
-                  const visible = inspectorTabs.filter(
-                    (t) =>
-                      (t !== "Formato" || (editing && !binary)) &&
-                      (!binary ||
-                        ["Comentarios", "Fuentes", "Versiones"].includes(t)),
-                  );
-                  const step = (
-                    { ArrowLeft: -1, ArrowRight: 1 } as Record<string, number>
-                  )[e.key];
-                  if (!step) return;
-                  e.preventDefault();
-                  const at = visible.indexOf(right as never);
-                  const next =
-                    visible[
-                      (Math.max(at, 0) + step + visible.length) % visible.length
-                    ];
-                  panel(next);
-                  requestAnimationFrame(() =>
-                    document
-                      .querySelector<HTMLElement>(
-                        '.inspectorTabs [aria-selected="true"]',
-                      )
-                      ?.focus(),
-                  );
-                }}
-              >
-                {inspectorTabs
-                  .filter(
-                    (t) =>
-                      (t !== "Formato" || (editing && !binary)) &&
-                      (!binary ||
-                        ["Comentarios", "Fuentes", "Versiones"].includes(t)),
-                  )
-                  .map((t) => (
-                    <Btn
-                      key={t}
-                      role="tab"
-                      aria-selected={right === t}
-                      data-count={
-                        t === "Comentarios"
-                          ? d.notes?.filter((n) => !n.done).length || undefined
-                          : undefined
-                      }
-                      onClick={() => panel(t)}
-                    >
-                      {t}
-                    </Btn>
-                  ))}
-              </div>
-              <Btn label="Cerrar panel" onClick={closeInspector}>
-                <X />
-              </Btn>
-            </div>
-            <div className="stack pad scroll" role="tabpanel">
+              className="ed-view stack pad scroll"
+              role="tabpanel"
+              hidden={shown === "Agente"}
+            >
               {configuring && (
                 <PaperSettings
                   doc={d}
@@ -1236,16 +976,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   close={closeInspector}
                 />
               )}
-              {right === "Formato" && ed && !binary && (
-                <FormatDesk
-                  blocks={blocks}
-                  annotate={() => comments.begin()}
-                  document={d}
-                  ed={ed}
-                  jumped={settle}
-                />
-              )}
-              {right === "Datos" && ed && !binary && (
+              {shown === "Campos" && ed && !binary && (
                 <DataPanel
                   ed={ed}
                   edit={(at, f) => {
@@ -1259,7 +990,47 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   }}
                 />
               )}
-              {right === "Fuentes" && (
+              {shown === "Buscar en el documento" && ed && !binary && (
+                <DocumentMap
+                  review={reviewClauses}
+                  notes={d.notes || []}
+                  activate={comments.activate}
+                  comment={ed.isEditable ? () => comments.begin() : undefined}
+                  ed={ed}
+                  blocks={blocks}
+                  close={settle}
+                  hide={closeInspector}
+                />
+              )}
+              {shown === "Insertar y formato" && ed && editing && (
+                <>
+                  <Toolbar
+                    ed={ed}
+                    insertField={() => {
+                      ed.view.focus();
+                      pickField({ at: ed.state.selection.from });
+                    }}
+                  />
+                  <FormatDesk
+                    blocks={blocks}
+                    annotate={() => comments.begin()}
+                    document={d}
+                    ed={ed}
+                    jumped={settle}
+                  />
+                </>
+              )}
+              {shown === "Vista" && ed && !binary && (
+                <>
+                  <small>
+                    {ed.getText().trim().split(/\s+/).length} palabras
+                  </small>
+                  {views.options}
+                  {views.controls}
+                </>
+              )}
+              {shown === "Atajos de escritura" && <Shortcuts />}
+              {shown === "Fuentes" && (
                 <SourcesPanel
                   doc={d}
                   others={others}
@@ -1270,35 +1041,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   }}
                 />
               )}
-              {right === "Entrega" && ed && !binary && (
-                <DeliveryPanel
-                  doc={d}
-                  ed={ed}
-                  blocked={
-                    error
-                      ? "Reintenta el guardado antes de continuar."
-                      : historyMode
-                        ? "Finaliza el seguimiento."
-                        : revision
-                          ? "Termina la propuesta pendiente."
-                          : ""
-                  }
-                  show={showPanel}
-                  preview={() => {
-                    settle();
-                    views.openPreview();
-                  }}
-                  read={
-                    p.role === "Lector"
-                      ? undefined
-                      : () => {
-                          settle();
-                          switchMode(ed.isEditable ? "Leer" : "Redactar");
-                        }
-                  }
-                />
-              )}
-              {right === "Consultar documento" &&
+              {shown === "Consultar documento" &&
                 (active ? (
                   <>
                     <b>{active.name}</b>
@@ -1307,7 +1050,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                 ) : (
                   <p>El documento ya no está disponible.</p>
                 ))}
-              {right === "Versiones" && ed && !binary && (
+              {shown === "Versiones" && ed && !binary && (
                 <VersionHistory
                   ed={ed}
                   doc={d}
@@ -1315,13 +1058,16 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   tracking={historyMode}
                 />
               )}
-              {right === "Versiones" && binary && (
+              {shown === "Versiones" && binary && (
                 <p>
                   El historial solo está disponible en documentos editables.
                 </p>
               )}
-              {right === "Comentarios" && (
+              {shown === "Cambios" && (
                 <>
+                  {!(historyMode || marked) && (
+                    <p>No hay cambios pendientes.</p>
+                  )}
                   {(historyMode || marked) && (
                     <article className="stack">
                       <b>Seguimiento de texto</b>
@@ -1364,18 +1110,50 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                       )}
                     </article>
                   )}
-                  {comments.rail}
                 </>
               )}
+              {shown === "Comentarios" && comments.rail}
             </div>
-          </aside>
-        )}
+            <div className="ed-agent" hidden={shown !== "Agente"}>
+              <Chat
+                studio={{
+                  passage:
+                    // The agent never reads text somebody struck.
+                    ed && !binary && !marked ? (
+                      <AgentPassage
+                        ed={ed}
+                        blocks={blocks}
+                        edit={ed.isEditable ? () => begin() : undefined}
+                        comment={
+                          ed.isEditable ? () => comments.begin() : undefined
+                        }
+                      />
+                    ) : null,
+                  revision,
+                  begin: !binary && editing ? () => begin() : undefined,
+                }}
+                initial={d.matter}
+                document={d}
+                chat={list("chat").find(
+                  (c) =>
+                    c.parent === d.id &&
+                    (c.matter || "") === (d.matter || "") &&
+                    c.tag !== "Secundario",
+                )}
+                onQuote={(q) => {
+                  if (binary) toast(q);
+                  else if (ed) locate(ed, q);
+                }}
+              />
+            </div>
+          </Panel>
+        </aside>
       </div>
       <CommandPalette
         commands={commands}
         open={palette}
         close={() => setPalette(false)}
       />
-    </>
+    </div>
   );
 }

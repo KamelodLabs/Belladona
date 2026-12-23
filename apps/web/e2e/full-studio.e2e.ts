@@ -8,6 +8,7 @@ import {
   openOutline,
   openPanel,
   runCommand,
+  openTools,
 } from "./studio";
 for (const width of [1440, 390]) {
   test(
@@ -25,12 +26,12 @@ for (const width of [1440, 390]) {
       await ed.press("Control+End");
       await page.keyboard.type(" @clien");
       await page.keyboard.press("Enter");
-      await openPanel(page, "Datos");
+      await openPanel(page, "Campos");
       await page.locator(".fieldGroup button").first().click();
       await page.getByLabel("Valor del campo").fill("Cliente de prueba");
       await click("Aplicar a todo el documento");
       await expect(ed.locator("[data-field]")).toHaveText("Cliente de prueba");
-      const panel = await openPanel(page, "Fuentes");
+      const panel = await openPanel(page, "Fuentes del expediente");
       await panel.getByText("Anexo de condiciones.docx").click();
       await expect(panel).toContainText("convenio escrito");
       await click("Cerrar panel");
@@ -109,7 +110,7 @@ for (const width of [1440, 390]) {
       expect(await currentClause(page)).toContain("TERCERA");
       await (await openOutline(page)).getByLabel("Sección siguiente").click();
       expect(await currentClause(page)).toContain("CUARTA");
-      await openPanel(page, "Formato");
+      await openTools(page);
       await page.getByRole("button", { name: "Cifras y plazos" }).click();
       const clause = page
         .locator(".scanList article")

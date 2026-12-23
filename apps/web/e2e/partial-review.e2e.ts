@@ -60,7 +60,7 @@ for (const width of [1440, 390]) {
         ],
       );
       expect(xml).toContain(wanted);
-      const explorer = await openPanel(page, "Fuentes");
+      const explorer = await openPanel(page, "Fuentes del expediente");
       await explorer.locator("input[type=file]").setInputFiles({
         name: "Reapertura.docx",
         mimeType:
@@ -68,7 +68,7 @@ for (const width of [1440, 390]) {
         buffer: await readFile(await (await download).path()),
       });
       await button(page, "Reapertura.docx").click();
-      await expect(page.locator(".inspector")).toContainText(wanted);
+      await expect(page.locator(".ed-panel")).toContainText(wanted);
     },
   );
 }

@@ -1,7 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openPanel } from "./studio";
+import { openPanel, openTools } from "./studio";
 
 async function insertClient(page: Page) {
+  await openTools(page);
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.locator(".tiptap").press("Enter");

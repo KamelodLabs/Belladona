@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { setMode } from "./studio";
+import { setMode, openTools } from "./studio";
 
 test("arroba respeta el correo e inserta el cliente con teclado", async ({
   page,
@@ -38,6 +38,7 @@ test("móvil: editar moneda valida y actualiza todas las apariciones en una oper
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio/doc0");
   const add = page.getByRole("button", { name: "Insertar", exact: true });
+  await openTools(page);
   await add.click();
   await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /Crear campo/ }).click();
@@ -45,6 +46,7 @@ test("móvil: editar moneda valida y actualiza todas las apariciones en una oper
   await page.getByLabel("Tipo de campo").selectOption("currency");
   await page.getByLabel("Valor del campo").fill("1234");
   await page.getByRole("form").getByText("Insertar", { exact: true }).click();
+  await openTools(page);
   await add.click();
   await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /Honorarios/ }).click();

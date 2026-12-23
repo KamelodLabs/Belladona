@@ -1,10 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
-// The Studio has one mode control, one outline and one tabbed inspector.
-export async function setMode(
-  page: Page,
-  name: "Redactar" | "Revisar" | "Leer",
-) {
+// The editor has one mode control, one clause list and one right panel.
+export async function setMode(page: Page, name: "Editar" | "Sugerir" | "Leer") {
   await page
     .getByRole("group", { name: "Modo", exact: true })
     .getByRole("button", { name, exact: true })
@@ -29,15 +26,39 @@ export function inspector(page: Page) {
   return page.getByRole("complementary", { name: "Panel del documento" });
 }
 
-export async function openPanel(page: Page, tab: string) {
-  const panel = inspector(page);
-  if (!(await panel.isVisible()))
-    await page.getByRole("button", { name: "Panel del documento" }).click();
-  await expect(panel).toBeVisible();
-  // The comments tab carries its count as a badge in its name.
-  await panel
-    .getByRole("tab", { name: new RegExp(`^${tab}( \\d+)?$`) })
+const tabbed = ["Campos", "Cambios", "Comentarios", "Agente"];
+
+export async function documentMenu(page: Page, item: string | RegExp) {
+  await page
+    .getByRole("button", { name: "Más opciones del documento" })
     .click();
+  await page.getByRole("menuitem", { name: item }).click();
+}
+
+// Tabs live in the panel; the other views open from the bar or its menu.
+export async function openPanel(page: Page, name: string) {
+  const panel = inspector(page);
+  if (name === "Versiones")
+    await page.getByTitle("Versiones", { exact: true }).click();
+  else if (!tabbed.includes(name)) await documentMenu(page, name);
+  else {
+    if (!(await panel.getByRole("tab").first().isVisible())) {
+      if (await panel.isVisible())
+        await panel.getByRole("button", { name: "Cerrar panel" }).click();
+      const toggle = page.getByRole("button", { name: "Panel del documento" });
+      // Wide windows open the panel by choosing a mode or a menu entry.
+      if (await toggle.isVisible()) await toggle.click();
+      else {
+        await documentMenu(page, "Comentar selección");
+        await page.keyboard.press("Escape");
+      }
+    }
+    // The comments tab carries its count as a badge in its name.
+    await panel
+      .getByRole("tab", { name: new RegExp(`^${name}( \\d+)?$`) })
+      .click();
+  }
+  await expect(panel).toBeVisible();
   return panel;
 }
 
@@ -61,19 +82,18 @@ export async function currentClause(page: Page) {
   return text ?? "";
 }
 
-// Review mode, then the tracked-changes switch of its toolbar.
+// Suggesting is the mode that records changes.
 export async function startTracking(page: Page) {
-  await setMode(page, "Revisar");
-  await page
-    .getByRole("group", { name: "Herramientas de revisión" })
-    .getByRole("button", { name: "Registrar cambios" })
-    .click();
+  await setMode(page, "Sugerir");
 }
 
-// Saves the document as Word from the delivery tab; resolves to the download.
+// Exports as Word from the bar; resolves to the download.
 export async function saveWord(page: Page) {
-  await openPanel(page, "Entrega");
+  await page.getByRole("button", { name: "Exportar", exact: true }).click();
   const download = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Guardar en Word" }).click();
+  await page.getByRole("button", { name: "Exportar DOCX" }).click();
   return download;
 }
+
+// Every formatting and insertion control the format bar has no room for.
+export const openTools = (page: Page) => openPanel(page, "Insertar y formato");

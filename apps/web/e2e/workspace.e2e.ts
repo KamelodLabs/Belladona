@@ -84,7 +84,7 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await click(p, "Añadir comentario");
   await p.getByLabel("Nuevo comentario").fill("Verificar nombres");
   await click(p, "Publicar");
-  await expect(p.locator(".inspector")).toContainText("Verificar nombres");
+  await expect(p.locator(".ed-panel")).toContainText("Verificar nombres");
   await click(p, "Resolver");
   const file = await saveWord(p);
   const path = await (await file).path();
@@ -137,7 +137,7 @@ test("seguimiento, restauración y comparación con decisión individual", async
   await editor.click();
   await p.keyboard.press("Control+End");
   await p.keyboard.type(" NUEVO");
-  await expect(p.locator(".inspector ins")).toContainText("NUEVO");
+  await expect(p.locator(".ed-panel ins")).toContainText("NUEVO");
   await click(p, "Rechazar todos");
   await expect(editor).not.toContainText("NUEVO");
   await p.goto("/compare/doc0/doc0");

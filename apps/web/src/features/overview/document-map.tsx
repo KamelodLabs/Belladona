@@ -88,10 +88,10 @@ export function DocumentMap({
       node.scrollIntoView({ block: "center", inline: "nearest" });
   }
   return (
-    <aside className="documentMap" aria-label="Esquema del documento">
+    <aside className="documentMap" aria-label="Buscar en el documento">
       <div className="between">
-        <b>Esquema</b>
-        <Btn label="Ocultar esquema" onClick={hide}>
+        <b>Índice y pendientes</b>
+        <Btn label="Cerrar búsqueda" onClick={hide}>
           <X />
         </Btn>
       </div>
@@ -159,7 +159,7 @@ export function DocumentMap({
             <input
               ref={field}
               type="text"
-              aria-label="Buscar en el documento"
+              aria-label="Texto a buscar"
               placeholder="Buscar en el texto"
               value={query}
               onChange={(e) => {

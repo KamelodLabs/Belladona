@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync } from "fflate";
-import { openPanel } from "./studio";
+import { openPanel, openTools } from "./studio";
 
 test("plantilla reutilizable, borradores separados y exportación con valores finales", async ({
   page,
@@ -12,6 +12,7 @@ test("plantilla reutilizable, borradores separados y exportación con valores fi
   await page.keyboard.press("Control+a");
   await page.keyboard.type("Convenio para @");
   await page.locator(".tiptap").press("Enter");
+  await openTools(page);
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /Crear campo/ }).click();
@@ -82,6 +83,7 @@ test("los campos pendientes permiten guardar JSON pero no emitir el documento", 
   page,
 }) => {
   await page.goto("/studio/doc0");
+  await openTools(page);
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /RFC del cliente/ }).click();
