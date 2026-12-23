@@ -847,7 +847,7 @@
   inline-size: 384px;
   max-inline-size: calc(100vw - 32px);
   max-block-size: min(516px, calc(100dvh - 64px));
-  padding: 16px 0 12px;
+  padding: 11px 0 12px;
   border: 1px solid var(--c-hairline);
   border-radius: var(--r-panel) var(--r-panel) 0 0;
   background: var(--c-raised);
@@ -1096,7 +1096,7 @@
   max-inline-size: 640px;
   box-sizing: border-box;
   margin-inline: auto;
-  padding: 39px 54px 39px 55px;
+  padding: 39px 53px 39px 55px;
   font-size: 1rem;
   line-height: 26px;
 }
@@ -1177,7 +1177,7 @@
 
 :root .dc-quoted blockquote {
   margin: 0;
-  padding: 12px;
+  padding: 12px 10px 12px 12px;
   border: 1px solid var(--c-hairline);
   border-radius: var(--r-card);
   background: var(--c-sunken);
