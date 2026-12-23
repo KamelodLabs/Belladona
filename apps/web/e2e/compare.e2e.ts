@@ -1,5 +1,6 @@
 import { openPanel } from "./studio";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
+import type { RichText } from "../src/contracts";
 import AxeBuilder from "@axe-core/playwright";
 import { dataKey, type DB } from "../src/features/overview/model";
 
@@ -62,6 +63,9 @@ test("un redline no pasa por texto vigente hasta resolver sus cambios", async ({
   await expect.poll(stored).toContain("Fin");
   expect(await stored()).not.toContain("60 días");
   await openPanel(page, "Cambios");
+  await page
+    .getByRole("checkbox", { name: "Vista previa sin cambios" })
+    .check();
   await page.getByRole("button", { name: "Aceptar todos" }).click();
   await expect(editor.locator("del, ins")).toHaveCount(0);
   await expect(editor).toContainText("30 días");
@@ -129,4 +133,65 @@ test("rechazar vuelve al inicio del seguimiento aunque haya versiones nuevas", a
   await panel();
   await page.getByRole("button", { name: "Rechazar todos" }).click();
   await expect(page.locator(".sheet .tiptap")).toContainText("60 días");
+});
+
+async function redlineChanges(page: Page) {
+  await page.goto("/compare/doc0/doc0");
+  await page.getByRole("button", { name: "Exportar redline" }).click();
+  await expect(page.locator(".sheet .tiptap del").first()).toContainText("60");
+  await openPanel(page, "Cambios");
+  return page.getByRole("region", { name: "Cambios pendientes" });
+}
+
+test("cada cambio se decide por separado y todos tras la vista previa", async ({
+  page,
+}) => {
+  const panel = await redlineChanges(page);
+  const editor = page.locator(".sheet .tiptap");
+  const all = panel.getByRole("button", { name: "Aceptar todos" });
+  await expect(all).toBeDisabled();
+  await panel.getByRole("checkbox").check();
+  await expect(editor.locator("del").first()).toBeHidden();
+  await expect(all).toBeEnabled();
+  await panel.getByRole("checkbox").uncheck();
+  await panel.getByRole("button", { name: "Aceptar", exact: true }).click();
+  await panel.getByRole("button", { name: "Rechazar", exact: true }).click();
+  await expect(editor.locator("del, ins")).toHaveCount(0);
+  await expect(editor).toContainText("30 días");
+  await expect(editor).toContainText("5 %");
+  // The redline flattened the styles, so closing it is still a decision.
+  await page.getByRole("button", { name: "Aceptar todos" }).click();
+  await expect(editor).toContainText("30 días");
+});
+
+test("decidir uno a uno mueve el original y cierra el seguimiento", async ({
+  page,
+}) => {
+  await redlineChanges(page);
+  const id = new URL(page.url()).pathname.split("/")[2];
+  // An original that differs from the redline only by its marks.
+  await page.evaluate(
+    ([key, id]) => {
+      const db = JSON.parse(localStorage.getItem(key)!) as DB;
+      const doc = db.items.find((i) => i.id === id)!;
+      const strip = (n: RichText): RichText => ({
+        ...n,
+        ...(n.marks && { marks: [] }),
+        ...(n.content && {
+          content: n.content
+            .filter((c) => !c.marks?.some((m) => m.type === "insertion"))
+            .map(strip),
+        }),
+      });
+      doc.versions![0]!.json = strip(doc.json!);
+      localStorage.setItem(key, JSON.stringify(db));
+    },
+    [dataKey, id],
+  );
+  await page.reload();
+  await openPanel(page, "Cambios");
+  const panel = page.getByRole("region", { name: "Cambios pendientes" });
+  await panel.getByRole("button", { name: "Aceptar", exact: true }).click();
+  await panel.getByRole("button", { name: "Rechazar", exact: true }).click();
+  await expect(page.getByText("No hay cambios pendientes.")).toBeVisible();
 });

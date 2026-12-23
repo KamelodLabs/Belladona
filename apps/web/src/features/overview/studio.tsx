@@ -41,13 +41,18 @@ import { plain, documentJson, getFile } from "./files";
 import { downloadName } from "../editor/name";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
+import type { RichText } from "../../contracts";
+import { Changes } from "../editor/changes";
 import {
   baselineOf,
+  acceptInto,
   decide,
+  decideChange,
   liveText,
   resolve,
   tracks,
   unrecorded,
+  type Change,
 } from "../editor/tracked";
 import { Toolbar } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
@@ -328,6 +333,49 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       result.event,
     );
     if (result.finished) track(false);
+  }
+  const original = baseline && (baseline.json || plain(baseline.text));
+  // Typed text carries no mark, so it can only be decided all together.
+  const words = (json: RichText) =>
+    liveText(ed!.schema, resolve(json, "reject"));
+  const oneByOne =
+    !historyMode ||
+    (!!ed && !!original && words(ed.getJSON()) === words(original));
+  function decideOne(change: Change, decision: "accept" | "reject") {
+    if (!ed?.isEditable || !oneByOne) return;
+    // Rejecting leaves the original as it is; accepting moves it along.
+    const moved =
+      historyMode && decision === "accept"
+        ? acceptInto(
+            ed.schema.nodeFromJSON(original!),
+            ed.state.doc,
+            change,
+          ).toJSON()
+        : original;
+    ed.view.dispatch(decideChange(ed.state.tr, change, decision));
+    if (!historyMode) return;
+    const next = ed.getJSON();
+    const done = !tracks(next) && !unrecorded(ed.schema, next, moved);
+    const label =
+      decision === "accept" ? "Cambio aceptado" : "Cambio rechazado";
+    if (done) track(false);
+    update(
+      d.id,
+      {
+        ...(done
+          ? { tag: "", baseline: undefined }
+          : { baseline: d.versions?.length ?? 0 }),
+        versions: [
+          ...(d.versions || []),
+          {
+            ...snapshot(d, p.name, label),
+            json: moved,
+            text: liveText(ed.schema, moved!),
+          },
+        ],
+      },
+      label,
+    );
   }
   const version = (label?: string) =>
     historyMode
@@ -1110,30 +1158,43 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
               )}
               {shown === "Cambios" && (
                 <>
+                  {ed && marked && (
+                    <Changes
+                      ed={ed}
+                      oneByOne={oneByOne}
+                      decide={decideOne}
+                      acceptAll={() => endTracking(true)}
+                    />
+                  )}
                   {!(historyMode || marked) && (
                     <p>No hay cambios pendientes.</p>
                   )}
                   {(historyMode || marked) && (
                     <article className="stack">
-                      <b>Seguimiento de texto</b>
-                      <p className="pre">
-                        {tracked?.map((x, i) =>
-                          x.added ? (
-                            <ins key={i}>{x.value}</ins>
-                          ) : x.removed ? (
-                            <del key={i}>{x.value}</del>
-                          ) : (
-                            x.value
-                          ),
-                        ) || "Abre el comparador para revisar el documento."}
-                      </p>
-                      <Btn
-                        className="outline"
-                        disabled={!ed?.isEditable}
-                        onClick={() => endTracking(true)}
-                      >
-                        Aceptar todos
-                      </Btn>
+                      {!marked && (
+                        <>
+                          <b>Seguimiento de texto</b>
+                          <p className="pre">
+                            {tracked?.map((x, i) =>
+                              x.added ? (
+                                <ins key={i}>{x.value}</ins>
+                              ) : x.removed ? (
+                                <del key={i}>{x.value}</del>
+                              ) : (
+                                x.value
+                              ),
+                            ) ||
+                              "Abre el comparador para revisar el documento."}
+                          </p>
+                          <Btn
+                            className="outline"
+                            disabled={!ed?.isEditable}
+                            onClick={() => endTracking(true)}
+                          >
+                            Aceptar todos
+                          </Btn>
+                        </>
+                      )}
                       <Btn
                         disabled={!ed?.isEditable}
                         onClick={() => endTracking(false)}

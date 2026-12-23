@@ -1,4 +1,6 @@
 import { getSchema } from "@tiptap/core";
+import { EditorState } from "@tiptap/pm/state";
+import { acceptInto, changes, decideChange } from "./tracked";
 import { extensions } from "../overview/extensions";
 import { unrecorded } from "./tracked";
 import { strFromU8, unzipSync } from "fflate";
@@ -73,5 +75,74 @@ describe("edits made while tracking", () => {
     expect(unrecorded(schema, marked, base)).toBe(false);
     expect(unrecorded(schema, plainText("Hola mundo"), base)).toBe(true);
     expect(unrecorded(schema, base, undefined)).toBe(true);
+  });
+});
+
+describe("one change at a time", () => {
+  const schema = getSchema(extensions);
+  const run = (text: string, type?: string, who = "Ana") => ({
+    type: "text",
+    text,
+    ...(type && { marks: [{ type, attrs: { author: who, at: 1 } }] }),
+  });
+  const state = EditorState.create({
+    doc: schema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            run("Renta de "),
+            run("un mes", "deletion"),
+            run("dos meses", "insertion"),
+            run(" y "),
+            run("fianza", "insertion", "Luis"),
+          ],
+        },
+      ],
+    }),
+  });
+  it("carries an accepted change into the original, keeping its styles", () => {
+    const original = schema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "heading",
+          attrs: { level: 1 },
+          content: [run("Renta de un mes y ")],
+        },
+      ],
+    });
+    const [first, second] = changes(state.doc);
+    const once = acceptInto(original, state.doc, first!);
+    expect(once.textContent).toBe("Renta de dos meses y ");
+    expect(once.firstChild!.type.name).toBe("heading");
+    const after = state.apply(decideChange(state.tr, first!, "accept")).doc;
+    const [left] = changes(after);
+    expect(left!.added).toBe(second!.added);
+    expect(acceptInto(once, after, left!).textContent).toBe(
+      "Renta de dos meses y fianza",
+    );
+  });
+  it("lists a replacement as one change, apart from another author's", () => {
+    expect(
+      changes(state.doc).map(({ author, removed, added }) => ({
+        author,
+        removed,
+        added,
+      })),
+    ).toEqual([
+      { author: "Ana", removed: "un mes", added: "dos meses" },
+      { author: "Luis", removed: "", added: "fianza" },
+    ]);
+  });
+  it("accepts or rejects that one and leaves the rest marked", () => {
+    const [first] = changes(state.doc);
+    const accepted = state.apply(decideChange(state.tr, first!, "accept")).doc;
+    expect(accepted.textContent).toBe("Renta de dos meses y fianza");
+    expect(changes(accepted)).toHaveLength(1);
+    const rejected = state.apply(decideChange(state.tr, first!, "reject")).doc;
+    expect(rejected.textContent).toBe("Renta de un mes y fianza");
+    expect(changes(rejected)).toHaveLength(1);
   });
 });

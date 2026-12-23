@@ -1,6 +1,8 @@
 import { Mark, getText, getTextSerializersFromSchema } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { Fragment, Slice, type Node, type Schema } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
+import { Transform } from "@tiptap/pm/transform";
 import type { RichText, Version } from "../../contracts";
 
 /** A stored time as a date; a value no date can hold reads as zero. */
@@ -168,4 +170,96 @@ export function unrecorded(
   const same = (json: RichText) =>
     JSON.stringify(schema.nodeFromJSON(json).toJSON());
   return same(resolve(current, "reject")) !== same(baseline);
+}
+
+export type Change = {
+  from: number;
+  to: number;
+  author: string;
+  at: number;
+  removed: string;
+  added: string;
+};
+
+/** Each run of one author's struck and inserted text, in reading order. */
+export function changes(doc: Node) {
+  const out: Change[] = [];
+  doc.descendants((node, from) => {
+    const mark = node.marks.find(
+      (m) => m.type.name === "insertion" || m.type.name === "deletion",
+    );
+    if (!mark) return;
+    const who = byline(mark.attrs.author);
+    let change = out.at(-1);
+    if (change?.to !== from || change.author !== who) {
+      change = {
+        from,
+        to: from,
+        author: who,
+        at: stamp(mark.attrs.at).getTime(),
+        removed: "",
+        added: "",
+      };
+      out.push(change);
+    }
+    change.to = from + node.nodeSize;
+    change[mark.type.name === "deletion" ? "removed" : "added"] +=
+      node.textContent;
+  });
+  return out;
+}
+
+/** Accepts or rejects one change inside a transaction. */
+export function decideChange(
+  tr: Transaction,
+  { from, to }: Change,
+  decision: "accept" | "reject",
+) {
+  const gone = decision === "accept" ? "deletion" : "insertion";
+  const cut: [number, number][] = [];
+  tr.doc.nodesBetween(from, to, (node, at) => {
+    if (node.marks.some((m) => m.type.name === gone))
+      cut.push([at, at + node.nodeSize]);
+  });
+  const { insertion, deletion } = tr.doc.type.schema.marks;
+  tr.removeMark(from, to, insertion).removeMark(from, to, deletion);
+  for (const [a, b] of cut.reverse()) tr.delete(a, b);
+  return tr;
+}
+
+/**
+ * The original with one accepted change applied where it happened, so that
+ * "reject all" later keeps it. Only valid while the original reads like the
+ * document with every change rejected.
+ */
+export function acceptInto(original: Node, current: Node, change: Change) {
+  const blocks = (doc: Node) => {
+    const out: [Node, number][] = [];
+    doc.descendants((node, at) => {
+      if (node.isTextblock) out.push([node, at + 1]);
+    });
+    return out;
+  };
+  const here = blocks(current).findIndex(
+    ([node, at]) => change.from >= at && change.to <= at + node.content.size,
+  );
+  const [block, start] = blocks(current)[here]!;
+  let offset = 0,
+    removed = 0;
+  const added: Node[] = [];
+  block.forEach((node, at) => {
+    const pos = start + at;
+    const is = (name: string) => node.marks.some((m) => m.type.name === name);
+    if (pos < change.from) {
+      if (!is("insertion")) offset += node.nodeSize;
+    } else if (pos < change.to) {
+      if (is("deletion")) removed += node.nodeSize;
+      else
+        added.push(
+          node.mark(node.marks.filter((m) => m.type.name !== "insertion")),
+        );
+    }
+  });
+  const from = blocks(original)[here]![1] + offset;
+  return new Transform(original).replaceWith(from, from + removed, added).doc;
 }

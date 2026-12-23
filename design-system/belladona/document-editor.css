@@ -614,6 +614,69 @@
   display: block;
 }
 
+/* Changes tab */
+:root .ed-changes {
+  display: grid;
+  gap: 10px;
+}
+
+:root .ed-changes-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root .ed-changes-head b {
+  margin-inline-end: auto;
+}
+
+:root .ed-changes small,
+:root .ed-changes-head span {
+  color: var(--muted);
+}
+
+:root .ed-changes ol {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .ed-changes li {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--rule);
+  border-radius: var(--radius-lg);
+}
+
+:root .ed-changes li[aria-current] {
+  border: 2px solid var(--accent);
+}
+
+:root .ed-changes li > button {
+  display: grid;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+:root .ed .tiptap[data-clean] del {
+  display: none;
+}
+
+:root .ed .tiptap[data-clean] ins {
+  color: inherit;
+  background: none;
+  text-decoration: none;
+}
+
 /* Narrower windows: the panel lies over the sheet; the bar sheds labels. */
 @media (max-width: 1199px) {
   :root .ed-bar .ed-panel-toggle[aria-pressed="true"] {
