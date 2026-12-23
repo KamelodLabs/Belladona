@@ -425,7 +425,11 @@ export type Event = Base<"event"> & {
   text?: string;
 };
 
+/** The one record of `Despacho`. */
+export type Firm = Base<"firm"> & { data?: import("./firm").FirmData };
+
 export type Entity =
+  | Firm
   | Matter
   | Client
   | Document
