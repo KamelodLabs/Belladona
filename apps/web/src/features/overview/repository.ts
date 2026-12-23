@@ -6,6 +6,7 @@ import {
   type Repository,
 } from "../../contracts";
 import { migrateChecks } from "../verification";
+import { migrateReview } from "../table-review/migrate";
 import { apiBase } from "./config";
 import { httpRepository } from "./http-repository";
 import { dataKey, seed, type DB } from "./model";
@@ -84,7 +85,9 @@ export function localRepository(
       next.items = next.items.map((d) =>
         d.kind === "chat" && d.messages
           ? { ...d, messages: migrateChecks(d.messages) }
-          : d,
+          : d.kind === "review"
+            ? migrateReview(d)
+            : d,
       );
       // Discard obsolete workstation configuration before the next save or export.
       for (const key of ["ollama", "mcpUrl", "provider"])
