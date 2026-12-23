@@ -121,7 +121,7 @@
   list-style: none;
 }
 :root :is(.agProse, .agTurn .answerText) {
-  max-inline-size: 580px;
+  max-inline-size: none;
   color: var(--c-ink);
   font-size: var(--fs-15);
   letter-spacing: 0;
@@ -1309,4 +1309,19 @@
   :root .agTurn .ui-spin {
     animation: none;
   }
+}
+
+/* Beside the open source the answer keeps a reading measure. */
+:root .shell.app:has(.sourceReader) .agThread :is(.agProse, .answerText) {
+  max-inline-size: 580px;
+}
+/* A span is always :read-only, which greys a field box. */
+:root .agRow .agDate.ui-field-box {
+  border-color: var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+:root .shell.app .agEffects li {
+  font-size: var(--fs-13);
+  line-height: 18px;
 }
