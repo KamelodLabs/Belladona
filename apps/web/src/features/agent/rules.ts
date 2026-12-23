@@ -17,6 +17,18 @@ export function canAct(
   return c.authority;
 }
 
+/** A blocking warning stops whatever would leave, for everyone. */
+export function isBlocked(
+  c: Pick<Confirmation, "option" | "outbound">,
+  send: boolean,
+) {
+  return (
+    !!c.outbound &&
+    (!c.option || send) &&
+    c.outbound.warnings.some((w) => w.blocking)
+  );
+}
+
 /** A double click or a repeated Enter runs the action once. */
 export function confirmOnce<A extends unknown[]>(act: (...args: A) => void) {
   let done = false;

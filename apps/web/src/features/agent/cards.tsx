@@ -12,7 +12,7 @@ import {
 import type { Confirmation } from "../../contracts";
 import type { Turn } from "../overview/agent-turn";
 import { Avatar, Button, Checkbox, Radio, StatusChip } from "../../shared/ui";
-import { canAct, confirmOnce } from "./rules";
+import { canAct, confirmOnce, isBlocked } from "./rules";
 
 export const shortDate = (day: string) =>
   new Intl.DateTimeFormat("es-MX", {
@@ -124,7 +124,7 @@ export type ConfirmHandlers = {
   external?: boolean;
   members?: string[];
   onConfirm?: (c: Confirmation, send: boolean) => void;
-  onRequest?: (c: Confirmation) => void;
+  onRequest?: (c: Confirmation, send: boolean) => void;
   onCancel?: (c: Confirmation) => void;
 };
 
@@ -139,6 +139,7 @@ export function ConfirmationCard({
   const [send, setSend] = useState(true);
   const [items, edit] = useState(c.items ?? []);
   const authority = canAct(c, { external });
+  const blocked = isBlocked(c, send);
   const [act] = useState(() =>
     confirmOnce((confirmation: Confirmation, out: boolean) =>
       (authority === "request" ? onRequest : onConfirm)?.(confirmation, out),
@@ -202,7 +203,7 @@ export function ConfirmationCard({
       aria-label={c.title}
       onSubmit={(e) => {
         e.preventDefault();
-        if (authority !== "denied")
+        if (authority !== "denied" && !blocked)
           act({ ...c, items: c.items && items }, send);
       }}
     >
@@ -278,6 +279,11 @@ export function ConfirmationCard({
           despacho.
         </p>
       )}
+      {blocked && (
+        <p className="agNote" role="alert" id={c.id + "-blocked"}>
+          No se puede enviar mientras haya un aviso que bloquea.
+        </p>
+      )}
       <footer>
         <Button variant="ghost" onClick={() => onCancel?.(c)}>
           Cancelar
@@ -287,6 +293,8 @@ export function ConfirmationCard({
             type="submit"
             variant="primary"
             loading={c.state === "working"}
+            disabled={blocked}
+            aria-describedby={blocked ? c.id + "-blocked" : undefined}
           >
             {authority === "request"
               ? "Pedir aprobación"

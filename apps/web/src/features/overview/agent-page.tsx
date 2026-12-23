@@ -2,7 +2,7 @@
 // thread and the draft beside it. It draws; `Chat` decides.
 import { useState, type ReactNode, type Ref } from "react";
 import type { Confirmation, Message } from "../../contracts";
-import { DraftPanel, Home, rows, settle, turnFrom } from "../agent";
+import { DraftPanel, Home, isBlocked, rows, settle, turnFrom } from "../agent";
 import { Toast } from "@/shared/ui";
 import { jobs } from "./actions";
 import { day, row } from "./model";
@@ -40,6 +40,7 @@ export function useConfirmations(current?: {
       external: p.external === "Sí",
       onConfirm(c: Confirmation, out: boolean) {
         if (!m?.events || turnFrom(m).confirmation?.state !== "pending") return;
+        if (c.authority === "denied" || isBlocked(c, out)) return;
         const tasks = (c.items ?? []).map((item) => {
           const task = row("task", item.name, {
             matter: get(current?.id)?.matter,
@@ -81,7 +82,8 @@ export function useConfirmations(current?: {
           tasks,
         });
       },
-      onRequest(c: Confirmation) {
+      onRequest(c: Confirmation, out = true) {
+        if (isBlocked(c, out)) return;
         if (m?.events && c.approval)
           change(m, { ...c, approval: { ...c.approval, state: "pending" } });
       },
