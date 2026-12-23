@@ -169,8 +169,11 @@ export function Shell({
     ) : (
       <IconButton label="Buscar" icon={Search} onClick={() => show("search")} />
     );
+  // A conversation keeps the Agente header; only its list has a way back.
   const inside =
-    page === "inbox" || parts.length > (parts[0] === "firm" ? 2 : 1);
+    page === "inbox" ||
+    (parts.length > (parts[0] === "firm" ? 2 : 1) &&
+      (parts[0] !== "assistant" || parts[1] === "all"));
   return (
     <Slots.Provider value={slots}>
       <div

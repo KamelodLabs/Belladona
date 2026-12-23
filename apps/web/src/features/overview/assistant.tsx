@@ -205,25 +205,31 @@ export function Assistant() {
   const chat = current?.kind === "chat" ? current : undefined;
   const context = current?.kind === "case" ? current.id : chat?.matter;
   const tool = get(tab);
+  const phone = useMedia("(max-width: 768px)");
+  // A phone names the section: history sits at the left of it, in the shell.
   return (
     <>
-      <Header title={chat?.name || "Agente"}>
-        <Button
-          variant="ghost"
-          icon={History}
-          onClick={() => go("/assistant/all")}
-        >
-          Conversaciones
-        </Button>
-        {(chat || tool) && (
-          <Button
-            variant="ghost"
-            icon={SquarePen}
-            aria-label="Nueva conversación"
-            onClick={() => go("/assistant/new/" + crypto.randomUUID())}
-          >
-            Nueva
-          </Button>
+      <Header title={(!phone && chat?.name) || "Agente"}>
+        {!phone && (
+          <>
+            <Button
+              variant="ghost"
+              icon={History}
+              onClick={() => go("/assistant/all")}
+            >
+              Conversaciones
+            </Button>
+            {(chat || tool) && (
+              <Button
+                variant="ghost"
+                icon={SquarePen}
+                aria-label="Nueva conversación"
+                onClick={() => go("/assistant/new/" + crypto.randomUUID())}
+              >
+                Nueva
+              </Button>
+            )}
+          </>
         )}
       </Header>
       <Chat

@@ -1226,12 +1226,25 @@
 }
 
 /* Phone ----------------------------------------------------------------- */
+@media (min-width: 1280px) and (max-width: 1439px) {
+  :root .shell.app .agPage[data-draft] {
+    grid-template-columns: minmax(0, 1fr) 380px;
+  }
+}
+/* Below 1280 the panel lies over the thread (frame WNmxV). */
 @media (max-width: 1279px) {
   :root .shell.app .agPage[data-draft] {
+    position: relative;
     grid-template-columns: minmax(0, 1fr);
   }
-  :root .shell.app .agPage[data-draft] .agColumn {
-    display: none;
+  :root .shell.app .agDraft {
+    position: absolute;
+    z-index: 4;
+    inset-block: 0;
+    inset-inline-end: 0;
+    inline-size: min(480px, 100%);
+    background: var(--c-surface);
+    box-shadow: var(--shadow-composer);
   }
   :root .shell.app:has(.sourceReader) .agPage {
     padding-inline-end: 0;
@@ -1360,4 +1373,13 @@
 }
 :root .appRuns > p {
   margin: 4px 0 0;
+}
+
+@media (max-width: 768px) {
+  :root .shell.app .agDraft {
+    position: fixed;
+    z-index: 30;
+    inset: 0;
+    inline-size: 100%;
+  }
 }
