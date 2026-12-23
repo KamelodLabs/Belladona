@@ -113,6 +113,8 @@ export type TableAnswer = {
     cells: { docId: string; columnId: string }[];
   }[];
   caveats: string[];
+  /** Columns the answer did not need; hidden while it is open. */
+  hidden?: string[];
 };
 
 export type TableReview = {
@@ -128,6 +130,8 @@ export type TableReview = {
   playbook?: { id: string; version: number; name: string; party?: string };
   law?: string;
   currency?: string;
+  /** Said in the footer, such as that the texts are samples. */
+  note?: string;
   state: "draft" | "running" | "stopped" | "finished" | "closed";
   startedAt?: number;
   finishedAt?: number;

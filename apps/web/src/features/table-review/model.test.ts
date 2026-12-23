@@ -18,6 +18,8 @@ import {
   withInstruction,
   xlsx,
 } from "./model";
+import { isTableReview } from "../../contracts/review-guard";
+import { failedColumn, laborReview, leaseReview, running } from "./fixtures";
 
 const doc = (id: string, text: string): Document => ({
   id,
@@ -214,4 +216,45 @@ test("exports keep the state and neutralize formulas", () => {
   expect(file).toContain("xl/worksheets/sheet1.xml");
   expect(file).toContain('t="inlineStr"');
   expect(file).not.toContain("<f>");
+});
+
+test("the sample reviews pass the guard and match the counts of the frames", () => {
+  const { review: lease, docs: files } = leaseReview();
+  const t = lease.table!;
+  expect(isTableReview(t)).toBe(true);
+  expect(counters(t)).toMatchObject({
+    unverified: 77,
+    verified: 25,
+    needs_review: 7,
+    problem: 3,
+    not_found: 6,
+    deviation: 5,
+  });
+  const read = (id: string) => files.find((d) => d.id === id);
+  const failed = failedColumn(lease).table!;
+  expect(counters(failed)).toMatchObject({
+    unverified: 73,
+    needs_review: 6,
+    problem: 2,
+    failed: 6,
+    not_found: 5,
+  });
+  const preview = bulkPreview(failed, ["lease-6", "lease-7", "lease-8"], read);
+  expect(preview.unverified).toBe(23);
+  expect(preview.eligible).toHaveLength(21);
+  expect(preview.excluded.map((c) => c.reason).sort()).toEqual([
+    "needs_review",
+    "no_source",
+    "no_source",
+  ]);
+  expect(counters(running(lease).table!)).toMatchObject({
+    unverified: 22,
+    verified: 16,
+  });
+  expect(counters(laborReview().review.table!)).toMatchObject({
+    unverified: 76,
+    verified: 16,
+    needs_review: 3,
+    problem: 1,
+  });
 });

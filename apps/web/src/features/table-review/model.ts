@@ -310,7 +310,6 @@ export function exportRows(t: TableReview, get: GetDoc): string[][] {
 const xml = (s: string) =>
   s
     // Characters XML 1.0 cannot carry.
-    // eslint-disable-next-line no-control-regex
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]/g, "")
     .replaceAll("&", "&amp;")
     .replaceAll("<", "&lt;")

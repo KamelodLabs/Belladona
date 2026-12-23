@@ -148,6 +148,7 @@ const table = shape({
   playbook: opt(shape({ id: str, version: num, name: str, party: opt(str) })),
   law: opt(str),
   currency: opt(str),
+  note: opt(str),
   state: one("draft", "running", "stopped", "finished", "closed"),
   startedAt: opt(num),
   finishedAt: opt(num),
@@ -166,6 +167,7 @@ const table = shape({
         }),
       ),
       caveats: list(str),
+      hidden: opt(list(str)),
     }),
   ),
 });
