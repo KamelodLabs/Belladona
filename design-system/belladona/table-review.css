@@ -2117,3 +2117,26 @@
   gap: 12px;
   padding-block: 19px 9px;
 }
+
+/* Frame PBPDP: the agent panel stops above the grid footer. */
+:root .tr-agent {
+  inset-block-end: 31px;
+}
+
+:root .shell .tr-agent > header {
+  min-block-size: 52px;
+  block-size: 52px;
+}
+
+:root .shell .tr-agent p.tr-question {
+  padding: 8px 14px;
+}
+
+:root .tr-ask small {
+  max-inline-size: 200px;
+  white-space: nowrap;
+}
+
+:root .tr-ask small svg {
+  flex: none;
+}
