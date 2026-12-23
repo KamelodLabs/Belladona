@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
+import { dataKey, type DB } from "../src/features/overview/model";
 
 test("comparar: cada cambio se marca como revisado y se conserva", async ({
   page,
@@ -40,4 +41,28 @@ test("comparar en teléfono no desborda", async ({ page }) => {
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("un redline no pasa por texto vigente hasta resolver sus cambios", async ({
+  page,
+}) => {
+  await page.goto("/compare/doc0/doc0");
+  await page.getByRole("button", { name: "Exportar redline" }).click();
+  await expect(page).toHaveURL(/studio\//);
+  const editor = page.locator(".sheet .tiptap");
+  await expect(editor.locator("del").first()).toContainText("60");
+  const stored = () =>
+    page.evaluate((key) => {
+      const db = JSON.parse(localStorage.getItem(key)!) as DB;
+      return db.items.find((i) => i.name.startsWith("Redline"))!.text;
+    }, dataKey);
+  await editor.press("Control+End");
+  await page.keyboard.type(" Fin");
+  await expect.poll(stored).toContain("Fin");
+  expect(await stored()).not.toContain("60 días");
+  await page.getByRole("button", { name: "Panel del documento" }).click();
+  await page.getByRole("tab", { name: /^Comentarios/ }).click();
+  await page.getByRole("button", { name: "Aceptar todos" }).click();
+  await expect(editor.locator("del, ins")).toHaveCount(0);
+  await expect(editor).toContainText("30 días");
 });
