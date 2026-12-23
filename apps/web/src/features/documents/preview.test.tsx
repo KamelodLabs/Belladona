@@ -31,6 +31,18 @@ describe("vista previa", () => {
     // One version: there is nothing to compare with.
     expect(out()).toMatch(/disabled=""[^>]*>Comparar versiones/);
   });
+  test("un invitado no tiene la entrada de comparar", () => {
+    const guest = renderToStaticMarkup(
+      <Preview
+        doc={doc("contrato")}
+        readOnly
+        onClose={nothing}
+        onOpen={nothing}
+        onConfirm={nothing}
+      />,
+    );
+    expect(guest).not.toContain("Comparar versiones");
+  });
   test("la hoja es clara también en oscuro", () => {
     expect(out()).toContain('data-theme="light"');
   });

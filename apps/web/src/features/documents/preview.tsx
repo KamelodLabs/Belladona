@@ -42,7 +42,7 @@ export function Preview({
   readOnly: boolean;
   onClose: () => void;
   onOpen: () => void;
-  onCompare: () => void;
+  onCompare?: () => void;
   /** Absent for a person who may not ask. */
   onAsk?: () => void;
   onConfirm: (label: string) => void;
@@ -168,9 +168,11 @@ export function Preview({
           Abrir
         </Button>
         {download}
-        <Button disabled={versionOf(doc) < 2} onClick={onCompare}>
-          Comparar versiones
-        </Button>
+        {onCompare && (
+          <Button disabled={versionOf(doc) < 2} onClick={onCompare}>
+            Comparar versiones
+          </Button>
+        )}
         {onAsk && (
           <Button icon={MessageCircle} onClick={onAsk}>
             Preguntar al agente

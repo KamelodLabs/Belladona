@@ -275,7 +275,12 @@ export function LibraryScreen() {
               ) : undefined
             }
             onOpen={() => openDoc(previewing)}
-            onCompare={() => inspect("compare", undefined, [previewing.id])}
+            // A guest frame offers no comparison. The server repeats this.
+            onCompare={
+              guest
+                ? undefined
+                : () => inspect("compare", undefined, [previewing.id])
+            }
             onAsk={
               guest
                 ? undefined
