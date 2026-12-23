@@ -123,7 +123,8 @@ function Route() {
     case "reviews":
       return current?.kind === "review" && current.table ? (
         <ReviewScreen key={current.id} review={current} />
-      ) : id === "new" && (!tab || get(tab)?.kind === "case") ? (
+      ) : id === "new" &&
+        (!query.get("matter") || get(query.get("matter")!)?.kind === "case") ? (
         <NewReview />
       ) : (
         <NotFound />
