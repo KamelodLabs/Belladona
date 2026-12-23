@@ -159,6 +159,7 @@ const entities = {
     json: "object?",
     paper: "object?",
     versions: "array?",
+    baseline: "number?",
     notes: "array?",
     file: "string?",
     size: "number?",
@@ -553,9 +554,16 @@ export function isEntity(v: unknown): v is Entity {
   const kind = kindOf(v, "kind");
   return (
     Object.hasOwn(entities, kind) &&
-    conforms(v, { ...base, ...entities[kind as Kind] })
+    conforms(v, { ...base, ...entities[kind as Kind] }) &&
+    namesVersion(v as { baseline?: number; versions?: unknown[] })
   );
 }
+/** A baseline is one of the versions of its own document. */
+const namesVersion = (d: { baseline?: number; versions?: unknown[] }) =>
+  d.baseline === undefined ||
+  (Number.isInteger(d.baseline) &&
+    d.baseline >= 0 &&
+    d.baseline < (d.versions?.length ?? 0));
 export function isPage(v: unknown): v is Page<Entity> {
   const cursor = (v as Page<Entity> | null)?.nextCursor;
   return (

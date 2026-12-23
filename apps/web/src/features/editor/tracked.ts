@@ -1,7 +1,7 @@
 import { Mark, getText, getTextSerializersFromSchema } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { Fragment, Slice, type Node, type Schema } from "@tiptap/pm/model";
-import type { RichText } from "../../contracts";
+import type { RichText, Version } from "../../contracts";
 
 /** A stored time as a date; a value no date can hold reads as zero. */
 export function stamp(at: unknown) {
@@ -147,3 +147,10 @@ export function decide(
     finished: !tracking,
   };
 }
+
+/**
+ * The version tracking started from. Chosen by the person who started it,
+ * never guessed from the order of the history.
+ */
+export const baselineOf = (d: { baseline?: number; versions?: Version[] }) =>
+  d.versions?.[d.baseline ?? -1];

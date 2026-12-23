@@ -49,7 +49,13 @@ import { snapshot, row, type EntityOf } from "./model";
 import { plain, documentJson } from "./files";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
-import { decide, liveText, resolve, tracks } from "../editor/tracked";
+import {
+  baselineOf,
+  decide,
+  liveText,
+  resolve,
+  tracks,
+} from "../editor/tracked";
 import { Toolbar, Format, EditorMenu } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
 import { useDrafting } from "./drafting";
@@ -293,7 +299,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     () => panel(""),
   );
 
-  const baseline = d.versions?.at(-1);
+  const baseline = baselineOf(d);
   const tracked =
     historyMode && baseline && right === "Comentarios"
       ? diffWordsWithSpace(baseline.text, d.text || "", {
@@ -310,6 +316,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       d.id,
       {
         tag: "Seguimiento",
+        baseline: d.versions?.length ?? 0,
         versions: [
           ...(d.versions || []),
           snapshot(d, p.name, "Inicio del seguimiento"),
@@ -334,7 +341,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     update(
       d.id,
       {
-        ...(result.finished && { tag: "" }),
+        ...(result.finished && { tag: "", baseline: undefined }),
         versions: [
           ...(d.versions || []),
           snapshot(
@@ -1342,17 +1349,19 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                       >
                         Rechazar todos
                       </Btn>
-                      <Btn
-                        onClick={() =>
-                          inspect("compare", undefined, [
-                            d.id,
-                            d.id,
-                            String((d.versions?.length || 1) - 1),
-                          ])
-                        }
-                      >
-                        Revisar uno a uno
-                      </Btn>
+                      {baseline && (
+                        <Btn
+                          onClick={() =>
+                            inspect("compare", undefined, [
+                              d.id,
+                              d.id,
+                              String(d.baseline),
+                            ])
+                          }
+                        >
+                          Revisar uno a uno
+                        </Btn>
+                      )}
                     </article>
                   )}
                   {comments.rail}

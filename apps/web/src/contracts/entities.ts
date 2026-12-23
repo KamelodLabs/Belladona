@@ -220,6 +220,8 @@ export type Document = Base<"doc"> & {
   json?: RichText;
   paper?: Paper;
   versions?: Version[];
+  /** Position in `versions` of the text tracking started from, while it runs. */
+  baseline?: number;
   notes?: Note[];
   /** Id of the stored original binary. */
   file?: string;

@@ -729,6 +729,7 @@ export function CompareScreen() {
           json,
           text: b.text,
           tag: "Seguimiento",
+          baseline: 0,
           // Rejecting everything goes back to the older text.
           versions: [
             {
