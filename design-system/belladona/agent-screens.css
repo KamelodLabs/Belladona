@@ -1557,3 +1557,25 @@
     padding-block-end: 9px;
   }
 }
+
+/* Card rhythm (frames confirmation and no coverage) --------------------- */
+@media (min-width: 769px) {
+  :root .shell.app .agRows {
+    margin-block-end: -4px;
+  }
+  :root .shell.app .agRows > span {
+    margin-block-end: 3px;
+  }
+  :root .shell.app .agEffects + .agEffects {
+    margin-block-start: -6px;
+  }
+  :root .shell.app .agRow .ui-field-box {
+    border-color: var(--c-border);
+  }
+  :root .shell.app .agConfirm > footer {
+    margin-block-start: -6px;
+  }
+  :root .shell.app .agCoverage footer {
+    margin-block-start: 4px;
+  }
+}
