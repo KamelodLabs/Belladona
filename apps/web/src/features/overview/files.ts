@@ -54,6 +54,24 @@ function wordStyle(marks: JSONContent["marks"] = []) {
         : "",
   ].join("");
 }
+/** A tracked run stays tracked in Word, with its author and time. */
+function trackedRun(n: JSONContent, run: string, next: () => number) {
+  const mark = n.marks?.find(
+    (m) => m.type === "insertion" || m.type === "deletion",
+  );
+  if (!mark) return run;
+  const tag = mark.type === "insertion" ? "w:ins" : "w:del";
+  const author = xml(String(mark.attrs?.author ?? "")).replaceAll(
+    '"',
+    "&quot;",
+  );
+  const date = new Date(Number(mark.attrs?.at) || 0).toISOString();
+  if (tag === "w:del")
+    run = run.replace("<w:t ", "<w:delText ").replace("</w:t>", "</w:delText>");
+  return `<${tag} w:id="${next()}" w:author="${author}" w:date="${date}">${run}</${tag}>`;
+}
+let changeId = 0;
+const nextChange = () => ++changeId;
 function toWord(n: JSONContent, quote = false): string {
   if (n.type === "templateVariable")
     return toWord({ type: "text", text: n.attrs?.label, marks: n.marks });
@@ -86,12 +104,14 @@ function toWord(n: JSONContent, quote = false): string {
     .join("");
   if (n.type === "text" || n.type === "mention" || n.type === "inlineMath") {
     const marks = wordStyle(n.marks);
-    return (
+    return trackedRun(
+      n,
       "<w:r><w:rPr>" +
-      marks +
-      '</w:rPr><w:t xml:space="preserve">' +
-      xml(n.text || n.attrs?.latex || n.attrs?.label || "") +
-      "</w:t></w:r>"
+        marks +
+        '</w:rPr><w:t xml:space="preserve">' +
+        xml(n.text || n.attrs?.latex || n.attrs?.label || "") +
+        "</w:t></w:r>",
+      nextChange,
     );
   }
   if (n.type === "hardBreak") return "<w:r><w:br/></w:r>";
@@ -155,6 +175,7 @@ const wordMime =
 const twips = (mm: number) => Math.round((mm * 1440) / 25.4);
 
 export function word(d: Item) {
+  changeId = 0;
   const p = outputPaper(d.paper);
   const { width, height } = dimensions(p);
   const files: Record<string, Uint8Array> = {};
