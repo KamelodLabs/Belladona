@@ -11,7 +11,6 @@ import {
 } from "@/shared/ui";
 import { createPortal } from "react-dom";
 import { Slots } from "./slots";
-import { useView } from "./view";
 import { redirect } from "./routes";
 import {
   useContext,
@@ -51,7 +50,7 @@ import {
   open,
   toast,
 } from "./store";
-import { dateLabel, fold, matchesRecord, type Item, type Kind } from "./model";
+import { dateLabel, fold, type Item, type Kind } from "./model";
 import { emptyVariant } from "./list-state";
 export const names: Record<Kind, string> = {
   case: "Expediente",
@@ -380,69 +379,6 @@ export function Multi({
           (q ? "Sin coincidencias" : "Sin elementos disponibles")}
       </div>
     </>
-  );
-}
-export function Results() {
-  const { db, get } = useApp();
-  const [q, set] = useView<string>("results-history", "");
-  const [scope, changeScope] = useState("");
-  const [kind, changeKind] = useState("");
-  const filtered = db.items.filter(
-    (d) =>
-      !d.trash &&
-      ["review", "chat"].includes(d.kind) &&
-      (!scope || d.matter === scope) &&
-      (!kind || d.kind === kind) &&
-      matchesRecord(q, d, get(d.client), [
-        d.text,
-        get(d.matter)?.name,
-        ...(d.messages || []).flatMap((m) => [m.q, m.a]),
-      ]),
-  );
-  return (
-    <div className="stack">
-      <Find value={q} set={set} hint="Buscar por asunto, folio o contenido" />
-      <div className="sessionFilters">
-        <label>
-          Expediente
-          <Picker kind="case" value={scope} onChange={changeScope} />
-        </label>
-        <label>
-          Actividad
-          <select value={kind} onChange={(e) => changeKind(e.target.value)}>
-            <option value="">Toda</option>
-            <option value="chat">Conversaciones</option>
-            <option value="review">Revisiones</option>
-          </select>
-        </label>
-      </div>
-      <div className="between">
-        <small role="status">{filtered.length} resultados</small>
-        {(scope || kind || q) && (
-          <Btn
-            onClick={() => {
-              set("");
-              changeScope("");
-              changeKind("");
-            }}
-          >
-            Limpiar filtros
-          </Btn>
-        )}
-      </div>
-      <Rows
-        items={filtered}
-        filtered={!!(scope || kind || q)}
-        empty={{
-          title: "Aún no hay actividad",
-          hint: "Las conversaciones y revisiones aparecerán aquí.",
-        }}
-        onSelect={(d) => {
-          close();
-          visit(d);
-        }}
-      />
-    </div>
   );
 }
 export function Edit({ d }: { d: Item }) {

@@ -253,7 +253,6 @@ export function Chat({
   prompt = "",
   document,
   onQuote,
-  inline = false,
   initialIds,
   studio,
 }: {
@@ -262,7 +261,6 @@ export function Chat({
   prompt?: string;
   document?: EntityOf<"doc">;
   onQuote?: (q: string) => void;
-  inline?: boolean;
   draftId?: string;
   initialIds?: string[];
   studio?: {
@@ -274,7 +272,7 @@ export function Chat({
   const { list, get, p } = useApp();
   const phone = useMedia("(max-width: 768px)");
   const managed = useAgentService();
-  const embedded = inline || !!onQuote;
+  const embedded = !!onQuote;
   const [expanded, expand] = useState(false);
   const [passageOpen, showPassage] = useState(false);
   const readingPassage =
