@@ -1575,6 +1575,7 @@
 }
 
 :root .shell .dc-preview > header {
+  row-gap: 0;
   padding: 8px 10px 7px 16px;
   border-block-end: 1px solid var(--c-hairline);
 }
