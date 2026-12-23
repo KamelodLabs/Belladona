@@ -19,14 +19,12 @@ export function canAct(
 
 /** A blocking warning stops whatever would leave, for everyone. */
 export function isBlocked(
-  c: Pick<Confirmation, "option" | "outbound">,
+  c: Pick<Confirmation, "action" | "option" | "outbound">,
   send: boolean,
 ) {
-  return (
-    !!c.outbound &&
-    (!c.option || send) &&
-    c.outbound.warnings.some((w) => w.blocking)
-  );
+  // An option only leaves something out when the action itself stays inside.
+  const leaves = outbound.includes(c.action) || !c.option || send;
+  return !!c.outbound && leaves && c.outbound.warnings.some((w) => w.blocking);
 }
 
 /** A double click or a repeated Enter runs the action once. */

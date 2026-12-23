@@ -39,8 +39,11 @@ export function useConfirmations(current?: {
     handlers: (m?: Message) => ({
       external: p.external === "Sí",
       onConfirm(c: Confirmation, out: boolean) {
-        if (!m?.events || turnFrom(m).confirmation?.state !== "pending") return;
-        if (c.authority === "denied" || isBlocked(c, out)) return;
+        if (!m?.events) return;
+        const stored = turnFrom(m).confirmation;
+        if (stored?.state !== "pending" || c.authority === "denied") return;
+        // What was stored is what was approved: a caller's copy cannot drop it.
+        if (isBlocked(c, out) || isBlocked(stored, out)) return;
         const tasks = (c.items ?? []).map((item) => {
           const task = row("task", item.name, {
             matter: get(current?.id)?.matter,
@@ -84,8 +87,21 @@ export function useConfirmations(current?: {
       },
       onRequest(c: Confirmation, out = true) {
         if (isBlocked(c, out)) return;
-        if (m?.events && c.approval)
-          change(m, { ...c, approval: { ...c.approval, state: "pending" } });
+        if (!m?.events || !c.approval) return;
+        const approval = { ...c.approval, state: "pending" as const };
+        // What was left out stays out of what gets approved and later run.
+        change(
+          m,
+          c.option && !out
+            ? {
+                ...c,
+                verb: "Crear plazos",
+                option: undefined,
+                outbound: undefined,
+                approval: { ...approval, effects: undefined },
+              }
+            : { ...c, approval },
+        );
       },
       onCancel(c: Confirmation) {
         if (!m?.events) return;

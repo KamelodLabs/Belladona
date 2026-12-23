@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from "vitest";
 import type { Confirmation, Message } from "../../contracts";
 import { demos } from "../agent/demo";
 import { ConfirmationCard } from "../agent/cards";
+import { isBlocked } from "../agent/rules";
 import { useConfirmations } from "./agent-page";
 
 const save = vi.fn();
@@ -33,10 +34,10 @@ const blocked: Confirmation = {
   },
 };
 
-function handlers() {
+function handlers(m = msg) {
   let out!: ReturnType<ReturnType<typeof useConfirmations>["handlers"]>;
   function Probe() {
-    out = useConfirmations(chat).handlers(msg);
+    out = useConfirmations(chat).handlers(m);
     return null;
   }
   renderToStaticMarkup(<Probe />);
@@ -72,4 +73,64 @@ test("nobody can request approval for a blocked outbound action", () => {
     true,
   );
   expect(save).not.toHaveBeenCalled();
+});
+
+test("an option cannot waive the block on an action that itself leaves", () => {
+  for (const action of ["send", "share", "export"] as const)
+    expect(
+      isBlocked({ ...blocked, action, option: "Enviar" }, false),
+      action,
+    ).toBe(true);
+});
+
+const stored = () =>
+  (
+    save.mock.calls.at(-1)![0] as { messages: Message[] }
+  ).messages[0]!.events!.find((e) => e.type === "confirmation") as {
+    confirmation: Confirmation;
+  };
+
+test("asking approval without the outbound part stores it without it", () => {
+  const request: Confirmation = {
+    ...blocked,
+    authority: "request",
+    approval: {
+      approver: "Mariana Solís",
+      title: "Requiere aprobación",
+      reason: "Sale del despacho",
+      state: "needed",
+      effects: [["Destinatario", "Rodrigo Mendoza"]],
+    },
+  };
+  handlers().onRequest(request, false);
+  const kept = stored().confirmation;
+  expect(kept.outbound).toBeUndefined();
+  expect(kept.option).toBeUndefined();
+  expect(kept.approval).toMatchObject({ state: "pending" });
+  expect(kept.approval?.effects).toBeUndefined();
+  expect(kept.verb).toBe("Crear plazos");
+});
+
+test("executing an approved request checks what was stored", () => {
+  const approved: Confirmation = {
+    ...blocked,
+    option: undefined,
+    approval: {
+      approver: "Mariana Solís",
+      title: "Requiere aprobación",
+      reason: "Sale del despacho",
+      state: "pending",
+    },
+  };
+  const waiting: Message = {
+    ...msg,
+    events: msg.events!.map((e) =>
+      e.type === "confirmation" ? { ...e, confirmation: approved } : e,
+    ),
+  };
+  chat.messages = [waiting];
+  // A caller that hands over a copy without the outbound part changes nothing.
+  handlers(waiting).onConfirm({ ...approved, outbound: undefined }, true);
+  expect(save).not.toHaveBeenCalled();
+  chat.messages = [msg];
 });

@@ -443,7 +443,7 @@ function isConfirmation(v: unknown): boolean {
     has(v, "state", ["pending", "working", "done", "cancelled", "failed"]) &&
     (c.items === undefined || every(c.items, isItem)) &&
     (c.outbound === undefined || isOutbound(c.outbound)) &&
-    (!leaves || !!recipients?.length) &&
+    (!leaves || (!!recipients?.length && c.option === undefined)) &&
     (c.approval === undefined || isApproval(c.approval)) &&
     (c.result === undefined ||
       conforms(c.result, {
