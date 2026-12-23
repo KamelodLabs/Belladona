@@ -32,6 +32,13 @@ test("un invitado solo alcanza los documentos de su expediente", async ({
       at: 1,
       matter: "exp0",
       ids: docs.map((d) => d.id),
+      copies: docs.map((d) => ({
+        id: d.id,
+        kind: "doc",
+        name: d.name,
+        text: "Copia compartida",
+        at: 1,
+      })),
     });
     localStorage.setItem(key, JSON.stringify(db));
     return docs.map((d) => d.name);

@@ -70,6 +70,15 @@ async function as(page: Page, prefs: Record<string, string>) {
         at: 1,
         matter: doc.matter,
         ids: [doc.id],
+        copies: [
+          {
+            id: doc.id,
+            kind: "doc",
+            name: doc.name,
+            text: "Texto acordado.",
+            at: 1,
+          },
+        ],
       });
       const matter = db.items.find((d: { id: string }) => d.id === doc.matter);
       matter.team = [db.prefs.name];

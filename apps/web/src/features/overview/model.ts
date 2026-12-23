@@ -194,10 +194,11 @@ const pick = (from: object, keys: readonly string[]) =>
 /*
  * The one rule for people outside the firm: they see a document only when it
  * was shared with them, and never anything pending in it (the agreed baseline,
- * or no text at all). Shared means an open share that lists it for a link
- * guest, and the matters they are assigned to for an external. No signal means
- * not visible. The server must enforce the same rule and the same field
- * allowlist: this client view is not the control.
+ * or no text at all). Shared means, for a link guest, the copy inside an open
+ * share (never the live document), and for an external, the matters their
+ * member id is assigned to. No signal means not visible. The server must
+ * enforce the same rule and field allowlist and derive identity from the
+ * session: this client view is not the control.
  */
 
 /** A document as an outsider may read it: listed fields only. */
@@ -238,40 +239,68 @@ export function shown<T extends Item | Entity>(
  * matter. Every other kind, known or not, is not there.
  */
 export function visible<T extends Item | Entity>(
-  p: { guest?: string; external?: string; name?: string },
+  p: { guest?: string; external?: string; name?: string; email?: string },
   items: T[],
 ): T[] {
   if (seesInternal(p)) return items;
-  const today = day();
   const live = items.filter((d) => !d.trash);
+  const members = live.filter((d) => d.kind === "member") as {
+    id: string;
+    name: string;
+    email?: string;
+  }[];
+  // Matters store names today: one that two members share, or that nobody has,
+  // is nobody's.
+  const only = (found: { id: string }[]) =>
+    found.length === 1 ? found[0]!.id : undefined;
+  const me = only(
+    members.filter((m) => (p.email ? m.email === p.email : m.name === p.name)),
+  );
+  const isMe = (entry?: string) =>
+    !!me &&
+    !!entry &&
+    (entry === me || only(members.filter((m) => m.name === entry)) === me);
   const matters = new Set(
     (live.filter((d) => d.kind === "case") as EntityOf<"case">[])
       .filter((m) =>
         p.guest
           ? m.id === p.guest
-          : !!p.name &&
-            (m.owner === p.name ||
-              !!m.team?.includes(p.name) ||
-              !!m.readers?.includes(p.name)),
+          : [m.owner, ...(m.team ?? []), ...(m.readers ?? [])].some(isMe),
       )
       .map((m) => m.id),
   );
+  // A link guest gets what the share copied. There is no code to enter in here,
+  // so a share with one stays shut: only the portal can satisfy it.
+  const today = day();
   const shares = (
     live.filter((d) => d.kind === "share") as EntityOf<"share">[]
-  ).filter((s) => shareState(s, today) === "open");
+  ).filter(
+    (s) => s.matter === p.guest && !s.pin && shareState(s, today) === "open",
+  );
   return live.flatMap((d) => {
     if (d.kind === "case")
       return matters.has(d.id) ? [pick(d, outsiderFields.case) as T] : [];
     if (d.kind !== "doc") return [];
     const doc = d as EntityOf<"doc">;
-    const shared =
-      !!doc.matter &&
-      (p.guest
-        ? doc.matter === p.guest &&
-          shares.some((s) => s.matter === doc.matter && s.ids?.includes(doc.id))
-        : matters.has(doc.matter));
-    return shared && doc.type !== "agent-report" && doc.tag !== "Seguimiento"
-      ? [shown(p, d)]
+    if (doc.type === "agent-report" || doc.tag === "Seguimiento") return [];
+    if (!p.guest)
+      return doc.matter && matters.has(doc.matter) ? [shown(p, d)] : [];
+    if (doc.matter !== p.guest) return [];
+    const copy = shares
+      .flatMap((s) => (s.ids?.includes(doc.id) ? (s.copies ?? []) : []))
+      .filter((c) => c.id === doc.id)
+      .sort((a, b) => b.at - a.at)[0];
+    return copy
+      ? [
+          {
+            id: doc.id,
+            kind: "doc",
+            name: copy.name,
+            matter: doc.matter,
+            text: copy.text,
+            at: copy.at,
+          } as T,
+        ]
       : [];
   });
 }

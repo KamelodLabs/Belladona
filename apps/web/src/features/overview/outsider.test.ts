@@ -135,8 +135,9 @@ test("what is worked out from the draft stays in while tracking runs", () => {
 
 const item = (kind: string, id: string, rest = {}) =>
   ({ id, kind, name: id, at: 1, ...rest }) as unknown as Entity;
+const copy = (id: string) => ({ id, kind: "doc", name: id, text: id, at: 1 });
 const open = (ids: string[], rest = {}) =>
-  item("share", "s", { matter: "m", ids, ...rest });
+  item("share", "s", { matter: "m", ids, copies: ids.map(copy), ...rest });
 const ids = (who: object, items: Entity[]) =>
   visible(who, items).map((d) => d.id);
 
@@ -167,27 +168,60 @@ test("a share that is over shares nothing", () => {
     { status: "Revocado" },
     { status: "Completado" },
     { expires: "2000-01-01" },
+    { pin: "1234" },
+    { copies: [] },
     { matter: "other" },
   ])
     expect(ids(guest, [doc, open(["d"], over)])).toEqual([]);
   expect(ids(guest, [doc, open(["d"])])).toEqual(["d"]);
 });
 
-test("an external sees only the matters they are assigned to", () => {
+const member = (id: string, name: string, email = id + "@x.test") =>
+  item("member", id, { name, email });
+
+test("an external sees only the matters their member id is assigned to", () => {
   const items = [
+    member("e", "Eva"),
+    member("a", "Ana"),
+    member("t1", "Tomás"),
+    member("t2", "Tomás"),
     item("case", "mine", { team: ["Eva"] }),
-    item("case", "read", { readers: ["Eva"] }),
-    item("case", "theirs", { team: ["Ana"] }),
-    item("doc", "a", { matter: "mine" }),
-    item("doc", "b", { matter: "theirs" }),
+    item("case", "read", { readers: ["e"] }),
+    item("case", "theirs", { owner: "Ana", team: ["Tomás", "Desconocida"] }),
+    item("doc", "a-doc", { matter: "mine" }),
+    item("doc", "b-doc", { matter: "theirs" }),
     item("doc", "loose"),
   ];
-  expect(ids({ external: "Sí", name: "Eva" }, items)).toEqual([
+  const eva = { external: "Sí", name: "Eva", email: "e@x.test" };
+  expect(ids(eva, items)).toEqual(["mine", "read", "a-doc"]);
+  // Taking the owner's name gains nothing: identity is the member, not the name.
+  expect(ids({ ...eva, name: "Ana" }, items)).toEqual([
     "mine",
     "read",
-    "a",
+    "a-doc",
   ]);
-  expect(ids({ external: "Sí" }, items)).toEqual([]);
+  // A name two members share, or nobody has, matches no one.
+  expect(ids({ external: "Sí", name: "Tomás" }, items)).toEqual([]);
+  expect(ids({ external: "Sí", name: "Desconocida" }, items)).toEqual([]);
+});
+
+test("a link guest reads the shared copy, never the live document", () => {
+  const live = item("doc", "d", {
+    matter: "m",
+    text: "Texto nuevo sin compartir",
+    json: agreed,
+    file: "f",
+    sheets: [],
+  });
+  const [seen] = visible(guest, [live, open(["d"], { download: true })]);
+  expect(seen).toEqual({
+    id: "d",
+    kind: "doc",
+    name: "d",
+    matter: "m",
+    text: "d",
+    at: 1,
+  });
 });
 
 test("anything pending shows the agreed text, or none at all", () => {

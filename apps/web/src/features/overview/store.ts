@@ -388,7 +388,13 @@ export async function reset() {
   go("/");
   return true;
 }
+/** Who is signed in. The server derives these from the session. */
+const identity = ["name", "email", "role", "external", "guest"];
 export function prefs(values: Record<string, string>) {
+  if (!seesInternal(state!.db.prefs) && identity.some((k) => k in values)) {
+    toast("Tu perfil es de solo lectura");
+    return;
+  }
   void commit([{ op: "prefs", values }]);
 }
 export function acceptsDelivery(share: Item) {

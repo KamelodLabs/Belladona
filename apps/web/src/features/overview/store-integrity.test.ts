@@ -189,3 +189,25 @@ test("tagging keeps the date the document was modified", async () => {
   const saved = state().db.items.find((d) => d.id === share.id)!;
   expect(saved).toMatchObject({ tags: ["Audiencia"], at: share.at });
 });
+
+test("an outsider cannot change who they are", async () => {
+  const { store, state } = await workspace();
+  store.prefs({ external: "Sí", name: "Eva" });
+  await settle();
+  for (const values of [
+    { name: "Ana Torres" },
+    { email: "ana@example.test" },
+    { role: "Propietario" },
+    { external: "" },
+    { guest: "a" },
+    { theme: "dark", name: "Ana Torres" },
+  ] as Record<string, string>[])
+    store.prefs(values);
+  await settle();
+  expect(state().db.prefs).toMatchObject({ external: "Sí", name: "Eva" });
+  expect(state().db.prefs.role).toBe("Editor");
+  expect(state().db.prefs.guest).toBeFalsy();
+  store.prefs({ theme: "dark" });
+  await settle();
+  expect(state().db.prefs.theme).toBe("dark");
+});
