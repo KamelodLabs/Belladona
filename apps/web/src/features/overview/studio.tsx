@@ -1,4 +1,5 @@
-import { DataPanel, SourcesPanel } from "./workbench";
+import { SourcesPanel } from "./workbench";
+import { FieldSteps, FieldsPanel, suggestion } from "../editor/fields";
 import { StudioHome } from "./studio-home";
 import { revisionMarks } from "./review-choices";
 import { AgentPassage } from "./agent-passage";
@@ -52,6 +53,7 @@ import {
   resolve,
   tracks,
   unrecorded,
+  blockedReason,
   type Change,
 } from "../editor/tracked";
 import { Toolbar } from "./toolbar";
@@ -887,13 +889,8 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                 ? "Completa o unifica los campos pendientes."
                 : revision
                   ? "Termina la propuesta pendiente."
-                  : historyMode &&
-                      unrecorded(
-                        ed.schema,
-                        ed.getJSON(),
-                        baseline && (baseline.json || plain(baseline.text)),
-                      )
-                    ? "Resuelve los cambios en seguimiento antes de continuar."
+                  : historyMode
+                    ? blockedReason(ed.schema, ed.getJSON(), original)
                     : ""
           }
           seeChanges={() => showPanel("Cambios")}
@@ -959,6 +956,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                     }}
                   />
                 )}
+                {shown === "Campos" && <FieldSteps ed={ed} />}
                 {!pending && <style media="print">{printStyle(d.paper)}</style>}
                 <div
                   className="canvas"
@@ -1071,17 +1069,17 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                 />
               )}
               {shown === "Campos" && ed && !binary && (
-                <DataPanel
+                <FieldsPanel
                   ed={ed}
-                  edit={(at, f) => {
-                    settle();
-                    pickField({ at, edit: f });
-                  }}
-                  insert={() => {
-                    settle();
-                    ed.view.focus();
-                    pickField({ at: ed.state.selection.from });
-                  }}
+                  title={
+                    d.docType === "Contrato"
+                      ? "Datos del contrato"
+                      : "Datos del documento"
+                  }
+                  writable={editing && ed.isEditable}
+                  suggest={(name) =>
+                    suggestion(name, matter, get(matter?.client), p.firm)
+                  }
                 />
               )}
               {shown === "Buscar en el documento" && ed && !binary && (

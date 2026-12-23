@@ -127,7 +127,7 @@ export async function saveVersion(page: Page, name: string) {
   await rows.first().click();
   await page.getByRole("button", { name: "Nombrar versión" }).click();
   await page.getByRole("dialog").getByRole("textbox").fill(name);
-  await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await page.getByRole("button", { name: "Guardar", exact: true }).click();
   await expect(rows).toHaveCount(before + 1);
 }
 

@@ -898,6 +898,155 @@
   line-height: 16px;
 }
 
+/* Fields tab */
+:root .ed .ed-view:has(.ed-fields) {
+  padding: 0;
+}
+
+:root .ed-fields > header {
+  padding: 12px 16px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .ed .ed-fields h2 {
+  margin: 0;
+  font: 600 15px/20px var(--font-ui);
+}
+
+:root .ed .ed-fields > header p {
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: 12px;
+}
+
+:root .ed .ed-fields > p {
+  padding: 0 16px;
+  color: var(--c-ink-2);
+}
+
+:root .ed .ed-fields ol {
+  margin: 0;
+  padding: 8px;
+  list-style: none;
+}
+
+:root .ed .ed-fields li {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  margin: 0 0 2px;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+
+:root .ed .ed-fields li[aria-current] {
+  background: var(--c-accent-tint);
+}
+
+:root .ed-fields li > span {
+  color: var(--c-ink-3);
+  font-size: 12px;
+}
+
+:root .ed .ed-fields li > div > button {
+  display: grid;
+  gap: 4px;
+  inline-size: 100%;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font: 13px/16px var(--font-ui);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+
+:root .ed-fields li button span {
+  color: var(--c-ink-2);
+  font-size: 12px;
+}
+
+:root .ed-fields li button b {
+  font-weight: 400;
+}
+
+:root .ed .ed-missing {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  background: var(--c-review-bg);
+  color: var(--c-review);
+  font-size: 12px;
+}
+
+:root .ed-fields form label {
+  display: grid;
+  gap: 4px;
+  color: var(--c-ink-2);
+  font-size: 12px;
+}
+
+:root .ed .ed-fields form :is(input, select) {
+  inline-size: 100%;
+  block-size: 32px;
+  padding: 0 10px;
+  border: 2px solid var(--c-accent);
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: 13px var(--font-ui);
+}
+
+:root .ed-fields form small {
+  color: var(--c-ink-2);
+  font-size: 12px;
+}
+
+:root .ed-steps {
+  position: absolute;
+  inset-block-end: 20px;
+  inset-inline-start: 50%;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 44px;
+  padding: 0 12px 0 16px;
+  border: 1px solid var(--c-hairline);
+  border-radius: 14px;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-composer);
+  white-space: nowrap;
+  translate: -50% 0;
+}
+
+:root .ed-steps span {
+  color: var(--c-review);
+  font-size: 12px;
+}
+
+@media screen {
+  :root .ed .sheet [data-field] {
+    background: var(--c-accent-tint);
+  }
+
+  :root .ed .sheet [data-pending="true"] {
+    background: var(--c-review-bg);
+    color: var(--c-review);
+    border-block-end: 0;
+  }
+}
+
+@media print {
+  :root .ed-steps {
+    display: none;
+  }
+}
+
 /* Narrower windows: the panel lies over the sheet; the bar sheds labels. */
 @media (max-width: 1199px) {
   :root .ed-bar .ed-panel-toggle[aria-pressed="true"] {

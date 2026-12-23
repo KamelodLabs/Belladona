@@ -30,9 +30,10 @@ for (const width of [1440, 390]) {
       await page.keyboard.type(" @clien");
       await page.keyboard.press("Enter");
       await openPanel(page, "Campos");
-      await page.locator(".fieldGroup button").first().click();
-      await page.getByLabel("Valor del campo").fill("Cliente de prueba");
-      await click("Aplicar a todo el documento");
+      await page.locator(".ed-fields li button").first().click();
+      const value = page.locator(".ed-fields input");
+      await value.fill("Cliente de prueba");
+      await value.press("Enter");
       await expect(ed.locator("[data-field]")).toHaveText("Cliente de prueba");
       const panel = await openPanel(page, "Fuentes del expediente");
       await panel.getByText("Anexo de condiciones.docx").click();

@@ -109,6 +109,8 @@ export function Versions({
       await askText("Nombre de la versión", history[index]?.label || "")
     )?.trim();
     if (!label) return;
+    // Rows shift under a new version: none stays open.
+    select(undefined);
     if (!canRestore(doc))
       return toast(
         "Verifica los cambios y el almacenamiento antes de guardar.",

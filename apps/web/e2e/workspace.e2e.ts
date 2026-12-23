@@ -1,6 +1,7 @@
 import { docRow, upload } from "./library";
 import { test, expect, type Page } from "@playwright/test";
 import {
+  documentMenu,
   openPanel,
   openTools,
   saveVersion,
@@ -88,7 +89,7 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await click(p, "3 filas, 3 columnas");
   await expect(editor.locator("td")).toHaveCount(9);
   await openPanel(p, "Comentarios");
-  await click(p, "Añadir comentario");
+  await documentMenu(p, "Comentar selección");
   await p.getByLabel("Nuevo comentario").fill("Verificar nombres");
   await click(p, "Publicar");
   await expect(p.locator(".ed-panel")).toContainText("Verificar nombres");
