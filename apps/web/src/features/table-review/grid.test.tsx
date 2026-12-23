@@ -62,3 +62,16 @@ test("renders 100 documents and 20 columns", () => {
   });
   expect(out.match(/role="gridcell"/g)).toHaveLength(2000);
 });
+
+test("a locked cell shows the lock and keeps its human state", () => {
+  const locked = structuredClone(review.table!);
+  locked.cells = locked.cells.map((c) => ({
+    ...c,
+    locked: { by: "Mariana Solís", at: 0 },
+    human: { state: "verified", by: "Mariana Solís", at: 0 },
+  }));
+  const out = html({ table: locked });
+  expect(out).toContain("lucide-lock");
+  expect(out).toContain('data-mark="verified"');
+  expect(out).not.toContain("tr-chip");
+});

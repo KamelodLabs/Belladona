@@ -53,6 +53,7 @@ import {
   Toast,
   ToastCard,
 } from "@/shared/ui";
+import { CellStates } from "./cell-states";
 import { CitationChip, MachineChecks, SourcePopover } from "../verification";
 import type { Citation } from "../../contracts";
 import "../../../../../design-system/belladona/lab.css";
@@ -1266,6 +1267,7 @@ export function Gallery() {
       <CheckSamples />
       <TableAndStates />
       <TableStates />
+      <CellStates />
     </main>
   );
 }

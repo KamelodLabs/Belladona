@@ -127,11 +127,8 @@ export function CellBody({
         </span>
       </span>
     );
-  const Mark = cell.locked
-    ? Lock
-    : framed && human.state === "problem"
-      ? CircleX
-      : stateIcons[human.state];
+  const Mark =
+    framed && human.state === "problem" ? CircleX : stateIcons[human.state];
   const verdict =
     run.state === "answered" && run.answer.type === "verdict"
       ? run.answer.value
@@ -165,7 +162,9 @@ export function CellBody({
         )}
       </span>
       <span className="tr-side">
-        {stale ? (
+        {cell.locked ? (
+          <Lock aria-hidden="true" />
+        ) : stale ? (
           <History aria-hidden="true" data-mark="stale" />
         ) : count ? (
           <span className="tr-chip">{chip ?? count}</span>
