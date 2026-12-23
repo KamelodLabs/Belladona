@@ -24,6 +24,7 @@ import { useMedia } from "./media";
 import { NewMatter } from "./matter-new";
 import { MatterDocs } from "./matter-docs";
 import { Shared } from "./sharing";
+import { ReviewList } from "../table-review/list";
 import {
   amend,
   askText,
@@ -323,7 +324,7 @@ function Detail({ matter }: { matter: Matter }) {
                   ]}
                 />
                 <span className="mx-gap" />
-                {!readOnly && (
+                {!readOnly && work !== "review" && (
                   <Button
                     icon={Table2}
                     onClick={() => go("/reviews/new?matter=" + matter.id)}
@@ -332,7 +333,21 @@ function Detail({ matter }: { matter: Matter }) {
                   </Button>
                 )}
               </div>
-              {items.length ? (
+              {work === "review" ? (
+                <ReviewList
+                  reviews={own(list("review"))}
+                  today={today}
+                  readOnly={readOnly}
+                  onOpen={openWork}
+                  onNew={() => go("/reviews/new?matter=" + matter.id)}
+                  onStart={(book) =>
+                    go(
+                      `/reviews/new?matter=${matter.id}&` +
+                        (book ? "playbook=" + book : "own=1"),
+                    )
+                  }
+                />
+              ) : items.length ? (
                 <WorkList
                   work={items.filter((w) => work === "all" || w.kind === work)}
                   today={today}
