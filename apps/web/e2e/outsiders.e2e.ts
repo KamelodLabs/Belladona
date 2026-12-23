@@ -126,3 +126,17 @@ for (const [who, prefs] of [
       await expect(page.locator("main ins, main del")).toHaveCount(0);
     }
   });
+
+test("un externo recorre la aplicación sin errores ni trabajo interno", async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await as(page, { external: "Sí" });
+  for (const address of ["/", "/assistant", "/cases", "/reviews", "/library"]) {
+    await page.goto(address);
+    await expect(page.locator("main").first()).toBeVisible();
+    await expect(page.getByText("Borrador reservado")).toHaveCount(0);
+  }
+  expect(errors).toEqual([]);
+});

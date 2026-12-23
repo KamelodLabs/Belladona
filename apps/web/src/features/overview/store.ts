@@ -19,7 +19,7 @@ import {
   withoutStale,
   stale,
   seesInternal,
-  shown,
+  visible,
 } from "./model";
 type DialogState = {
   action: string;
@@ -238,10 +238,10 @@ export const useStateDB = () =>
   );
 export function useApp() {
   const { db, path, search, modal, editorRevision } = useStateDB()!;
-  // Outsiders get one view of every document, whatever screen asks for it.
-  const items = seesInternal(db.prefs)
-    ? db.items
-    : db.items.map((d) => shown(db.prefs, d));
+  // Outsiders get one reduced list, whatever screen asks for it. The server
+  // must enforce the same allowlist: this view is not the control.
+  const inside = seesInternal(db.prefs);
+  const items = inside ? db.items : visible(db.prefs, active(db.items));
   // The screens still read the names they were written with.
   const screen = legacy(path + search);
   const [page = "assistant", id, tab, sub] = screen.split("/").filter(Boolean);

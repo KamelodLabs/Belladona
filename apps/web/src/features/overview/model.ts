@@ -169,11 +169,31 @@ const textOf = (n: RichText): string =>
 export const seesInternal = (p: { guest?: string; external?: string }) =>
   !p.guest && p.external !== "Sí";
 
+/** The only fields an outsider gets; a new field is hidden until listed. */
+const outsiderFields = {
+  case: ["id", "kind", "name", "at", "short", "owner", "folio"],
+  doc: [
+    ...["id", "kind", "name", "at", "matter", "docType", "type", "size"],
+    ...["owner", "status", "stage", "language", "convention", "paper"],
+  ],
+} as const;
+/** Read from the current text, so only theirs while nothing is pending. */
+const currentText = [
+  ...["text", "json", "file", "sheets", "excerpt", "outline", "pageCount"],
+  ...["title", "detail", "note", "format"],
+] as const;
+
+const pick = (from: object, keys: readonly string[]) =>
+  Object.fromEntries(
+    keys
+      .filter((k) => k in from)
+      .map((k) => [k, (from as Record<string, unknown>)[k]]),
+  );
+
 /**
- * A document as someone outside the firm may read it: the stored baseline while
- * tracking runs, nothing when there is none to show, and never comments,
- * authors, reasons or proposed changes. This is what guests and externals get
- * on screen, in downloads and in copies; the server must strip the same data.
+ * A document as someone outside the firm may read it: listed fields only, and
+ * the stored baseline as its text while tracking runs. The server must enforce
+ * the same allowlist; this client view is not the control.
  */
 export function shown<T extends Item | Entity>(
   p: { guest?: string; external?: string },
@@ -189,25 +209,37 @@ export function shown<T extends Item | Entity>(
   const base = running ? baselineOf(doc) : undefined;
   const agreed = base && !tracked(base.json) ? base : undefined;
   return {
-    ...doc,
-    notes: undefined,
-    redline: undefined,
-    conflicts: undefined,
-    pending: undefined,
-    facts: undefined,
-    origin: undefined,
-    savedBy: undefined,
-    baseline: undefined,
-    parallel: undefined,
+    ...pick(doc, outsiderFields.doc),
+    ...(running
+      ? agreed && { text: agreed.text, json: agreed.json }
+      : pick(doc, currentText)),
     // Only how many there are: that is the version number.
-    versions: doc.versions?.map((v) => ({ name: v.name, text: "", at: v.at })),
-    ...(running && {
-      text: agreed?.text,
-      json: agreed?.json,
-      // The original file may carry the changes itself.
-      file: undefined,
-    }),
+    versions: doc.versions?.map((v) => ({
+      name: doc.name,
+      text: "",
+      at: v.at,
+    })),
   } as T;
+}
+
+/**
+ * What an outsider's screens are given: shared documents and their matter.
+ * Every other kind, known or not, is not there. The server must send the same
+ * and nothing more; this client view is not the control.
+ */
+export function visible<T extends Item | Entity>(
+  p: { guest?: string; external?: string },
+  items: T[],
+): T[] {
+  if (seesInternal(p)) return items;
+  return items.flatMap((d) => {
+    if (d.trash || (d.kind !== "doc" && d.kind !== "case")) return [];
+    const matter = d.kind === "case" ? d.id : (d as { matter?: string }).matter;
+    if (p.guest && matter !== p.guest) return [];
+    return d.kind === "doc"
+      ? [shown(p, d)]
+      : [pick(d, outsiderFields.case) as T];
+  });
 }
 
 /** A new first text leaves an untouched second column to be checked. */
