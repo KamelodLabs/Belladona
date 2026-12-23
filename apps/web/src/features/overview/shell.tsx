@@ -179,6 +179,7 @@ export function Shell({
   const inside =
     page === "inbox" ||
     (parts[0] === "library" && !!query.get("doc")) ||
+    parts[0] === "compare" ||
     (parts.length > (parts[0] === "firm" ? 2 : 1) &&
       (parts[0] !== "assistant" || parts[1] === "all"));
   return (
@@ -237,11 +238,13 @@ export function Shell({
                       ? () =>
                           page
                             ? show()
-                            : go(
-                                parts[0] === "firm"
-                                  ? "/firm/" + parts[1]
-                                  : "/" + parts[0],
-                              )
+                            : parts[0] === "compare" && parts[1]
+                              ? go("/library?doc=" + parts[1])
+                              : go(
+                                  parts[0] === "firm"
+                                    ? "/firm/" + parts[1]
+                                    : "/" + parts[0],
+                                )
                       : undefined
                   }
                   left={left}

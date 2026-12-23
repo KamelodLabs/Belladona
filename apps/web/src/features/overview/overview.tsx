@@ -20,6 +20,7 @@ import { NotFound } from "./not-found";
 import { destination } from "./nav";
 import { Shell } from "./shell";
 import { Calendar } from "./tasks";
+import { useMedia } from "./studio-chrome";
 import { Access, Settings } from "./settings";
 const Studio = dynamic(() => import("./studio"), {
   loading: () => <p role="status">Preparando el editor…</p>,
@@ -149,8 +150,11 @@ function Route() {
 function Workspace() {
   const { page, p, path, current } = useApp();
   const portal = page === "p";
+  const phone = useMedia("(max-width: 768px)");
   // An address with more segments is not the editor: it needs the top bar.
+  // A phone only reads, inside the usual header and tab bar.
   const writing =
+    !phone &&
     page === "studio" &&
     current?.kind === "doc" &&
     path.split("/").length === 3;

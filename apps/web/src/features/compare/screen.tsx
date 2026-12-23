@@ -35,6 +35,8 @@ import {
   type Paragraph,
   type Side,
 } from "./model";
+import { PhoneCompare } from "./phone";
+import { useMedia } from "../overview/studio-chrome";
 
 export type CompareVersion = {
   number: string;
@@ -675,6 +677,7 @@ function ChangeRow({
 export function CompareScreen() {
   const { list, get, id, tab, sub, query, p } = useApp();
   const docs = list("doc");
+  const phone = useMedia("(max-width: 768px)");
   const fallback =
     docs.find((d) => d.versions?.length) ?? docs.find((d) => d.text);
   const left = (get(id) as Document | undefined) ?? fallback;
@@ -705,6 +708,14 @@ export function CompareScreen() {
         ? -1
         : (left.versions?.length ?? 0) - 1;
   const inline = query.get("view") === "inline";
+  if (phone) {
+    const olds = versionsOf(left),
+      news = versionsOf(right);
+    const a = olds[index < 0 ? olds.length - 1 : index]!,
+      b = news.at(-1)!;
+    const name = (v: CompareVersion) => v.number + " " + v.short;
+    return <PhoneCompare result={compare(a, b)} from={name(a)} to={name(b)} />;
+  }
   const address = (other: string, i: number, view = inline) =>
     go(`/compare/${left.id}/${other}/${i}` + (view ? "?view=inline" : ""));
   const canExport = canEdit(p.role, p.external);

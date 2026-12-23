@@ -177,7 +177,7 @@ export function LibraryScreen() {
           <Header
             title={previewing.title ?? previewing.name.replace(/\.[^.]+$/, "")}
           />
-          <PhoneReading doc={previewing} onNotes={() => openDoc(previewing)} />
+          <PhoneReading doc={previewing} />
         </>
       );
     return (

@@ -1,7 +1,16 @@
 /** The library and a document on a phone: reading only. */
 import { List, Lock, MessageSquare, GitCompare } from "lucide-react";
 import type { Document, Matter } from "../../contracts";
-import { Banner, Button, Menu, MenuItem, SearchField, Tag } from "@/shared/ui";
+import { useState } from "react";
+import {
+  Banner,
+  Button,
+  Menu,
+  MenuItem,
+  Modal,
+  SearchField,
+  Tag,
+} from "@/shared/ui";
 import { fileKind, matches, pagesOf, versionOf, searchPassages } from "./model";
 
 const title = (d: Document) => d.title ?? d.name.replace(/\.[^.]+$/, "");
@@ -70,13 +79,8 @@ export function PhoneList({
   );
 }
 
-export function PhoneReading({
-  doc,
-  onNotes,
-}: {
-  doc: Document;
-  onNotes?: () => void;
-}) {
+export function PhoneReading({ doc }: { doc: Document }) {
+  const [reading, readNotes] = useState(false);
   const blocks = pagesOf(doc).flatMap((s) => s.blocks);
   const jump = (i: number) =>
     document.getElementById("dc-clause-" + i)?.scrollIntoView();
@@ -154,11 +158,23 @@ export function PhoneReading({
         <Button
           icon={MessageSquare}
           disabled={!doc.notes?.length}
-          onClick={onNotes}
+          onClick={() => readNotes(true)}
         >
           Comentarios
         </Button>
       </div>
+      {reading && (
+        <Modal title="Comentarios" exit={() => readNotes(false)}>
+          {doc.notes?.map((n, i) => (
+            <article key={i}>
+              <blockquote>{n.quote}</blockquote>
+              <p>
+                <b>{n.author}</b> {n.body}
+              </p>
+            </article>
+          ))}
+        </Modal>
+      )}
     </div>
   );
 }
