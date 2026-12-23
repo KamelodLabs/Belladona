@@ -126,7 +126,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   const [quoted, setQuoted] = useState<{ text: string }>();
   const [outline, showOutline] = useState(() => innerWidth >= 1200),
     [right, panel] = useState(() =>
-      innerWidth < 1200 || p.role === "Lector"
+      innerWidth < 1280 || p.role === "Lector"
         ? ""
         : d.tag === "Seguimiento"
           ? "Cambios"
@@ -696,7 +696,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           {ed && !binary && !outline && !frameless && !d.parallel && (
             <ShowOutline
               show={() => {
-                if (compact || innerWidth < 1200) panel("");
+                if (compact || innerWidth < 1280) panel("");
                 showOutline(true);
               }}
             />

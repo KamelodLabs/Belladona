@@ -1148,7 +1148,7 @@
   padding: 0;
 }
 /* Narrower windows: the panel lies over the sheet; the bar sheds labels. */
-@media (max-width: 1199px) {
+@media (max-width: 1279px) {
   :root .ed-bar .ed-panel-toggle[aria-pressed="true"] {
     display: inline-flex;
   }
