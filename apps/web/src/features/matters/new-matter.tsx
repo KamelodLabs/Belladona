@@ -90,12 +90,14 @@ export function ConflictResult({
       {check.result === "possible" && (
         <>
           {check.matches.map((m) => (
-            <p key={m.name}>
-              «{m.name}» coincide con{" "}
-              {m.matter
-                ? `la ${m.role} de ${m.matter}`
-                : `un ${m.role} del despacho`}
-              .
+            <p key={m.name + m.role + m.matter}>
+              {m.role === "nombre incompleto"
+                ? `«${m.name}» no basta para verificar: escribe el nombre completo.`
+                : `«${m.name}» coincide con ${
+                    m.matter
+                      ? `la ${m.role} de ${m.matter}`
+                      : `un ${m.role} del despacho`
+                  }.`}
             </p>
           ))}
           <p className="mx-conflict-actions">
@@ -109,9 +111,11 @@ export function ConflictResult({
                 Revisar
               </Button>
             )}
-            <Button size="compact" variant="ghost" onClick={onWaive}>
-              Dispensar con motivo
-            </Button>
+            {check.matches.some((m) => m.role !== "nombre incompleto") && (
+              <Button size="compact" variant="ghost" onClick={onWaive}>
+                Dispensar con motivo
+              </Button>
+            )}
           </p>
         </>
       )}

@@ -267,16 +267,55 @@ export function active<T extends Entity>(items: T[]): T[] {
   );
 }
 
-/** `Name, S.C. · role` as typed; the name alone, without its legal form. */
+/** `Name, S.C. · role` as typed; the name alone. */
 const bare = (s: string) => s.split(" · ")[0]!.trim();
-const key = (s: string) =>
-  fold(bare(s))
-    .replace(
-      /[\s,]+(s\.?a\.?p?\.?i?\.?( de c\.?v\.?)?|s\.?c\.?|s\.? de r\.?l\.?|s\.?l\.?|ltd\.?)$/,
-      "",
-    )
-    .trim();
 
+/** Longest first, so `sa de cv` is not read as a name ending in `sa de`. */
+const legalForms = [
+  "s de rl de cv",
+  "sapi de cv",
+  "sab de cv",
+  "sa de cv",
+  "s de rl",
+  "sapi",
+  "sab",
+  "sas",
+  "sa",
+  "sc",
+  "sl",
+  "ltda",
+  "ltd",
+  "llc",
+  "inc",
+  "corp",
+  "gmbh",
+];
+
+/** The words that name a party: no case, accents, punctuation or legal form. */
+function key(name: string) {
+  let plain = fold(bare(name))
+    .replace(/\./g, "")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    // `s a de c v`, typed with spaces.
+    .replace(/\b\p{L}(?: \p{L}\b)+/gu, (letters) => letters.replace(/ /g, ""));
+  for (let form; plain; plain = plain.slice(0, -form.length).trim()) {
+    form = legalForms.find((f) => (" " + plain).endsWith(" " + f));
+    if (!form) break;
+  }
+  return plain.split(" ").filter(Boolean);
+}
+
+/** One name's words all inside the other. Nothing matches an empty name. */
+function alike(a: string[], b: string[]) {
+  const [short, long] = a.length < b.length ? [a, b] : [b, a];
+  return short.length > 0 && short.every((word) => long.includes(word));
+}
+
+/**
+ * Advisory only: the server must repeat this check when the matter is created,
+ * against matters this person cannot see.
+ */
 export function checkConflict(
   form: { client: string; counterparty: string; related: string },
   matters: Matter[],
@@ -288,20 +327,26 @@ export function checkConflict(
     .filter(Boolean);
   if (!bare(form.client) || !bare(form.counterparty))
     return { result: "not_run", searched, matches: [] };
+  const parties = matters.flatMap((m) =>
+    [
+      [m.counterparty ?? "", "contraparte"],
+      ...(m.related ?? "").split(";").map((r) => [r, "parte relacionada"]),
+    ].map(([name, role]) => ({
+      words: key(name!),
+      role: role!,
+      matter: m.name,
+    })),
+  );
   const matches: ConflictCheck["matches"] = [];
   searched.forEach((name, i) => {
-    const wanted = key(name);
-    const hit = matters.find(
-      (m) => m.counterparty && key(m.counterparty) === wanted,
-    );
-    if (hit)
-      matches.push({
-        name,
-        role: "contraparte",
-        matter: hit.name,
-      });
+    const words = key(name);
+    // A legal form alone cannot be searched, so it cannot be clear.
+    if (!words.length)
+      return void matches.push({ name, role: "nombre incompleto" });
+    const hits = parties.filter((p) => alike(words, p.words));
+    for (const { role, matter } of hits) matches.push({ name, role, matter });
     // Acting against a client of the firm; the new client being one is fine.
-    else if (i > 0 && clients.some((c) => key(c) === wanted))
+    if (!hits.length && i > 0 && clients.some((c) => alike(words, key(c))))
       matches.push({ name, role: "cliente" });
   });
   return {

@@ -59,3 +59,13 @@ test("an empty form cannot create a matter", () => {
   expect(out).toContain("Arrastra documentos para empezar");
   expect(out).toMatch(/<button[^>]*disabled=""[^>]*>Crear expediente/);
 });
+
+test("a name without more than its legal form asks to be completed", () => {
+  const out = box({
+    result: "possible",
+    searched: ["S.A."],
+    matches: [{ name: "S.A.", role: "nombre incompleto" }],
+  });
+  expect(out).toContain("escribe el nombre completo");
+  expect(out).not.toContain("Dispensar con motivo");
+});

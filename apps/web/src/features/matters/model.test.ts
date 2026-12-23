@@ -195,3 +195,52 @@ test("a link is open, delivered or expired", () => {
     "expired",
   );
 });
+
+const against = (counterparty: string, fields: Partial<Matter> = {}) =>
+  checkConflict(
+    { client: "Cliente Nuevo", counterparty, related: "" },
+    [matter("m", fields)],
+    [],
+  );
+
+test.each([
+  ["Acme S. de R.L. de C.V.", "Acme"],
+  ["Acme, S.A.P.I. de C.V.", "acme"],
+  ["Acme S.A.B. de C.V.", "Acme S.A.S."],
+  ["Acme GmbH", "Acme, Inc."],
+  ["Acme LLC", "Acme Corp."],
+  ["Acme Ltda.", "Acme S.L."],
+  ["Construcciones Ácme, S.C. Ltd", "construcciones acme"],
+])("%s is the same party as %s", (typed, known) => {
+  expect(against(typed, { counterparty: known }).result).toBe("possible");
+});
+
+test("a name contained in another is a possible conflict, never clear", () => {
+  const fields = { counterparty: "Grupo Comercial Nébula del Norte" };
+  expect(against("Comercial Nébula", fields).result).toBe("possible");
+  expect(
+    against("Comercial Nébula del Norte y Asociados", {
+      counterparty: "Comercial Nébula del Norte",
+    }).result,
+  ).toBe("possible");
+  expect(against("Nébula Sur", fields).result).toBe("clear");
+});
+
+test("a name that is only a legal form is neither clear nor everyone", () => {
+  const found = against("S.A. de C.V.", { counterparty: "Acme" });
+  expect(found.result).toBe("possible");
+  expect(found.matches).toEqual([
+    { name: "S.A. de C.V.", role: "nombre incompleto" },
+  ]);
+  expect(against("Otra", { counterparty: "S.A." }).result).toBe("clear");
+});
+
+test("related parties of other matters are checked too", () => {
+  const found = against("Fiadora Uno, S.C.", {
+    counterparty: "Acme",
+    related: "Otro · aval; Fiadora Uno · fiadora",
+  });
+  expect(found.matches).toEqual([
+    { name: "Fiadora Uno, S.C.", role: "parte relacionada", matter: "m" },
+  ]);
+});
