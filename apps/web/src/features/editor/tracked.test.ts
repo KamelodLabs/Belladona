@@ -2,7 +2,7 @@ import { getSchema } from "@tiptap/core";
 import { EditorState } from "@tiptap/pm/state";
 import { acceptInto, changes, decideChange } from "./tracked";
 import { extensions } from "../overview/extensions";
-import { unrecorded } from "./tracked";
+import { blockedReason, unrecorded } from "./tracked";
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { word } from "../overview/files";
@@ -144,5 +144,45 @@ describe("one change at a time", () => {
     const rejected = state.apply(decideChange(state.tr, first!, "reject")).doc;
     expect(rejected.textContent).toBe("Renta de un mes y fianza");
     expect(changes(rejected)).toHaveLength(1);
+  });
+});
+
+describe("why tracked text cannot leave yet", () => {
+  const schema = getSchema(extensions);
+  const doc = (text: string, type?: string) => ({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: "Hola " },
+          {
+            type: "text",
+            text,
+            ...(type && { marks: [mark(type)] }),
+          },
+        ],
+      },
+    ],
+  });
+  const base = {
+    type: "doc",
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: "Hola " }] },
+    ],
+  };
+  it("says nothing while every edit is marked", () => {
+    expect(blockedReason(schema, doc("mundo", "insertion"), base)).toBe("");
+  });
+  it("names the remaining step when nothing is left to decide", () => {
+    expect(blockedReason(schema, doc("mundo"), base)).toContain(
+      "No quedan cambios marcados",
+    );
+  });
+  it("explains unmarked edits beside marked ones, as after an undo", () => {
+    const mixed = doc("mundo", "insertion");
+    mixed.content[0]!.content[0]!.text = "Adiós ";
+    expect(blockedReason(schema, mixed, base)).toContain("sin marca");
+    expect(blockedReason(schema, mixed, base)).toContain("Aceptar todos");
   });
 });

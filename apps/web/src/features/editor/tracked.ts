@@ -172,6 +172,19 @@ export function unrecorded(
   return same(resolve(current, "reject")) !== same(baseline);
 }
 
+/** Why a tracked document cannot leave, naming the step that unblocks it. */
+export function blockedReason(
+  schema: Schema,
+  current: RichText,
+  baseline: RichText | undefined,
+) {
+  if (!unrecorded(schema, current, baseline)) return "";
+  const step = !tracks(current)
+    ? "No quedan cambios marcados, pero el texto no coincide con el original: en Cambios, usa «Aceptar todos»."
+    : "Hay ediciones sin marca, como al deshacer una decisión: en Cambios, revisa la vista previa y usa «Aceptar todos».";
+  return "Resuelve los cambios en seguimiento antes de continuar. " + step;
+}
+
 export type Change = {
   from: number;
   to: number;

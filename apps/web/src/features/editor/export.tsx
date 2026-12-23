@@ -110,7 +110,16 @@ export function ExportDialog({
           ))}
         </fieldset>
         <p>Exportar no acepta ni rechaza cambios en el documento.</p>
-        {blocked && <p role="alert">{blocked}</p>}
+        {blocked && (
+          <p role="alert">
+            {blocked}{" "}
+            {changes === 0 && blocked.includes("Aceptar todos") && (
+              <Button variant="link" onClick={see(seeChanges)}>
+                Ver cambios
+              </Button>
+            )}
+          </p>
+        )}
         <div className="ed-actions">
           <Button variant="ghost" onClick={close}>
             Cancelar
