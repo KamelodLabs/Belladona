@@ -156,7 +156,11 @@ export function Composer({
           {phone && current
             ? (current.short ?? current.name) + " · " + sources
             : sources}
-          <ChevronDown aria-hidden="true" />
+          {phone && locked && running ? (
+            <Lock aria-hidden="true" />
+          ) : (
+            <ChevronDown aria-hidden="true" />
+          )}
         </button>
       )}
     >

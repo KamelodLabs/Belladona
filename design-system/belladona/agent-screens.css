@@ -1387,3 +1387,144 @@
 :root .shell.app:has(.sourceReader) .sourcePopover[data-authority] {
   inline-size: min(360px, 100vw - 16px);
 }
+
+/* Phone conversation (frame TqqzQ): quieter than the desk. ------------- */
+@media (max-width: 768px) {
+  :root .shell.app .agPage .cite {
+    gap: 8px;
+    padding: 0;
+    background: none;
+    color: var(--c-ink-2);
+  }
+  :root .shell.app .agPage .citeNumber {
+    min-inline-size: 16px;
+    padding: 0 4px;
+    border-radius: 4px;
+    background: var(--c-accent-tint);
+    color: var(--c-accent);
+    line-height: 18px;
+  }
+  :root .shell.app .agPage .citeLabel {
+    font-weight: 400;
+  }
+  :root .shell.app .agVerify {
+    padding: 0;
+    background: none;
+  }
+  :root .shell.app .agVerify header > :not(h2),
+  :root .shell.app .agVerify li > svg,
+  :root .shell.app .agActions {
+    display: none;
+  }
+  :root .shell.app .agVerify li {
+    padding: 0;
+    color: var(--c-ink-2);
+  }
+  :root .shell.app .agComposer .agChip {
+    border-radius: var(--r-pill);
+  }
+}
+@media (max-width: 768px) {
+  :root .shell.app .agPage :is(.agUser, .agProse, .agTurn .answerText) {
+    line-height: 20px;
+  }
+  :root .shell.app .agComposer .agChip {
+    corner-shape: round;
+  }
+  :root .shell.app .agComposer textarea {
+    field-sizing: content;
+    min-block-size: 20px;
+    line-height: 20px;
+  }
+}
+@media (max-width: 768px) {
+  :root .shell.app .agPage .agUser {
+    padding-block: 10px;
+  }
+  :root .shell.app .agPage .cites {
+    margin-block-start: 14px;
+  }
+  :root .shell.app .agComposer {
+    gap: 8px;
+    min-block-size: 0;
+  }
+}
+
+/* Phone work and confirmation (frames rKDkG, Y0vHU) -------------------- */
+@media (max-width: 768px) {
+  :root .shell.app .agTrace {
+    gap: 9px;
+    margin-block-start: 17px !important;
+  }
+  :root .shell.app .agTrace li:not([data-state="failed"]) > b {
+    color: var(--c-ink);
+  }
+  :root .shell.app .agTrace li > b {
+    font-weight: 600;
+  }
+  :root .shell.app .agTrace li > p {
+    font-size: var(--fs-13);
+    line-height: 18px;
+  }
+  :root .shell.app .agSources li {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-content: center;
+    row-gap: 6px;
+    block-size: 41px;
+    padding-inline: 11px 12px;
+    font-size: var(--fs-13);
+  }
+  :root .shell.app .agSources .agTrack {
+    grid-column: 1 / -1;
+    inline-size: 100%;
+  }
+  :root .shell.app .agExt {
+    display: none;
+  }
+  :root .shell.app .agRead {
+    font-size: var(--fs-12);
+  }
+  :root .shell.app .agRead[data-phone] {
+    font-size: 0;
+  }
+  :root .shell.app .agRead[data-phone]::before {
+    content: attr(data-phone);
+    font-size: var(--fs-12);
+  }
+  :root .shell.app .agConfirm:has(> footer) > footer {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  :root .shell.app .agConfirm:has(> footer) > footer button {
+    inline-size: 100%;
+    block-size: 48px;
+    justify-content: center;
+  }
+  :root .shell.app .agEffects {
+    gap: 4px;
+  }
+  :root .shell.app .agEffects ul {
+    display: grid;
+    gap: 7px;
+  }
+  :root .shell.app .agConfirm:has(> footer) .agOutbound {
+    margin-block-end: 8px;
+  }
+  :root .shell.app .agEffects li {
+    min-block-size: 0;
+  }
+  :root .shell.app .agEffects li svg {
+    align-self: flex-start;
+    margin-block-start: 1px;
+  }
+  :root .shell.app .agConfirm:has(> footer) {
+    padding-block-end: 8px;
+  }
+}
+@media (max-width: 768px) {
+  :root .shell.app .agThread {
+    padding-block-end: 9px;
+  }
+}

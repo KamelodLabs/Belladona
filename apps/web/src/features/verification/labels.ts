@@ -52,13 +52,12 @@ export function place(
 }
 
 /** The short form a phone prints beside the number: `Contrato, pág. 7`. */
-export function shortSource(citation: Citation, name: string) {
+export function shortSource(citation: Citation, name: string, version = 1) {
   const { source } = citation;
-  const short =
-    source.type === "authority" ? source.title : name.split(/[\s.]/)[0];
-  return source.type === "document" && source.page
-    ? short + ", pág. " + source.page
-    : short;
+  if (source.type === "authority") return source.title;
+  const short = name.split(/[\s.]/)[0];
+  if (source.page) return short + ", pág. " + source.page;
+  return source.clause ?? (version > 1 ? short + " v" + version : short);
 }
 
 /** The line above the quote: its language, or the words that lead into it. */

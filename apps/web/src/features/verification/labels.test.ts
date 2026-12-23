@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import type { Citation, MachineChecks } from "../../contracts";
-import { checkRows, contextOf, place } from "./labels";
+import { checkRows, contextOf, place, shortSource } from "./labels";
 
 // Stored data may predate the guard: the words never throw over it.
 test("a malformed language or date is shown as it came", () => {
@@ -23,4 +23,16 @@ test("a malformed language or date is shown as it came", () => {
       1,
     ),
   ).toBe("DOF · nunca");
+});
+
+test("the phone chip names the clause without a page, and a later version", () => {
+  const cite = (source: Partial<Citation["source"]>) =>
+    ({ source: { type: "document", docId: "d", ...source } }) as Citation;
+  expect(shortSource(cite({ clause: "Cláusula 12.ª" }), "Contrato.pdf")).toBe(
+    "Cláusula 12.ª",
+  );
+  expect(shortSource(cite({}), "Addendum 2026.docx", 4)).toBe("Addendum v4");
+  expect(shortSource(cite({ page: 7 }), "Contrato.pdf", 1)).toBe(
+    "Contrato, pág. 7",
+  );
 });

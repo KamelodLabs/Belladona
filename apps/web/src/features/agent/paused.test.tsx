@@ -2,6 +2,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import type { Chat, Citation, Message } from "../../contracts";
 import { newTurn, reduceTurn } from "../overview/agent-turn";
+import { ConfirmationCard } from "./cards";
 import { Composer } from "./composer";
 import { demos } from "./demo";
 import { pausedRuns, turnFrom, withStored } from "./model";
@@ -67,4 +68,49 @@ test("on a phone the chip reads the short matter name", () => {
   );
   expect(out).toContain("Plaza · 4 documentos");
   expect(out).toContain("Pregunta o pide una redacción");
+});
+
+test("nothing that stays behind draws no row for it", () => {
+  const out = renderToStaticMarkup(
+    <ConfirmationCard
+      confirmation={{
+        id: "e",
+        action: "send",
+        title: "Enviar",
+        verb: "Confirmar envío",
+        will: ["Se envía."],
+        wont: [],
+        outbound: {
+          recipients: [{ name: "R", address: "r@x.mx" }],
+          leaves: "Propuesta",
+          stays: "",
+          warnings: [],
+        },
+        authority: "confirm",
+        state: "pending",
+      }}
+    />,
+  );
+  expect(out).toContain("Qué sale");
+  expect(out).not.toContain("Qué no sale");
+});
+
+test("a phone composer shows the lock while the agent works", () => {
+  const draw = (running: boolean) =>
+    renderToStaticMarkup(
+      <Composer
+        value=""
+        phone
+        locked
+        running={running}
+        matters={[{ id: "plaza", name: "Plaza" }]}
+        matter="plaza"
+        docs={[]}
+        ids={[]}
+        count={4}
+      />,
+    );
+  expect(draw(true)).toContain("lucide-lock");
+  expect(draw(true)).not.toContain("lucide-chevron-down");
+  expect(draw(false)).toContain("lucide-chevron-down");
 });

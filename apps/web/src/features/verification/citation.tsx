@@ -109,7 +109,7 @@ export function CitationChip({
       removeEventListener("pointerdown", outside);
     };
   }, [shown]);
-  const label = shortSource(citation, source.name);
+  const label = shortSource(citation, source.name, source.label);
   const problem =
     citation.human.state === "problem" ||
     citation.location !== "located" ||
@@ -160,7 +160,7 @@ export function CitationChip({
           open();
         }}
       >
-        {citation.number}
+        <span className="citeNumber">{citation.number}</span>
         {/* The space is for the text a screen reader compares with the name. */}
         <span className="citeLabel"> {label}</span>
       </button>

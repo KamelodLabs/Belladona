@@ -49,7 +49,10 @@ function Sources({ turn, long }: { turn: Turn; long?: boolean }) {
       {turn.sources?.map((s) => (
         <li key={s.docId}>
           <Tag>{extension(s.name)}</Tag>
-          <span className="agSourceName">{s.name}</span>
+          <span className="agSourceName">
+            {s.name.replace(/\.\w+$/, "")}
+            <span className="agExt">{/\.\w+$/.exec(s.name)?.[0]}</span>
+          </span>
           {s.terms?.map((term) => (
             <span key={term} className="agTerm">
               <Search aria-hidden="true" />
@@ -65,6 +68,9 @@ function Sources({ turn, long }: { turn: Turn; long?: boolean }) {
               <span
                 className="agRead"
                 data-done={s.percent >= 100 || undefined}
+                data-phone={
+                  s.percent >= 100 ? undefined : "Leyendo " + s.percent + " %"
+                }
               >
                 {s.percent >= 100 ? "Leído" : "Leído " + s.percent + " %"}
               </span>

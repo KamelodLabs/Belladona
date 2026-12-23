@@ -1442,7 +1442,9 @@ export function Chat({
               ? "Añade una indicación mientras redacta…"
               : undefined
             : messages.length || live
-              ? "Responde o pide un cambio"
+              ? phone
+                ? undefined
+                : "Responde o pide un cambio"
               : undefined;
   const [opened2, openDraft] = useState<DraftView>();
   const [closedDraft, closeDraft] = useState(false);

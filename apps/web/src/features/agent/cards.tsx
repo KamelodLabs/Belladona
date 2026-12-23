@@ -84,8 +84,12 @@ function Outbound({ check }: { check: NonNullable<Confirmation["outbound"]> }) {
         </dd>
         <dt>Qué sale</dt>
         <dd>{check.leaves}</dd>
-        <dt>Qué no sale</dt>
-        <dd>{check.stays}</dd>
+        {check.stays && (
+          <>
+            <dt>Qué no sale</dt>
+            <dd>{check.stays}</dd>
+          </>
+        )}
       </dl>
       {check.warnings.map((w) => (
         <p key={w.text} className="agWarning">
