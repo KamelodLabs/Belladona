@@ -275,13 +275,13 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     showPanel("Cambios");
   }
   const marked = !!ed && tracks(ed.getJSON());
-  function endTracking(accepted: boolean) {
+  function endTracking() {
     if (!ed?.isEditable) return;
     const result = decide(
       ed.getJSON(),
       baseline && (baseline.json || plain(baseline.text)),
       historyMode,
-      accepted ? "accept" : "reject",
+      "accept",
     );
     if (!result) return toast("No hay un original que restaurar.");
     ed.commands.setContent(result.json);
@@ -291,11 +291,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
         ...(result.finished && { tag: "", baseline: undefined }),
         versions: [
           ...(d.versions || []),
-          snapshot(
-            d,
-            p.name,
-            accepted ? "Cambios aceptados" : "Antes de rechazar cambios",
-          ),
+          snapshot(d, p.name, "Cambios aceptados"),
         ],
       },
       result.event,
@@ -875,6 +871,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                     doc={d}
                     save={version}
                     tracking={historyMode}
+                    stopTracking={() => track(false)}
                   />
                 )}
                 {shown === "Versiones" && binary && (
@@ -889,8 +886,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                         ed={ed}
                         oneByOne={oneByOne}
                         decide={decideOne}
-                        acceptAll={() => endTracking(true)}
-                        rejectAll={() => endTracking(false)}
+                        acceptAll={() => endTracking()}
                         name={d.title || d.name.replace(/\.docx$/i, "")}
                         version={(d.versions?.length || 0) + 1}
                         clause={(at) => {
@@ -922,18 +918,15 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                               ),
                             )}
                         </p>
-                        <p>Solo se pueden decidir todas juntas.</p>
+                        <p>
+                          Acéptalas, o restaura la versión de partida en
+                          Versiones para descartarlas.
+                        </p>
                         <div className="end">
-                          <Btn
-                            disabled={!ed?.isEditable}
-                            onClick={() => endTracking(false)}
-                          >
-                            Rechazar todos
-                          </Btn>
                           <Btn
                             className="outline"
                             disabled={!ed?.isEditable}
-                            onClick={() => endTracking(true)}
+                            onClick={() => endTracking()}
                           >
                             Aceptar todos
                           </Btn>

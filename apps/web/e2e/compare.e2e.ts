@@ -1,4 +1,4 @@
-import { openPanel } from "./studio";
+import { openPanel, discardTracked } from "./studio";
 import { expect, test, type Page } from "@playwright/test";
 import type { RichText } from "../src/contracts";
 import AxeBuilder from "@axe-core/playwright";
@@ -95,8 +95,7 @@ test("copiar no lleva texto tachado y rechazar devuelve el original", async ({
   expect(copied).not.toMatch(/60 días|<del|<ins|data-author/);
   await editor.press("Control+End");
   await page.keyboard.type(" SIN MARCA");
-  await openPanel(page, "Cambios");
-  await page.getByRole("button", { name: "Rechazar todos" }).click();
+  await discardTracked(page);
   await expect(editor).toContainText("60 días");
   await expect(editor).not.toContainText("SIN MARCA");
   await expect(editor.locator("del, ins")).toHaveCount(0);

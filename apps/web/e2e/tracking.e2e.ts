@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openPanel, setMode } from "./studio";
+import { openPanel, setMode, discardTracked } from "./studio";
 
 const mode = (page: Page, name: string) =>
   page
@@ -36,8 +36,7 @@ test("Sugerir dura lo que dura el seguimiento", async ({ page }) => {
   await setMode(page, "Leer");
   await setMode(page, "Sugerir");
   await expect(mode(page, "Sugerir")).toHaveAttribute("aria-pressed", "true");
-  const panel = await openPanel(page, "Cambios");
-  await panel.getByRole("button", { name: "Rechazar todos" }).click();
+  await discardTracked(page);
   await expect(mode(page, "Editar")).toHaveAttribute("aria-pressed", "true");
   await expect(editor).not.toContainText("SIN MARCA");
 });

@@ -69,6 +69,7 @@ test("shows the list closed until a version is chosen", () => {
       doc={doc}
       ed={{ isEditable: true } as never}
       tracking={false}
+      stopTracking={() => {}}
       save={vi.fn()}
     />,
   );

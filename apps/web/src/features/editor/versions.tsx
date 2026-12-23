@@ -10,6 +10,7 @@ import { snapshot, type Item, type Version } from "../overview/model";
 import {
   askText,
   canRestore,
+  canWriteDocument,
   go,
   toast,
   update,
@@ -91,17 +92,23 @@ export function Versions({
   doc,
   ed,
   tracking,
+  stopTracking,
   save,
 }: {
   doc: Item;
   ed: Editor;
   tracking: boolean;
+  stopTracking: () => void;
   save: (name?: string) => void;
 }) {
   const { p } = useApp();
   const history = doc.versions || [];
   const [selected, select] = useState<number>();
-  const disabled = tracking || !ed.isEditable || p.role === "Lector";
+  const writable = ed.isEditable && p.role !== "Lector";
+  const disabled = tracking || !writable;
+  // With tracking on, going back to where it started is how changes, marked or
+  // not, are discarded: that version alone can be restored.
+  const agreed = (i: number) => tracking && writable && i === doc.baseline;
 
   // Naming the current text saves it; naming a saved one only relabels it.
   async function name(index: number) {
@@ -129,7 +136,8 @@ export function Versions({
   }
 
   async function restore(v: Version, i: number) {
-    if (disabled) return;
+    const discard = agreed(i);
+    if (disabled && !discard) return;
     const original = ed.state.doc;
     if (
       !(await askText(
@@ -143,7 +151,7 @@ export function Versions({
       ed.isDestroyed ||
       !ed.isEditable ||
       original !== ed.state.doc ||
-      !canRestore(doc)
+      !(discard ? canWriteDocument(doc) : canRestore(doc))
     )
       return toast(
         "No se pudo verificar la versión actual. Revisa los cambios y el almacenamiento antes de restaurar.",
@@ -180,6 +188,7 @@ export function Versions({
       doc.id,
       {
         paper: v.paper,
+        ...(discard && { tag: "", baseline: undefined }),
         ...restored(doc.parallel, v),
         json: ed.getJSON(),
         text: liveText(ed.schema, ed.getJSON()),
@@ -191,6 +200,7 @@ export function Versions({
       },
       "Versión restaurada",
     );
+    if (discard) stopTracking();
     select(undefined);
   }
 
@@ -199,7 +209,9 @@ export function Versions({
       {disabled && (
         <small>
           {tracking
-            ? "Finaliza el seguimiento para nombrar o restaurar versiones."
+            ? "Con seguimiento solo puedes restaurar la v" +
+              ((doc.baseline ?? 0) + 1) +
+              ", donde empezó: descarta los cambios."
             : "Historial de solo lectura."}
         </small>
       )}
@@ -235,7 +247,7 @@ export function Versions({
                         </Button>
                       )}
                       <Button
-                        disabled={disabled}
+                        disabled={disabled && !agreed(index)}
                         onClick={() => void restore(saved, index)}
                       >
                         Restaurar

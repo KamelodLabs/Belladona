@@ -6,6 +6,7 @@ import {
   saveWord,
   startTracking,
   commentSelection,
+  discardTracked,
 } from "./studio";
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).first().click();
@@ -140,7 +141,7 @@ test("seguimiento, restauración y comparación con decisión individual", async
   await p.keyboard.press("Control+End");
   await p.keyboard.type(" NUEVO");
   await expect(p.locator(".ed-panel ins")).toContainText("NUEVO");
-  await click(p, "Rechazar todos");
+  await discardTracked(p);
   await expect(editor).not.toContainText("NUEVO");
   await p.goto("/compare/doc0/doc0");
   await expect(p.locator("del").first()).toBeVisible();

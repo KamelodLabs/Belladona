@@ -18,7 +18,6 @@ export function Changes({
   oneByOne,
   decide,
   acceptAll,
-  rejectAll,
   clause,
   name,
   version,
@@ -29,7 +28,6 @@ export function Changes({
   decide: (change: Change, decision: "accept" | "reject") => void;
   acceptAll: () => void;
   /** The way out when a change cannot be decided on its own. */
-  rejectAll: () => void;
   /** The clause a position falls in, as the card names it. */
   clause: (at: number) => string;
   name: string;
@@ -90,11 +88,6 @@ export function Changes({
           />{" "}
           Vista previa sin cambios
         </label>
-        {!oneByOne && (
-          <Button variant="ghost" disabled={!ed.isEditable} onClick={rejectAll}>
-            Rechazar todos
-          </Button>
-        )}
         <Button
           disabled={!ed.isEditable || !preview}
           onClick={() => confirm(true)}
@@ -104,7 +97,7 @@ export function Changes({
       </div>
       <small>
         {!oneByOne
-          ? "Hay ediciones sin marca: solo se pueden decidir todas juntas."
+          ? "Hay ediciones sin marca: acepta todos, o restaura la versión de partida en Versiones para descartarlas."
           : preview
             ? "Revisaste la vista previa: ya puedes aceptar " +
               (list.length === 1 ? "el cambio." : `los ${list.length} cambios.`)

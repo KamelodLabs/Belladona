@@ -62,7 +62,6 @@ test("each card names author and clause; the open one says why", () => {
       oneByOne
       decide={() => {}}
       acceptAll={() => {}}
-      rejectAll={() => {}}
       clause={() => "Cláusula 4"}
       name="Addendum"
       version={4}
@@ -100,15 +99,12 @@ test("edits without a mark can still be turned down, all together", () => {
     ed,
     decide: () => {},
     acceptAll: () => {},
-    rejectAll: () => {},
     clause: () => "",
     name: "Addendum",
     version: 4,
   };
-  expect(
-    renderToStaticMarkup(<Changes {...props} oneByOne={false} />),
-  ).toContain("Rechazar todos");
-  expect(renderToStaticMarkup(<Changes {...props} oneByOne />)).not.toContain(
-    "Rechazar todos",
-  );
+  const marked = renderToStaticMarkup(<Changes {...props} oneByOne={false} />);
+  // No frame draws a bulk reject: unmarked edits are undone from Versiones.
+  expect(marked).not.toContain("Rechazar todos");
+  expect(marked).toContain("en Versiones para descartarlas");
 });

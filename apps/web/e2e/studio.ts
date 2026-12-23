@@ -84,6 +84,28 @@ export async function startTracking(page: Page) {
   await setMode(page, "Sugerir");
 }
 
+// Discarding what tracking recorded, marked or not: restore where it started.
+export async function discardTracked(page: Page) {
+  const id = page.url().split("/studio/")[1]!.split(/[?#]/)[0]!;
+  await openPanel(page, "Versiones");
+  // The baseline is saved with the first tracked edit.
+  await page.waitForFunction(
+    ([id]) =>
+      JSON.parse(localStorage.getItem("galeeuz-workspace-v1")!).items.find(
+        (d: { id: string }) => d.id === id,
+      )?.baseline !== undefined,
+    [id],
+  );
+  const baseline = await page.evaluate(
+    ([id]) =>
+      JSON.parse(localStorage.getItem("galeeuz-workspace-v1")!).items.find(
+        (d: { id: string }) => d.id === id,
+      ).baseline as number,
+    [id],
+  );
+  await restoreVersion(page, baseline + 1);
+}
+
 // Exports as Word from the bar; resolves to the download.
 export async function saveWord(page: Page) {
   await page.getByRole("button", { name: "Exportar", exact: true }).click();
