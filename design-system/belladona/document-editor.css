@@ -380,11 +380,12 @@
   overflow: hidden;
 }
 
-:root .ed .sheet del {
+:root .ed :is(.sheet, .ed-column) del {
   color: var(--c-ink-3);
 }
 
-:root .ed .sheet ins {
+:root .ed :is(.sheet, .ed-column) ins {
+  background: none;
   color: var(--c-accent);
   text-underline-offset: 3px;
 }
@@ -1076,7 +1077,8 @@
 }
 
 /* Who changed what, in the margin of the sheet. */
-:root .ed .canvas > .sheet {
+:root .ed .canvas > .sheet,
+:root .ed .ed-column {
   position: relative;
 }
 
@@ -1601,12 +1603,7 @@
   align-items: center;
   justify-content: space-between;
   block-size: 32px;
-  padding: 0 10px;
-  border: 1px solid var(--c-line);
-  border-radius: 8px;
-  background: var(--c-surface);
   color: var(--c-ink);
-  font: 400 13px/16px var(--font-ui);
 }
 
 :root .ed-picked svg,
@@ -1657,4 +1654,28 @@
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* The frame draws this popover without a close button or a rule under its title;
+   Cancelar and Escape close it. */
+:root dialog:has(.ed-doc-format) .ui-dialog-head {
+  border: 0;
+  padding-block-end: 0;
+}
+
+:root dialog:has(.ed-doc-format) .ui-dialog-head button {
+  display: none;
+}
+
+:root .ed-numbering label b {
+  font-weight: 500;
+}
+
+/* A column is narrower than the sheet: the author sits closer to its edge. */
+:root .ed .ed-column .ed-who {
+  inset-inline-start: 4px;
+}
+
+:root .ed .ed-column .ed-who::after {
+  content: none;
 }

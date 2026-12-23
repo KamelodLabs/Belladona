@@ -125,7 +125,7 @@ export function FormatDialog({
               <span id="ed-numbering">Convención de numeración</span>
               <button
                 type="button"
-                className="ed-picked"
+                className="ed-picked ui-field-box"
                 aria-labelledby="ed-numbering ed-numbering-value"
                 aria-expanded={listed}
                 onClick={() => list(!listed)}
