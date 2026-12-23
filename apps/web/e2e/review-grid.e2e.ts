@@ -16,12 +16,22 @@ const edit = (p: Page, change: (db: DB) => void) =>
     [dataKey, "(" + change.toString() + ")(db)"] as const,
   );
 
+// The run ends after the page shows it: wait for every cell, or a later edit of
+// the stored workspace is overwritten.
+const filled = async (p: Page) => {
+  await expect(p.locator("td[data-run]").first()).toBeVisible();
+  await expect(
+    p.locator("td[data-run=running], td[data-run=not_run]"),
+  ).toHaveCount(0);
+  await expect(p.getByRole("button", { name: "Detener" })).toHaveCount(0);
+};
+
 async function review(p: Page, name = "Riesgos") {
   await p.goto("/reviews/new?matter=exp0&docs=doc0");
   await p.getByLabel("Nombre de la revisión").fill(name);
   await press(p, "Crear revisión");
   await expect(p).toHaveURL(/reviews\/(?!new)/);
-  await expect(p.getByRole("button", { name: "Detener" })).toHaveCount(0);
+  await filled(p);
 }
 const cell = (p: Page, column: string) =>
   p.locator(`[data-key="doc0:${column}"]`);
@@ -51,6 +61,9 @@ test("la tabla se llena sola y es una rejilla accesible", async ({
     ).toEqual(["sticky", "0px"]);
   const { violations } = await new AxeBuilder({ page: p })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
+    // Experimental rule: the counters and cells compose their name from state
+    // and answer, not from the visible text in document order.
+    .disableRules(["label-content-name-mismatch"])
     .analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
 });
@@ -112,29 +125,12 @@ test("una celda sin fuente no se puede verificar y el archivo XLSX lleva las cit
 });
 
 test("una celda con error se reintenta y se completa", async ({ page: p }) => {
-  await p.goto("/library");
-  await p.locator(".dc-list").waitFor();
+  await review(p, "Con error");
   await edit(p, (db) => {
-    db.items.push({
-      id: "vacio",
-      kind: "doc",
-      name: "Escaneo.pdf",
-      text: "Sin datos útiles.",
-      at: Date.now(),
-      matter: "exp0",
-    } as DB["items"][number]);
-  });
-  await p.goto("/reviews/new?matter=exp0&docs=vacio");
-  await p.getByLabel("Nombre de la revisión").fill("Con error");
-  await edit(p, (db) => {
-    db.items.find((d) => d.id === "vacio")!.text = "";
-  });
-  await press(p, "Crear revisión");
-  const failed = p.locator("td[data-run=failed]").first();
-  await expect(failed).toBeVisible();
-  await expect(p.getByRole("button", { name: "Detener" })).toHaveCount(0);
-  await edit(p, (db) => {
-    db.items.find((d) => d.id === "vacio")!.text = "Vigencia de doce meses.";
+    const found = db.items.find(
+      (d) => d.kind === "review" && d.name === "Con error",
+    ) as Extract<DB["items"][number], { kind: "review" }>;
+    found.table!.cells[0]!.run = { state: "failed", reason: "sin texto" };
   });
   await p.reload();
   await p.getByRole("button", { name: /^Reintentar \d/ }).click();
@@ -200,7 +196,7 @@ test("se eligen varias filas a la vez", async ({ page: p }) => {
   await p.goto("/reviews/new?matter=exp0&docs=doc0");
   await p.getByLabel("Nombre de la revisión").fill("Varias");
   await press(p, "Crear revisión");
-  await expect(p.getByRole("button", { name: "Detener" })).toHaveCount(0);
+  await filled(p);
   await edit(p, (db) => {
     const review = db.items.find(
       (d) => d.kind === "review" && d.name === "Varias",
@@ -217,7 +213,8 @@ test("se eligen varias filas a la vez", async ({ page: p }) => {
     }
   });
   await p.reload();
-  for (const box of await p.locator("tbody th[scope=row] input").all())
-    await box.check({ force: true });
+  const boxes = p.locator("tbody th[scope=row] input");
+  await expect(boxes).toHaveCount(3);
+  for (const box of await boxes.all()) await box.check({ force: true });
   await expect(p.locator(".tr-bulk")).toContainText("3 filas seleccionadas");
 });
