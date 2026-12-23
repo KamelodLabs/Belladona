@@ -363,44 +363,6 @@
 }
 
 /* Comparison: one card per change ------------------------------------------ */
-.compareProgress {
-  display: grid;
-  gap: var(--space-1);
-}
-
-.changeCards {
-  display: grid;
-  gap: var(--space-2);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.changeCard {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-  padding: var(--space-3) var(--space-4);
-  border-inline-start: 3px solid var(--green);
-  border-radius: var(--radius-lg);
-  background: var(--soft);
-}
-
-.changeCard[data-kind="remove"] {
-  border-inline-start-color: var(--danger);
-}
-
-.changeCard a {
-  flex: 1 1 220px;
-  min-inline-size: 0;
-  overflow-wrap: anywhere;
-}
-
-.changeCard[data-decision] a {
-  color: var(--muted);
-}
 
 .decision {
   display: inline-flex;

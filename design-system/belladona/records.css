@@ -1,5 +1,4 @@
 .portalGuide,
-.changeJump,
 .scopeRow {
   display: flex;
   align-items: center;
@@ -7,7 +6,6 @@
   flex-wrap: wrap;
 }
 .portalGuide button,
-.changeJump a,
 .scopeRow a {
   font-size: var(--text-sm);
   color: var(--wine);
@@ -85,19 +83,6 @@
 }
 .dateRail small {
   font-size: var(--text-2xs);
-}
-.changeJump {
-  flex-wrap: nowrap;
-  overflow: auto;
-  padding: 6px;
-  flex: none;
-}
-.changeJump > * {
-  flex: none;
-}
-.comparisonPages :target {
-  outline: 2px solid var(--wine);
-  outline-offset: 2px;
 }
 .flowPath {
   padding: 0;
