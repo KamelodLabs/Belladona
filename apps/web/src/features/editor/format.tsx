@@ -42,7 +42,12 @@ export function FormatDialog({
   writable: boolean;
   /** What a change of numbering would rewrite in the text. */
   preview: (numbering: Convention["numbering"]) => Rewrite[];
-  apply: (size: Paper["size"], convention: Convention) => void;
+  /** `rewrites` is the list the person was shown. */
+  apply: (
+    size: Paper["size"],
+    convention: Convention,
+    rewrites: Rewrite[],
+  ) => void;
   close: () => void;
 }) {
   const [chosen, set] = useState(convention);
@@ -194,7 +199,9 @@ export function FormatDialog({
           <Button
             variant="primary"
             disabled={!writable}
-            onClick={() => (looking ? apply(paper, chosen) : look(true))}
+            onClick={() =>
+              looking ? apply(paper, chosen, rewrites) : look(true)
+            }
           >
             {looking ? "Aplicar" : "Ver vista previa"}
           </Button>

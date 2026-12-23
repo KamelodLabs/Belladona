@@ -580,16 +580,14 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           writable={canConfigure}
           preview={(numbering) => renumber(ed.state.doc, numbering)}
           close={() => setFormatting(false)}
-          apply={(size, convention) => {
+          apply={(size, convention, rewrites) => {
             setFormatting(false);
             if (!canConfigure) return;
-            const before = conventionOf(
-              d.convention,
-              matter as Matter | undefined,
-            );
             const tr = closeHistory(ed.state.tr);
-            if (convention.numbering !== before.numbering)
-              applyRenumber(tr, renumber(ed.state.doc, convention.numbering));
+            if (!applyRenumber(tr, rewrites))
+              return toast(
+                "El texto cambió desde la vista previa: no se aplicó nada.",
+              );
             tr.doc.descendants((node, pos) => {
               if (node.type.name !== "templateVariable") return;
               const field = withConvention(fieldFrom(node.attrs), convention);

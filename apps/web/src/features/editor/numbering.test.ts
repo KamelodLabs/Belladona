@@ -24,7 +24,8 @@ const after = (
   to: Parameters<typeof renumber>[1],
 ) =>
   text(
-    applyRenumber(EditorState.create({ doc: node }).tr, renumber(node, to)).doc,
+    applyRenumber(EditorState.create({ doc: node }).tr, renumber(node, to))!
+      .doc,
   );
 
 const base = doc(
@@ -55,4 +56,58 @@ test("goes back to ordinals and leaves a matching document alone", () => {
     "Ver cláusula Primera.",
   ]);
   expect(renumber(base, "ordinal")).toEqual([]);
+});
+
+const t = (text: string, mark?: "insertion" | "deletion") => ({
+  type: "text",
+  text,
+  ...(mark && { marks: [{ type: mark }] }),
+});
+const paragraph = (...content: object[]) =>
+  schema.nodeFromJSON({
+    type: "doc",
+    content: [{ type: "paragraph", content }],
+  });
+const variable = {
+  type: "templateVariable",
+  attrs: { field: null, label: "Constructora del Norte" },
+};
+const rewritten = (node: ReturnType<typeof doc>) =>
+  applyRenumber(
+    EditorState.create({ doc: node }).tr,
+    renumber(node, "decimal"),
+  )!.doc;
+
+test("a field before a mention does not shift what is replaced", () => {
+  const out = rewritten(
+    paragraph(t("Para "), variable, t(" rige la cláusula Segunda hoy.")),
+  );
+  expect(out.textBetween(0, out.content.size, "", "*")).toBe(
+    "Para * rige la cláusula 2 hoy.",
+  );
+});
+
+test("replaces every mention of one paragraph", () => {
+  expect(
+    text(rewritten(paragraph(t("La cláusula Segunda y la cláusula Tercera.")))),
+  ).toEqual(["La cláusula 2 y la cláusula 3."]);
+});
+
+test("renumbers an inserted mention and leaves a struck one alone", () => {
+  const out = rewritten(
+    paragraph(
+      t("Ver "),
+      t("la cláusula Segunda; ", "deletion"),
+      t("la cláusula Tercera.", "insertion"),
+    ),
+  );
+  expect(out.textContent).toBe("Ver la cláusula Segunda; la cláusula 3.");
+});
+
+test("a list that no longer fits the text changes nothing", () => {
+  const before = doc(["La cláusula Segunda y la cláusula Tercera."]);
+  const list = renumber(before, "decimal");
+  const moved = EditorState.create({ doc: before }).tr.insertText("X ", 20);
+  const now = moved.doc;
+  expect(applyRenumber(EditorState.create({ doc: now }).tr, list)).toBeNull();
 });

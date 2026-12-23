@@ -58,21 +58,43 @@ export type Rewrite = {
   after: string;
 };
 
+/**
+ * The words of a block as they read now, and where each character sits. A leaf
+ * such as a field takes one placeholder; struck text is left out.
+ */
+function reading(block: Node) {
+  let text = "";
+  const at: number[] = [];
+  block.forEach((node, offset) => {
+    if (node.marks.some((m) => m.type.name === "deletion")) return;
+    const chars = node.isText ? node.text! : "\ufffc";
+    for (let i = 0; i < chars.length; i++) at.push(offset + i);
+    text += chars;
+  });
+  return { text, at };
+}
+
 /** What changing the convention would rewrite: titles and their mentions. */
 export function renumber(doc: Node, to: Numbering): Rewrite[] {
   const out: Rewrite[] = [];
-  const add = (from: number, before: string, after?: string) => {
-    if (after && after !== before)
-      out.push({ from, to: from + before.length, before, after });
-  };
+
   doc.descendants((node, pos) => {
     if (!node.isTextblock) return;
-    const text = node.textContent;
+    const { text, at } = reading(node);
+    const add = (index: number, before: string, after?: string) => {
+      if (after && after !== before)
+        out.push({
+          from: pos + 1 + at[index]!,
+          to: pos + 2 + at[index + before.length - 1]!,
+          before,
+          after,
+        });
+    };
     const heading =
       (node.type.name === "heading" && node.attrs.level > 1) ||
       isClauseTitle(text);
     const m = heading ? text.match(title) : null;
-    if (m) add(pos + 1, m[0], titled(titleNumber(text), to));
+    if (m) add(0, m[0], titled(titleNumber(text), to));
     for (const found of text.matchAll(mention)) {
       const [all, article, noun, name] = found;
       if (heading && found.index === 0) continue;
@@ -86,7 +108,7 @@ export function renumber(doc: Node, to: Numbering): Rewrite[] {
         ? (swapped ? determiner(article, to === "article") : article) + " "
         : "";
       add(
-        pos + 1 + found.index,
+        found.index,
         all,
         det +
           (noun![0] === noun![0]!.toUpperCase()
@@ -101,7 +123,13 @@ export function renumber(doc: Node, to: Numbering): Rewrite[] {
   return out;
 }
 
+/**
+ * Rewrites exactly the list that was previewed, or nothing at all: null when
+ * any entry no longer reads as it did.
+ */
 export function applyRenumber(tr: Transaction, list: Rewrite[]) {
+  if (list.some((r) => tr.doc.textBetween(r.from, r.to) !== r.before))
+    return null;
   // From the end, so earlier positions stay where they were.
   for (const r of [...list].reverse()) tr.insertText(r.after, r.from, r.to);
   return tr;
