@@ -123,3 +123,18 @@ test("la Bandeja ofrece reanudar y nada se reanuda solo", async ({
   await inbox.getByRole("button", { name: "Reanudar todos" }).click();
   await expect(p.getByText("Continuó donde se quedó")).toBeVisible();
 });
+
+test("junto al lector, la autoridad se abre angosta y fuera de la columna", async ({
+  page: p,
+}) => {
+  await p.setViewportSize({ width: 1440, height: 900 });
+  await seed(p, "fuentes");
+  await p.goto("/assistant/demo");
+  await p.getByRole("button", { name: /^Cita 2:/ }).click();
+  await expect(p.locator(".sourceReader")).toBeVisible();
+  await p.getByRole("button", { name: /^Cita 5:/ }).click();
+  const card = p.locator(".sourcePopover[data-authority]");
+  await expect(card).toBeVisible();
+  const box = (await card.boundingBox())!;
+  expect(box.width).toBeLessThanOrEqual(360);
+});

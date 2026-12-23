@@ -16,9 +16,21 @@ export type SourceView = {
 /** Beside the answer column when it fits, otherwise under or over the chip. */
 function position(chip: HTMLElement, card: HTMLElement) {
   const c = chip.getBoundingClientRect();
-  const column = (chip.closest(".answerText") ?? chip).getBoundingClientRect();
+  const reader = document.querySelector(".sourceReader");
+  // Beside the reader the card starts where the whole thread column ends.
+  const thread = reader && chip.closest<HTMLElement>(".agColumn");
+  const box = (
+    thread ||
+    chip.closest(".answerText") ||
+    chip
+  ).getBoundingClientRect();
+  const column = {
+    right:
+      box.right -
+      (thread ? parseFloat(getComputedStyle(thread).paddingRight) : 0),
+  };
   const { offsetWidth: width, offsetHeight: height } = card;
-  const gap = document.querySelector(".sourceReader") ? 13 : 40;
+  const gap = reader ? 13 : 40;
   const clamp = (v: number, max: number) => Math.max(8, Math.min(v, max - 8));
   let left = column.right + gap;
   let top = clamp(c.top + c.height / 2 - 115, innerHeight - height);

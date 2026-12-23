@@ -33,12 +33,13 @@ const doc = (
   docId: string,
   page: number,
   quote: string,
+  clause?: string,
 ): Body => ({
   type: "cited",
   citation: {
     id: "c" + number,
     number,
-    source: { type: "document", docId, version: 1, page },
+    source: { type: "document", docId, version: 1, page, clause },
     quote,
     language: "es",
     location: "located",
@@ -260,7 +261,13 @@ export const demos = {
       ),
       doc(1, "playbook", 4, "como máximo dos meses de renta"),
       say("\nLa cláusula Décima Segunda fija tres meses de renta vigente."),
-      doc(2, "contrato", 7, "tres meses de renta vigente"),
+      doc(
+        2,
+        "contrato",
+        7,
+        "el ARRENDATARIO pagará como pena convencional el equivalente a tres meses de renta vigente, sin perjuicio del pago de las rentas vencidas y de las cuotas de mantenimiento pendientes.",
+        "Cláusula Décima Segunda",
+      ),
       say(
         "\nLa diferencia frente al playbook (MXN 370,000) es de MXN 185,000; negóciala.\n\n## 2. El preaviso de la carta no alcanza\n\nLa cláusula Décima Primera exige 60 días naturales por escrito.",
       ),
@@ -270,7 +277,7 @@ export const demos = {
       ),
       doc(4, "carta", 1, "28 de febrero de 2027"),
       say(
-        "\nBasta con mover la fecha de entrega al 6 de marzo o posterior.\n\n## 3. La pena puede reducirse, pero no eliminarse\n\nNo puede exceder el valor de la obligación principal y, con cumplimiento parcial, se modifica en la misma proporción (CCF, arts. [número]).",
+        "\nBasta con mover la fecha de entrega al 6 de marzo o posterior.\n\n## 3. La pena puede reducirse, pero no eliminarse\n\nNo puede exceder el valor de la obligación principal y, con cumplimiento\nparcial, se modifica en la misma proporción (CCF, arts. [número]).",
       ),
       {
         type: "cited",
@@ -280,9 +287,9 @@ export const demos = {
           source: {
             type: "authority",
             title: "Código Civil Federal",
-            publisher: "Artículo [número] · Cláusula penal",
+            publisher: "Diario Oficial de la Federación",
             kind: "statute",
-            locator: "Artículo [número].-",
+            locator: "Artículo [número] · Cláusula penal",
             jurisdiction: { code: "MX", label: "México" },
           },
           quote:
@@ -593,7 +600,8 @@ function nordhaven(expired: boolean): Demo {
           source: {
             type: "authority",
             title: "Cavendish Square Holding v Makdessi",
-            publisher: "[2015] UKSC 67 · párr. [número]",
+            publisher: "UK Supreme Court",
+            locator: "[2015] UKSC 67 · párr. [número] · Inglaterra y Gales",
             kind: "judgment",
             jurisdiction: { code: "GB", label: "Inglaterra y Gales" },
           },
