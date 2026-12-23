@@ -108,6 +108,7 @@ export function MatterDocs({
         {!readOnly && (
           <Menu
             label="Nuevo"
+            align="end"
             trigger={(props) => (
               <Button variant="primary" icon={Plus} {...props}>
                 Nuevo

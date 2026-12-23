@@ -888,6 +888,7 @@
 
 :root .mx-doctools .ui-menu {
   inline-size: 344px;
+  margin-block-start: 18px;
 }
 
 /* Work and agenda --------------------------------------------------------- */

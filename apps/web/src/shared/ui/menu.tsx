@@ -80,12 +80,12 @@ function move(e: KeyboardEvent<HTMLElement>) {
   next.focus();
 }
 
-function place(trigger: HTMLElement, menu: HTMLElement) {
+function place(trigger: HTMLElement, menu: HTMLElement, end?: boolean) {
   const t = trigger.getBoundingClientRect();
   const { offsetWidth: width, offsetHeight: height } = menu;
   const below = t.bottom + 4;
-  menu.style.left =
-    Math.max(8, Math.min(t.left, innerWidth - width - 8)) + "px";
+  const left = end ? t.right - width : t.left;
+  menu.style.left = Math.max(8, Math.min(left, innerWidth - width - 8)) + "px";
   menu.style.top =
     (below + height > innerHeight && t.top > height + 4
       ? t.top - height - 4
@@ -100,7 +100,10 @@ export function Menu({
   label,
   trigger,
   children,
+  align,
 }: {
+  /** `end` lines the menu up with the trigger's right edge. */
+  align?: "end";
   label: string;
   trigger: (props: Record<string, unknown>, open: boolean) => ReactNode;
   children: ReactNode;
@@ -112,7 +115,7 @@ export function Menu({
     document.querySelector<HTMLElement>(`[popovertarget="${id}"]`)!;
   useEffect(() => {
     if (!open) return;
-    const follow = () => place(opener(), menu.current!);
+    const follow = () => place(opener(), menu.current!, align === "end");
     follow();
     itemsOf(menu.current!)[0]?.focus({ preventScroll: true });
     window.addEventListener("scroll", follow, true);

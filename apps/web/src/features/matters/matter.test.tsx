@@ -143,6 +143,8 @@ test("documents are grouped by folder with their review state", () => {
   expect(out).toContain("6 archivos en 3 carpetas");
   expect(out).toContain("Sin texto");
   expect(out).toContain("v4");
+  // Frame MUXd0: one selected row leaves the header box empty.
+  expect(out).not.toContain("data-mixed");
 });
 
 test("work lists conversations and reviews with their counters", () => {

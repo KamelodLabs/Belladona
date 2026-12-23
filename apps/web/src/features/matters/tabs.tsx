@@ -142,7 +142,6 @@ export function DocumentsTable({
                 label="Seleccionar todos"
                 hideLabel
                 checked={total > 0 && selected.length === total}
-                mixed={selected.length > 0 && selected.length < total}
                 onChange={(e) =>
                   onSelected(e.target.checked ? docs.map((d) => d.id) : [])
                 }
