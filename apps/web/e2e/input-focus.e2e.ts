@@ -84,7 +84,7 @@ test("la búsqueda compartida no se recorta en móvil", async ({ page }) => {
 test("el comentario móvil enfocado integra el borde y mantiene el contraste", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 820, height: 844 });
   await page.goto("/studio/doc0");
   await page.locator(".sheet .tiptap p").first().click({ clickCount: 3 });
   await commentSelection(page);

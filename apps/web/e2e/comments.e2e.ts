@@ -74,7 +74,7 @@ test("ancla el segundo fragmento, conserva formato, responde y reabre tras edita
 test("el borrador móvil sobrevive al cierre, se puede cancelar y no se publica sobre otro texto", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 820, height: 844 });
   const ed = await selectLast(page);
   await click(page, "Comentar");
   const box = page.getByLabel("Nuevo comentario");

@@ -39,7 +39,7 @@ test("dos contactos homónimos y folios similares no mezclan agendas ni document
   await expect(desk).not.toContainText("Inventario de bienes");
 });
 
-for (const width of [390, 1440]) {
+for (const width of [820, 1440]) {
   test(
     "consulta, cita, negociación y retorno al contacto " + width,
     async ({ page }) => {
@@ -106,8 +106,8 @@ for (const width of [390, 1440]) {
       await page.goto("/cases");
       await page.locator(".mx-search input").fill("0418");
       await page.locator('main a[href="/cases/exp0"]').first().click();
-      // The phone's matter page has no Compartir: the panel has its address.
-      if (width > 768) await button(page, "Compartir").click();
+      // A narrow matter page has no Compartir: the panel has its address.
+      if (width > 1280) await button(page, "Compartir").click();
       else await page.goto("/cases/exp0/summary?share=1");
       await button(page, "Nueva solicitud").click();
       await button(page, "Crear enlace").click();

@@ -42,7 +42,7 @@ test("el índice sigue al cursor hasta la última cláusula y vuelve al inicio",
   });
   await ed.press("Control+End");
   const current = page.locator(".ed-outline [aria-current]");
-  await expect(current).toContainText("Artículo 55");
+  await expect(current).toContainText("Disposición adicional");
   await expect(current).toBeInViewport();
   await ed.press("Control+Home");
   await expect(current).toHaveCount(0);

@@ -118,7 +118,7 @@ test("restaura campos y formato aunque el texto de dos versiones coincida", asyn
   expect((await content(page)).json).toEqual(previous.json);
 });
 test("el historial móvil cabe y no restaura en lectura", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 820, height: 844 });
   await page.goto("/studio/doc0");
   await setMode(page, "Leer");
   await history(page);

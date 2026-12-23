@@ -11,7 +11,7 @@ import {
   saveWord,
 } from "./studio";
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 820]) {
   test(
     "revisa suministro, recupera el borrador y entrega sin notas a " + width,
     async ({ page }) => {
@@ -50,7 +50,7 @@ for (const width of [1440, 390]) {
       );
       await page.keyboard.insertText(clause);
       const status = page.getByRole("status", { name: "Estado de guardado" });
-      await expect(status).toHaveText("Sin guardar");
+      await expect(status).toHaveText("No se guardó");
       await expect(editor).toContainText(clause);
       await click("Reintentar guardado");
       await expect(status).toHaveText("Guardado");

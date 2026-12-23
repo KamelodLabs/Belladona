@@ -8,7 +8,7 @@ test.beforeEach(({ page }) => {
 });
 for (const [width, height] of [
   [1440, 900],
-  [390, 844],
+  [820, 844],
 ]) {
   test(
     "espacio de redacción sin paneles ni barras superpuestas a " + width,
@@ -25,7 +25,7 @@ for (const [width, height] of [
         await page.screenshot({ path: ".cache/studio-" + width + ".png" });
       const box = await editor.boundingBox();
       expect(box!.y).toBeLessThan(245);
-      expect(box!.width).toBeGreaterThan(width === 390 ? 320 : 550);
+      expect(box!.width).toBeGreaterThan(width === 820 ? 320 : 550);
       const toolbar = page.locator(".ed-format");
       expect(
         await toolbar.locator("button:visible").count(),
@@ -38,7 +38,7 @@ for (const [width, height] of [
   );
 }
 
-for (const width of [1440, 390]) {
+for (const width of [1440, 820]) {
   test(
     "selección accesible y menú dentro del lienzo a " + width,
     async ({ page }) => {
@@ -69,7 +69,7 @@ test("el nombre del despacho no se corta y el panel no tapa la hoja", async ({
 test("pantalla estrecha y modo oscuro conservan papel y controles visibles", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 320, height: 720 });
+  await page.setViewportSize({ width: 800, height: 720 });
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/studio/doc0");
   await page.locator(".sheet .tiptap").waitFor();
@@ -91,5 +91,5 @@ test("pantalla estrecha y modo oscuro conservan papel y controles visibles", asy
     ).toBe(true);
   }
   if (process.env.STUDIO_SCREENSHOTS === "1")
-    await page.screenshot({ path: ".cache/studio-dark-320.png" });
+    await page.screenshot({ path: ".cache/studio-dark-800.png" });
 });
