@@ -659,7 +659,7 @@
 }
 
 :root .dc-peek .dc-sheet {
-  padding: 24px 31px;
+  padding: 24px 30px 24px 31px;
   font-size: var(--fs-13);
   line-height: 21px;
 }
@@ -1182,7 +1182,7 @@
   border-radius: var(--r-card);
   background: var(--c-sunken);
   font-family: var(--font-doc);
-  font-size: 0.875rem;
+  font-size: 1rem;
   line-height: 24px;
 }
 
@@ -1563,4 +1563,28 @@
 
 :root .dc-trashed .dc-delete {
   color: var(--c-issue);
+}
+
+/* The legacy top bar styles every `header` in the shell; these two are not it. */
+:root .shell .dc-preview > header,
+:root .shell .dc-tray > header {
+  position: static;
+  min-block-size: 0;
+  background: none;
+  backdrop-filter: none;
+}
+
+:root .shell .dc-preview > header {
+  padding: 8px 10px 7px 16px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .shell .dc-tray > header {
+  padding: 0 12px 0 11px;
+  border: 0;
+}
+
+/* The page has its own «Limpiar búsqueda». */
+:root .dc-search input::-webkit-search-cancel-button {
+  appearance: none;
 }
