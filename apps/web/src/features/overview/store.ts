@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import type { Mutation } from "../../contracts";
 import { apply, repository } from "./repository";
 import { legacy, redirect } from "./routes";
+import { active } from "../matters";
 import {
   seed,
   row,
@@ -146,7 +147,9 @@ export function useApp() {
   const [page = "assistant", id, tab, sub] = screen.split("/").filter(Boolean);
   const get = (key?: string) => db.items.find((d) => d.id === key);
   const list = <K extends Kind>(k: K): ItemOf<K>[] =>
-    db.items.filter((d): d is Item & ItemOf<K> => d.kind === k && !d.trash);
+    active(db.items).filter(
+      (d): d is Item & ItemOf<K> => d.kind === k && !d.trash,
+    );
   return {
     db,
     editorRevision,
@@ -169,6 +172,11 @@ export function go(path: string) {
     history.pushState(null, "", next);
   back();
   document.querySelector("main")?.scrollTo(0, 0);
+}
+/** Changes the address of the page on screen, such as its filters. */
+export function amend(path: string) {
+  history.replaceState(history.state, "", path);
+  emit(at());
 }
 export const open = (action: string, opts: Omit<DialogState, "action"> = {}) =>
   emit({ modal: { action, ...opts } });

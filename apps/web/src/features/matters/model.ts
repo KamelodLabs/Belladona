@@ -356,3 +356,6 @@ export function shareState(share: Share, today: string) {
     ? "expired"
     : "open";
 }
+
+export const extension = (name: string) =>
+  (/\.(\w+)$/.exec(name)?.[1] ?? "doc").toUpperCase();

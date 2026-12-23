@@ -18,7 +18,7 @@ import type {
 import { Avatar, Checkbox, StatusChip, Tag } from "@/shared/ui";
 import { Chips } from "./chips";
 import { workMeta } from "./matter";
-import { clock, date, dayOf, daysFrom, moment } from "./model";
+import { clock, date, dayOf, daysFrom, extension, moment } from "./model";
 import { rove } from "./rows";
 
 export function Pills<T extends string>({
@@ -55,9 +55,6 @@ const reviewStates = {
   no_text: ["issue", "Sin texto"],
   unverified: ["unverified", "Sin verificar"],
 } as const;
-
-export const extension = (name: string) =>
-  (/\.(\w+)$/.exec(name)?.[1] ?? "doc").toUpperCase();
 
 export function DocumentsTable({
   folders,

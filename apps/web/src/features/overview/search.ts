@@ -1,3 +1,4 @@
+import { active } from "../matters";
 import { fold, lines, type DB, type Item, type Kind } from "./model";
 
 export type Result = {
@@ -38,7 +39,9 @@ export function snippet(
 export function search(db: DB, typed: string): Group[] {
   const query = typed.trim();
   const key = fold(query);
-  const live = db.items.filter((d) => !d.trash).toSorted((a, b) => b.at - a.at);
+  const live = active(db.items)
+    .filter((d) => !d.trash)
+    .toSorted((a, b) => b.at - a.at);
   const of = (kind: Kind) => live.filter((d) => d.kind === kind);
   const has = (...parts: (string | undefined)[]) =>
     fold(parts.filter(Boolean).join(" ")).includes(key);

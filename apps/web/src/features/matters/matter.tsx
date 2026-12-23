@@ -39,7 +39,9 @@ import {
 import {
   currencyNames,
   date,
+  dayOf,
   daysFrom,
+  extension,
   moment,
   shareState,
   stagesOf,
@@ -64,6 +66,7 @@ export function MatterHead({
   requests,
   tab,
   readOnly,
+  phone,
   onStage,
   onShare,
   onAsk,
@@ -75,6 +78,8 @@ export function MatterHead({
   requests: number;
   tab: string;
   readOnly: boolean;
+  /** The phone says who against whom and keeps only the tabs. */
+  phone?: boolean;
   onStage: (stage: string) => void;
   onShare: () => void;
   onAsk: () => void;
@@ -128,13 +133,22 @@ export function MatterHead({
           )}
         </span>
       }
-      meta={[
-        matter.folio
-          ? (numbered(matter.folio) ? "Exp. " : "") + matter.folio
-          : "",
-        client ? "Cliente: " + (client.legal ?? client.name) : "",
-        matter.counterparty ? "Contraparte: " + matter.counterparty : "",
-      ].filter(Boolean)}
+      meta={(phone
+        ? [
+            client
+              ? client.name +
+                (matter.counterparty ? " vs. " + matter.counterparty : "")
+              : "",
+            matter.folio ?? "",
+          ]
+        : [
+            matter.folio
+              ? (numbered(matter.folio) ? "Exp. " : "") + matter.folio
+              : "",
+            client ? "Cliente: " + (client.legal ?? client.name) : "",
+            matter.counterparty ? "Contraparte: " + matter.counterparty : "",
+          ]
+      ).filter(Boolean)}
       stepper={
         <Stepper
           stages={stagesOf(matter.typeId, matter.status)}
@@ -517,5 +531,98 @@ export function ShareContent({
         </Button>
       </div>
     </>
+  );
+}
+
+/** The summary of the phone: what waits, the open request and recent files. */
+export function PhoneSummary({
+  steps,
+  request,
+  docs,
+  today,
+  onStep,
+  onDoc,
+}: {
+  steps: NextStep[];
+  request?: ShareLink;
+  docs: Document[];
+  today: string;
+  onStep: (step: NextStep) => void;
+  onDoc: (doc: Document) => void;
+}) {
+  return (
+    <div className="mx-phone">
+      <h2>Qué sigue</h2>
+      <ul>
+        {steps.slice(0, 3).map((step) => (
+          <li key={step.title}>
+            <button type="button" onClick={() => onStep(step)}>
+              <span>
+                <b>{step.title}</b>
+                <small>{step.detail}</small>
+              </span>
+              <span
+                className="mx-due"
+                data-tone={when(step, today)[1] || undefined}
+              >
+                {!step.due
+                  ? "Sin fecha"
+                  : step.due === today
+                    ? "Hoy"
+                    : date(step.due, false)}
+              </span>
+            </button>
+          </li>
+        ))}
+      </ul>
+      {request && (
+        <>
+          <h2>Solicitud al cliente</h2>
+          <ul>
+            <li className="mx-request">
+              <b>
+                {[request.recipient, request.summary]
+                  .filter(Boolean)
+                  .join(" · ") || request.name}
+              </b>
+              <small>{request.text}</small>
+            </li>
+          </ul>
+        </>
+      )}
+      {docs.length > 0 && (
+        <>
+          <h2>Documentos recientes</h2>
+          <ul>
+            {docs
+              .toSorted((a, b) => b.at - a.at)
+              .slice(0, 1)
+              .map((d) => (
+                <li key={d.id}>
+                  <button
+                    type="button"
+                    className="mx-phone-doc"
+                    onClick={() => onDoc(d)}
+                  >
+                    <span className="mx-ext">{extension(d.name)}</span>
+                    <span>
+                      <b>{d.name.replace(/\.\w+$/, "")}</b>
+                      <small>
+                        {[
+                          "v" + ((d.versions?.length ?? 0) + 1),
+                          d.note,
+                          date(dayOf(d.at)),
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </small>
+                    </span>
+                  </button>
+                </li>
+              ))}
+          </ul>
+        </>
+      )}
+    </div>
   );
 }

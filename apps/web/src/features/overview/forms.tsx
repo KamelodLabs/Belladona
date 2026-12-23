@@ -13,6 +13,7 @@ import {
 import { Btn, Modal, Field, DialogActions, opts, names, Multi } from "./ui";
 import { importFiles } from "./files";
 import { ShareForm } from "./sharing";
+import { NewMatter } from "./matter-new";
 export function Dialog() {
   const { modal, p } = useApp();
   if (!modal) return null;
@@ -41,6 +42,8 @@ export function Dialog() {
       </Modal>
     );
   if (modal.action === "share") return <ShareForm />;
+  if (modal.action === "edit" && !modal.id && modal.kind === "case")
+    return <NewMatter client={modal.parent} close={close} />;
   if (modal.action === "reset")
     return (
       <Modal title="Restablecer demostración">

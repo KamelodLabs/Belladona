@@ -62,3 +62,37 @@ test("un aviso redactado por el servidor usa su propio título", () => {
     text({ type: "confirmation", values: { titulo: "Confirmar envío" } }),
   ).toBe("Confirmar envío");
 });
+
+test("an archived matter sends no reminder", () => {
+  const db = {
+    prefs: {},
+    items: [
+      { id: "m", kind: "case" as const, name: "M", at: 1 },
+      {
+        id: "t",
+        kind: "task" as const,
+        name: "Plazo",
+        matter: "m",
+        date: "2027-01-12T10:00",
+        at: 1,
+      },
+    ],
+  };
+  const now = new Date("2027-01-12T10:00:00");
+  expect(inboxItems(db, now)).toHaveLength(1);
+  db.items[0] = { ...db.items[0]!, archived: { by: "Ana", at: 2 } } as never;
+  expect(inboxItems(db, now)).toHaveLength(0);
+});
+
+test("a deadline nobody confirmed sends no reminder", () => {
+  const task = {
+    id: "t",
+    kind: "task" as const,
+    name: "Plazo",
+    date: "2027-01-12T10:00",
+    confirmed: false,
+    at: 1,
+  };
+  const db = { prefs: {}, items: [task] };
+  expect(inboxItems(db, new Date("2027-01-12T10:00:00"))).toHaveLength(0);
+});

@@ -2,12 +2,14 @@
 import {
   ArrowUp,
   Briefcase,
+  Check,
+  X,
   ChevronDown,
   ChevronRight,
   Plus,
   SearchX,
 } from "lucide-react";
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { Client, Matter, Task } from "../../contracts";
 import {
   Avatar,
@@ -504,6 +506,69 @@ export function ClientList({
         expedientes activos
       </p>
     </div>
+  );
+}
+
+/** Archiving is confirmed by a person; nothing is deleted. */
+export function ArchiveConfirm({
+  matter,
+  onCancel,
+  onConfirm,
+}: {
+  matter: Matter;
+  onCancel: () => void;
+  onConfirm: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const d = ref.current!;
+    const trigger = document.activeElement as HTMLElement | null;
+    d.showModal();
+    return () => {
+      d.close();
+      trigger?.focus?.({ preventScroll: true });
+    };
+  }, []);
+  return (
+    <dialog
+      ref={ref}
+      className="mx-confirm"
+      role="alertdialog"
+      aria-labelledby="mx-confirm-title"
+      onCancel={(e) => {
+        e.preventDefault();
+        onCancel();
+      }}
+    >
+      <h2 id="mx-confirm-title">Archivar «{matter.name}»</h2>
+      <h3>Qué sucederá</h3>
+      <ul>
+        <li>
+          <Check aria-hidden="true" />
+          Sale de la lista activa y pasa a Archivados. Se puede restaurar.
+        </li>
+        <li>
+          <Check aria-hidden="true" />
+          Sus plazos pendientes dejan de avisar; queda registrado en la
+          actividad.
+        </li>
+      </ul>
+      <h3>Qué no sucederá</h3>
+      <ul data-no>
+        <li>
+          <X aria-hidden="true" />
+          No se elimina nada. El agente nunca archiva: lo confirma una persona.
+        </li>
+      </ul>
+      <p>
+        <Button variant="ghost" onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button variant="primary" onClick={onConfirm}>
+          Archivar expediente
+        </Button>
+      </p>
+    </dialog>
   );
 }
 

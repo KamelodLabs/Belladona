@@ -126,10 +126,13 @@ export function A({
 export function Header({
   title,
   back,
+  plain,
   children,
 }: {
   title: string;
   back?: [string, string];
+  /** The page draws its own heading: the bar only says where it is. */
+  plain?: boolean;
   children?: ReactNode;
 }) {
   const slots = useContext(Slots);
@@ -139,8 +142,10 @@ export function Header({
   return (
     <>
       {createPortal(
-        back && !slots.phone ? (
-          <Breadcrumb heading items={[[back[1], back[0]], [title]]} />
+        plain && slots.phone ? (
+          <p className="appTitleText">{back?.[1] ?? title}</p>
+        ) : back && !slots.phone ? (
+          <Breadcrumb heading={!plain} items={[[back[1], back[0]], [title]]} />
         ) : (
           <h1>{title}</h1>
         ),

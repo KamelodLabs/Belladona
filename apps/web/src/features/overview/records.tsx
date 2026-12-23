@@ -1,667 +1,428 @@
-import { useView } from "./view";
-import { Files } from "./documents";
-import { askText } from "./store";
-import { useState } from "react";
+import { Lock, Plus, Table2, ChevronRight } from "lucide-react";
+import { useRef } from "react";
+import type { Chat, Matter, NextStep, Review } from "../../contracts";
 import {
-  Plus,
-  Share2,
-  ChevronRight,
-  Download,
-  ArrowUpDown,
-} from "lucide-react";
+  Activity as MatterActivity,
+  AgendaList,
+  ArchiveConfirm,
+  ArchiveList,
+  ClientList,
+  MatterHead,
+  MatterList,
+  nextSteps,
+  PhoneSummary,
+  Pills,
+  shareState,
+  ShareContent,
+  Summary,
+  WorkList,
+  type Filters,
+  type ListView,
+} from "../matters";
+import { Banner, Button, usePanelLayer } from "@/shared/ui";
+import { useMedia } from "./media";
+import { NewMatter } from "./matter-new";
+import { MatterDocs } from "./matter-docs";
+import { Shared } from "./sharing";
 import {
+  amend,
+  askText,
+  go,
   inspect,
+  open,
+  save,
+  saveTogether,
+  toast,
   useApp,
   visit,
-  go,
-  open,
-  update,
-  prefs,
-  toast,
 } from "./store";
-import {
-  day,
-  stages,
-  fold,
-  dateLabel,
-  matchesRecord,
-  type Item,
-} from "./model";
-import { A, Btn, Edit, Empty, Find, Header, Icon, Rows, Tabs } from "./ui";
-import { csv } from "./files";
-import { dueUrgency } from "./list-state";
-import { Shared } from "./sharing";
-import { Calendar } from "./tasks";
+import { useView } from "./view";
+import { day, fold, row } from "./model";
+import { A, Btn, Empty, Find, Header } from "./ui";
+
+const filterKeys = ["area", "place", "stage", "owner"] as const;
+
+function useFilters(): [Filters, (f: Filters) => void] {
+  const { query } = useApp();
+  const read = (k: string) => query.get(k)?.split("|").filter(Boolean) ?? [];
+  const filters: Filters = {
+    q: query.get("q") ?? "",
+    area: read("area"),
+    place: read("place"),
+    stage: read("stage"),
+    owner: read("owner"),
+  };
+  return [
+    filters,
+    (next) => {
+      const params = new URLSearchParams();
+      if (next.q) params.set("q", next.q);
+      for (const k of filterKeys)
+        if (next[k].length) params.set(k, next[k].join("|"));
+      const text = String(params);
+      amend("/cases" + (text ? "?" + text : ""));
+    },
+  ];
+}
+
+const onView = (view: ListView) =>
+  go(view === "clients" ? "/cases?view=clients" : "/cases");
 
 export function Records() {
-  const { current, page, list, get, p, id } = useApp();
-  const clients = page === "clients",
-    kind = clients ? "client" : "case",
-    label = clients ? "cliente" : "expediente";
-  const [q, set] = useView<string>("query", ""),
-    [tag, filter] = useView<string>("type", ""),
-    [order, sort] = useView<string>("order", ""),
-    [checked, check] = useState<string[]>([]),
-    [status, stage] = useView<string>("stage", "");
-  const [last, remember] = useState<{
-    type: "stage";
-    id: string;
-    before?: string;
-    after: string;
-  }>();
-  if (id && current?.kind === kind) return <Detail d={current} />;
-  const all = list(kind);
-  const upcoming = new Map<string, Item>();
-  for (const task of list("task"))
-    if (
-      task.matter &&
-      task.date &&
-      task.status !== "Hecha" &&
-      task.date < (upcoming.get(task.matter)?.date || "z")
-    )
-      upcoming.set(task.matter, task);
-  const deadline = (d: Item) => upcoming.get(d.id)?.date || "";
-  const arr = all.filter(
-    (d) =>
-      (!tag || d.tag === tag) &&
-      (!status || status === d.status) &&
-      matchesRecord(q, d, get(d.client)),
-  );
-  const selected = arr.filter((d) => checked.includes(d.id));
-  // A storage event in another tab can remove rows without changing our filters.
-  if (selected.length !== checked.length) check(selected.map((d) => d.id));
-  const canUndo =
-    last && all.some((d) => d.id === last.id && d.status === last.after);
-  if (order)
-    arr.sort((a, b) =>
-      (order === "name" ? a.name : deadline(a) || "z").localeCompare(
-        order === "name" ? b.name : deadline(b) || "z",
-      ),
+  const { db, list, get, p, id, page, current, query } = useApp();
+  const [filters, setFilters] = useFilters();
+  const [clientQuery, search] = useView<string>("clientQuery", "");
+  if (page === "cases" && id && current?.kind === "case")
+    return <Detail matter={current} />;
+  const today = day();
+  const readOnly = p.role === "Lector";
+  const all = db.items.filter((d) => d.kind === "case" && !d.trash) as Matter[];
+  const clients = list("client");
+  const archived = all.filter((m) => m.archived);
+  if (query.get("view") === "archived")
+    return (
+      <>
+        <Header title="Expedientes · Archivados" />
+        <ArchiveList
+          matters={archived}
+          clients={clients}
+          readOnly={readOnly}
+          onRestore={(m) =>
+            save({ ...m, archived: undefined }, "Expediente restaurado")
+          }
+        />
+      </>
     );
-  const columns = clients
-    ? ["Nombre", "Tipo", "Correo", "Teléfono", "Expedientes"]
-    : ["Asunto", "Cliente", "Responsable", "Etapa", "Vencimiento"];
-  const fields = (d: Item) =>
-    clients
-      ? [
-          d.name,
-          d.tag,
-          d.email,
-          d.phone,
-          String(list("case").filter((i) => i.client === d.id).length),
-        ]
-      : [
-          d.name,
-          get(d.client)?.name,
-          d.owner,
-          d.status,
-          dateLabel(deadline(d)),
-        ];
-  const views = Object.entries(p).filter(([k]) => k.startsWith(page + "-"));
+  const asked = get(query.get("archive") ?? undefined);
   return (
     <>
-      <Header title={clients ? "Clientes" : "Expedientes"}>
-        <Btn
-          className="primary"
-          disabled={p.role === "Lector"}
-          onClick={() => open("edit", { kind })}
-        >
-          <Plus />
-          Nuevo {label}
-        </Btn>
-      </Header>
-      <section className="stack">
-        <div className="between">
-          <div className="flex">
-            <Find
-              value={q}
-              set={(v) => {
-                check([]);
-                set(v);
-              }}
-              hint={"Buscar " + label}
-            />
-            <select
-              aria-label="Tipo"
-              value={tag}
-              onChange={(e) => {
-                check([]);
-                filter(e.target.value);
-              }}
-            >
-              <option value="">Todos los tipos</option>
-              {Array.from(
-                new Set([tag, ...all.map((d) => d.tag)].filter(Boolean)),
-              ).map((t) => (
-                <option key={t}>{t}</option>
-              ))}
-            </select>
-            {!clients && (
-              <select
-                aria-label="Etapa"
-                value={status}
-                onChange={(e) => {
-                  check([]);
-                  stage(e.target.value);
-                }}
-              >
-                <option value="">Todas las etapas</option>
-                {stages.map((t) => (
-                  <option key={t}>{t}</option>
-                ))}
-              </select>
-            )}
-            {(q || tag || status || order) && (
-              <Btn
-                className="outline"
-                onClick={() => {
-                  check([]);
-                  set("");
-                  filter("");
-                  stage("");
-                  sort("");
-                }}
-              >
-                Restablecer
-              </Btn>
-            )}
-            <Btn
-              title="Ordenar"
-              onClick={() =>
-                sort(
-                  order === "name" && !clients ? "date" : order ? "" : "name",
-                )
-              }
-            >
-              <ArrowUpDown />
-              {order === "date"
-                ? "Vencimiento"
-                : order
-                  ? "Nombre"
-                  : "Por fecha"}
-            </Btn>
-          </div>
-          <div className="flex">
-            <Btn
-              onClick={async () => {
-                const n = await askText("Nombre de la vista");
-                if (!n) return;
-                const key = page + "-" + n;
-                const value = JSON.stringify([q, tag, status, order]);
-                if (
-                  p[key] &&
-                  p[key] !== value &&
-                  !(await askText(
-                    "¿Reemplazar los filtros y el orden de la vista «" +
-                      n +
-                      "»?",
-                    "",
-                    true,
-                  ))
-                )
-                  return;
-                prefs({ [key]: value });
-                toast("Vista guardada");
-              }}
-            >
-              Guardar vista
-            </Btn>
-            <Btn
-              label="Exportar CSV"
-              onClick={() =>
-                csv(page, [
-                  columns,
-                  ...arr
-                    .filter((d) => !checked.length || checked.includes(d.id))
-                    .map((d) => fields(d).map((x) => x || "")),
-                ])
-              }
-            >
-              <Download />
-            </Btn>
-          </div>
-        </div>
-        {!!views.length && (
-          <div className="flex">
-            {views.map(([k, v]) => (
-              <Btn
-                key={k}
-                className="outline"
-                onClick={() => {
-                  const [a, b, c, d] = JSON.parse(v);
-                  check([]);
-                  set(a);
-                  filter(b);
-                  stage(c);
-                  sort(d);
-                }}
-              >
-                {k.slice(page.length + 1)}
-              </Btn>
-            ))}
-          </div>
-        )}
-        {last && canUndo && p.role !== "Lector" && (
-          <div className="flex" role="status">
-            {get(last.id)?.name + " · " + last.after}
-            <Btn
-              onClick={() => {
-                update(
-                  last.id,
-                  { status: last.before },
-                  "Cambio de etapa deshecho",
-                );
-
-                remember(undefined);
-              }}
-            >
-              Deshacer
-            </Btn>
-          </div>
-        )}
-        {!!selected.length && (
-          <div className="flex">
-            <span>
-              {selected.length}{" "}
-              {selected.length === 1 ? "seleccionado" : "seleccionados"}
-            </span>
-            <Btn onClick={() => check([])}>Cancelar</Btn>
-          </div>
-        )}
-        <div className="scroll" hidden={!arr.length}>
-          <table className="records">
-            <thead>
-              <tr>
-                <th>
-                  <input
-                    type="checkbox"
-                    aria-label="Seleccionar todos"
-                    checked={
-                      !!arr.length && arr.every((d) => checked.includes(d.id))
-                    }
-                    onChange={(e) =>
-                      check(e.target.checked ? arr.map((d) => d.id) : [])
-                    }
-                  />
-                </th>
-                {columns.map((x) => (
-                  <th key={x}>{x}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {arr.map((d) => (
-                <tr
-                  className="directRow"
-                  key={d.id}
-                  onClick={(e) => {
-                    if (
-                      !(e.target as Element).closest(
-                        "a,button,input,label,select,option",
-                      ) &&
-                      !window.getSelection()?.toString()
-                    )
-                      go("/" + page + "/" + d.id);
-                  }}
-                >
-                  <td>
-                    <input
-                      type="checkbox"
-                      aria-label={"Seleccionar " + d.name}
-                      checked={checked.includes(d.id)}
-                      onChange={(e) =>
-                        check(
-                          e.target.checked
-                            ? [...checked, d.id]
-                            : checked.filter((i) => i !== d.id),
-                        )
-                      }
-                    />
-                  </td>
-                  <td>
-                    <A className="start" to={"/" + page + "/" + d.id}>
-                      <Icon kind={kind} tag={d.tag} />
-                      <b>
-                        {d.name}
-                        <small>{d.folio || d.place}</small>
-                      </b>
-                    </A>
-                  </td>
-                  {fields(d)
-                    .slice(1)
-                    .map((x, i) => (
-                      <td key={i} data-caption={columns[i + 1]}>
-                        {clients && x && (i === 1 || i === 2) ? (
-                          <a
-                            className="inlineLink"
-                            href={i === 1 ? "mailto:" + x : "tel:" + x}
-                          >
-                            {x}
-                          </a>
-                        ) : !clients && i === 0 && d.client ? (
-                          <Btn
-                            className="inlineLink"
-                            onClick={() => inspect("client", d.client)}
-                          >
-                            {x}
-                          </Btn>
-                        ) : !clients && i === 3 ? (
-                          <Btn
-                            disabled={!deadline(d) && p.role === "Lector"}
-                            className="due"
-                            data-urgency={dueUrgency(deadline(d), day())}
-                            onClick={() => {
-                              const t = list("task").find(
-                                (t) =>
-                                  t.matter === d.id &&
-                                  t.status !== "Hecha" &&
-                                  t.date === deadline(d),
-                              );
-                              if (t) visit(t);
-                              else open("edit", { kind: "task", matter: d.id });
-                            }}
-                          >
-                            {deadline(d) ? x : "+ Tarea"}
-                          </Btn>
-                        ) : !clients && i === 2 ? (
-                          <select
-                            className="stageControl"
-                            aria-label={"Etapa de " + d.name}
-                            disabled={p.role === "Lector"}
-                            value={d.status}
-                            onChange={(e) => {
-                              check([]);
-                              remember({
-                                type: "stage",
-                                id: d.id,
-                                before: d.status,
-                                after: e.target.value,
-                              });
-                              update(
-                                d.id,
-                                { status: e.target.value },
-                                "Etapa actualizada",
-                              );
-                            }}
-                          >
-                            {stages.map((t) => (
-                              <option key={t}>{t}</option>
-                            ))}
-                          </select>
-                        ) : (
-                          <span>{x || "—"}</span>
-                        )}
-                      </td>
-                    ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {!arr.length && (
-          <Empty
-            filtered={!!(q || tag || status)}
-            title={
-              all.length || q || tag || status
-                ? undefined
-                : clients
-                  ? "Aún no tienes clientes"
-                  : "Aún no tienes expedientes"
-            }
-            hint={
-              all.length || q || tag || status
-                ? undefined
-                : "Crea el primero para reunir documentos, tareas y conversaciones."
-            }
-            action={
-              all.length ? (
-                <Btn
-                  className="outline"
-                  onClick={() => {
-                    check([]);
-                    set("");
-                    filter("");
-                    stage("");
-                    sort("");
-                  }}
-                >
-                  Restablecer filtros
-                </Btn>
-              ) : (
-                <Btn
-                  className="primary"
-                  disabled={p.role === "Lector"}
-                  onClick={() => open("edit", { kind })}
-                >
-                  <Plus />
-                  Crear mi primer {label}
-                </Btn>
-              )
-            }
-          />
-        )}
-        <small>
-          {arr.length} de {all.length} registros
-        </small>
-      </section>
+      <Header title="Expedientes" />
+      {page === "clients" ? (
+        <ClientList
+          key={id}
+          matters={list("case")}
+          tasks={list("task")}
+          clients={clients}
+          today={today}
+          query={clientQuery}
+          onQuery={search}
+          expanded={id}
+          readOnly={readOnly}
+          onView={onView}
+          onCreate={() => open("edit", { kind: "client" })}
+          onEdit={(c) => open("edit", { id: c.id })}
+        />
+      ) : (
+        <MatterList
+          matters={list("case")}
+          tasks={list("task")}
+          clients={clients}
+          today={today}
+          filters={filters}
+          onFilters={setFilters}
+          archived={archived.length}
+          readOnly={readOnly}
+          onView={onView}
+          onOpen={go}
+          onCreate={() => go("/cases?new=1")}
+          onStage={(m, stage) => void changeStage(m, stage, p.name)}
+          onArchived={() => go("/cases?view=archived")}
+        />
+      )}
+      {query.get("new") && !readOnly && (
+        <NewMatter close={() => amend("/cases")} />
+      )}
+      {asked?.kind === "case" && !asked.archived && !readOnly && (
+        <ArchiveConfirm
+          matter={asked}
+          onCancel={() => amend("/cases")}
+          onConfirm={() => {
+            save(
+              { ...asked, archived: { by: p.name, at: Date.now() } },
+              "Expediente archivado",
+            );
+            amend("/cases");
+          }}
+        />
+      )}
     </>
   );
 }
-function Detail({ d }: { d: Item }) {
-  const { tab = "summary", get, list, p, query } = useApp();
-  const client = d.kind === "client",
-    base = "/cases/" + d.id;
-  const tabs = [
-    ["summary", "Resumen"],
-    ["docs", "Documentos"],
-    ["work", "Trabajo"],
-    ["agenda", "Agenda"],
-    ["activity", "Actividad"],
-  ];
-  // Shared links are a header action, not a tab.
-  const sharing = query.get("share") === "1";
-  const docs = list("doc").filter((x) => x.matter === d.id),
-    tasks = list("task")
-      .filter((x) => x.matter === d.id && x.status !== "Hecha")
-      .sort((a, b) => a.date!.localeCompare(b.date!));
+
+/** The stage is a fact of the matter: changing it asks first and is recorded. */
+async function changeStage(matter: Matter, stage: string, who: string) {
+  const ok = await askText(
+    `¿Cambiar la etapa de «${matter.name}» a ${stage}?`,
+    "",
+    true,
+  );
+  if (!ok) return;
+  saveTogether(
+    [
+      { item: { ...matter, status: stage }, event: "" },
+      {
+        item: row("event", "cambió la etapa a " + stage, {
+          matter: matter.id,
+          parent: matter.id,
+          owner: who,
+          verb: "cambió la etapa a",
+          object: stage,
+          text: matter.status ? "Antes: " + matter.status : undefined,
+        }),
+        event: "",
+      },
+    ],
+    true,
+  );
+  toast("Etapa actualizada");
+}
+
+function SharePopover({
+  onClose,
+  children,
+}: {
+  onClose: () => void;
+  children: React.ReactNode;
+}) {
+  const heading = useRef<HTMLHeadingElement>(null);
+  usePanelLayer(heading, onClose);
   return (
     <>
-      <Header
-        title={d.name}
-        back={client ? ["/clients", "Clientes"] : ["/cases", "Expedientes"]}
-      >
-        <Edit d={d} />
-        {!client && (
-          <>
-            <Btn
-              className="outline"
-              disabled={p.role === "Lector"}
-              onClick={() => go(base + "/summary?share=1")}
-            >
-              <Share2 />
-              Compartir
-            </Btn>
-            <A className="primary" to={"/studio/" + d.id}>
-              Abrir en estudio
-            </A>
-          </>
-        )}
-      </Header>
-      <section className="stack">
-        <div className="meta">
-          {d.tag && <span className="pill">{d.tag}</span>}
-          {[d.folio, d.place, d.status].filter(Boolean).map((x) => (
-            <span key={x}>{x}</span>
-          ))}
-          {client && d.email && (
-            <a className="inlineLink" href={"mailto:" + d.email}>
-              {d.email}
-            </a>
-          )}
-          {d.phone && (
-            <a className="inlineLink" href={"tel:" + d.phone}>
-              {d.phone}
-            </a>
+      <div className="mx-away" onClick={onClose} />
+      <div className="mx-popover" role="dialog" aria-labelledby="mx-share">
+        <h2 id="mx-share" ref={heading} tabIndex={-1}>
+          Compartir con el cliente
+        </h2>
+        {children}
+      </div>
+    </>
+  );
+}
+
+const agendaKinds = {
+  all: () => true,
+  legal: (tag = "") => tag === "Plazo procesal" || tag === "Término",
+  task: (tag = "") => tag === "Tarea" || !tag,
+  hearing: (tag = "") => tag === "Audiencia",
+};
+
+function Detail({ matter }: { matter: Matter }) {
+  const { tab = "summary", sub, get, list, p, query } = useApp();
+  const phone = useMedia("(max-width: 768px)");
+  const [work, pickWork] = useView<string>("work", "all");
+  const [agenda, pickAgenda] = useView<string>("agenda", "all");
+  const [topic, pickTopic] = useView<string>("topic", "all");
+  const today = day();
+  const base = "/cases/" + matter.id;
+  const share = query.get("share");
+  const reader =
+    p.role === "Lector" || matter.readers?.includes(p.name)
+      ? p.name
+      : undefined;
+  const readOnly = !!reader || !!matter.archived;
+  const own = <T extends { matter?: string }>(items: T[]) =>
+    items.filter((x) => x.matter === matter.id);
+  const docs = own(list("doc"));
+  const tasks = own(list("task"));
+  const shares = own(list("share"));
+  const items: (Chat | Review)[] = [
+    ...own(list("chat")),
+    ...own(list("review")),
+  ];
+  // An archived matter is out of every list, but its own page still shows it.
+  const events = list("event").filter((e) => e.matter === matter.id);
+  const client = get(matter.client);
+  const request = shares.find((s) => shareState(s, today) === "open");
+  const steps = nextSteps(matter, tasks);
+  const openWork = (w: Chat | Review) =>
+    go((w.kind === "chat" ? "/assistant/" : "/reviews/") + w.id);
+  function step(s: NextStep) {
+    const target = get(s.target);
+    if (s.kind === "request") return go(base + "/summary?share=1");
+    if (target?.kind === "doc") return inspect("doc", target.id);
+    if (target?.kind === "task") return open("edit", { id: target.id });
+    if (target?.kind === "review") return go("/reviews/" + target.id);
+    go(base + (s.kind === "review" ? "/work" : "/agenda"));
+  }
+  return (
+    <>
+      <Header title={matter.name} back={["/cases", "Expedientes"]} plain />
+      {reader && !phone && (
+        <Banner
+          icon={Lock}
+          action={{
+            label: "Pedir acceso a " + (matter.owner ?? "un administrador"),
+            run: () => toast("Pide el acceso al responsable del expediente."),
+          }}
+        >
+          Tienes acceso de Lector: puedes leer y preguntar, no editar ni
+          compartir.
+        </Banner>
+      )}
+      <div className="mx-matter">
+        <MatterHead
+          matter={matter}
+          client={client?.kind === "client" ? client : undefined}
+          requests={
+            shares.filter((s) => shareState(s, today) === "open").length
+          }
+          tab={share === "new" ? "" : tab}
+          readOnly={readOnly}
+          phone={phone}
+          onStage={(stage) => void changeStage(matter, stage, p.name)}
+          onShare={() => go(`${base}/${tab}?share=1`)}
+          onAsk={() => inspect("ask", matter.id)}
+          onEdit={() => open("edit", { id: matter.id })}
+          onArchive={() => go("/cases?archive=" + matter.id)}
+        />
+        <div className="mx-body" data-tab={tab}>
+          {share === "new" ? (
+            <Shared matter={matter.id} />
+          ) : tab === "summary" && phone ? (
+            <PhoneSummary
+              steps={steps}
+              request={request}
+              docs={docs}
+              today={today}
+              onStep={step}
+              onDoc={(d) => inspect("doc", d.id)}
+            />
+          ) : tab === "summary" ? (
+            <Summary
+              matter={matter}
+              client={client?.kind === "client" ? client : undefined}
+              steps={steps}
+              work={items}
+              today={today}
+              readOnly={readOnly}
+              reader={reader}
+              onStep={step}
+              onWork={openWork}
+              onAllWork={() => go(base + "/work")}
+              onSource={() => go(base + "/docs")}
+              onEditFacts={() => open("edit", { id: matter.id })}
+            />
+          ) : tab === "docs" ? (
+            <MatterDocs matter={matter} folder={sub} readOnly={readOnly} />
+          ) : tab === "work" ? (
+            <>
+              <div className="mx-tools">
+                <Pills
+                  label="Tipo de trabajo"
+                  value={work}
+                  onChange={pickWork}
+                  options={[
+                    ["all", "Todo", items.length],
+                    ["chat", "Conversaciones", own(list("chat")).length],
+                    ["review", "Revisiones", own(list("review")).length],
+                  ]}
+                />
+                <span className="mx-gap" />
+                {!readOnly && (
+                  <Button
+                    icon={Table2}
+                    onClick={() => go("/reviews/new?matter=" + matter.id)}
+                  >
+                    Nueva revisión en tabla
+                  </Button>
+                )}
+              </div>
+              {items.length ? (
+                <WorkList
+                  work={items.filter((w) => work === "all" || w.kind === work)}
+                  today={today}
+                  onOpen={openWork}
+                />
+              ) : (
+                <Empty
+                  title="Sin conversaciones ni revisiones"
+                  action={
+                    <Btn
+                      className="primary"
+                      onClick={() => inspect("ask", matter.id)}
+                    >
+                      Preguntar al agente
+                    </Btn>
+                  }
+                />
+              )}
+            </>
+          ) : tab === "agenda" ? (
+            <>
+              <div className="mx-tools">
+                <Pills
+                  label="Tipo de fecha"
+                  value={agenda as keyof typeof agendaKinds}
+                  onChange={pickAgenda}
+                  options={[
+                    ["all", "Todo"],
+                    ["legal", "Plazos procesales"],
+                    ["task", "Tareas"],
+                    ["hearing", "Audiencias"],
+                  ]}
+                />
+                <span className="mx-gap" />
+                {!readOnly && (
+                  <Button
+                    icon={Plus}
+                    onClick={() =>
+                      open("edit", { kind: "task", matter: matter.id })
+                    }
+                  >
+                    Nuevo plazo o tarea
+                  </Button>
+                )}
+              </div>
+              <AgendaList
+                tasks={tasks.filter((t) =>
+                  agendaKinds[agenda as keyof typeof agendaKinds](t.tag),
+                )}
+                today={today}
+                readOnly={readOnly}
+                onOpen={visit}
+                onDone={(t) =>
+                  save({ ...t, status: "Hecha" }, "Tarea completada")
+                }
+              />
+            </>
+          ) : (
+            <>
+              <div className="mx-tools">
+                <Pills
+                  label="Tipo de actividad"
+                  value={topic}
+                  onChange={pickTopic}
+                  options={[
+                    ["all", "Todo"],
+                    ["documents", "Documentos"],
+                    ["agent", "Agente"],
+                    ["client", "Cliente"],
+                    ["deadlines", "Plazos"],
+                  ]}
+                />
+              </div>
+              <MatterActivity
+                events={events.filter(
+                  (e) => topic === "all" || e.topic === topic,
+                )}
+                today={today}
+              />
+            </>
           )}
         </div>
-        {client ? (
-          <>
-            <p>{d.text}</p>
-            <div className="between">
-              <h2>Expedientes</h2>
-              <Btn
-                className="primary"
-                disabled={p.role === "Lector"}
-                onClick={() => open("edit", { kind: "case", parent: d.id })}
-              >
-                Nuevo expediente
-              </Btn>
-            </div>
-            <Rows items={list("case").filter((x) => x.client === d.id)} />
-          </>
-        ) : (
-          <>
-            <Tabs>
-              {tabs.map(([key, label]) => (
-                <A
-                  key={key}
-                  className={!sharing && tab === key ? "active" : ""}
-                  to={base + "/" + key}
-                >
-                  {label}
-                </A>
-              ))}
-            </Tabs>
-            {!sharing && tab === "summary" && (
-              <div className="caseBrief">
-                <div>
-                  <small>Cliente</small>
-                  {d.client && get(d.client) && !get(d.client)?.trash ? (
-                    <A to={"/clients/" + d.client}>{get(d.client)?.name}</A>
-                  ) : (
-                    <b>Sin cliente</b>
-                  )}
-                </div>
-                <div>
-                  <small>Responsable</small>
-                  <b>{d.owner || "Sin responsable"}</b>
-                </div>
-                <div>
-                  <small>Siguiente compromiso</small>
-                  {tasks[0] ? (
-                    <Btn onClick={() => visit(tasks[0])}>
-                      {dateLabel(tasks[0].date)} · {tasks[0].date?.slice(11)}
-                      <br />
-                      {tasks[0].name}
-                    </Btn>
-                  ) : (
-                    <span>Sin compromisos pendientes</span>
-                  )}
-                </div>
-                <div>
-                  <small>Revisión del cliente</small>
-                  <A to={base + "/summary?share=1"}>
-                    {
-                      list("delivery").filter(
-                        (x) => x.matter === d.id && x.status === "Por revisar",
-                      ).length
-                    }{" "}
-                    entregas pendientes
-                  </A>
-                </div>
-              </div>
-            )}
-            {!sharing && tab === "summary" && (
-              <div className="columns">
-                <div className="stack">
-                  <article>
-                    <h2>Información del asunto</h2>
-                    <p>
-                      {d.text || "Añade los antecedentes al editar el asunto."}
-                    </p>
-                    <Btn
-                      onClick={() => inspect("ask", d.id)}
-                      className="outline"
-                    >
-                      Consultar al asistente <ChevronRight />
-                    </Btn>
-                  </article>
-                  <div className="between">
-                    <h2>Archivos del expediente</h2>
-                    <Btn
-                      disabled={p.role === "Lector"}
-                      onClick={() =>
-                        open("edit", { kind: "doc", matter: d.id })
-                      }
-                    >
-                      <Plus />
-                      Nuevo documento
-                    </Btn>
-                  </div>
-                  <Rows items={docs} limit={4} />
-                  <h2>Últimos movimientos</h2>
-                  <Activity id={d.id} />
-                </div>
-                <div className="stack">
-                  <article className="stack">
-                    <small>Agenda del asunto</small>
-                    {tasks.slice(1, 4).map((t) => (
-                      <Btn key={t.id} onClick={() => visit(t)}>
-                        {dateLabel(t.date)} · {t.name}
-                      </Btn>
-                    ))}
-                    <Btn
-                      className="outline"
-                      disabled={p.role === "Lector"}
-                      onClick={() =>
-                        open("edit", { kind: "task", matter: d.id })
-                      }
-                    >
-                      Añadir tarea
-                    </Btn>
-                  </article>
-                  <article className="stack">
-                    <small>Acceso · {d.access || "Despacho"}</small>
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={!!d.memory}
-                        disabled={p.role === "Lector"}
-                        onChange={() =>
-                          update(
-                            d.id,
-                            { memory: !d.memory },
-                            "Memoria actualizada",
-                          )
-                        }
-                      />{" "}
-                      Memoria del expediente
-                    </label>
-                  </article>
-                </div>
-              </div>
-            )}
-            {tab === "docs" && <Files matter={d.id} />}
-            {tab === "work" && (
-              <>
-                <h2>Conversaciones</h2>
-                <Btn onClick={() => inspect("ask", d.id)} className="primary">
-                  Nueva conversación
-                </Btn>
-                <Rows items={list("chat").filter((x) => x.matter === d.id)} />
-                <h2>Revisiones</h2>
-                <A to={"/reviews/new/" + d.id} className="primary">
-                  Nueva revisión
-                </A>
-                <Rows items={list("review").filter((x) => x.matter === d.id)} />
-              </>
-            )}
-            {tab === "agenda" && <Calendar matter={d.id} />}
-            {tab === "activity" && <Activity id={d.id} />}
-            {sharing && <Shared matter={d.id} />}
-          </>
+        {share === "1" && !readOnly && (
+          <SharePopover onClose={() => amend(`${base}/${tab}`)}>
+            <ShareContent
+              matter={matter}
+              shares={shares}
+              docs={docs}
+              today={today}
+              onAccess={() => open("edit", { id: matter.id })}
+              onNew={() => go(`${base}/summary?share=new`)}
+            />
+          </SharePopover>
         )}
-      </section>
+      </div>
     </>
   );
 }

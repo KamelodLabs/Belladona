@@ -1,4 +1,5 @@
 /** What waits for this person: only things that need an action. */
+import { active } from "../matters";
 import { day, type DB } from "./model";
 
 export type InboxType =
@@ -78,7 +79,7 @@ function workdays(date: string, now: Date) {
 
 export function inboxItems(db: DB, now = new Date()): InboxItem[] {
   const p = db.prefs;
-  const live = db.items.filter((d) => !d.trash);
+  const live = active(db.items).filter((d) => !d.trash);
   const get = (id?: string) => live.find((d) => d.id === id);
   const today = day(0, now);
   const until = day(p.alerts === "Esta semana" ? 7 : 0, now);
@@ -88,6 +89,7 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
         t.kind === "task" &&
         p.alerts !== "Desactivar" &&
         t.status !== "Hecha" &&
+        t.confirmed !== false &&
         t.date!.slice(0, 10) <= until,
     )
     .map((t): InboxItem => {
