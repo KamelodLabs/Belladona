@@ -365,6 +365,8 @@ export type Review = Base<"review"> & {
   counts?: Counts;
   /** Documents frozen when the review last ran. */
   copies?: Document[];
+  /** Typed columns and cells; replaces `columns` and `cells`. */
+  table?: import("./review").TableReview;
 };
 export type Share = Base<"share"> & {
   matter?: string;

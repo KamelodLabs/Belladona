@@ -4,6 +4,7 @@ import { actionTypes, stepKinds, type AgentEvent } from "./agent";
 import { errorCodes, type ApiError, type Page } from "./api";
 import type { Entity, EntityOf, Kind } from "./entities";
 import type { Citation } from "./verification";
+import { isTableReview } from "./review-guard";
 
 const is = {
   string: (v: unknown) => typeof v === "string",
@@ -15,6 +16,7 @@ const is = {
   object: (v: unknown) => !!v && typeof v === "object" && !Array.isArray(v),
   entities: (v: unknown) => Array.isArray(v) && v.every(isEntity),
   error: isApiError,
+  table: isTableReview,
   step: (v: unknown) => stepKinds.includes(v as never),
   reason: (v: unknown) =>
     [
@@ -249,7 +251,7 @@ const entities = {
     access: "string?",
     type: "string?",
     owner: "string?",
-    copies: "entities?",
+    table: "table?",
   },
   share: {
     matter: "string?",
