@@ -1,3 +1,4 @@
+import { seesInternal } from "./model";
 import { byline, stamp } from "../editor/tracked";
 import { paragraphStyle, textStyle } from "./typography";
 import { withClauseHeadings } from "./clauses";
@@ -289,7 +290,7 @@ export function readWord(bytes: Uint8Array) {
 }
 function targetName(name: string, matter?: string, parent?: string) {
   const db = currentWorkspace();
-  if (db.prefs.role === "Lector" || db.prefs.guest)
+  if (db.prefs.role === "Lector" || !seesInternal(db.prefs))
     throw Error("Tu perfil es de solo lectura");
   const items = db.items.filter((d) => !d.trash);
   if (matter && !items.some((d) => d.kind === "case" && d.id === matter))
@@ -427,7 +428,7 @@ export async function importFiles(
 export async function addVersion(id: string, f: File) {
   const db = currentWorkspace();
   const d = db.items.find((i) => i.id === id);
-  if (db.prefs.role === "Lector" || db.prefs.guest)
+  if (db.prefs.role === "Lector" || !seesInternal(db.prefs))
     throw Error("Tu perfil es de solo lectura");
   if (d?.kind !== "doc" || d.trash)
     throw Error("El documento ya no está disponible");

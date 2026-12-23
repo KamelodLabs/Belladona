@@ -180,7 +180,7 @@ export function Versions({
       doc.id,
       {
         paper: v.paper,
-        ...restored(doc.parallel, v.parallel),
+        ...restored(doc.parallel, v),
         json: ed.getJSON(),
         text: liveText(ed.schema, ed.getJSON()),
         notes,

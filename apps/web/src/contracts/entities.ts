@@ -63,6 +63,8 @@ export type Version = {
   summary?: string;
   /** The second language of a bilingual document. */
   parallel?: RichText;
+  /** Whether that column was to be checked: 0 it was not. */
+  parallelReview?: number;
   paper?: Paper;
   author?: string;
   label?: string;

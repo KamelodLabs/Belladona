@@ -49,10 +49,10 @@ test("las cifras coinciden solo si las dos columnas dicen los mismos números", 
 
 test("restaurar una versión sin segunda columna no deja una atrasada", () => {
   const current = { ...doc.parallel!, review: 1 };
-  expect(restored(current, undefined)).toEqual({ parallel: undefined });
-  expect(restored(current, doc.json)).toEqual({
+  expect(restored(current, {})).toEqual({ parallel: undefined });
+  expect(restored(current, { parallel: doc.json, parallelReview: 0 })).toEqual({
     parallel: { ...doc.parallel!, json: doc.json },
   });
   // A document that never had one gets no key at all.
-  expect(restored(undefined, doc.json)).toEqual({});
+  expect(restored(undefined, { parallel: doc.json })).toEqual({});
 });

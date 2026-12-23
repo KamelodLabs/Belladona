@@ -95,12 +95,22 @@ const figures = (text: string) =>
 export const figuresMatch = (first: string, second: string) =>
   figures(first) === figures(second);
 
-/** What restoring a version does to the second column: never leaves it behind. */
-export function restored(current: Parallel | undefined, version?: RichText) {
+/**
+ * What restoring a version does to the second column: never leaves it behind,
+ * and never takes for checked what was not recorded as checked.
+ */
+export function restored(
+  current: Parallel | undefined,
+  version: { parallel?: RichText; parallelReview?: number },
+) {
   if (!current) return {};
   return {
-    parallel: version
-      ? { ...current, json: version, review: undefined }
+    parallel: version.parallel
+      ? {
+          ...current,
+          json: version.parallel,
+          review: (version.parallelReview ?? 1) || undefined,
+        }
       : undefined,
   };
 }

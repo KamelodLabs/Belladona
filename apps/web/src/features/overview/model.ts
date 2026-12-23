@@ -1,4 +1,4 @@
-import { tracks } from "../editor/tracked";
+import { tracks, baselineOf } from "../editor/tracked";
 import type {
   Entity,
   EntityOf,
@@ -115,7 +115,10 @@ export const snapshot = (
   name: d.name,
   text: d.text || "",
   json: d.json,
-  ...(d.parallel && { parallel: d.parallel.json }),
+  ...(d.parallel && {
+    parallel: d.parallel.json,
+    parallelReview: d.parallel.review ?? 0,
+  }),
   paper: d.paper,
   at: Date.now(),
 });
@@ -165,6 +168,47 @@ const textOf = (n: RichText): string =>
  */
 export const seesInternal = (p: { guest?: string; external?: string }) =>
   !p.guest && p.external !== "Sí";
+
+/**
+ * A document as someone outside the firm may read it: the stored baseline while
+ * tracking runs, nothing when there is none to show, and never comments,
+ * authors, reasons or proposed changes. This is what guests and externals get
+ * on screen, in downloads and in copies; the server must strip the same data.
+ */
+export function shown<T extends Item | Entity>(
+  p: { guest?: string; external?: string },
+  d: T,
+): T {
+  if (seesInternal(p) || d.kind !== "doc") return d;
+  const doc = d as EntityOf<"doc">;
+  const tracked = (json?: RichText) => !!json && tracks(json);
+  const running =
+    doc.baseline !== undefined ||
+    tracked(doc.json) ||
+    tracked(doc.parallel?.json);
+  const base = running ? baselineOf(doc) : undefined;
+  const agreed = base && !tracked(base.json) ? base : undefined;
+  return {
+    ...doc,
+    notes: undefined,
+    redline: undefined,
+    conflicts: undefined,
+    pending: undefined,
+    facts: undefined,
+    origin: undefined,
+    savedBy: undefined,
+    baseline: undefined,
+    parallel: undefined,
+    // Only how many there are: that is the version number.
+    versions: doc.versions?.map((v) => ({ name: v.name, text: "", at: v.at })),
+    ...(running && {
+      text: agreed?.text,
+      json: agreed?.json,
+      // The original file may carry the changes itself.
+      file: undefined,
+    }),
+  } as T;
+}
 
 /** A new first text leaves an untouched second column to be checked. */
 export function stale<T extends Item | Entity>(

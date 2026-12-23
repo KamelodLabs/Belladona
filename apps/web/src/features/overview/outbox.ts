@@ -1,3 +1,4 @@
+import { stale } from "./model";
 import {
   isEntity,
   type Entity,
@@ -134,6 +135,10 @@ export function reconcile(
             name: stored.name,
             text: stored.text ?? "",
             json: stored.json,
+            ...(stored.parallel && {
+              parallel: stored.parallel.json,
+              parallelReview: stored.parallel.review ?? 0,
+            }),
             paper: stored.paper,
             at: stored.at,
           });
@@ -151,13 +156,17 @@ export function reconcile(
           text: me!.text ?? "",
           json: me!.json,
           parallel: me!.parallel?.json,
+          parallelReview: me!.parallel?.review ?? 0,
           at: me!.at,
         });
       }
       if (versions.length) next.versions = versions;
     }
-    return [
-      { op: "put", entity: next as Entity, expectedAt: stored.at } as Mutation,
-    ];
+    // A merge can put a first text next to a second column that never read it.
+    const merged = stale(
+      mine,
+      stale(stored, next as unknown as Entity),
+    ) as Entity;
+    return [{ op: "put", entity: merged, expectedAt: stored.at } as Mutation];
   });
 }

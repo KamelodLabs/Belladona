@@ -18,6 +18,8 @@ import {
   keepsDate,
   withoutStale,
   stale,
+  seesInternal,
+  shown,
 } from "./model";
 type DialogState = {
   action: string;
@@ -236,16 +238,20 @@ export const useStateDB = () =>
   );
 export function useApp() {
   const { db, path, search, modal, editorRevision } = useStateDB()!;
+  // Outsiders get one view of every document, whatever screen asks for it.
+  const items = seesInternal(db.prefs)
+    ? db.items
+    : db.items.map((d) => shown(db.prefs, d));
   // The screens still read the names they were written with.
   const screen = legacy(path + search);
   const [page = "assistant", id, tab, sub] = screen.split("/").filter(Boolean);
-  const get = (key?: string) => db.items.find((d) => d.id === key);
+  const get = (key?: string) => items.find((d) => d.id === key);
   const list = <K extends Kind>(k: K): ItemOf<K>[] =>
-    active(db.items).filter(
+    active(items).filter(
       (d): d is Item & ItemOf<K> => d.kind === k && !d.trash,
     );
   return {
-    db,
+    db: items === db.items ? db : { ...db, items },
     editorRevision,
     path,
     query: new URLSearchParams(search),
@@ -444,7 +450,8 @@ export function saveTogether(changes: Change[], silent = false) {
   const timestamp = Date.now();
   const { db } = state!;
   if (
-    (db.prefs.role === "Lector" || db.prefs.guest) &&
+    // An outsider holds a reduced copy: writing it back would destroy history.
+    (db.prefs.role === "Lector" || !seesInternal(db.prefs)) &&
     !state!.path.startsWith("/p/")
   ) {
     toast("Tu perfil es de solo lectura");

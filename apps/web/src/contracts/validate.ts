@@ -89,6 +89,9 @@ const is = {
         listOf(c.theirs, is.object)
       );
     }),
+  versions: (v: unknown) =>
+    Array.isArray(v) &&
+    v.every((x) => ["number", "undefined"].includes(typeof x?.parallelReview)),
   parallel: (v: unknown) =>
     conforms(v, {
       json: "object",
@@ -197,7 +200,7 @@ const entities = {
     text: "string?",
     json: "object?",
     paper: "object?",
-    versions: "array?",
+    versions: "versions?",
     baseline: "number?",
     savedBy: "string?",
     convention: "convention?",

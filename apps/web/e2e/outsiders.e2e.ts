@@ -21,6 +21,41 @@ async function as(page: Page, prefs: Record<string, string>) {
           body: "Nota interna: ceder hasta 10 %.",
         },
       ];
+      // Tracking is running: what is agreed is the stored version.
+      doc.versions = [
+        {
+          name: doc.name,
+          text: "Texto acordado.",
+          at: 1,
+          json: {
+            type: "doc",
+            content: [
+              {
+                type: "paragraph",
+                content: [{ type: "text", text: "Texto acordado." }],
+              },
+            ],
+          },
+        },
+      ];
+      doc.baseline = 0;
+      doc.text = "Texto acordado Borrador reservado.";
+      doc.json = {
+        type: "doc",
+        content: [
+          {
+            type: "paragraph",
+            content: [
+              { type: "text", text: "Texto acordado." },
+              {
+                type: "text",
+                text: " Borrador reservado.",
+                marks: [{ type: "insertion", attrs: { author: "Ana Torres" } }],
+              },
+            ],
+          },
+        ],
+      };
       doc.redline = [
         {
           title: "TERCERA.",
@@ -73,3 +108,21 @@ for (const [who, prefs] of [
     );
   });
 }
+
+for (const [who, prefs] of [
+  ["invitado", { guest: "exp0", role: "Lector" }],
+  ["externo", { external: "Sí" }],
+] as const)
+  test(`un ${who} lee solo el texto acordado, sin autores`, async ({
+    page,
+  }) => {
+    await as(page, prefs);
+    for (const address of ["/read/doc0", "/library?doc=doc0", "/library"]) {
+      await page.goto(address);
+      await expect(page.locator("main")).toBeVisible();
+      if (address === "/read/doc0")
+        await expect(page.getByText("Texto acordado.").first()).toBeVisible();
+      await expect(page.getByText("Borrador reservado")).toHaveCount(0);
+      await expect(page.locator("main ins, main del")).toHaveCount(0);
+    }
+  });
