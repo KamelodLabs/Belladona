@@ -14,6 +14,10 @@ export const destinations = [
   { href: "/firm", label: "Despacho", icon: Building2 },
 ];
 
+/** A guest reads the documents of one matter: the rest is not offered. */
+export const destinationsFor = (guest?: string) =>
+  guest ? destinations.filter((d) => d.href === "/library") : destinations;
+
 /** The destination a screen belongs to, by its first path segment. */
 export function destination(path: string) {
   const [first = "assistant"] = path.split("/").filter(Boolean);

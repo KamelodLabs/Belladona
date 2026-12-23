@@ -9,7 +9,9 @@ export function AccountMenu({
   compact?: boolean;
 }) {
   const { p } = useApp();
-  const job = [p.title, p.area].filter(Boolean).join(" · ") || p.role;
+  const job = p.guest
+    ? "Invitado · solo lectura"
+    : [p.title, p.area].filter(Boolean).join(" · ") || p.role;
   const plan = p.plan ? `Plan ${p.plan} · ${p.firm}` : p.firm;
   return (
     <Menu
@@ -33,7 +35,7 @@ export function AccountMenu({
               <b title={p.name}>{p.name}</b>
               <small>{job}</small>
             </span>
-            <Settings aria-hidden="true" />
+            {!p.guest && <Settings aria-hidden="true" />}
           </button>
         )
       }
@@ -43,13 +45,20 @@ export function AccountMenu({
         <b>{p.name}</b>
         <small>{plan}</small>
       </div>
-      <MenuItem icon={Gauge} onClick={() => go("/firm/settings/usage")}>
-        Plan y uso
-        <ChevronRight className="appSheetOnly" aria-hidden="true" />
-      </MenuItem>
-      <MenuItem icon={Settings} onClick={() => go("/firm/settings/profile")}>
-        Ajustes
-      </MenuItem>
+      {!p.guest && (
+        <>
+          <MenuItem icon={Gauge} onClick={() => go("/firm/settings/usage")}>
+            Plan y uso
+            <ChevronRight className="appSheetOnly" aria-hidden="true" />
+          </MenuItem>
+          <MenuItem
+            icon={Settings}
+            onClick={() => go("/firm/settings/profile")}
+          >
+            Ajustes
+          </MenuItem>
+        </>
+      )}
       <MenuItem icon={LogOut} onClick={() => go("/login")}>
         Cerrar sesión
       </MenuItem>

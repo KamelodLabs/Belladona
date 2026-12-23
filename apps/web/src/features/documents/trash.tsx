@@ -171,7 +171,7 @@ export function TrashDialog({
         <Button variant="ghost" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button variant="danger" onClick={onConfirm}>
+        <Button variant="destroy" onClick={onConfirm}>
           Mover a la papelera
         </Button>
       </p>

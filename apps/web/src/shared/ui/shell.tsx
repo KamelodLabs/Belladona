@@ -225,7 +225,7 @@ export function MobileHeader({
   title,
   back,
   left,
-  pending,
+  pending = 0,
   onInbox,
 }: {
   /** A string becomes the heading; anything else brings its own. */
@@ -233,8 +233,9 @@ export function MobileHeader({
   back?: () => void;
   /** The button at the left of a section, where there is no way back. */
   left?: ReactNode;
-  pending: number;
-  onInbox: () => void;
+  pending?: number;
+  /** Left out for someone who has no inbox. */
+  onInbox?: () => void;
 }) {
   return (
     <header className="ui-mobile-header">
@@ -244,14 +245,18 @@ export function MobileHeader({
         (left ?? <span />)
       )}
       {typeof title === "string" ? <h1>{title}</h1> : title}
-      <button
-        type="button"
-        aria-label={"Bandeja, " + pending + " pendientes"}
-        onClick={onInbox}
-      >
-        <Bell aria-hidden="true" />
-        {!!pending && <b>{pending}</b>}
-      </button>
+      {onInbox ? (
+        <button
+          type="button"
+          aria-label={"Bandeja, " + pending + " pendientes"}
+          onClick={onInbox}
+        >
+          <Bell aria-hidden="true" />
+          {!!pending && <b>{pending}</b>}
+        </button>
+      ) : (
+        <span />
+      )}
     </header>
   );
 }

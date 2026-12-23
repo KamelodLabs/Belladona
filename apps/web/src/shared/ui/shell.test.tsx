@@ -1,7 +1,7 @@
 import { Briefcase } from "lucide-react";
 import { renderToStaticMarkup as html } from "react-dom/server";
 import { expect, test } from "vitest";
-import { Breadcrumb, NavItem, Stepper, TabBar } from "./shell";
+import { Breadcrumb, MobileHeader, NavItem, Stepper, TabBar } from "./shell";
 
 const stages = ["Apertura", "Revisión", "Firma"];
 
@@ -48,4 +48,8 @@ test("navigation marks the current destination", () => {
   );
   expect(item).toContain('aria-current="page"');
   expect(item).toContain(">3</");
+});
+
+test("a header without an inbox draws no bell", () => {
+  expect(html(<MobileHeader title="Documentos" />)).not.toContain("Bandeja");
 });

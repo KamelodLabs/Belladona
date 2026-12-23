@@ -21,7 +21,7 @@ import { AccountMenu } from "./account";
 import { Bandeja, InboxPage, useInbox } from "./bandeja";
 import { newConversation, newDeadline, uploadDocuments } from "./commands";
 import { globalKey, keyLabel } from "./keys";
-import { destination, destinations } from "./nav";
+import { destination, destinationsFor } from "./nav";
 import { useMedia, useOnline } from "./media";
 import { Palette, SearchPage } from "./palette";
 import { Slots } from "./slots";
@@ -55,16 +55,18 @@ function follow(e: MouseEvent<HTMLElement>) {
 }
 
 function Sidebar() {
-  const { list, path } = useApp();
+  const { list, path, p } = useApp();
   const current = destination(path)?.href;
-  const recent = list("case")
-    .toSorted((a, b) => b.at - a.at)
-    .slice(0, 5);
+  const recent = p.guest
+    ? []
+    : list("case")
+        .toSorted((a, b) => b.at - a.at)
+        .slice(0, 5);
   return (
     <aside className="appSide">
       <WorkspaceSwitcher />
       <nav aria-label="Principal" onKeyDown={move}>
-        {destinations.map((d) => (
+        {destinationsFor(p.guest).map((d) => (
           <NavItem
             key={d.href}
             href={d.href}
@@ -102,6 +104,7 @@ export function Shell({
   const narrow = useMedia("(max-width: 1279px)");
   const pending = useInbox().length;
   const viewer = p.role === "Lector";
+  const destinations = destinationsFor(p.guest);
   const online = useOnline();
   const current = destination(path);
   const parts = path.split("/").filter(Boolean);
@@ -240,7 +243,7 @@ export function Shell({
                   }
                   left={left}
                   pending={pending}
-                  onInbox={() => show("inbox")}
+                  onInbox={p.guest ? undefined : () => show("inbox")}
                 />
                 <div className="appActions" ref={setActions} />
               </>
@@ -259,7 +262,7 @@ export function Shell({
                 <span>Buscar o ir a…</span>
                 <KeyHint>{keyLabel("Ctrl K")}</KeyHint>
               </button>
-              <Bandeja />
+              {!p.guest && <Bandeja />}
             </header>
           )}
           {!online && !writing && page !== "search" && (
