@@ -246,6 +246,7 @@ export function Chat({
   prompt = "",
   document,
   onQuote,
+  quoted,
   initialIds,
   studio,
 }: {
@@ -254,6 +255,8 @@ export function Chat({
   prompt?: string;
   document?: EntityOf<"doc">;
   onQuote?: (q: string) => void;
+  /** Words picked in the document, to open the question with. */
+  quoted?: { text: string };
   draftId?: string;
   initialIds?: string[];
   /** Beside the editor: the document is the whole scope. */
@@ -1451,6 +1454,18 @@ export function Chat({
     if (pending) return;
     choose([...new Set([...ids, ...(await importFiles(files, matter))])]);
   }
+  const taken = useRef(quoted);
+  useEffect(() => {
+    if (!quoted || taken.current === quoted) return;
+    taken.current = quoted;
+    // Plain text in a textarea: nothing picked is ever read as markup.
+    write((now) => "«" + quoted.text + "»\n\n" + now);
+    requestAnimationFrame(() => {
+      const box = area.current;
+      box?.focus();
+      box?.setSelectionRange(box.value.length, box.value.length);
+    });
+  }, [quoted]);
   const composer = (
     <>
       {error && <p role="alert">{error}</p>}

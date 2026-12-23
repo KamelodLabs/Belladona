@@ -56,6 +56,7 @@ import {
   unrecorded,
   blockedReason,
   type Change,
+  clipText,
 } from "../editor/tracked";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
 import {
@@ -122,6 +123,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   const { p, list, get } = useApp();
   const matter = get(d.matter);
   const compact = useMedia("(max-width: 900px)");
+  const [quoted, setQuoted] = useState<{ text: string }>();
   const [outline, showOutline] = useState(() => innerWidth >= 1200),
     [right, panel] = useState(() =>
       innerWidth < 1200 || p.role === "Lector"
@@ -481,11 +483,11 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   // Asking opens the agent beside the text, with its field ready.
   function askAgent() {
     showPanel("Agente");
-    requestAnimationFrame(() =>
-      ref.current
-        ?.querySelector<HTMLTextAreaElement>(".ed-chat textarea")
-        ?.focus(),
-    );
+    if (!ed) return;
+    const { from, to } = ed.state.selection;
+    // Struck words are not part of the document.
+    const text = clipText(ed.state.doc.slice(from, to).content).trim();
+    if (text) setQuoted({ text: text.slice(0, 2000) });
   }
   const fields = !!ed && !binary && hasFields(ed.state.doc);
   const tabNames = binary
@@ -947,6 +949,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   studio
                   initial={d.matter}
                   document={d}
+                  quoted={quoted}
                   chat={list("chat").find(
                     (c) =>
                       c.parent === d.id &&
