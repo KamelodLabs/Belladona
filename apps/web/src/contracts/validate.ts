@@ -252,6 +252,7 @@ const entities = {
     type: "string?",
     owner: "string?",
     table: "table?",
+    copies: "entities?",
   },
   share: {
     matter: "string?",
