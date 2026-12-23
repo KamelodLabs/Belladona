@@ -58,8 +58,10 @@ import {
   bulkVerify,
   cellAt,
   cellGate,
+  canEdit,
   cellKey,
   columnOf,
+  editAnswer,
   counters,
   exportRows,
   highlight,
@@ -117,8 +119,9 @@ export function ReviewScreen({ review }: { review: Review }) {
   const compact = useMedia("(max-width: 1279px)");
   const table = review.table!;
   const matter = get(review.matter);
-  const readOnly =
-    p.role === "Lector" || p.external === "Sí" || table.state === "closed";
+  // The server repeats every gate of this screen.
+  const allowed = canEdit(p.role, p.external);
+  const readOnly = !allowed || table.state === "closed";
   const doc = useCallback(
     (id: string) => {
       const d = get(id);
@@ -158,11 +161,18 @@ export function ReviewScreen({ review }: { review: Review }) {
     return () => clearInterval(timer);
   }, [running, table.startedAt]);
 
-  const write = (next: TableReview, event = "") =>
-    save({ ...review, table: next }, event, !event);
+  // The one way this screen changes the shared table.
+  const write = (next: TableReview, event = "") => {
+    if (!readOnly) save({ ...review, table: next }, event, !event);
+  };
+  // Hiding a column is how one person looks at the table, not a change to it.
+  const [hidden, hide] = useView<string>("hidden:" + review.id, "");
 
   const shown = table.columns.filter(
-    (c) => !c.hidden && !(agent && table.asked?.hidden?.includes(c.id)),
+    (c) =>
+      !c.hidden &&
+      !hidden.split("|").includes(c.id) &&
+      !(agent && table.asked?.hidden?.includes(c.id)),
   );
   const view = { ...table, columns: shown };
   const order = sort
@@ -398,7 +408,7 @@ export function ReviewScreen({ review }: { review: Review }) {
             <MenuItem icon={MessageCircle} onClick={openAgent}>
               Preguntar al agente sobre esta tabla
             </MenuItem>
-            {p.external !== "Sí" && (
+            {allowed && (
               <MenuItem icon={Download} onClick={exportFile}>
                 Exportar XLSX con citas
               </MenuItem>
@@ -409,8 +419,8 @@ export function ReviewScreen({ review }: { review: Review }) {
             <Button icon={MessageCircle} onClick={openAgent}>
               Preguntar al agente sobre esta tabla
             </Button>
-            {/* The server repeats this: nothing leaves through an external. */}
-            {p.external !== "Sí" && (
+            {/* The server repeats this: nothing leaves through a reader. */}
+            {allowed && (
               <Button variant="primary" icon={Download} onClick={exportFile}>
                 Exportar XLSX con citas
               </Button>
@@ -497,6 +507,13 @@ export function ReviewScreen({ review }: { review: Review }) {
                   Reintentar {failed.length}
                 </Button>
               )}
+            </p>
+          ) : hidden && !cited ? (
+            <p>
+              {table.columns.length - shown.length} columnas ocultas
+              <Button variant="link" onClick={() => hide("")}>
+                Mostrar todas
+              </Button>
             </p>
           ) : cited ? (
             <p>
@@ -730,27 +747,8 @@ export function ReviewScreen({ review }: { review: Review }) {
           }}
           onState={(state) => mark(cell.docId, cell.columnId, state)}
           onAnswer={(text) => {
-            const by = { by: me, at: Date.now() };
-            write({
-              ...table,
-              cells: table.cells.map((c) =>
-                c === cell
-                  ? {
-                      ...c,
-                      edited: by,
-                      human: { state: "unverified" },
-                      run: {
-                        state: "answered",
-                        text,
-                        answer: { type: "text", value: text },
-                        citationIds:
-                          c.run.state === "answered" ? c.run.citationIds : [],
-                      },
-                      history: [...c.history, { change: "edited", ...by }],
-                    }
-                  : c,
-              ),
-            });
+            const next = editAnswer(table, cell, text, me, now(), !readOnly);
+            if (next) write(next);
           }}
           onRetry={() => rerun([cell])}
           onOpen={() => go("/read/" + cell.docId)}
@@ -841,12 +839,9 @@ export function ReviewScreen({ review }: { review: Review }) {
                 icon={EyeOff}
                 onClick={() => {
                   setMenu(undefined);
-                  write({
-                    ...table,
-                    columns: table.columns.map((c) =>
-                      c.id === column.id ? { ...c, hidden: true } : c,
-                    ),
-                  });
+                  hide(
+                    [...hidden.split("|").filter(Boolean), column.id].join("|"),
+                  );
                 }}
               >
                 Ocultar columna
@@ -933,19 +928,16 @@ export function ReviewScreen({ review }: { review: Review }) {
                 history: [],
               })),
             );
-            save({
-              ...review,
-              table: {
-                ...table,
-                documentIds: [...table.documentIds, ...ids],
-                cells: [...table.cells, ...cells],
-                groups:
-                  table.groups &&
-                  Object.fromEntries([
-                    ...Object.entries(table.groups),
-                    ...ids.map((id) => [id, "Sin grupo"]),
-                  ]),
-              },
+            write({
+              ...table,
+              documentIds: [...table.documentIds, ...ids],
+              cells: [...table.cells, ...cells],
+              groups:
+                table.groups &&
+                Object.fromEntries([
+                  ...Object.entries(table.groups),
+                  ...ids.map((id) => [id, "Sin grupo"]),
+                ]),
             });
             rerun(cells);
           }}
@@ -974,13 +966,10 @@ export function ReviewScreen({ review }: { review: Review }) {
                 human: { state: "unverified" } as const,
                 history: [],
               }));
-              save({
-                ...review,
-                table: {
-                  ...table,
-                  columns: [...table.columns, added],
-                  cells: [...table.cells, ...cells],
-                },
+              write({
+                ...table,
+                columns: [...table.columns, added],
+                cells: [...table.cells, ...cells],
               });
               if (run) rerun(cells);
             }}

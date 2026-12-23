@@ -59,6 +59,12 @@ export function cellGate(
   if (isStale(t, cell)) return "stale";
   const citations = citationsOf(t, cell);
   if (!citations.length) return "no_source";
+  // The checks of an edited answer must be run again on the new text.
+  if (
+    cell.edited &&
+    citations.some((c) => c?.checks.support.result !== "passed")
+  )
+    return "check_not_passed";
   for (const c of citations) {
     if (!c || !located(c, cell.docId, get)) return "no_source";
     const anyone = { type: "member", id: "gate" } as const;
@@ -105,6 +111,59 @@ export function setHuman(
   };
 }
 
+/**
+ * Readers and externals only look. Every client gate here and in the screens is
+ * a courtesy: the server repeats it.
+ */
+export const canEdit = (role?: string, external?: string) =>
+  role !== "Lector" && external !== "Sí";
+
+/**
+ * The table with a person’s answer in the cell, or `undefined` when it may not
+ * change. The support checked for the old text does not carry over.
+ */
+export function editAnswer(
+  t: TableReview,
+  cell: ReviewCell,
+  text: string,
+  by: string,
+  at: number,
+  allowed: boolean,
+): TableReview | undefined {
+  if (!allowed || cell.locked) return;
+  const stale = citationsOf(t, cell).flatMap((c) =>
+    c
+      ? [
+          {
+            ...c,
+            id: `${c.id}-edit-${at}`,
+            checks: {
+              ...c.checks,
+              support: { result: "not_checked" as const },
+            },
+          },
+        ]
+      : [],
+  );
+  const next: ReviewCell = {
+    ...cell,
+    edited: { by, at },
+    human: unverified,
+    run: {
+      state: "answered",
+      text,
+      answer: { type: "text", value: text },
+      citationIds: stale.map((c) => c.id),
+    },
+    history: [...cell.history, { change: "edited", by, at }],
+  };
+  return {
+    ...t,
+    citations: [...t.citations, ...stale],
+    cells: t.cells.map((c) => (cellKey(c) === cellKey(cell) ? next : c)),
+  };
+}
+
 export type BulkPreview = {
   eligible: ReviewCell[];
   documents: number;
@@ -136,7 +195,9 @@ export function bulkPreview(
         ? "needs_review"
         : gate === "stale" || gate === "no_source"
           ? gate
-          : gate || !citationsOf(t, cell).every((c) => passed(c!))
+          : gate ||
+              cell.edited ||
+              !citationsOf(t, cell).every((c) => passed(c!))
             ? "check_not_passed"
             : undefined;
     if (reason)
@@ -251,7 +312,10 @@ export function withInstruction(
           },
     ),
     cells: t.cells.map((c) =>
-      changed && c.columnId === columnId && c.human.state === "verified"
+      changed &&
+      c.columnId === columnId &&
+      !c.locked &&
+      c.human.state === "verified"
         ? { ...c, human: unverified }
         : c,
     ),

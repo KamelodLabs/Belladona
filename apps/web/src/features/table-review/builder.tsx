@@ -25,7 +25,7 @@ import { go, save, toast, useApp } from "../overview/store";
 import { Header } from "../overview/ui";
 import { typeIcons } from "./grid";
 import { typeNames } from "./columns";
-import { cellKey } from "./model";
+import { canEdit, cellKey } from "./model";
 import { column, columnsOf, estimate, playbooks } from "./playbooks";
 import { answer, startRun } from "./run";
 
@@ -83,7 +83,7 @@ export function NewReviewScreen() {
   const cells = selected.length * columns.length;
   const cost = estimate(cells, p.usage);
   const ready = !!matter && !!name.trim() && !!cells;
-  const readOnly = p.role === "Lector";
+  const readOnly = !canEdit(p.role, p.external);
 
   const toggle = (ids: string[], on: boolean) =>
     pick(
@@ -135,6 +135,7 @@ export function NewReviewScreen() {
 
   function create() {
     // The server repeats every limit before it runs anything.
+    // The server repeats this gate.
     if (!ready || readOnly) return;
     if ("fits" in cost && !cost.fits)
       return toast("No cabe en lo que queda del límite semanal.");

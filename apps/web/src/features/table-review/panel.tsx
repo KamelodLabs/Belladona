@@ -90,6 +90,7 @@ export function EvidencePanel({
   onOpen: () => void;
   onCopy: (quote: string) => void;
 }) {
+  const locked = readOnly || !!cell.locked;
   const column = columnOf(table, cell.columnId)!;
   const heading = useRef<HTMLHeadingElement>(null);
   usePanelLayer(heading, onClose);
@@ -188,7 +189,7 @@ export function EvidencePanel({
                       ? "Falló: " + run.reason
                       : "No revisado"}
               </p>
-              {!readOnly && run.state !== "running" && (
+              {!locked && run.state !== "running" && (
                 <IconButton
                   label="Editar respuesta"
                   icon={Pencil}
@@ -277,12 +278,12 @@ export function EvidencePanel({
           />
         )}
         {run.state === "failed" || stale ? (
-          !readOnly && (
+          !locked && (
             <Button icon={RefreshCw} onClick={onRetry}>
               {stale ? "Volver a ejecutar" : "Reintentar"}
             </Button>
           )
-        ) : settled && !readOnly ? (
+        ) : settled && !locked ? (
           <section>
             <div className="tr-states">
               {states.map(([state, label, Icon]) => (
