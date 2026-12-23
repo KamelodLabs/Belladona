@@ -1,20 +1,8 @@
 import type { Node } from "@tiptap/pm/model";
 import { fold } from "../overview/model";
 import { isClauseTitle } from "../overview/clauses";
-const ordinals = [
-  "PRIMERA",
-  "SEGUNDA",
-  "TERCERA",
-  "CUARTA",
-  "QUINTA",
-  "SEXTA",
-  "SÉPTIMA",
-  "OCTAVA",
-  "NOVENA",
-  "DÉCIMA",
-];
-const clause = new RegExp(`^(${ordinals.join("|")})\\.\\s*(.+?)\\.?$`, "i");
-
+import { titleNumber } from "./numbering";
+const clause = /^.+?\.\s+(.+?)\.?$/;
 export type OutlineEntry = { number: string; label: string; at: number };
 
 /** The parts of a document as the clause list names them. */
@@ -26,11 +14,12 @@ export function outlineEntries(
     out.push({ number: "", label: "Proemio", at: blocks[0]!.at });
   for (const b of blocks) {
     if (!b.level || b.text === "CLÁUSULAS") continue;
-    const m = b.text.match(clause);
+    const n = titleNumber(b.text);
+    const m = n ? b.text.match(clause) : null;
     const known = { DECLARACIONES: "Declaraciones", FIRMAS: "Firmas" }[b.text];
     out.push({
-      number: m ? String(ordinals.indexOf(m[1]!.toUpperCase()) + 1) : "",
-      label: m ? m[2]! : (known ?? b.text),
+      number: m ? String(n) : "",
+      label: m ? m[1]! : (known ?? b.text),
       at: b.at,
     });
   }

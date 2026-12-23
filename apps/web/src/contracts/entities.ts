@@ -24,6 +24,14 @@ export type EditConflict = {
   theirsAt: number;
   theirsBy: string;
 };
+export type Convention = {
+  /** BCP 47. */
+  language: "es-MX" | "es-ES" | "en-GB" | "pt-BR";
+  numbering: "ordinal" | "decimal" | "article";
+  dates: "long" | "medium" | "short";
+  /** ISO 4217. */
+  currency: "MXN" | "USD" | "EUR" | "GBP";
+};
 export type Parallel = {
   json: RichText;
   /** Names of the two languages, the prevailing one (`json`) first. */
@@ -251,6 +259,8 @@ export type Document = Base<"doc"> & {
   baseline?: number;
   /** The same document in a second language, beside `json`. */
   parallel?: Parallel;
+  /** How the document writes clauses, dates and amounts. */
+  convention?: Convention;
   /** Who wrote the stored text last. */
   savedBy?: string;
   conflicts?: EditConflict[];

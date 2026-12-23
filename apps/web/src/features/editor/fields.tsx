@@ -1,3 +1,4 @@
+import type { Convention } from "../../contracts";
 import type { Editor } from "@tiptap/react";
 import type { Node } from "@tiptap/pm/model";
 import { closeHistory } from "@tiptap/pm/history";
@@ -9,6 +10,7 @@ import {
   fieldFrom,
   fieldIdentity,
   fieldNode,
+  withConvention,
   formatField,
   prefill,
   type LegalField,
@@ -66,11 +68,14 @@ export function FieldsPanel({
   title,
   writable,
   suggest,
+  convention,
 }: {
   ed: Editor;
   title: string;
   writable: boolean;
   suggest: (name: string) => string;
+  /** How this document writes dates and amounts. */
+  convention?: Convention;
 }) {
   const fields = documentFields(ed.state.doc);
   const done = fields.filter((f) => f.value).length;
@@ -81,7 +86,7 @@ export function FieldsPanel({
   // The one write of this panel, behind the same gate as typing.
   function write(entry: DocumentField, value: string) {
     if (!writable || !ed.isEditable) return;
-    const field = { ...entry.field, value };
+    const field = { ...withConvention(entry.field, convention), value };
     if (value.trim() && !formatField(field))
       return fail("Revisa el valor del campo.");
     fail("");

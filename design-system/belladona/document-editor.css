@@ -1542,3 +1542,119 @@
 :root .ed-synced[data-agree="false"] svg {
   color: var(--c-review);
 }
+
+/* Format of the document, under its button (UWdg6) */
+:root dialog:has(.ed-doc-format) {
+  position: fixed;
+  inset: 57px 213px auto auto;
+  margin: 0;
+  inline-size: 398px;
+  max-block-size: calc(100dvh - 72px);
+}
+
+:root dialog:has(.ed-doc-format)::backdrop {
+  background: transparent;
+}
+
+:root .ed-doc-format {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:root .ed-doc-format > p,
+:root .ed-doc-format fieldset p {
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root .ed-doc-format fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-inline-size: 0;
+}
+
+:root .ed-numbering,
+:root .ed-paper {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+}
+
+:root .ed-numbering > span,
+:root .ed-paper > span {
+  color: var(--c-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root .ed-picked {
+  display: flex;
+  align-self: stretch;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--c-line);
+  border-radius: 8px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: 400 13px/16px var(--font-ui);
+}
+
+:root .ed-picked svg,
+:root .ed-numbering label svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .ed-numbering [role="radiogroup"] {
+  align-self: stretch;
+  margin-block-start: 6px;
+  padding: 3px;
+  border: 1px solid var(--c-hairline);
+  border-radius: 8px;
+}
+
+:root .ed-numbering label {
+  position: relative;
+  display: grid;
+  grid-template-columns: 138px 1fr 14px;
+  align-items: center;
+  block-size: 28px;
+  padding: 0 8px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+
+:root .ed-numbering label:has(:checked) {
+  background: var(--c-accent-tint);
+}
+
+:root .ed-numbering label:has(:focus-visible) {
+  outline: 2px solid var(--c-accent);
+}
+
+:root .ed-numbering label input {
+  position: absolute;
+  opacity: 0;
+}
+
+:root .ed-numbering label small {
+  color: var(--c-ink-2);
+}
+
+:root .ed-rewrites {
+  max-block-size: 320px;
+  overflow: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}

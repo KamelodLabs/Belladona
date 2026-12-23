@@ -1,6 +1,8 @@
 import { FieldSteps, FieldsPanel, suggestion } from "../editor/fields";
 import { defaultPaper, printStyle } from "./paper";
-import { FormatDialog } from "../editor/format";
+import { conventionOf, FormatDialog } from "../editor/format";
+import { applyRenumber, renumber } from "../editor/numbering";
+import { closeHistory } from "@tiptap/pm/history";
 import { Viewer, isBinary } from "./reader";
 import { commentAnchors, mapNote } from "./comment-anchors";
 import { useComments } from "./comments";
@@ -41,7 +43,7 @@ import { snapshot, type EntityOf } from "./model";
 import { plain, documentJson } from "./files";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
-import type { Parallel, RichText } from "../../contracts";
+import type { Matter, Parallel, RichText } from "../../contracts";
 import { Changes } from "../editor/changes";
 import {
   baselineOf,
@@ -56,7 +58,12 @@ import {
   type Change,
 } from "../editor/tracked";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
-import { fieldFrom, pendingFields } from "./legal-fields";
+import {
+  fieldFrom,
+  fieldNode,
+  pendingFields,
+  withConvention,
+} from "./legal-fields";
 import { Chat } from "./assistant";
 import "katex/dist/katex.min.css";
 function locate(ed: Editor, quote: string) {
@@ -564,16 +571,47 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       {ed && !binary && formatting && (
         <FormatDialog
           size={(d.paper ?? defaultPaper).size}
+          convention={conventionOf(d.convention, matter as Matter | undefined)}
+          matter={matter as Matter | undefined}
           writable={canConfigure}
+          preview={(numbering) => renumber(ed.state.doc, numbering)}
           close={() => setFormatting(false)}
-          apply={(size) => {
+          apply={(size, convention) => {
             setFormatting(false);
-            if (canConfigure)
-              update(
-                d.id,
-                { paper: { ...(d.paper ?? defaultPaper), size } },
-                "Formato actualizado",
+            if (!canConfigure) return;
+            const before = conventionOf(
+              d.convention,
+              matter as Matter | undefined,
+            );
+            const tr = closeHistory(ed.state.tr);
+            if (convention.numbering !== before.numbering)
+              applyRenumber(tr, renumber(ed.state.doc, convention.numbering));
+            tr.doc.descendants((node, pos) => {
+              if (node.type.name !== "templateVariable") return;
+              const field = withConvention(fieldFrom(node.attrs), convention);
+              tr.setNodeMarkup(
+                pos,
+                undefined,
+                { ...node.attrs, ...fieldNode(field).attrs },
+                node.marks,
               );
+            });
+            if (tr.docChanged) ed.view.dispatch(tr);
+            update(
+              d.id,
+              {
+                paper: { ...(d.paper ?? defaultPaper), size },
+                convention,
+                language: convention.language,
+                versions: tr.docChanged
+                  ? [
+                      ...(d.versions || []),
+                      snapshot(d, p.name, "Antes de cambiar el formato"),
+                    ]
+                  : d.versions,
+              },
+              "Formato actualizado",
+            );
           }}
         />
       )}
@@ -700,6 +738,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   <FieldPicker
                     ed={ed}
                     matter={matter}
+                    convention={d.convention}
                     key={
                       field.at +
                       ":" +
@@ -730,6 +769,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   <div
                     className="sheet"
                     data-theme="light"
+                    lang={d.language}
                     style={{
                       fontFamily: p.font || "var(--font-doc)",
                       fontSize: Number(p.size || 16) + "px",
@@ -819,6 +859,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                         : "Datos del documento"
                     }
                     writable={editing && ed.isEditable}
+                    convention={d.convention}
                     suggest={(name) =>
                       suggestion(name, matter, get(matter?.client), p.firm)
                     }

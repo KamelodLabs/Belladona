@@ -97,6 +97,21 @@ const is = {
       clause: "number",
       review: "number?",
     }),
+  convention: (v: unknown) => {
+    const c = v as Record<string, unknown>;
+    return (
+      conforms(v, {
+        language: "string",
+        numbering: "string",
+        dates: "string",
+        currency: "string",
+      }) &&
+      ["es-MX", "es-ES", "en-GB", "pt-BR"].includes(c.language as string) &&
+      ["ordinal", "decimal", "article"].includes(c.numbering as string) &&
+      ["long", "medium", "short"].includes(c.dates as string) &&
+      ["MXN", "USD", "EUR", "GBP"].includes(c.currency as string)
+    );
+  },
   stamp: (v: unknown) => conforms(v, { by: "string", at: "number" }),
   stage: (v: unknown) =>
     ["draft", "review", "final", "shared"].includes(v as never),
@@ -185,6 +200,7 @@ const entities = {
     versions: "array?",
     baseline: "number?",
     savedBy: "string?",
+    convention: "convention?",
     parallel: "parallel?",
     conflicts: "conflicts?",
     notes: "array?",
