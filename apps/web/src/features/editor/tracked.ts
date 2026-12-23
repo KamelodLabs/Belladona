@@ -154,3 +154,18 @@ export function decide(
  */
 export const baselineOf = (d: { baseline?: number; versions?: Version[] }) =>
   d.versions?.[d.baseline ?? -1];
+
+/**
+ * Whether tracking holds edits that no mark records: rejecting the marks must
+ * give back the baseline exactly, otherwise the document cannot leave.
+ */
+export function unrecorded(
+  schema: Schema,
+  current: RichText,
+  baseline: RichText | undefined,
+) {
+  if (!baseline) return true;
+  const same = (json: RichText) =>
+    JSON.stringify(schema.nodeFromJSON(json).toJSON());
+  return same(resolve(current, "reject")) !== same(baseline);
+}

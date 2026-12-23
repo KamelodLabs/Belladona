@@ -1,3 +1,4 @@
+import { openPanel } from "./studio";
 import { expect, test } from "@playwright/test";
 import AxeBuilder from "@axe-core/playwright";
 import { dataKey, type DB } from "../src/features/overview/model";
@@ -60,8 +61,7 @@ test("un redline no pasa por texto vigente hasta resolver sus cambios", async ({
   await page.keyboard.type(" Fin");
   await expect.poll(stored).toContain("Fin");
   expect(await stored()).not.toContain("60 días");
-  await page.getByRole("button", { name: "Panel del documento" }).click();
-  await page.getByRole("tab", { name: /^Comentarios/ }).click();
+  await openPanel(page, "Cambios");
   await page.getByRole("button", { name: "Aceptar todos" }).click();
   await expect(editor.locator("del, ins")).toHaveCount(0);
   await expect(editor).toContainText("30 días");
@@ -90,8 +90,7 @@ test("copiar no lleva texto tachado y rechazar devuelve el original", async ({
   expect(copied).not.toMatch(/60 días|<del|<ins|data-author/);
   await editor.press("Control+End");
   await page.keyboard.type(" SIN MARCA");
-  await page.getByRole("button", { name: "Panel del documento" }).click();
-  await page.getByRole("tab", { name: /^Comentarios/ }).click();
+  await openPanel(page, "Cambios");
   await page.getByRole("button", { name: "Rechazar todos" }).click();
   await expect(editor).toContainText("60 días");
   await expect(editor).not.toContainText("SIN MARCA");
@@ -121,8 +120,7 @@ test("rechazar vuelve al inicio del seguimiento aunque haya versiones nuevas", a
   );
   await page.reload();
   const panel = async () => {
-    await page.getByRole("button", { name: "Panel del documento" }).click();
-    await page.getByRole("tab", { name: /^Comentarios/ }).click();
+    await openPanel(page, "Cambios");
   };
   await panel();
   await page.getByRole("button", { name: "Revisar uno a uno" }).click();

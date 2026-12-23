@@ -46,6 +46,7 @@ import {
   liveText,
   resolve,
   tracks,
+  unrecorded,
 } from "../editor/tracked";
 import { Toolbar } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
@@ -116,17 +117,13 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           ? "Cambios"
           : "Agente",
     ),
-    [mode, setMode] = useState<Mode>(
-      p.role === "Lector"
-        ? "Leer"
-        : d.tag === "Seguimiento"
-          ? "Sugerir"
-          : "Editar",
-    ),
+    [reading, read] = useState(p.role === "Lector"),
     [source, show] = useState("");
   const [palette, setPalette] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [historyMode, track] = useState(d.tag === "Seguimiento");
+  // One source of truth: Sugerir is shown exactly while tracking runs.
+  const mode: Mode = reading ? "Leer" : historyMode ? "Sugerir" : "Editar";
   const dismissedField = useRef<number | undefined>(undefined);
   const [field, pickField] = useState<FieldTarget>();
   const binary = isBinary(d);
@@ -373,8 +370,12 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   function switchMode(value: Mode) {
     if (!ed || p.role === "Lector") return;
     revision?.close();
-    setMode(value);
+    read(value === "Leer");
     ed.setEditable(value !== "Leer", false);
+    if (value === "Editar" && historyMode) {
+      toast("Resuelve los cambios en seguimiento antes de volver a Editar.");
+      showPanel("Cambios");
+    }
     // Suggesting records every change from where the text stands now.
     if (value === "Sugerir" && !historyMode) tracking();
     else if (value === "Sugerir") showPanel("Cambios");
@@ -613,7 +614,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   );
   const caret = ed?.state.selection.from ?? 0;
   const current = entries.findLastIndex((e) => e.at <= caret + 1);
-  const reading = mode === "Leer";
   const frameless = reading || concentration;
   const askName = async () => {
     const name = await askText(
@@ -801,7 +801,14 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
               ? "Reintenta el guardado antes de continuar."
               : revision
                 ? "Termina la propuesta pendiente."
-                : ""
+                : historyMode &&
+                    unrecorded(
+                      ed.schema,
+                      ed.getJSON(),
+                      baseline && (baseline.json || plain(baseline.text)),
+                    )
+                  ? "Resuelve los cambios en seguimiento antes de continuar."
+                  : ""
           }
           seeChanges={() => showPanel("Cambios")}
           seeFields={() => showPanel("Campos")}
