@@ -56,7 +56,7 @@ export function LibraryScreen() {
     p.external !== "Sí" &&
     !guest;
   const docs = list("doc").filter((d) => !guest || d.matter === guest);
-  const matters = list("case");
+  const matters = list("case").filter((m) => !guest || m.id === guest);
   const view = query.get("view");
   const folder = get(id);
   const open =
@@ -71,7 +71,7 @@ export function LibraryScreen() {
   const read = (d: Document, page?: number) =>
     go("/read/" + d.id + (page ? "?page=" + page : ""));
   const openDoc = (d: Document) =>
-    /\.docx?$/i.test(d.name) ? go("/studio/" + d.id) : read(d);
+    !guest && /\.docx?$/i.test(d.name) ? go("/studio/" + d.id) : read(d);
   const bring = (files: File[]) => files.length && !readOnly && hold(files);
   const ids = () => chosen.filter((i) => docs.some((d) => d.id === i));
 

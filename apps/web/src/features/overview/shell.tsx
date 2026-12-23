@@ -20,7 +20,7 @@ import {
 import { AccountMenu } from "./account";
 import { Bandeja, InboxPage, useInbox } from "./bandeja";
 import { newConversation, newDeadline, uploadDocuments } from "./commands";
-import { globalKey, keyLabel } from "./keys";
+import { allowedKey, globalKey, keyLabel } from "./keys";
 import { destination, destinationsFor } from "./nav";
 import { useMedia, useOnline } from "./media";
 import { Palette, SearchPage } from "./palette";
@@ -103,7 +103,6 @@ export function Shell({
   const phone = useMedia("(max-width: 768px)");
   const narrow = useMedia("(max-width: 1279px)");
   const pending = useInbox().length;
-  const viewer = p.role === "Lector";
   const destinations = destinationsFor(p.guest);
   const online = useOnline();
   const current = destination(path);
@@ -142,7 +141,7 @@ export function Shell({
       if (writing || e.defaultPrevented) return;
       const action = globalKey(e);
       if (!action || document.querySelector("dialog:modal")) return;
-      if (viewer && (action === "upload" || action === "deadline")) return;
+      if (!allowedKey(action, p)) return;
       e.preventDefault();
       if (action === "palette") show("search");
       else if (action === "conversation") newConversation();
@@ -151,8 +150,10 @@ export function Shell({
     }
     window.addEventListener("keydown", keys);
     return () => window.removeEventListener("keydown", keys);
-  }, [writing, show, viewer]);
-  const page = phone && !writing ? open : undefined;
+  }, [writing, show, p]);
+  // A guest has no inbox, whatever opened the layer.
+  const page =
+    phone && !writing && !(p.guest && open === "inbox") ? open : undefined;
   const heading = (
     <div className="appTitle">
       <div ref={setTitle} />

@@ -92,3 +92,21 @@ test("the phone detail of a review counts its documents", () => {
   const found = search({ ...db, items: [review] }, "Portafolio");
   expect(found[0].results[0].detail).toBe("Revisión · 2 documentos");
 });
+
+const invited: DB = {
+  prefs: { guest: "m1" } as unknown as DB["prefs"],
+  items: [
+    ...db.items,
+    row("doc", "Ajeno.pdf", { id: "d3", matter: "m2", text: "pena" }),
+    row("doc", "Suelto.pdf", { id: "d4", text: "pena" }),
+  ],
+};
+
+test("a guest finds documents of their matter and nothing else", () => {
+  for (const query of ["", "a", "pena", "arrendamiento", "lumbre"]) {
+    const found = search(invited, query).flatMap((g) => g.results);
+    expect(found.map((r) => r.id).filter((id) => id !== "d1")).toEqual([]);
+    for (const r of found) expect(r.href).toBe("/read/d1");
+  }
+  expect(search(invited, "pena")).toHaveLength(1);
+});

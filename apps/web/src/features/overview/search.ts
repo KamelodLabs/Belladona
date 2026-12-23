@@ -42,7 +42,15 @@ export function search(db: DB, typed: string): Group[] {
   const live = active(db.items)
     .filter((d) => !d.trash)
     .toSorted((a, b) => b.at - a.at);
-  const of = (kind: Kind) => live.filter((d) => d.kind === kind);
+  // A guest finds the documents of one matter and nothing else.
+  // ponytail: this gate only shapes the screen; the server's list and search
+  // endpoints must enforce the matter scope themselves.
+  const { guest } = db.prefs;
+  const of = (kind: Kind) =>
+    live.filter(
+      (d) =>
+        d.kind === kind && (!guest || (kind === "doc" && d.matter === guest)),
+    );
   const has = (...parts: (string | undefined)[]) =>
     fold(parts.filter(Boolean).join(" ")).includes(key);
   const name = (id?: string) => live.find((d) => d.id === id)?.name;
@@ -63,7 +71,7 @@ export function search(db: DB, typed: string): Group[] {
     id: d.id,
     kind: "doc",
     label: d.name,
-    href: "/studio/" + d.id,
+    href: (guest ? "/read/" : "/studio/") + d.id,
     meta: ["Documento", version(d)].filter(Boolean).join(" · "),
     detail: [short(d.matter), version(d) || "v1", d.status]
       .filter(Boolean)

@@ -17,6 +17,15 @@ export function globalKey(e: KeyboardEvent) {
   return alt[e.code];
 }
 
+/** A guest only searches; a reader neither uploads nor adds deadlines. */
+export function allowedKey(
+  action: NonNullable<ReturnType<typeof globalKey>>,
+  who: { guest?: string; role?: string },
+) {
+  if (who.guest) return action === "palette";
+  return who.role !== "Lector" || !["upload", "deadline"].includes(action);
+}
+
 const onMac = () =>
   typeof navigator !== "undefined" &&
   /Mac|iP(hone|ad)/.test(navigator.platform);

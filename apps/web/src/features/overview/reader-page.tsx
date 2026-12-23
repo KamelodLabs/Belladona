@@ -25,9 +25,10 @@ export function ReaderScreen() {
   const phone = useMedia("(max-width: 768px)");
   const [stepped, step] = useState<number>();
   const doc = db.items.find((d) => d.id === id);
-  if (doc?.kind !== "doc" || (p.guest && doc.matter !== p.guest))
+  if (doc?.kind !== "doc" || (p.guest && (doc.matter !== p.guest || doc.trash)))
     return <NotFound />;
-  const wanted = query.get("cite");
+  // Citations live in the firm's conversations, which a guest never reads.
+  const wanted = p.guest ? null : query.get("cite");
   const chat = wanted
     ? list("chat").find((c) =>
         c.messages?.some((m) => m.citations?.some((x) => x.id === wanted)),

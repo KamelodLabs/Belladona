@@ -60,6 +60,8 @@ function useRows(query: string, phone: boolean) {
     meta: string,
     run: () => void,
   ) => ({ id: label, group: "Acciones", label, icon, meta, run });
+  // A guest has no actions and no agent: search only finds what was shared.
+  if (p.guest) return rows;
   if (!text && !phone)
     rows.push(
       action(
@@ -193,6 +195,7 @@ function Results({
 
 /** The command palette of the desktop: `Ctrl K` or the search trigger. */
 export function Palette({ close }: { close: () => void }) {
+  const { p } = useApp();
   const [query, setQuery] = useState("");
   const rows = useRows(query, false);
   const list = useList(rows, query, close);
@@ -229,7 +232,7 @@ export function Palette({ close }: { close: () => void }) {
         <input
           ref={input}
           type="text"
-          placeholder="Buscar, ir o actuar…"
+          placeholder={p.guest ? "Buscar o ir a…" : "Buscar, ir o actuar…"}
           {...list.combobox}
           onChange={(e) => {
             setQuery(e.target.value);
@@ -244,8 +247,12 @@ export function Palette({ close }: { close: () => void }) {
         <span>Moverse</span>
         <KeyHint>Enter</KeyHint>
         <span>Abrir</span>
-        <KeyHint>{keyLabel("Ctrl Enter")}</KeyHint>
-        <span>Preguntar al agente</span>
+        {!p.guest && (
+          <>
+            <KeyHint>{keyLabel("Ctrl Enter")}</KeyHint>
+            <span>Preguntar al agente</span>
+          </>
+        )}
       </footer>
     </dialog>
   );
@@ -257,6 +264,7 @@ export function SearchPage({ close }: { close: () => void }) {
   const text = query.trim();
   const rows = useRows(query, true);
   const list = useList(text ? rows : [], query, close);
+  const { p } = useApp();
   const input = useRef<HTMLInputElement>(null);
   useEffect(() => input.current!.focus(), []);
   return (
@@ -278,8 +286,15 @@ export function SearchPage({ close }: { close: () => void }) {
         </button>
       </div>
       {!text ? (
-        <EmptyState icon={Search} title="Busca en todo el despacho">
-          Expedientes, documentos, revisiones y playbooks.
+        <EmptyState
+          icon={Search}
+          title={
+            p.guest ? "Busca en lo compartido" : "Busca en todo el despacho"
+          }
+        >
+          {p.guest
+            ? "Documentos compartidos contigo."
+            : "Expedientes, documentos, revisiones y playbooks."}
         </EmptyState>
       ) : !rows.length ? (
         <EmptyState icon={Search} title="Sin resultados" variant="no-results">
