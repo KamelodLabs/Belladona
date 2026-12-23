@@ -71,7 +71,7 @@ describe("lector", () => {
     const out = html({ index: 2 });
     expect(out).toContain("No localizamos el texto exacto");
     expect(out).not.toContain("<mark");
-    expect(out).not.toContain("Marcar verificada");
+    expect(out).toMatch(/disabled=""[^<]*>(<svg.*?<\/svg>)?Marcar verificada/);
   });
 
   test("una traducción se rotula y la cita es el original", () => {

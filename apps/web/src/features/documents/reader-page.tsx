@@ -151,12 +151,19 @@ export function ReaderPage({
                 <Button onClick={() => on.report(citation)}>
                   Reportar problema
                 </Button>
-                <VerifyButton
-                  found={found}
-                  citation={citation}
-                  reviewer={reviewer}
-                  variant="primary"
-                />
+                {found ? (
+                  <VerifyButton
+                    found={found}
+                    citation={citation}
+                    reviewer={reviewer}
+                    variant="primary"
+                  />
+                ) : (
+                  // Drawn in the frame, but what was not found cannot be verified.
+                  <Button variant="primary" icon={Check} disabled>
+                    Marcar verificada
+                  </Button>
+                )}
               </span>
             )}
           </div>

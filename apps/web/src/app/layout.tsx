@@ -10,6 +10,7 @@ const inter = Inter({
   display: "swap",
 });
 const sourceSerif = Source_Serif_4({
+  axes: ["opsz"],
   subsets: ["latin", "latin-ext"],
   variable: "--font-source-serif",
   display: "swap",

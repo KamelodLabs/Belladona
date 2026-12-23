@@ -141,31 +141,33 @@ export function LibraryScreen() {
           }}
         />
       )}
-      <Toast
-        tone="success"
-        text={
-          tagged
-            ? `Etiqueta «${tagged.tag}» añadida a ${tagged.ids.length} ${tagged.ids.length === 1 ? "documento" : "documentos"}`
-            : ""
-        }
-        action={{
-          label: "Deshacer",
-          run: () => {
-            tagged?.ids.forEach((i) => {
-              const d = get(i);
-              if (d?.kind === "doc")
-                update(
-                  i,
-                  { tags: d.tags?.filter((t) => t !== tagged.tag) },
-                  "",
-                  true,
-                );
-            });
-            say(undefined);
-          },
-        }}
-        onClose={() => say(undefined)}
-      />
+      <div className="dc-toast">
+        <Toast
+          tone="success"
+          text={
+            tagged
+              ? `Etiqueta «${tagged.tag}» añadida a ${tagged.ids.length} ${tagged.ids.length === 1 ? "documento" : "documentos"}`
+              : ""
+          }
+          action={{
+            label: "Deshacer",
+            run: () => {
+              tagged?.ids.forEach((i) => {
+                const d = get(i);
+                if (d?.kind === "doc")
+                  update(
+                    i,
+                    { tags: d.tags?.filter((t) => t !== tagged.tag) },
+                    "",
+                    true,
+                  );
+              });
+              say(undefined);
+            },
+          }}
+          onClose={() => say(undefined)}
+        />
+      </div>
     </>
   );
 
