@@ -164,7 +164,7 @@
   inline-size: 220px;
   min-block-size: 0;
   border-inline-end: 1px solid var(--c-hairline);
-  background: var(--c-sidebar);
+  background: var(--c-sunken);
 }
 
 :root .ed-outline {
@@ -323,6 +323,16 @@
   font-kerning: normal;
   letter-spacing: normal;
   text-rendering: geometricPrecision;
+  /* The design sets the serif at its default optical size. */
+  font-optical-sizing: none;
+}
+
+/* Frames draw these at their own height; fingers keep the larger target. */
+@media (pointer: fine) {
+  :root .ed :is(.ed-version, .ed-modes button, .ed-format button),
+  :root .ed :is(.ed-outline .mapList button, .ed-tabs button) {
+    min-block-size: 0;
+  }
 }
 
 :root .ed .sheet .tiptap :is(p, li) {

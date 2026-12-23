@@ -213,6 +213,7 @@
   background: var(--c-paper);
   color: var(--c-ink);
   font: 13px/21px var(--font-doc);
+  font-optical-sizing: none;
 }
 
 :root .cmp-sheet p {
