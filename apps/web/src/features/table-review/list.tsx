@@ -127,8 +127,8 @@ export function ReviewList({
                       <small>{row.source}</small>
                     </button>
                   </td>
-                  <td>{row.documents}</td>
-                  <td>{row.columns}</td>
+                  <td>{row.documents || "—"}</td>
+                  <td>{row.columns || "—"}</td>
                   <td>
                     <span className="tr-tally">
                       {states.map(([words, Icon, status], i) => (
