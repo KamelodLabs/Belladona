@@ -138,3 +138,16 @@ test("junto al lector, la autoridad se abre angosta y fuera de la columna", asyn
   const box = (await card.boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(360);
 });
+
+test("la pregunta pone cada opción en una fila y no ofrece copiar", async ({
+  page: p,
+}) => {
+  await seed(p, "pregunta");
+  await p.goto("/assistant/demo");
+  const row = p.locator(".agQuestion fieldset > label").first();
+  const radio = (await row.getByRole("radio").boundingBox())!;
+  const name = (await row.locator("b").boundingBox())!;
+  expect(name.x).toBeGreaterThan(radio.x + radio.width);
+  expect(Math.abs(name.y - radio.y)).toBeLessThan(20);
+  await expect(p.getByRole("button", { name: /^Copiar/ })).toHaveCount(0);
+});

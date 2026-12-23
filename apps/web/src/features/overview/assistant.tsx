@@ -1372,6 +1372,7 @@ export function Chat({
                 !msg.recall &&
                 turn.text &&
                 !turn.confirmation &&
+                turn.phase !== "awaiting_input" &&
                 !turn.coverage &&
                 !turn.draft && (
                   <>

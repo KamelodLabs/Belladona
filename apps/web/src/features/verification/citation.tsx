@@ -18,7 +18,7 @@ function position(chip: HTMLElement, card: HTMLElement) {
   const c = chip.getBoundingClientRect();
   const reader = document.querySelector(".sourceReader");
   // Beside the reader the card starts where the whole thread column ends.
-  const thread = reader && chip.closest<HTMLElement>(".agColumn");
+  const thread = reader && chip.closest<HTMLElement>(".agThread");
   const box = (
     thread ||
     chip.closest(".answerText") ||

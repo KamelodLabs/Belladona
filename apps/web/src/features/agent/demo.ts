@@ -610,18 +610,16 @@ function nordhaven(expired: boolean): Demo {
           language: "en",
           location: "located",
           checks: checks(
-            expired
-              ? {
-                  result: "partial",
-                  note: "Parcial: no trata contratos de suministro",
-                }
-              : undefined,
+            {
+              result: "partial",
+              note: "Parcial: no trata contratos de suministro",
+            },
             expired
               ? {
                   result: "failed",
                   note: "No vigente: superada por una sentencia posterior [ejemplo]",
                 }
-              : { result: "passed", asOf: "2027-01-12" },
+              : { result: "not_checked" },
           ),
           human: { state: "unverified" },
         },
