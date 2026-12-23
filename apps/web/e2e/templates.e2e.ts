@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { strFromU8, unzipSync } from "fflate";
-import { openPanel, openTools } from "./studio";
+import { openTools, documentMenu, openExport } from "./studio";
 
 test("plantilla reutilizable, borradores separados y exportación con valores finales", async ({
   page,
@@ -20,8 +20,7 @@ test("plantilla reutilizable, borradores separados y exportación con valores fi
   await page.getByLabel("Tipo de campo").selectOption("currency");
   await page.getByLabel("Valor del campo").fill("111");
   await page.getByRole("form").getByText("Insertar", { exact: true }).click();
-  await page.getByRole("button", { name: "Archivo", exact: true }).click();
-  await page.getByText("Guardar como plantilla", { exact: true }).click();
+  await documentMenu(page, "Guardar como plantilla");
   await page.getByRole("dialog").getByRole("textbox").fill("Convenio base");
   await page.getByRole("dialog").getByText("Guardar", { exact: true }).click();
   await expect(editor).toContainText("$111.00");
@@ -59,12 +58,13 @@ test("plantilla reutilizable, borradores separados y exportación con valores fi
   await expect(editor).toContainText("Elena Morales");
   await expect(editor).not.toContainText("Constructora");
   await expect(editor).toContainText("$444.00");
-  for (const format of ["Texto", "Guardar en Word"]) {
-    const panel = await openPanel(page, "Entrega");
-    if (format === "Texto" && !(await panel.locator("details[open]").count()))
-      await panel.locator("details summary").click();
+  for (const format of ["Texto", "Word"]) {
     const downloaded = page.waitForEvent("download");
-    await page.getByRole("button", { name: format, exact: true }).click();
+    if (format === "Texto") await documentMenu(page, "Descargar como texto");
+    else {
+      const dialog = await openExport(page);
+      await dialog.getByRole("button", { name: "Exportar DOCX" }).click();
+    }
     const data = await readFile(await (await downloaded).path());
     const text =
       format === "Texto"
@@ -87,17 +87,19 @@ test("los campos pendientes permiten guardar JSON pero no emitir el documento", 
   await page.getByRole("button", { name: "Insertar", exact: true }).click();
   await page.getByRole("button", { name: "Campo", exact: true }).click();
   await page.getByRole("option", { name: /RFC del cliente/ }).click();
-  const panel = await openPanel(page, "Entrega");
-  await expect(page.getByRole("button", { name: /JSON/ })).toHaveCount(0);
-  await panel.locator("details summary").click();
-  for (const name of ["Texto", "Guardar en Word", "Imprimir / PDF"])
-    await expect(
-      panel.getByRole("button", { name, exact: true }),
-    ).toBeDisabled();
-  await expect(page.getByLabel("Compartir", { exact: true })).toBeDisabled();
+  const dialog = await openExport(page);
   await expect(
-    page.getByRole("button", { name: "Copia editable (.json)" }),
-  ).toBeEnabled();
-  await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".tiptap")).not.toBeVisible();
+    dialog.getByRole("button", { name: "Exportar DOCX" }),
+  ).toBeDisabled();
+  await expect(dialog).toContainText("1 campo vacío");
+  await page.keyboard.press("Escape");
+  await page
+    .getByRole("button", { name: "Más opciones del documento" })
+    .click();
+  await expect(
+    page.getByRole("menuitem", { name: "Descargar como texto" }),
+  ).toBeDisabled();
+  const download = page.waitForEvent("download");
+  await page.getByRole("menuitem", { name: "Copia editable (.json)" }).click();
+  expect((await download).suggestedFilename()).toMatch(/\.json$/);
 });

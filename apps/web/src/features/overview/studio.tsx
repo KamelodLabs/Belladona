@@ -26,7 +26,7 @@ import { ExportDialog } from "../editor/export";
 import { Shortcuts } from "../editor/shortcuts";
 import { changeCount, emptyFields, hasFields } from "../editor/counts";
 import { MenuItem } from "../../shared/ui";
-import { useStateDB, inspect, askText, save } from "./store";
+import { useStateDB, inspect, askText, save, download } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
@@ -37,7 +37,8 @@ import { MessageCircle, MessageSquare, Minimize2, PenLine } from "lucide-react";
 import { useApp, go, open, update, toast } from "./store";
 import { VersionHistory } from "./version-history";
 import { snapshot, row, type EntityOf } from "./model";
-import { plain, documentJson } from "./files";
+import { plain, documentJson, getFile } from "./files";
+import { downloadName } from "../editor/name";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
 import {
@@ -350,7 +351,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   );
   const headings = blocks.filter((b) => b.level);
   const editing = mode !== "Leer" && p.role !== "Lector";
-  const configuring = right === "Configurar página";
+  const configuring = right === "Formato del documento";
   const canConfigure = !!ed?.isEditable && !historyMode && p.role !== "Lector";
   // Sheets close after an action so the page is visible again.
   const settle = () => {
@@ -569,8 +570,8 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     });
     add(
       "Documento",
-      "Configurar página",
-      () => showPanel("Configurar página"),
+      "Formato del documento",
+      () => showPanel("Formato del documento"),
       {
         disabled: !canConfigure,
         keywords: "márgenes papel numeración encabezado",
@@ -645,7 +646,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           )}
           <MenuItem
             disabled={!canConfigure}
-            onClick={view("Configurar página")}
+            onClick={view("Formato del documento")}
           >
             Formato del documento
           </MenuItem>
@@ -662,6 +663,9 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           </MenuItem>
         </>
       )}
+      {d.file && (
+        <MenuItem onClick={() => getFile(d, true)}>Descargar original</MenuItem>
+      )}
       <MenuItem onClick={view("Fuentes")}>Fuentes del expediente</MenuItem>
       {!binary && ed && (
         <>
@@ -673,6 +677,24 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
             Guardar como plantilla
           </MenuItem>
           <MenuItem onClick={() => go("/templates")}>Usar plantilla</MenuItem>
+          <MenuItem
+            disabled={pending}
+            onClick={() =>
+              download(downloadName(d.name) + ".txt", d.text || "")
+            }
+          >
+            Descargar como texto
+          </MenuItem>
+          <MenuItem
+            onClick={() =>
+              download(
+                downloadName(d.name) + ".json",
+                JSON.stringify(documentJson(d)),
+              )
+            }
+          >
+            Copia editable (.json)
+          </MenuItem>
           <MenuItem shortcut="Ctrl/⌘ K" onClick={() => setPalette(true)}>
             Buscar una acción
           </MenuItem>
@@ -799,16 +821,18 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           blocked={
             error
               ? "Reintenta el guardado antes de continuar."
-              : revision
-                ? "Termina la propuesta pendiente."
-                : historyMode &&
-                    unrecorded(
-                      ed.schema,
-                      ed.getJSON(),
-                      baseline && (baseline.json || plain(baseline.text)),
-                    )
-                  ? "Resuelve los cambios en seguimiento antes de continuar."
-                  : ""
+              : pending
+                ? "Completa o unifica los campos pendientes."
+                : revision
+                  ? "Termina la propuesta pendiente."
+                  : historyMode &&
+                      unrecorded(
+                        ed.schema,
+                        ed.getJSON(),
+                        baseline && (baseline.json || plain(baseline.text)),
+                      )
+                    ? "Resuelve los cambios en seguimiento antes de continuar."
+                    : ""
           }
           seeChanges={() => showPanel("Cambios")}
           seeFields={() => showPanel("Campos")}

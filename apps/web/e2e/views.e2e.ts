@@ -1,9 +1,11 @@
+import { documentMenu } from "./studio";
 import { test, expect, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
 import { defaultPaper } from "../src/features/overview/paper";
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 async function views(page: Page) {
+  await documentMenu(page, "Vista de páginas");
   await page.getByRole("button", { name: /^Vista y zoom: \d+%$/ }).click();
   await expect(page.locator(".viewOptions")).toBeInViewport({ ratio: 1 });
 }

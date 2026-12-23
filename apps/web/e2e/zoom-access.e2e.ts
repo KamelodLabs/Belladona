@@ -1,3 +1,4 @@
+import { documentMenu } from "./studio";
 import { test, expect, chromium } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -48,6 +49,7 @@ test("Chrome al 200 % permite leer la primera cláusula, abrir el índice y volv
     await clause.focus();
     await p.keyboard.press("Enter");
     await expect(editor).toBeFocused();
+    await documentMenu(p, "Vista de páginas");
     await p.getByRole("button", { name: /Vista y zoom/ }).click();
     await p.getByRole("button", { name: "Papel", exact: true }).click();
     await expect(p.locator(".canvas")).toHaveAttribute(

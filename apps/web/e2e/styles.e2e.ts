@@ -2,7 +2,7 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { saveWord } from "./studio";
+import { saveWord, documentMenu } from "./studio";
 
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -56,6 +56,7 @@ test("propiedades reales, selección mixta, vista previa e impresión", async ({
   await expect(ed.locator("h1")).toHaveCSS("line-height", /54\.4/);
   await expect(last).toHaveCSS("line-height", "32px");
   await page.reload();
+  await documentMenu(page, "Vista de páginas");
   await page.getByRole("button", { name: /^Vista y zoom: \d+%$/ }).click();
   await btn(page, "Una página").click();
   const preview = page.locator(".pageFlow p:last-child");

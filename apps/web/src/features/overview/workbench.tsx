@@ -1,28 +1,16 @@
+import { importFiles } from "./files";
 import type { Editor } from "@tiptap/react";
 import { useMemo } from "react";
-import {
-  FileText,
-  History,
-  MessageSquare,
-  AlertCircle,
-  Check,
-  BookOpen,
-  Plus,
-  Upload,
-  ExternalLink,
-  Download,
-} from "lucide-react";
+import { FileText, Plus, Upload, ExternalLink } from "lucide-react";
 import { type Item } from "./model";
 import {
   fieldFrom,
   fieldIdentity,
   formatField,
   type LegalField,
-  pendingFields,
 } from "./legal-fields";
 import { A, Btn } from "./ui";
-import { download, open, visit } from "./store";
-import { documentJson, getFile, importFiles, word } from "./files";
+import { open, visit } from "./store";
 
 function collect(tree: Editor["state"]["doc"]) {
   const groups = new Map<
@@ -155,113 +143,6 @@ export function SourcesPanel({
           </small>
         </>
       )}
-    </div>
-  );
-}
-
-// Everything needed before the document leaves the desk.
-export function DeliveryPanel({
-  doc,
-  ed,
-  blocked,
-  show,
-  preview,
-  read,
-}: {
-  doc: Item;
-  ed: Editor;
-  blocked: string;
-  show: (tab: string) => void;
-  preview: () => void;
-  read?: () => void;
-}) {
-  const tree = ed.state.doc;
-  const groups = useMemo(() => collect(tree), [tree]);
-  const issues = groups.filter((g) => g.problem).length;
-  const notes = doc.notes?.filter((n) => !n.done) ?? [];
-  const stop =
-    blocked ||
-    (pendingFields(doc) ? "Completa o unifica los campos pendientes." : "");
-  return (
-    <div className="stageBody">
-      <h2>Preparar entrega</h2>
-      <p>Se exportará el contenido actual de la hoja.</p>
-      <Btn onClick={() => show("Datos")}>
-        {issues ? <AlertCircle /> : <Check />}
-        {issues
-          ? issues === 1
-            ? "1 campo por revisar"
-            : issues + " campos por revisar"
-          : groups.length === 1
-            ? "1 campo completo"
-            : groups.length + " campos completos"}
-      </Btn>
-      <Btn onClick={() => show("Comentarios")}>
-        <MessageSquare />
-        {notes.length === 1
-          ? "1 pendiente interno"
-          : notes.length + " pendientes internos"}
-      </Btn>
-      <Btn onClick={() => show("Versiones")}>
-        <History />
-        {doc.versions?.length === 1
-          ? "1 versión guardada"
-          : (doc.versions?.length || 0) + " versiones guardadas"}
-      </Btn>
-      {ed.isEditable && (
-        <Btn onClick={() => show("Configurar página")}>
-          Márgenes y numeración
-        </Btn>
-      )}
-      <Btn onClick={preview}>
-        <FileText />
-        Vista previa de impresión
-      </Btn>
-      {read && (
-        <Btn disabled={!!blocked} onClick={read}>
-          <BookOpen />
-          {ed.isEditable ? "Leer antes de entregar" : "Volver a la edición"}
-        </Btn>
-      )}
-      {stop && <p role="alert">{stop}</p>}
-      <small>
-        Las notas internas quedan fuera. Word conserva formato básico. Para PDF
-        revisa la vista de impresión.
-      </small>
-      <Btn
-        className="primary"
-        disabled={!!stop}
-        onClick={() =>
-          download(doc.name.replace(/\.docx$/i, "") + ".docx", word(doc))
-        }
-      >
-        Guardar en Word
-      </Btn>
-      <Btn className="outline" disabled={!!stop} onClick={() => window.print()}>
-        Imprimir / PDF
-      </Btn>
-      {doc.file && (
-        <Btn onClick={() => getFile(doc, true)}>
-          <Download />
-          Descargar original
-        </Btn>
-      )}
-      <details className="advancedDelivery">
-        <summary>Avanzado</summary>
-        <Btn
-          disabled={pendingFields(doc)}
-          onClick={() => download(doc.name + ".txt", doc.text || "")}
-        >
-          Texto
-        </Btn>
-        <Btn
-          onClick={() =>
-            download(doc.name + ".json", JSON.stringify(documentJson(doc)))
-          }
-        >
-          Copia editable (.json)
-        </Btn>
-      </details>
     </div>
   );
 }

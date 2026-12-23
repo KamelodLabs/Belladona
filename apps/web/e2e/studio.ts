@@ -97,3 +97,8 @@ export async function saveWord(page: Page) {
 
 // Every formatting and insertion control the format bar has no room for.
 export const openTools = (page: Page) => openPanel(page, "Insertar y formato");
+
+export async function openExport(page: Page) {
+  await page.getByRole("button", { name: "Exportar", exact: true }).click();
+  return page.getByRole("dialog", { name: /^Exportar / });
+}

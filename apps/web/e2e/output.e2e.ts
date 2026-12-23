@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { dataKey, type DB } from "../src/features/overview/model";
 import { defaultPaper } from "../src/features/overview/paper";
-import { openPanel, saveWord } from "./studio";
+import { openPanel, saveWord, documentMenu } from "./studio";
 
 const paper = {
   ...defaultPaper,
@@ -156,8 +156,7 @@ test("la cabecera se imprime como texto y nunca como reglas de estilo", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
-  await page.getByRole("button", { name: "Archivo", exact: true }).click();
-  await page.getByText("Configurar página", { exact: true }).click();
+  await documentMenu(page, "Formato del documento");
   await page
     .getByLabel("Encabezado", { exact: true })
     .fill('";} } .sheet{display:none!important} /* </style>');

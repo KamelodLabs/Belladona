@@ -133,7 +133,7 @@ test("el despacho vacío crea un asunto con documento y tarea y retoma al volver
   const editor = page.locator(".sheet .tiptap");
   await editor.press("Control+End");
   await page.keyboard.type(" Plazo de prueba");
-  await page.locator(".documentTitle a").click();
+  await page.locator(".ed-crumb a").click();
   await expect(page).toHaveURL(matter);
   await page.locator("main a[href$='/agenda']").click();
   await press("Nuevo plazo o tarea");

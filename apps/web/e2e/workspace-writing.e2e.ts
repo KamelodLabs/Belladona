@@ -17,7 +17,7 @@ for (const [width, height] of [
       await page.goto("/studio/doc0");
       const editor = page.locator(".tiptap");
       await expect(editor).toBeVisible();
-      await expect(page.locator(".ed-panel")).toHaveCount(0);
+      await expect(page.locator(".ed-panel")).toBeHidden();
       if (process.env.STUDIO_SCREENSHOTS === "1")
         await page.screenshot({ path: ".cache/studio-" + width + ".png" });
       const box = await editor.boundingBox();

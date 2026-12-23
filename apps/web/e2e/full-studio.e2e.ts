@@ -9,6 +9,9 @@ import {
   openPanel,
   runCommand,
   openTools,
+  documentMenu,
+  saveWord,
+  setMode,
 } from "./studio";
 for (const width of [1440, 390]) {
   test(
@@ -39,21 +42,17 @@ for (const width of [1440, 390]) {
       await page.getByLabel("Nombre de la versión").fill("Para firma");
       await click("Guardar instantánea");
       await expect(inspector(page)).toContainText("Para firma");
-      await openPanel(page, "Entrega");
-      await click("Vista previa de impresión");
+      await documentMenu(page, "Vista previa de impresión");
       await expect(page.locator(".pageDialog")).toBeVisible();
       await page.keyboard.press("Escape");
-      await openPanel(page, "Entrega");
-      const download = page.waitForEvent("download");
-      await click("Guardar en Word");
-      const bytes = await readFile(await (await download).path());
+      const download = await saveWord(page);
+      const bytes = await readFile(await download.path());
       expect(strFromU8(unzipSync(bytes)["word/document.xml"])).toContain(
         "Cliente de prueba",
       );
-      await click("Leer antes de entregar");
+      await setMode(page, "Leer");
       await expect(ed).toHaveAttribute("contenteditable", "false");
-      await openPanel(page, "Entrega");
-      await click("Volver a la edición");
+      await setMode(page, "Editar");
       await expect(ed).toHaveAttribute("contenteditable", "true");
     },
   );

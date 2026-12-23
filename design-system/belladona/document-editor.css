@@ -432,8 +432,14 @@
   font-weight: 600;
 }
 
+/* The frames draw no way to close the tabbed panel: it shows when wanted. */
 :root .ed-close-tabs {
-  display: none;
+  opacity: 0;
+}
+
+:root .ed-panel-head:hover .ed-close-tabs,
+:root .ed-close-tabs:focus-visible {
+  opacity: 1;
 }
 
 :root .ed-view {
@@ -572,7 +578,7 @@
   }
 
   :root .ed-close-tabs {
-    display: inline-flex;
+    opacity: 1;
   }
 
   :root .ed-crumb,
@@ -621,8 +627,9 @@
   }
 
   :root .ed-format {
-    max-inline-size: calc(100% - 16px);
+    inset-inline: 52px 8px;
     overflow-x: auto;
+    translate: none;
   }
 
   :root .ed .sheet,

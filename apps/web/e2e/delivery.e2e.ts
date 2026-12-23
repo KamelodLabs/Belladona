@@ -1,31 +1,32 @@
 import { expect, test } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { openOutline, openPanel, outline } from "./studio";
+import {
+  documentMenu,
+  openExport,
+  openOutline,
+  openPanel,
+  outline,
+} from "./studio";
 
-test("la cabecera ocupa una sola fila y la entrega vive en el panel", async ({
+test("la barra ocupa una fila y exportar ofrece Word y PDF", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
   await page.locator(".sheet .tiptap").waitFor();
-  const header = page.locator("header");
-  await expect(header.locator(".toolbar")).toBeVisible();
-  await expect(page.getByLabel("Panel lateral")).toHaveCount(0);
-  await expect(page.getByLabel("Descargar", { exact: true })).toHaveCount(0);
-  const menu = await openPanel(page, "Entrega");
-  await expect(menu.getByText("Guardar en Word")).toBeVisible();
-  await expect(menu.getByRole("button", { name: /JSON/i })).toHaveCount(0);
-  if (process.env.STUDIO_SCREENSHOTS === "1")
-    await page.screenshot({
-      animations: "disabled",
-      path: ".cache/legal-delivery.png",
-    });
+  await expect(page.locator("header.ed-bar")).toHaveCSS("height", "52px");
+  const dialog = await openExport(page);
+  await expect(dialog.getByRole("radio")).toHaveCount(3);
   await page.evaluate(() => {
     window.print = () => {
-      document.body.dataset.print = "requested";
+      document.body.dataset.printed = "requested";
     };
   });
-  await menu.getByText("Imprimir / PDF").click();
-  await expect(page.locator("body")).toHaveAttribute("data-print", "requested");
+  await dialog.getByText("PDF limpio").click();
+  await dialog.getByRole("button", { name: "Exportar PDF" }).click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-printed",
+    "requested",
+  );
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".ed-panel")).toBeHidden();
   await expect(outline(page)).toBeHidden();
@@ -60,9 +61,8 @@ test("el explorador importa originales en el asunto y consulta sin cambiar de do
   await page.getByLabel("Cerrar panel").click();
   await openPanel(page, "Fuentes del expediente");
   await page.getByRole("button", { name: "Abrir documento: " + name }).click();
-  await openPanel(page, "Entrega");
   const original = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Descargar original" }).click();
+  await documentMenu(page, "Descargar original");
   expect((await original).suggestedFilename()).toBe(name);
 });
 test("el índice salta al título exacto incluso si se repite", async ({
