@@ -850,8 +850,16 @@
   background: var(--c-surface);
   box-shadow: var(--shadow-composer);
 }
+:root .agComposer {
+  position: relative;
+}
 :root .agComposer:focus-within {
   border-color: var(--c-accent);
+}
+@media (forced-colors: active) {
+  :root .agComposer:has(textarea:focus) {
+    outline: 2px solid Highlight;
+  }
 }
 :root .agScope {
   display: flex;

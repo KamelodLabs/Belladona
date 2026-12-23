@@ -1,6 +1,7 @@
 import {
   useId,
   useRef,
+  useState,
   type ClipboardEvent,
   type ReactNode,
   type RefObject,
@@ -13,6 +14,7 @@ import {
   Lock,
   Paperclip,
   Square,
+  Upload,
 } from "lucide-react";
 import { Menu, MenuItem } from "../../shared/ui";
 
@@ -66,6 +68,9 @@ export function Composer({
 }: ComposerProps) {
   const id = useId();
   const file = useRef<HTMLInputElement>(null);
+  // Entering a child fires before leaving its parent, so the depth is counted.
+  const depth = useRef(0);
+  const [dragging, drag] = useState(false);
   const current = matters.find((m) => m.id === matter);
   const total = ids.length || count || 0;
   const sources = total ? documents(total) : "Leyes y criterios";
@@ -177,8 +182,19 @@ export function Composer({
         if (!empty && !disabled) onSend?.();
       }}
       onDragOver={(e) => e.preventDefault()}
+      onDragEnter={(e) => {
+        if (!e.dataTransfer.types.includes("Files")) return;
+        depth.current++;
+        drag(true);
+      }}
+      onDragLeave={() => {
+        depth.current = Math.max(0, depth.current - 1);
+        if (!depth.current) drag(false);
+      }}
       onDrop={(e) => {
         e.preventDefault();
+        depth.current = 0;
+        drag(false);
         const files = Array.from(e.dataTransfer.files);
         if (files.length) onFiles?.(files);
       }}
@@ -187,6 +203,12 @@ export function Composer({
         {!phone && matterChip}
         {sourceChip}
       </div>
+      {dragging && (
+        <div className="dropOverlay" aria-hidden="true">
+          <Upload />
+          Suelta los archivos para adjuntarlos
+        </div>
+      )}
       {children}
       <textarea
         id={id}
@@ -224,6 +246,7 @@ export function Composer({
         <button
           type="button"
           className="agAttach"
+          disabled={running}
           aria-label="Adjuntar documentos"
           title="Adjuntar documentos"
           onClick={() => file.current?.click()}
