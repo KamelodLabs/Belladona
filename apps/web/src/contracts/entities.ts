@@ -12,6 +12,18 @@ export type RichText = {
   marks?: { type: string; attrs?: Record<string, unknown> }[];
   text?: string;
 };
+/**
+ * One clause that two people rewrote. The document holds `mine` until someone
+ * chooses; the text not chosen stays in the versions.
+ */
+export type EditConflict = {
+  clause: string;
+  mine: RichText[];
+  theirs: RichText[];
+  at: number;
+  theirsAt: number;
+  theirsBy: string;
+};
 /** Physical page setup in millimetres. */
 export type Paper = {
   size: "Carta" | "A4" | "Oficio";
@@ -224,6 +236,9 @@ export type Document = Base<"doc"> & {
   versions?: Version[];
   /** Position in `versions` of the text tracking started from, while it runs. */
   baseline?: number;
+  /** Who wrote the stored text last. */
+  savedBy?: string;
+  conflicts?: EditConflict[];
   notes?: Note[];
   /** Id of the stored original binary. */
   file?: string;

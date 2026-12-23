@@ -1,6 +1,9 @@
 import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
 import type { Mutation } from "../../contracts";
+import { getSchema } from "@tiptap/core";
+import { extensions } from "./extensions";
+import { outbox, queue as hold, reconcile, type Unsent } from "./outbox";
 import { apply, repository } from "./repository";
 import { legacy, redirect } from "./routes";
 import { active } from "../matters";
@@ -38,14 +41,35 @@ type State = {
   modal?: DialogState;
   notice?: string;
   error?: string;
+  /** No connection: writes wait on this computer. */
+  offline?: boolean;
+  saving?: boolean;
+  /** How many waiting changes were just sent. */
+  synced?: number;
   /** The first load failed: there is no workspace to show, only a retry. */
   loadFailed?: boolean;
 };
 // The reactive snapshot is an optimistic cache. The repository is the source of truth.
 let state: State | undefined;
 // Writes the repository has not accepted yet, in order.
-let pending: Mutation[] = [];
+let pending: Unsent[] = [];
 let queue = Promise.resolve(true);
+const offline = () =>
+  typeof navigator !== "undefined" && navigator.onLine === false;
+let box: ReturnType<typeof outbox> | undefined;
+function unsent() {
+  if (!box) {
+    let tab = crypto.randomUUID() as string;
+    try {
+      tab = sessionStorage.getItem("galeeuz-tab") ?? tab;
+      sessionStorage.setItem("galeeuz-tab", tab);
+    } catch {
+      /* A tab without session storage simply takes a new name. */
+    }
+    box = outbox(tab, () => localStorage);
+  }
+  return box;
+}
 const listeners = new Set<() => void>();
 const emit = (patch: Partial<State>) => {
   state = { ...state!, ...patch };
@@ -53,17 +77,29 @@ const emit = (patch: Partial<State>) => {
 };
 const code = (error: unknown) =>
   error instanceof Error && "code" in error ? error.code : "internal";
+async function stored() {
+  const items: Item[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await repository.list({ cursor, limit: 500 });
+    items.push(...page.items);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  return items;
+}
 async function load() {
   settle();
   try {
-    const items: Item[] = [];
-    let cursor: string | undefined;
-    do {
-      const page = await repository.list({ cursor, limit: 500 });
-      items.push(...page.items);
-      cursor = page.nextCursor ?? undefined;
-    } while (cursor);
-    const db: DB = { items, prefs: await repository.preferences() };
+    // What waits on this computer is shown, whether or not it was sent.
+    const waiting = unsent()
+      .entries()
+      .map((u) => u.mutation);
+    let db: DB = {
+      items: await stored(),
+      prefs: await repository.preferences(),
+    };
+    for (const m of waiting)
+      db = apply(db, [{ ...m, expectedAt: undefined } as Mutation]);
     const previous = state;
     const [page, id] = location.pathname.split("/").slice(1);
     // A remote edit replaces the ProseMirror state, including its undo history.
@@ -87,6 +123,8 @@ async function load() {
       });
       toast("Se actualizó el editor por cambios en otra pestaña.");
     } else emit({ db, ...at(), error: "", loadFailed: false });
+    emit({ offline: offline() });
+    if (waiting.length && !offline()) queue = queue.then(sync);
   } catch {
     emit({
       db: state?.db || seed(),
@@ -104,6 +142,9 @@ function subscribe(cb: () => void) {
   if (listeners.size === 1) {
     if (!state) void load();
     window.addEventListener("popstate", back);
+    window.addEventListener("offline", lost);
+    window.addEventListener("online", found);
+    window.addEventListener("beforeunload", warn);
     // Unsaved changes stay on screen until the user retries or reloads.
     unwatch = repository.watch(() => {
       if (!state?.error) void load();
@@ -113,9 +154,42 @@ function subscribe(cb: () => void) {
     listeners.delete(cb);
     if (!listeners.size) {
       window.removeEventListener("popstate", back);
+      window.removeEventListener("offline", lost);
+      window.removeEventListener("online", found);
+      window.removeEventListener("beforeunload", warn);
       unwatch();
     }
   };
+}
+const lost = () => state && emit({ offline: true, synced: undefined });
+function found() {
+  if (!state) return;
+  emit({ offline: false });
+  queue = queue.then(sync);
+}
+/** A change held only in this tab's memory would be lost with it. */
+function warn(e: BeforeUnloadEvent) {
+  if (pending.length) e.preventDefault();
+}
+/** Sends what waited on this computer, once, over what is stored now. */
+async function sync() {
+  if (offline() || !unsent().entries().length) return true;
+  const count = unsent().count();
+  try {
+    await repository.batch(
+      reconcile(unsent().entries(), await stored(), getSchema(extensions)),
+    );
+  } catch {
+    emit({
+      error: "Cambios en este equipo. Vuelve a guardar antes de cerrar.",
+    });
+    return false;
+  }
+  unsent().clear();
+  await load();
+  emit({ synced: count, error: "" });
+  setTimeout(() => emit({ synced: undefined }), 10000);
+  return true;
 }
 /** Where a record is looked at: its own page, or a panel inside the library. */
 export function inspect(kind: string, id?: string, ids: string[] = []) {
@@ -206,6 +280,7 @@ export function toast(notice: string) {
 }
 // Sends every pending write as one atomic batch.
 async function flush() {
+  if (unsent().entries().length) await sync();
   // Nothing pending and an error on screen means the load itself failed.
   if (!pending.length) {
     if (state?.error) await load();
@@ -214,14 +289,15 @@ async function flush() {
   const sent = pending;
   pending = [];
   try {
-    await repository.batch(sent);
-    emit({ error: "" });
+    await repository.batch(sent.map((u) => u.mutation));
+    emit({ error: "", saving: false });
     return true;
   } catch (error) {
     if (code(error) === "unavailable") {
       // The same batch can succeed later, so the changes stay on screen.
       pending = [...sent, ...pending];
       emit({
+        saving: false,
         error:
           "Cambios en memoria. Libera espacio y vuelve a guardar antes de cerrar.",
       });
@@ -231,6 +307,15 @@ async function flush() {
     // ponytail: later optimistic writes are dropped with it; rebase them on
     // the reloaded data once HttpRepository makes long in-flight writes real.
     pending = [];
+    emit({ saving: false });
+    // Text somebody else also changed is merged, never thrown away.
+    if (code(error) === "conflict" && sent.some(writesText)) {
+      unsent().add(
+        sent.map((u) => u.mutation),
+        sent.flatMap((u) => u.base ?? []),
+      );
+      return sync();
+    }
     await load();
     toast(
       "No se guardó el cambio porque los datos cambiaron en otra pestaña. Revisa la versión actual.",
@@ -238,10 +323,42 @@ async function flush() {
     return false;
   }
 }
+const writesText = ({ base, mutation }: Unsent) =>
+  mutation.op === "put" &&
+  mutation.entity.kind === "doc" &&
+  base?.kind === "doc" &&
+  JSON.stringify(mutation.entity.json) !== JSON.stringify(base.json);
 // Applies the change to the cache at once and persists it in the background.
 function commit(mutations: Mutation[]) {
-  emit({ db: apply(state!.db, mutations) });
-  pending.push(...mutations);
+  const before = state!.db.items;
+  const db = apply(state!.db, mutations);
+  if (offline()) {
+    try {
+      unsent().add(mutations, before);
+      emit({ db, offline: true });
+      return Promise.resolve(true);
+    } catch {
+      // No room on this computer: the change stays in memory and says so.
+      pending = hold(pending, mutations, before);
+      emit({
+        db,
+        error:
+          "Cambios en memoria. Libera espacio y vuelve a guardar antes de cerrar.",
+      });
+      return Promise.resolve(false);
+    }
+  }
+  emit({ db, saving: true });
+  // Not coalesced: each write names the one before it.
+  pending.push(
+    ...mutations.map((mutation) => ({
+      mutation,
+      base:
+        mutation.op === "put"
+          ? before.find((d) => d.id === mutation.entity.id)
+          : undefined,
+    })),
+  );
   return (queue = queue.then(flush));
 }
 export const retry = () => (queue = queue.then(flush));
@@ -256,6 +373,7 @@ export async function reset() {
     return false;
   }
   pending = [];
+  unsent().clear();
   clearViews();
   state?.running?.forEach((r) => r.controller.abort());
   emit({ running: [] });

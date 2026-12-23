@@ -161,6 +161,7 @@ export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
         d.kind === "doc" &&
         d.tag !== "Seguimiento" &&
         !(d.json && tracks(d.json)) &&
+        !d.conflicts?.length &&
         !d.trash &&
         d.matter === share.matter &&
         share.ids?.includes(d.id),

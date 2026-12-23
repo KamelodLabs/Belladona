@@ -73,6 +73,22 @@ const is = {
         )
       );
     }),
+  conflicts: (v: unknown) =>
+    listOf(v, (x) => {
+      const c = x as { mine?: unknown; theirs?: unknown };
+      return (
+        conforms(x, {
+          clause: "string",
+          mine: "array",
+          theirs: "array",
+          at: "number",
+          theirsAt: "number",
+          theirsBy: "string",
+        }) &&
+        listOf(c.mine, is.object) &&
+        listOf(c.theirs, is.object)
+      );
+    }),
   stamp: (v: unknown) => conforms(v, { by: "string", at: "number" }),
   stage: (v: unknown) =>
     ["draft", "review", "final", "shared"].includes(v as never),
@@ -160,6 +176,8 @@ const entities = {
     paper: "object?",
     versions: "array?",
     baseline: "number?",
+    savedBy: "string?",
+    conflicts: "conflicts?",
     notes: "array?",
     file: "string?",
     size: "number?",

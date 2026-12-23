@@ -10,9 +10,19 @@ import {
   FormatBar,
   Outline,
   Panel,
+  SaveNotice,
   ShowOutline,
   type Mode,
+  type SaveState,
 } from "../editor/frame";
+import {
+  ConflictDialog,
+  firstName,
+  shortClause,
+  useRival,
+} from "../editor/conflict";
+import { resolveConflict } from "../editor/sync";
+import { Avatar, Button } from "../../shared/ui";
 import { outlineEntries, structure } from "../editor/outline";
 import { ExportDialog } from "../editor/export";
 import { changeCount, emptyFields, hasFields } from "../editor/counts";
@@ -23,7 +33,7 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { MessageCircle, MessageSquare, PenLine } from "lucide-react";
-import { useApp, go, open, update, toast } from "./store";
+import { useApp, go, open, update, toast, retry } from "./store";
 import { Versions } from "../editor/versions";
 import { snapshot, type EntityOf } from "./model";
 import { plain, documentJson } from "./files";
@@ -169,6 +179,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           json: editor.getJSON(),
           text: liveText(editor.schema, editor.getJSON()),
           status: "Borrador",
+          savedBy: p.name,
           notes: mapped,
         };
         update(d.id, changes);
@@ -338,7 +349,43 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   function closeInspector() {
     panel("");
   }
-  const error = useStateDB()?.error;
+  const live = useStateDB();
+  const error = live?.error;
+  const conflict = d.conflicts?.[0];
+  // The dialog asks at once; closing it leaves the question in the text.
+  const [deciding, decideLater] = useState(true);
+  useRival(ed, deciding ? undefined : conflict);
+  const save: SaveState = error
+    ? "failed"
+    : p.role === "Lector"
+      ? "readonly"
+      : live?.offline
+        ? "offline"
+        : live?.saving
+          ? "saving"
+          : live?.synced
+            ? "synced"
+            : "saved";
+  function choose(keep: "mine" | "theirs") {
+    if (!ed?.isEditable || !conflict) return;
+    const json = resolveConflict(ed.getJSON(), conflict, keep);
+    const before = snapshot(d, p.name, "Tu texto antes del conflicto");
+    if (keep === "theirs") ed.commands.setContent(json, { emitUpdate: false });
+    update(
+      d.id,
+      {
+        conflicts: d.conflicts!.slice(1),
+        ...(keep === "theirs" && {
+          json: ed.getJSON(),
+          text: liveText(ed.schema, ed.getJSON()),
+          savedBy: p.name,
+          versions: [...(d.versions || []), before],
+        }),
+      },
+      "Conflicto resuelto",
+    );
+    decideLater(true);
+  }
   const pending = pendingFields(d);
   function switchMode(value: Mode) {
     if (!ed || p.role === "Lector") return;
@@ -424,7 +471,16 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
               : "")
           }
           versions={() => showPanel("Versiones")}
-          save={error ? "failed" : p.role === "Lector" ? "readonly" : "saved"}
+          save={save}
+          presence={
+            conflict && (
+              <span className="ed-presence">
+                <Avatar name={conflict.theirsBy} />
+                {firstName(conflict.theirsBy)} edita{" "}
+                {shortClause(conflict.clause)}
+              </span>
+            )
+          }
           mode={mode}
           setMode={switchMode}
           locked={p.role === "Lector" || binary}
@@ -436,7 +492,8 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           }}
           share={
             matter && {
-              disabled: historyMode || !!pending || p.role === "Lector",
+              disabled:
+                historyMode || !!pending || !!conflict || p.role === "Lector",
               run: () => open("share", { matter: d.matter, parent: d.id }),
             }
           }
@@ -468,15 +525,26 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           blocked={
             error
               ? "Reintenta el guardado antes de continuar."
-              : pending
-                ? "Completa o unifica los campos pendientes."
-                : historyMode
-                  ? blockedReason(ed.schema, ed.getJSON(), original)
-                  : ""
+              : conflict
+                ? "Elige entre los dos textos de la cláusula antes de continuar."
+                : pending
+                  ? "Completa o unifica los campos pendientes."
+                  : historyMode
+                    ? blockedReason(ed.schema, ed.getJSON(), original)
+                    : ""
           }
           seeChanges={() => showPanel("Cambios")}
           seeFields={() => showPanel("Campos")}
           close={() => setExporting(false)}
+        />
+      )}
+      {ed && conflict && deciding && (
+        <ConflictDialog
+          conflict={conflict}
+          writable={ed.isEditable}
+          choose={choose}
+          see={() => decideLater(false)}
+          close={() => decideLater(false)}
         />
       )}
       <div className="ed-body">
@@ -498,6 +566,17 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           </div>
         )}
         <div className="ed-main">
+          <SaveNotice
+            save={save}
+            sent={live?.synced}
+            retry={() => void retry()}
+          />
+          {conflict && !deciding && (
+            <div className="ed-notice" data-state="offline">
+              <p>Dos textos para {shortClause(conflict.clause)}.</p>
+              <Button onClick={() => decideLater(true)}>Elegir texto</Button>
+            </div>
+          )}
           {ed && !binary && !outline && !frameless && (
             <ShowOutline
               show={() => {

@@ -216,3 +216,24 @@ test("a confirmation is trusted only when every nested field is", () => {
   ])
     expect(ok(bad), JSON.stringify(bad)).toBe(false);
 });
+
+test("un conflicto de edición guardado no admite claves ajenas", () => {
+  const conflict = {
+    clause: "SEGUNDA.",
+    mine: [{ type: "paragraph" }],
+    theirs: [],
+    at: 1,
+    theirsAt: 2,
+    theirsBy: "Fernanda Rueda",
+  };
+  const doc = { id: "d", kind: "doc", name: "d", at: 1 };
+  expect(isEntity({ ...doc, savedBy: "Ana", conflicts: [conflict] })).toBe(
+    true,
+  );
+  expect(isEntity({ ...doc, conflicts: [{ ...conflict, html: "<b>" }] })).toBe(
+    false,
+  );
+  expect(isEntity({ ...doc, conflicts: [{ ...conflict, mine: ["x"] }] })).toBe(
+    false,
+  );
+});

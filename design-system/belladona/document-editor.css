@@ -1296,3 +1296,104 @@
     text-decoration: none;
   }
 }
+
+/* Save states over the text (q3ixd, d8jtwe, n7RobQ) */
+:root .ed-saved[data-state="offline"] {
+  color: var(--c-review);
+}
+
+:root .ed-saved[data-state="synced"] {
+  color: var(--c-verified);
+}
+
+:root .ed-notice {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 34px;
+  margin-block-start: 8px;
+  padding: 6px 16px;
+  background: var(--c-review-bg);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+:root .ed-notice svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-review);
+}
+
+:root .ed-notice p {
+  flex: 1;
+  margin: 0;
+}
+
+:root .ed-notice[data-state="failed"] {
+  min-block-size: 44px;
+  background: var(--c-issue-bg);
+}
+
+:root .ed-notice[data-state="failed"] > svg {
+  color: var(--c-issue);
+}
+
+:root .ed-notice[data-state="synced"] {
+  background: var(--c-verified-bg);
+}
+
+:root .ed-notice[data-state="synced"] > svg {
+  color: var(--c-verified);
+}
+
+/* Two people in one clause (u6oKC) */
+:root .ed-presence {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 34px;
+  color: var(--c-ink-2);
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+:root .ed-conflict {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+:root .ed-conflict > p {
+  margin: 0;
+  color: var(--c-ink-2);
+}
+
+:root .ed-conflict article {
+  padding: 12px;
+  border: 1px solid var(--c-hairline);
+  border-radius: 10px;
+}
+
+:root .ed-conflict article b {
+  color: var(--c-ink-2);
+  font-size: 12px;
+}
+
+:root .ed-conflict article p {
+  margin: 4px 0 0;
+  white-space: pre-line;
+}
+
+:root .ed-conflict > button {
+  align-self: flex-start;
+}
+
+:root .ed-rival {
+  margin-block: 8px;
+  padding: 8px 12px;
+  border-inline-start: 3px solid var(--c-review);
+  background: var(--c-review-bg);
+  white-space: pre-line;
+}

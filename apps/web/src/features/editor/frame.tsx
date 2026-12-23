@@ -15,6 +15,7 @@ import {
   PanelLeftOpen,
   PanelRight,
   Users,
+  WifiOff,
   X,
 } from "lucide-react";
 import { useEffect, useRef, type ReactNode } from "react";
@@ -25,12 +26,15 @@ import type { OutlineEntry } from "./outline";
 export const modes = ["Editar", "Sugerir", "Leer"] as const;
 export type Mode = (typeof modes)[number];
 
-export type SaveState = "saved" | "failed" | "readonly";
-const saveText = {
-  saved: "Guardado",
-  failed: "Sin guardar",
-  readonly: "Solo lectura",
-};
+const saves = {
+  saved: ["Guardado", Check],
+  saving: ["Guardando…", null],
+  offline: ["Sin conexión", WifiOff],
+  failed: ["No se guardó", CircleAlert],
+  synced: ["Sincronizado", Check],
+  readonly: ["Solo lectura", null],
+} as const;
+export type SaveState = keyof typeof saves;
 
 export function EditorBar({
   back,
@@ -46,7 +50,10 @@ export function EditorBar({
   panel,
   share,
   exportDocument,
+  presence,
 }: {
+  /** Who else is writing, and in which clause. */
+  presence?: ReactNode;
   back: () => void;
   crumb: ReactNode;
   title: string;
@@ -61,6 +68,7 @@ export function EditorBar({
   share?: { disabled: boolean; run: () => void };
   exportDocument?: () => void;
 }) {
+  const [label, Icon] = saves[save];
   return (
     <header className="ed-bar">
       <IconButton label="Volver" icon={ArrowLeft} onClick={back} />
@@ -82,12 +90,8 @@ export function EditorBar({
         aria-label="Estado de guardado"
         data-state={save}
       >
-        {save === "failed" ? (
-          <CircleAlert aria-hidden="true" />
-        ) : (
-          save === "saved" && <Check aria-hidden="true" />
-        )}
-        {saveText[save]}
+        {Icon && <Icon aria-hidden="true" />}
+        {label}
       </span>
       <div className="ed-modes" role="group" aria-label="Modo">
         {modes.map((m) => (
@@ -102,7 +106,7 @@ export function EditorBar({
           </button>
         ))}
       </div>
-      <span className="ed-space" />
+      <span className="ed-space">{presence}</span>
       {format && (
         <IconButton
           label="Formato del documento"
@@ -128,6 +132,46 @@ export function EditorBar({
         </Button>
       )}
     </header>
+  );
+}
+
+const notices = {
+  offline: [
+    WifiOff,
+    "Sin conexión: los cambios se guardan en este equipo. Se enviarán al reconectar.",
+  ],
+  failed: [
+    CircleAlert,
+    "No se pudo guardar. Tu texto sigue en este equipo; no cierres la pestaña.",
+  ],
+  synced: [Check, ""],
+} as const;
+
+/** What the save state asks of the person, over the text only. */
+export function SaveNotice({
+  save,
+  sent,
+  retry,
+}: {
+  save: SaveState;
+  sent?: number;
+  retry: () => void;
+}) {
+  if (save !== "offline" && save !== "failed" && save !== "synced") return null;
+  const [Icon, text] = notices[save];
+  return (
+    <div className="ed-notice" data-state={save} role="status">
+      <Icon aria-hidden="true" />
+      <p>
+        {save === "synced"
+          ? "Conexión restablecida. " +
+            (sent === 1
+              ? "Se envió 1 cambio guardado en este equipo."
+              : `Se enviaron ${sent} cambios guardados en este equipo.`)
+          : text}
+      </p>
+      {save === "failed" && <Button onClick={retry}>Reintentar</Button>}
+    </div>
   );
 }
 
