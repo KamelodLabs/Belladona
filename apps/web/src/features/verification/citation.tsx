@@ -29,6 +29,10 @@ function position(chip: HTMLElement, card: HTMLElement) {
         ? c.top - height - 6
         : c.bottom + 6;
   }
+  // The line from the chip to a card that sits beside the answer.
+  card.style.setProperty("--lead", Math.max(0, left - c.right - 6) + "px");
+  card.style.setProperty("--lead-top", c.top + c.height / 2 - top + "px");
+  card.toggleAttribute("data-beside", left >= column.right);
   card.style.left = left + "px";
   card.style.top = top + "px";
 }
@@ -157,6 +161,7 @@ export function CitationChip({
           aria-label={"Fuente de la cita " + citation.number}
           className="sourcePopover"
           data-authority={authority || undefined}
+          data-pinned={shown === "pinned" || undefined}
         >
           <SourcePopover
             found={source.found}
