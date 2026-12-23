@@ -3,7 +3,7 @@ import { withClauseHeadings } from "./clauses";
 import { dimensions, outputPaper } from "./paper";
 import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
-import { row, type Item } from "./model";
+import { row, snapshot, type Item } from "./model";
 import { pendingFields } from "./legal-fields";
 import { repository } from "./repository";
 import {
@@ -270,7 +270,8 @@ export function readWord(bytes: Uint8Array) {
 }
 function targetName(name: string, matter?: string, parent?: string) {
   const db = currentWorkspace();
-  if (db.prefs.role === "Lector") throw Error("Tu perfil es de solo lectura");
+  if (db.prefs.role === "Lector" || db.prefs.guest)
+    throw Error("Tu perfil es de solo lectura");
   const items = db.items.filter((d) => !d.trash);
   if (matter && !items.some((d) => d.kind === "case" && d.id === matter))
     throw Error("El expediente ya no está disponible");
@@ -349,6 +350,8 @@ export async function importFiles(
   matter?: string,
   parent?: string,
   delivery?: { share: Item; staged: Item[] },
+  /** Takes the errors instead of the toast. */
+  report?: (message: string) => void,
 ) {
   const ids: string[] = [];
   const errors: string[] = [];
@@ -393,12 +396,51 @@ export async function importFiles(
       );
     }
   }
-  if (errors.length)
+  if (errors.length && report) report(errors.join(" · "));
+  else if (errors.length)
     toast(
       errors.slice(0, 4).join(" · ") +
         (errors.length > 4 ? " · " + (errors.length - 4) + " errores más" : ""),
     );
   return ids;
+}
+/** Reads a file as the next version of a document; the old one is kept. */
+export async function addVersion(id: string, f: File) {
+  const db = currentWorkspace();
+  const d = db.items.find((i) => i.id === id);
+  if (db.prefs.role === "Lector" || db.prefs.guest)
+    throw Error("Tu perfil es de solo lectura");
+  if (d?.kind !== "doc" || d.trash)
+    throw Error("El documento ya no está disponible");
+  const data = await extractFile(f);
+  const file = crypto.randomUUID();
+  await repository.files.put(file, f);
+  save(
+    {
+      ...d,
+      ...data,
+      json: undefined,
+      sheets: undefined,
+      excerpt: undefined,
+      facts: undefined,
+      redline: undefined,
+      review: undefined,
+      size: f.size,
+      file,
+      owner: db.prefs.name,
+      origin: "Subida por " + db.prefs.name,
+      versions: [
+        ...(d.versions ?? []),
+        {
+          ...snapshot(d, d.owner ?? db.prefs.name),
+          origin: d.origin,
+          at: d.at,
+        },
+      ],
+    },
+    "Versión incorporada",
+    true,
+  );
 }
 // Only newly allocated, uncommitted upload IDs are eligible for rollback.
 export const discardUploads = (staged: Item[]) =>

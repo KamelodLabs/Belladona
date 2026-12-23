@@ -297,7 +297,10 @@ function mutations(changes: Change[], timestamp: number): Mutation[] {
 export function saveTogether(changes: Change[], silent = false) {
   const timestamp = Date.now();
   const { db } = state!;
-  if (db.prefs.role === "Lector" && !state!.path.startsWith("/p/")) {
+  if (
+    (db.prefs.role === "Lector" || db.prefs.guest) &&
+    !state!.path.startsWith("/p/")
+  ) {
     toast("Tu perfil es de solo lectura");
     return;
   }

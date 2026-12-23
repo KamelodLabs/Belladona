@@ -26,5 +26,30 @@ export function newDeadline() {
   open("edit", { kind: "task" });
 }
 
+/** A new conversation whose sources are these documents. */
+export function askAbout(matter: string | undefined, ids: string[] = []) {
+  const id = crypto.randomUUID();
+  sessionStorage.setItem(
+    "scope:new-" + id,
+    JSON.stringify({ matter: matter ?? "", ids }),
+  );
+  go("/assistant/new/" + id);
+}
+
+/** The scope `askAbout` left; anything else in storage is ignored. */
+export function askedScope(key: string) {
+  try {
+    const data = JSON.parse(sessionStorage.getItem("scope:" + key) ?? "null");
+    if (
+      typeof data?.matter === "string" &&
+      Array.isArray(data.ids) &&
+      data.ids.every((id: unknown) => typeof id === "string")
+    )
+      return { matter: data.matter as string, ids: data.ids as string[] };
+  } catch {
+    // Unreadable storage asks without a scope.
+  }
+}
+
 /** Opens the agent with the typed words waiting in the composer. */
 export const ask = (text: string) => newConversation(text);

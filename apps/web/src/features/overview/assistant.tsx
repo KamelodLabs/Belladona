@@ -62,6 +62,7 @@ import {
   type SourceView,
 } from "../verification";
 import { Attachments, DropOverlay } from "./agent-composer";
+import { askedScope } from "./commands";
 import {
   toast,
   trackGoal,
@@ -205,6 +206,8 @@ export function Assistant() {
   const chat = current?.kind === "chat" ? current : undefined;
   const context = current?.kind === "case" ? current.id : chat?.matter;
   const tool = get(tab);
+  const draftId = id === "new" && tab ? "new-" + tab : undefined;
+  const asked = draftId && !chat ? askedScope(draftId) : undefined;
   const phone = useMedia("(max-width: 768px)");
   // A phone names the section: history sits at the left of it, in the shell.
   return (
@@ -234,8 +237,9 @@ export function Assistant() {
       </Header>
       <Chat
         key={page + id + tab}
-        draftId={id === "new" && tab ? "new-" + tab : undefined}
-        initial={context}
+        draftId={draftId}
+        initial={context ?? (asked?.matter || undefined)}
+        initialIds={asked?.ids.filter((i) => get(i)?.kind === "doc")}
         chat={chat}
         prompt={tool?.text}
       />

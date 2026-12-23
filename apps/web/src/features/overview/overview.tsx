@@ -11,7 +11,9 @@ import { Modal, Btn, Results, Rows, Question, Toast } from "./ui";
 import { Assistant, Brand, Chat } from "./assistant";
 import { AllConversations } from "./conversations";
 import { Records } from "./records";
-import { Library } from "./documents";
+import { LibraryScreen } from "./library";
+import { ReaderScreen } from "./reader-page";
+import { Uploads } from "./uploads";
 import { Tools } from "./tools";
 import { Portal } from "./sharing";
 import { Dialog } from "./forms";
@@ -26,7 +28,7 @@ const Studio = dynamic(() => import("./studio"), {
 const Reviews = dynamic(() => import("./review").then((m) => m.Reviews));
 const Compare = dynamic(() => import("./review").then((m) => m.Compare));
 function Route() {
-  const { page, id, current, tab, sub, path, get } = useApp();
+  const { page, id, current, tab, sub, path, get, p, query } = useApp();
   const nested = get(tab);
   const folder = get(sub);
   const invalidNested =
@@ -82,6 +84,12 @@ function Route() {
   };
   // One page for an unknown address, a deleted record and one this person may
   // not open: the text never says which.
+  // A guest reads the documents of one matter and nothing else.
+  if (
+    p.guest &&
+    (!["library", "read"].includes(page) || query.get("view") === "trash")
+  )
+    return <NotFound />;
   if (
     invalidNested ||
     path.split("/").length > 6 ||
@@ -103,7 +111,9 @@ function Route() {
     case "clients":
       return <Records />;
     case "library":
-      return <Library />;
+      return <LibraryScreen />;
+    case "read":
+      return <ReaderScreen />;
     case "calendar":
       return <Calendar />;
     case "reviews":
@@ -292,6 +302,7 @@ function Workspace() {
     <Shell writing={writing}>
       <Route key={path} />
       <Scheduler />
+      <Uploads />
       <ContextPanel />
     </Shell>
   );
