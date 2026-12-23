@@ -33,3 +33,9 @@ export function outlineEntries(
   }
   return out;
 }
+
+/** The clause a position of the text falls in. */
+export const clauseAt = (
+  blocks: Parameters<typeof outlineEntries>[0],
+  at: number,
+) => outlineEntries(blocks).findLast((e) => e.at <= at);

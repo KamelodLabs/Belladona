@@ -4,7 +4,10 @@ import { useState, useLayoutEffect, useEffect, useRef } from "react";
 import type { Editor } from "@tiptap/react";
 import { Decoration } from "@tiptap/pm/view";
 import { closeHistory } from "@tiptap/pm/history";
-import { MessageSquarePlus, Check, Reply as ReplyIcon } from "lucide-react";
+import { Check } from "lucide-react";
+import { Avatar, Button } from "../../shared/ui";
+import { clauseAt } from "../editor/outline";
+import { structure } from "./document-map";
 import { type Item, type Note, type Reply, snapshot } from "./model";
 import { anchors, attached, mapNote, replaceable } from "./comment-anchors";
 import { canWriteDocument, toast, update, useApp } from "./store";
@@ -12,19 +15,28 @@ import { Btn } from "./ui";
 
 const empty: Note[] = [];
 type Draft = Note & { reply?: number };
+/** When a message was written, as short as the day allows. */
+function ago(at: Date) {
+  const day = (d: Date) => new Date(d).setHours(0, 0, 0, 0);
+  const days = Math.round((day(new Date()) - day(at)) / 864e5);
+  if (days === 1) return "ayer";
+  return at.toLocaleString(
+    "es-MX",
+    days === 0
+      ? { hour: "numeric", minute: "2-digit", hourCycle: "h23" }
+      : { day: "numeric", month: "short" },
+  );
+}
 function Message({ entry }: { entry: Reply }) {
+  const author = entry.author || "Autor no registrado";
   return (
     <div className="threadEntry">
-      <div className="between">
-        <b>{entry.author || "Autor no registrado"}</b>
+      <div className="threadWho">
+        <Avatar name={author} decorative />
+        <b>{author}</b>
         {entry.at && (
           <time dateTime={stamp(entry.at).toISOString()}>
-            {stamp(entry.at).toLocaleString("es-MX", {
-              month: "short",
-              day: "numeric",
-              hour: "2-digit",
-              minute: "2-digit",
-            })}
+            {ago(stamp(entry.at))}
           </time>
         )}
       </div>
@@ -98,7 +110,7 @@ export function useComments(
     else current.current?.scrollIntoView({ block: "nearest" });
   }, [visible, active, hasDraft, writable]);
 
-  function begin(change = false, reply?: number) {
+  function begin(change = false) {
     if (!ed || !writable) return;
     open();
     if (draft) {
@@ -107,13 +119,13 @@ export function useComments(
     }
     const { from, to } = ed.state.selection;
     const quote = ed.state.doc.textBetween(from, to, "\n");
-    const next = { from, to, quote, change, reply, body: change ? quote : "" };
+    const next = { from, to, quote, change, body: change ? quote : "" };
     if (change && (!canPropose || !replaceable(ed.state.doc, next)))
       return toast(
         "Selecciona texto con un solo formato y sin campos para proponer un cambio.",
       );
     filter(false);
-    select(reply);
+    select(undefined);
     edit(next);
   }
   function activate(index: number) {
@@ -214,7 +226,21 @@ export function useComments(
     edit(undefined);
     if (!window.matchMedia("(max-width:900px)").matches) ed?.commands.focus();
   }
-  const composer = draft && writable && (
+  function keys(e: React.KeyboardEvent) {
+    if (e.nativeEvent.isComposing) return;
+    if (e.key === "Escape" && draft) {
+      e.stopPropagation();
+      cancel();
+    }
+    // A reply is one line; a new comment keeps Enter for itself.
+    const send =
+      draft?.reply !== undefined ? !e.shiftKey : e.ctrlKey || e.metaKey;
+    if (e.key === "Enter" && send) {
+      e.preventDefault();
+      post();
+    }
+  }
+  const composer = draft && draft.reply === undefined && writable && (
     <form
       className="threadDraft"
       onSubmit={(e) => {
@@ -222,9 +248,7 @@ export function useComments(
         post();
       }}
     >
-      {draft.reply === undefined && draft.quote && (
-        <div className="threadQuote">{draft.quote}</div>
-      )}
+      {draft.quote && <div className="threadQuote">{draft.quote}</div>}
       {detached && (
         <small role="alert">
           Texto modificado. Copia tu borrador y vuelve a seleccionar el
@@ -234,30 +258,13 @@ export function useComments(
       <textarea
         ref={editor}
         rows={3}
-        aria-label={
-          draft.reply !== undefined
-            ? "Tu respuesta"
-            : draft.change
-              ? "Texto propuesto"
-              : "Nuevo comentario"
-        }
+        aria-label={draft.change ? "Texto propuesto" : "Nuevo comentario"}
         value={draft.body}
         placeholder={
-          draft.reply !== undefined
-            ? "Escribe una respuesta…"
-            : draft.change
-              ? "Escribe el reemplazo…"
-              : "Escribe un comentario…"
+          draft.change ? "Escribe el reemplazo…" : "Escribe un comentario…"
         }
         onChange={(e) => edit({ ...draft, body: e.target.value })}
-        onKeyDown={(e) => {
-          if (e.nativeEvent.isComposing) return;
-          if (e.key === "Escape") cancel();
-          if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) {
-            e.preventDefault();
-            post();
-          }
-        }}
+        onKeyDown={keys}
       />
       <div className="flex end">
         <Btn onClick={cancel}>Cancelar</Btn>
@@ -275,32 +282,24 @@ export function useComments(
   const threads = notes
     .map((note, i) => ({ note, i }))
     .filter(({ note }) => !!note.done === resolved);
+  // Nothing chosen yet: the first thread is the open one.
+  const shown = draft ? draft.reply : (active ?? threads[0]?.i);
+  const clauses =
+    ed && visible
+      ? structure(ed.state.doc, d.name).filter((b, i) => i > 0 || b.level !== 1)
+      : [];
+  const place = (n: Note) => {
+    const clause = n.detached ? undefined : clauseAt(clauses, n.from + 1);
+    const where = clause?.number ? "Cl. " + clause.number : clause?.label;
+    const about = n.quote
+      ? "«" + n.quote + "»"
+      : clause?.number && clause.label;
+    return [where, about].filter(Boolean).join(" · ") || "Documento";
+  };
+  const done = notes.filter((n) => n.done).length;
   const rail = (
     <div className="threadRail">
-      <div className="between">
-        <div className="flex">
-          {[false, true].map((done) => (
-            <Btn
-              key={String(done)}
-              disabled={!!draft}
-              aria-pressed={done === resolved}
-              onClick={() => {
-                filter(done);
-                select(undefined);
-              }}
-            >
-              {done ? "Resueltos" : "Activos"} ·{" "}
-              {notes.filter((n) => !!n.done === done).length}
-            </Btn>
-          ))}
-        </div>
-        {writable && !draft && (
-          <Btn label="Añadir comentario" onClick={() => begin()}>
-            <MessageSquarePlus />
-          </Btn>
-        )}
-      </div>
-      {draft?.reply === undefined && composer}
+      {composer}
       {!threads.length && !draft && (
         <p className="threadEmpty">
           {resolved
@@ -310,74 +309,130 @@ export function useComments(
               : "No hay comentarios activos."}
         </p>
       )}
-      {threads.map(({ note: n, i }) => (
-        <article
-          key={i}
-          ref={active === i ? current : null}
-          className="thread"
-          data-active={active === i}
-        >
-          {n.quote &&
-            (ed && attached(ed.state.doc, n) ? (
-              <Btn
-                className="threadQuote"
-                label={"Ir al texto: " + n.quote}
-                onClick={() => {
-                  select(i);
-                  if (window.matchMedia("(max-width:900px)").matches) close();
-                  ed.chain()
-                    .focus()
-                    .setTextSelection({ from: n.from, to: n.to })
-                    .scrollIntoView()
-                    .run();
-                }}
-              >
-                {n.quote}
-              </Btn>
-            ) : (
-              <div className="threadQuote">
-                <b>Texto modificado</b> · {n.quote}
-              </div>
-            ))}
-          {n.change && <strong>Cambio propuesto</strong>}
-          {n.done && <small>{n.done}</small>}
-          <Message entry={n} />
-          {n.replies?.map((r, j) => (
-            <Message key={j} entry={typeof r === "string" ? { body: r } : r} />
-          ))}
-          {draft?.reply === i && composer}
-          {writable &&
-            !draft &&
-            (n.done ? (
-              !n.change && <Btn onClick={() => resolve(i)}>Reabrir</Btn>
-            ) : (
-              <div className="threadActions">
-                <Btn onClick={() => begin(false, i)}>
-                  <ReplyIcon />
-                  Responder
-                </Btn>
-                {n.change ? (
-                  <>
-                    <Btn
+      {threads.map(({ note: n, i }) => {
+        const here = !!ed && attached(ed.state.doc, n);
+        const open = shown === i;
+        const reply = draft?.reply === i ? draft.body : "";
+        return (
+          <article
+            key={i}
+            ref={open ? current : null}
+            className="thread"
+            data-active={open}
+            onClick={() => !draft && select(i)}
+          >
+            <button
+              type="button"
+              className="threadPlace"
+              title={here ? "Ir al texto: " + n.quote : undefined}
+              aria-label={here ? "Ir al texto: " + n.quote : undefined}
+              onClick={() => {
+                if (!draft) select(i);
+                if (!here) return;
+                if (window.matchMedia("(max-width:900px)").matches) close();
+                ed.chain()
+                  .focus()
+                  .setTextSelection({ from: n.from, to: n.to })
+                  .scrollIntoView()
+                  .run();
+              }}
+            >
+              {place(n)}
+            </button>
+            {n.quote && !here && <small>Texto modificado</small>}
+            {n.done && <small>{n.done}</small>}
+            <Message entry={n.change ? { ...n, body: "" } : n} />
+            {n.change && (
+              <div className="threadChange">
+                <b>Cambio propuesto</b>
+                <p>
+                  <span>Ahora</span>
+                  {n.body}
+                </p>
+                {writable && !draft && !n.done && (
+                  <div className="threadButtons">
+                    <Button onClick={() => resolve(i, "Rechazado")}>
+                      Rechazar
+                    </Button>
+                    <Button
+                      variant="primary"
                       disabled={
                         !canPropose || !ed || !replaceable(ed.state.doc, n)
                       }
                       onClick={() => resolve(i, "Aceptado")}
                     >
                       Aceptar
-                    </Btn>
-                    <Btn onClick={() => resolve(i, "Rechazado")}>Rechazar</Btn>
-                  </>
-                ) : (
-                  <Btn onClick={() => resolve(i, "Resuelto")}>
-                    <Check />
-                    Resolver
-                  </Btn>
+                    </Button>
+                  </div>
                 )}
               </div>
+            )}
+            {n.replies?.map((r, j) => (
+              <Message
+                key={j}
+                entry={typeof r === "string" ? { body: r } : r}
+              />
             ))}
-        </article>
-      ))}
+            {writable &&
+              open &&
+              (n.done ? (
+                !n.change && (
+                  <div className="threadButtons">
+                    <Button onClick={() => resolve(i)}>Reabrir</Button>
+                  </div>
+                )
+              ) : (
+                <div className="threadFoot">
+                  <textarea
+                    rows={1}
+                    aria-label="Tu respuesta"
+                    placeholder="Responder o mencionar"
+                    value={reply}
+                    disabled={!!draft && draft.reply !== i}
+                    onChange={(e) => {
+                      const { from, to, quote } = n;
+                      const body = e.target.value;
+                      edit(
+                        body ? { from, to, quote, body, reply: i } : undefined,
+                      );
+                    }}
+                    onKeyDown={keys}
+                  />
+                  {reply ? (
+                    <Button disabled={blocked} onClick={post}>
+                      Publicar
+                    </Button>
+                  ) : (
+                    !n.change && (
+                      <Button
+                        icon={Check}
+                        disabled={!!draft}
+                        onClick={() => resolve(i, "Resuelto")}
+                      >
+                        Resolver
+                      </Button>
+                    )
+                  )}
+                </div>
+              ))}
+          </article>
+        );
+      })}
+      {(done > 0 || resolved) && (
+        <button
+          type="button"
+          className="threadResolved"
+          disabled={!!draft}
+          onClick={() => {
+            filter(!resolved);
+            select(undefined);
+          }}
+        >
+          {resolved
+            ? "Activos · " + (notes.length - done)
+            : "Resueltos · " + done}
+        </button>
+      )}
     </div>
   );
   return { begin, activate, rail, hasDraft };

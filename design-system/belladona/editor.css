@@ -1309,86 +1309,6 @@ dialog:has(.confirmationDetails) button {
   flex: 1;
   overscroll-behavior: contain;
 }
-.threadRail,
-.thread,
-.threadDraft {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-}
-.threadRail {
-  font-size: var(--text-sm);
-}
-.threadRail button {
-  padding-inline: 7px;
-  min-height: 36px;
-}
-.threadRail .flex {
-  gap: var(--space-1);
-}
-.thread {
-  padding: 14px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  overflow-wrap: anywhere;
-  background: var(--paper);
-}
-.thread[data-active="true"] {
-  border-color: color-mix(in srgb, var(--wine) 50%, var(--rule));
-}
-.threadEntry + .threadEntry {
-  padding-top: 10px;
-  border-top: 1px solid var(--rule);
-}
-.threadEntry time {
-  font-size: var(--text-2xs);
-  color: var(--muted);
-  text-align: end;
-}
-.threadEntry p,
-.threadEmpty {
-  white-space: pre-wrap;
-  line-height: 1.55;
-  margin: 5px 0;
-  font-size: var(--text-base);
-}
-.threadEmpty {
-  color: var(--muted);
-  padding: var(--space-2);
-}
-.threadQuote {
-  justify-content: flex-start;
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
-  text-align: left;
-  font-family: Georgia, serif;
-  font-size: var(--text-base);
-  line-height: 1.5;
-  background: var(--soft);
-  padding: var(--space-2);
-  border-left: 2px solid var(--wine);
-  overflow-wrap: anywhere;
-}
-.threadDraft {
-  padding: 10px;
-  background: var(--soft);
-  border-radius: var(--radius-md);
-}
-.threadDraft textarea {
-  width: 100%;
-  resize: vertical;
-  min-height: 84px;
-  font: inherit;
-  line-height: 1.6;
-}
-.threadActions {
-  display: flex;
-  gap: var(--space-1);
-  flex-wrap: wrap;
-}
 .hasDraft {
   position: relative;
 }
@@ -1418,12 +1338,6 @@ dialog:has(.confirmationDetails) button {
 @media (max-width: 900px) {
   .inspector[data-comments="true"] {
     width: min(100%, 400px);
-  }
-  .threadRail button {
-    min-height: var(--target-min);
-  }
-  .threadDraft textarea {
-    font-size: var(--text-lg);
   }
 }
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { outlineEntries } from "./outline";
+import { clauseAt, outlineEntries } from "./outline";
 
 const block = (text: string, at: number, level = 1) => ({ text, at, level });
 
@@ -26,5 +26,17 @@ describe("the clause outline", () => {
     expect(outlineEntries([block("Antecedentes", 3, 2)])).toEqual([
       { number: "", label: "Antecedentes", at: 3 },
     ]);
+  });
+});
+
+describe("the clause of a position", () => {
+  const blocks = [block("CUARTA. Garantías.", 10), block("Texto", 40, 0)];
+  it("is the last one that starts before it", () => {
+    expect(clauseAt(blocks, 45)).toEqual({
+      number: "4",
+      label: "Garantías",
+      at: 10,
+    });
+    expect(clauseAt(blocks, 3)).toBeUndefined();
   });
 });

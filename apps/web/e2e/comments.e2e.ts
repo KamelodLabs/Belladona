@@ -38,7 +38,6 @@ test("ancla el segundo fragmento, conserva formato, responde y reabre tras edita
   await expect(ed.locator("[data-thread]")).toHaveCount(1);
   await click(page, "Cerrar panel");
   await mark.click();
-  await click(page, "Responder");
   const reply = page.getByLabel("Tu respuesta");
   await reply.fill("Confirmado por el cliente.");
   await reply.press("Control+Enter");
