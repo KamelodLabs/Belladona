@@ -89,6 +89,14 @@ const is = {
         listOf(c.theirs, is.object)
       );
     }),
+  parallel: (v: unknown) =>
+    conforms(v, {
+      json: "object",
+      labels: "strings",
+      prevails: "string",
+      clause: "number",
+      review: "number?",
+    }),
   stamp: (v: unknown) => conforms(v, { by: "string", at: "number" }),
   stage: (v: unknown) =>
     ["draft", "review", "final", "shared"].includes(v as never),
@@ -177,6 +185,7 @@ const entities = {
     versions: "array?",
     baseline: "number?",
     savedBy: "string?",
+    parallel: "parallel?",
     conflicts: "conflicts?",
     notes: "array?",
     file: "string?",

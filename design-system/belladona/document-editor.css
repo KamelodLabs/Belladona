@@ -1397,3 +1397,148 @@
   background: var(--c-review-bg);
   white-space: pre-line;
 }
+
+/* Two languages side by side (T0lF58) */
+:root .ed-parallel {
+  flex: 1;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 16px 34px 0;
+}
+
+:root .ed-prevails {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 12px;
+  min-block-size: 34px;
+  padding: 0 12px;
+  border-radius: 8px;
+  background: var(--c-info-bg);
+  font-size: 13px;
+}
+
+:root .ed-prevails svg,
+:root .ed-synced svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-info);
+}
+
+:root .ed-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  min-block-size: calc(100% - 46px);
+  border: 1px solid var(--c-hairline);
+  background: var(--c-paper);
+}
+
+:root .ed-column {
+  padding: 28px 32px;
+  color: var(--c-paper-ink);
+}
+
+:root .ed-column + .ed-column {
+  border-inline-start: 1px solid var(--c-hairline);
+}
+
+:root .ed .ed-column > h2 {
+  margin: 0 0 16px;
+  color: var(--c-paper-ink-2);
+  font: 600 11px/14px var(--font-ui);
+}
+
+:root .ed-column > h2 span {
+  text-transform: uppercase;
+}
+
+:root .ed-column .tiptap {
+  max-inline-size: 380px;
+  font: 400 14px/22px var(--font-doc);
+}
+
+:root .ed .ed-column .tiptap :is(h1, h2) {
+  margin: 0 0 14px;
+  font: 700 14px/22px var(--font-doc);
+  text-align: start;
+}
+
+:root .ed .ed-column .tiptap h1 {
+  font-size: 16px;
+}
+
+:root .ed .ed-column .tiptap p {
+  margin: 0 0 14px;
+  text-align: start;
+}
+
+:root .ed-body .ed-panel[data-view="Idiomas"] {
+  inline-size: 360px;
+}
+
+:root .ed-pairs {
+  overflow-y: auto;
+  padding: 16px;
+}
+
+:root .ed .ed-pairs > h2 {
+  margin: 0 0 12px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+:root .ed-pairs ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .ed-pairs li {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 11px;
+  border: 2px solid var(--c-accent);
+  border-radius: 12px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root .ed-pairs li b {
+  font-size: 13px;
+}
+
+:root .ed-pairs small,
+:root .ed-pairs .ed-was,
+:root .ed-pairs strong {
+  color: var(--c-ink-2);
+  font-size: 12px;
+}
+
+:root .ed-pairs li p {
+  margin: 2px 0 0;
+}
+
+:root .ed-pairs .end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+:root .ed-synced {
+  display: flex;
+  gap: 8px;
+  color: var(--c-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root .ed-synced svg {
+  color: var(--c-verified);
+}
+
+:root .ed-synced[data-agree="false"] svg {
+  color: var(--c-review);
+}

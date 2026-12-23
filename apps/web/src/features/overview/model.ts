@@ -4,6 +4,7 @@ import type {
   EntityOf,
   Kind,
   Preferences,
+  RichText,
   Version,
 } from "../../contracts";
 export type {
@@ -105,7 +106,7 @@ export const lines = (text = "") =>
     .map((x) => x.trim())
     .filter(Boolean);
 export const snapshot = (
-  d: Pick<EntityOf<"doc">, "name" | "text" | "json" | "paper">,
+  d: Pick<EntityOf<"doc">, "name" | "text" | "json" | "paper" | "parallel">,
   author: string,
   label?: string,
 ): Version => ({
@@ -114,6 +115,7 @@ export const snapshot = (
   name: d.name,
   text: d.text || "",
   json: d.json,
+  ...(d.parallel && { parallel: d.parallel.json }),
   paper: d.paper,
   at: Date.now(),
 });
@@ -154,6 +156,8 @@ export function withoutStale(d: Item, fields: Partial<Item>): Partial<Item> {
     ? ({ ...derived, ...fields } as Partial<Item>)
     : fields;
 }
+const textOf = (n: RichText): string =>
+  n.text ?? (n.content ?? []).map(textOf).join(n.type === "doc" ? "\n" : "");
 export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
   return items
     .filter(
@@ -162,11 +166,21 @@ export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
         d.tag !== "Seguimiento" &&
         !(d.json && tracks(d.json)) &&
         !d.conflicts?.length &&
+        !(d.parallel && tracks(d.parallel.json)) &&
         !d.trash &&
         d.matter === share.matter &&
         share.ids?.includes(d.id),
     )
-    .map((d) => row("doc", d.name, { id: d.id, text: d.text, at: d.at }));
+    .map((d) =>
+      row("doc", d.name, {
+        id: d.id,
+        // Both languages go out; `parallel` is a text of its own.
+        text: d.parallel
+          ? [d.text, textOf(d.parallel.json)].join("\n")
+          : d.text,
+        at: d.at,
+      }),
+    );
 }
 export function seed(): DB {
   const items: Item[] = [];

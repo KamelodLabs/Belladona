@@ -24,6 +24,17 @@ export type EditConflict = {
   theirsAt: number;
   theirsBy: string;
 };
+export type Parallel = {
+  json: RichText;
+  /** Names of the two languages, the prevailing one (`json`) first. */
+  labels: string[];
+  /** The prevailing language, named in the reader's own words. */
+  prevails: string;
+  /** The clause that says so. */
+  clause: number;
+  /** The column left behind by an edit of the other one only: 0 or 1. */
+  review?: number;
+};
 /** Physical page setup in millimetres. */
 export type Paper = {
   size: "Carta" | "A4" | "Oficio";
@@ -42,6 +53,8 @@ export type Version = {
   origin?: string;
   /** One line about what changed in it. */
   summary?: string;
+  /** The second language of a bilingual document. */
+  parallel?: RichText;
   paper?: Paper;
   author?: string;
   label?: string;
@@ -236,6 +249,8 @@ export type Document = Base<"doc"> & {
   versions?: Version[];
   /** Position in `versions` of the text tracking started from, while it runs. */
   baseline?: number;
+  /** The same document in a second language, beside `json`. */
+  parallel?: Parallel;
   /** Who wrote the stored text last. */
   savedBy?: string;
   conflicts?: EditConflict[];

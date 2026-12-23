@@ -139,6 +139,21 @@ export function reconcile(
           });
         }
       }
+      // The second column has no dialog: stored text stays, mine is a version.
+      if (
+        !same(was!.parallel, me!.parallel) &&
+        !same(was!.parallel, stored.parallel)
+      ) {
+        next.parallel = stored.parallel;
+        versions.push({
+          label: "Tu texto antes del conflicto",
+          name: me!.name,
+          text: me!.text ?? "",
+          json: me!.json,
+          parallel: me!.parallel?.json,
+          at: me!.at,
+        });
+      }
       if (versions.length) next.versions = versions;
     }
     return [
