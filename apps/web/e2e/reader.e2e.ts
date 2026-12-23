@@ -250,7 +250,10 @@ test("la vista PDF conserva el archivo local original", async ({ page }) => {
     /^blob:/,
   );
   const download = page.waitForEvent("download");
-  await click(page, "Descargar original");
+  // By keyboard: the upload toast passes over the button for a few seconds.
+  await page
+    .getByRole("button", { name: "Descargar original", exact: true })
+    .press("Enter");
   expect(
     await (
       await import("node:fs/promises")
