@@ -68,7 +68,10 @@ export function ExportDialog({
     requestAnimationFrame(() => print());
   }
   return (
-    <Modal title={`Exportar ${doc.name} · v${version}`} exit={close}>
+    <Modal
+      title={`Exportar ${doc.title || doc.name.replace(/\.docx$/i, "")} · v${version}`}
+      exit={close}
+    >
       <div className="ed-export">
         {(changes > 0 || fields > 0) && (
           <div className="ed-warning">
@@ -105,7 +108,11 @@ export function ExportDialog({
                 checked={key === format}
                 onChange={() => choose(key)}
               />
-              <p id={"export-" + key}>{detail}</p>
+              <p id={"export-" + key}>
+                {key === "docx" && changes > 1
+                  ? detail.replace("Los cambios", `Los ${changes} cambios`)
+                  : detail}
+              </p>
             </div>
           ))}
         </fieldset>

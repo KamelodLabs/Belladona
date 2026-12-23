@@ -330,7 +330,7 @@
 /* Frames draw these at their own height; fingers keep the larger target. */
 @media (pointer: fine) {
   :root .ed :is(.ed-version, .ed-modes button, .ed-format button),
-  :root .ed :is(.ed-outline .mapList button, .ed-tabs button) {
+  :root .ed .ed-tabs button {
     min-block-size: 0;
   }
 }
