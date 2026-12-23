@@ -1,6 +1,6 @@
 // Runtime guards for payloads that cross a trust boundary. The field tables are
 // checked against the types at compile time, so the two cannot drift apart.
-import { stepKinds, type AgentEvent } from "./agent";
+import { actionTypes, stepKinds, type AgentEvent } from "./agent";
 import { errorCodes, type ApiError, type Page } from "./api";
 import type { Entity, EntityOf, Kind } from "./entities";
 import type { Citation } from "./verification";
@@ -362,26 +362,95 @@ const isSource = (v: unknown) =>
         jurisdiction: "object",
       });
 
-/** Only the fields the card draws and acts on are trusted. */
-function isConfirmation(v: unknown): boolean {
-  if (!is.object(v)) return false;
-  const c = v as Record<string, unknown>;
-  const text = ["id", "action", "title", "verb"].every((k) => is.string(c[k]));
-  const out = c.outbound as Record<string, unknown> | undefined;
+const has = (v: unknown, key: string, values: string[]) =>
+  oneOf(values, (v as Record<string, unknown>)[key]);
+const every = (v: unknown, check: (x: unknown) => boolean) =>
+  Array.isArray(v) && v.every(check);
+const isPair = (v: unknown) => is.strings(v) && (v as string[]).length === 2;
+const isItem = (v: unknown) =>
+  conforms(v, {
+    id: "string",
+    name: "string",
+    date: "string",
+    owner: "string",
+    source: "string",
+  }) && isDay((v as { date: string }).date);
+function isOutbound(v: unknown): boolean {
+  if (
+    !conforms(v, {
+      recipients: "array",
+      leaves: "string",
+      stays: "string",
+      warnings: "array",
+    })
+  )
+    return false;
+  const o = v as Record<string, unknown>;
   return (
-    text &&
-    is.strings(c.will) &&
-    is.strings(c.wont) &&
-    ["confirm", "request", "denied"].includes(c.authority as string) &&
-    ["pending", "working", "done", "cancelled", "failed"].includes(
-      c.state as string,
+    every(o.recipients, (r) =>
+      conforms(r, { name: "string", address: "string" }),
     ) &&
-    (c.items === undefined || is.array(c.items)) &&
-    (out === undefined ||
-      (is.array(out.recipients) &&
-        is.string(out.leaves) &&
-        is.string(out.stays) &&
-        is.array(out.warnings)))
+    every(o.warnings, (w) =>
+      conforms(w, { text: "string", blocking: "boolean" }),
+    )
+  );
+}
+function isApproval(v: unknown): boolean {
+  const effects = (v as { effects?: unknown })?.effects;
+  return (
+    conforms(v, {
+      approver: "string",
+      title: "string",
+      reason: "string",
+      state: "string",
+      sent: "string?",
+      effects: "array?",
+    }) &&
+    has(v, "state", ["needed", "pending", "withdrawn"]) &&
+    (effects === undefined || every(effects, isPair))
+  );
+}
+
+/**
+ * A card a person can confirm, so every nested value is checked: a warning that
+ * is not shaped like one must not turn into a warning that does not block.
+ */
+function isConfirmation(v: unknown): boolean {
+  if (
+    !conforms(v, {
+      id: "string",
+      action: "string",
+      title: "string",
+      verb: "string",
+      will: "strings",
+      wont: "strings",
+      items: "array?",
+      option: "string?",
+      outbound: "object?",
+      authority: "string",
+      approval: "object?",
+      state: "string",
+      result: "object?",
+    })
+  )
+    return false;
+  const c = v as Record<string, unknown>;
+  const leaves = oneOf(["send", "share", "export"], c.action);
+  const recipients = (c.outbound as { recipients?: unknown[] })?.recipients;
+  return (
+    has(v, "action", [...actionTypes]) &&
+    has(v, "authority", ["confirm", "request", "denied"]) &&
+    has(v, "state", ["pending", "working", "done", "cancelled", "failed"]) &&
+    (c.items === undefined || every(c.items, isItem)) &&
+    (c.outbound === undefined || isOutbound(c.outbound)) &&
+    (!leaves || !!recipients?.length) &&
+    (c.approval === undefined || isApproval(c.approval)) &&
+    (c.result === undefined ||
+      conforms(c.result, {
+        summary: "string",
+        note: "string",
+        undo: "string?",
+      }))
   );
 }
 

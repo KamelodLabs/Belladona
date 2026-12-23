@@ -3,17 +3,19 @@
 import type { ApiError } from "./api";
 import type { Citation } from "./verification";
 
-export type ActionType =
-  | "send"
-  | "share"
-  | "export"
-  | "create_deadlines"
-  | "apply_changes"
-  | "publish_playbook"
-  | "buy_reset"
-  | "transfer_ownership"
-  | "trash_document"
-  | "archive_matter";
+export const actionTypes = [
+  "send",
+  "share",
+  "export",
+  "create_deadlines",
+  "apply_changes",
+  "publish_playbook",
+  "buy_reset",
+  "transfer_ownership",
+  "trash_document",
+  "archive_matter",
+] as const;
+export type ActionType = (typeof actionTypes)[number];
 /** `Confirma`, `Pide aprobación`, `No puede`. */
 export type Authority = "confirm" | "request" | "denied";
 export type OutboundCheck = {

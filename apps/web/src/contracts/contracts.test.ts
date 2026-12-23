@@ -157,3 +157,59 @@ test("un idioma o una fecha mal formados no pasan la validación", () => {
     expect(published(bad)).toBe(false);
   }
 });
+
+test("a confirmation is trusted only when every nested field is", () => {
+  const event = turn.find((e) => e.type === "confirmation")!;
+  const good = {
+    id: "c",
+    action: "send",
+    title: "Enviar",
+    verb: "Confirmar",
+    will: [],
+    wont: [],
+    authority: "confirm",
+    state: "pending",
+    outbound: {
+      recipients: [{ name: "Ana", address: "ana@example.com" }],
+      leaves: "Un PDF",
+      stays: "Las notas",
+      warnings: [{ text: "Aviso", blocking: true }],
+    },
+  };
+  const item = {
+    id: "i",
+    name: "Plazo",
+    date: "2027-03-15",
+    owner: "Ana",
+    source: "Cláusula",
+  };
+  const ok = (confirmation: unknown) =>
+    isAgentEvent({ ...event, confirmation });
+  const out = (patch: object) => ({
+    ...good,
+    outbound: { ...good.outbound, ...patch },
+  });
+  expect(ok(good)).toBe(true);
+  expect(ok({ ...good, items: [item] })).toBe(true);
+  for (const bad of [
+    { ...good, action: "wire_money" },
+    { ...good, extra: 1 },
+    { ...good, option: 1 },
+    { ...good, outbound: undefined },
+    { ...good, action: "share", outbound: undefined },
+    { ...good, action: "export", outbound: undefined },
+    out({ recipients: [] }),
+    out({ recipients: ["ana@example.com"] }),
+    out({ recipients: [{ name: "Ana" }] }),
+    out({ warnings: ["Aviso"] }),
+    out({ warnings: [{ text: "Aviso", blocking: "false" }] }),
+    out({ cc: [] }),
+    { ...good, items: [null] },
+    { ...good, items: [{ ...item, date: undefined }] },
+    { ...good, items: [{ ...item, date: "2027-02-31" }] },
+    { ...good, items: [{ ...item, confirmed: true }] },
+    { ...good, approval: {} },
+    { ...good, result: { summary: 1, note: "" } },
+  ])
+    expect(ok(bad), JSON.stringify(bad)).toBe(false);
+});
