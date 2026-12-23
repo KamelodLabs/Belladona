@@ -10,11 +10,13 @@ test.beforeEach(async ({ page }) => {
 test("expediente, plazo y consulta con cita", async ({ page: p }) => {
   await p.goto("/cases");
   await click(p, "Nuevo expediente");
-  await p.getByLabel("Asunto", { exact: true }).fill("Recurso Norte");
-  await p.locator('select[name="client"]').selectOption("cli0");
-  await click(p, "Crear");
+  await p.getByLabel("Nombre del expediente").fill("Recurso Norte");
+  await p.getByLabel("Cliente", { exact: true }).selectOption("cli0");
+  await p.getByLabel("Contraparte").fill("Parte Contraria");
+  await click(p, "Crear expediente");
   await expect(p.locator("h1")).toHaveText("Recurso Norte");
-  await click(p, "Añadir tarea");
+  await p.locator("main a[href$='/agenda']").click();
+  await click(p, "Nuevo plazo o tarea");
   await p.locator("input[name=name]").fill("Revisar autos");
   await click(p, "Crear");
   await expect(p.getByRole("button", { name: /Revisar autos/ })).toBeVisible();
@@ -32,7 +34,7 @@ test("expediente, plazo y consulta con cita", async ({ page: p }) => {
 test("enlace limitado, entrega, aceptación y revocación", async ({
   page: p,
 }) => {
-  await p.goto("/cases/exp0/shared");
+  await p.goto("/cases/exp0/summary?share=new");
   await click(p, "Crear enlace");
   await p.locator(".checklist button").first().click();
   await p.locator('[name="upload"]').check();
@@ -124,7 +126,7 @@ test("navegación móvil, tema y filtros", async ({ page: p }) => {
   await p.locator("[name=theme]").selectOption("dark");
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
   await p.locator('.ui-tabbar a[href="/cases"]').click();
-  await p.getByPlaceholder("Buscar expediente").fill("Amparo");
+  await p.locator(".mx-search input").fill("Amparo");
   await expect(p.locator("tbody tr")).toHaveCount(1);
   await p.goBack();
   await expect(p.locator("h1")).toHaveText("Configuración");
@@ -187,7 +189,7 @@ test("PDF local con capa de texto", async ({ page: p }) => {
 test("configurar cuestionario, completar y convertir en borrador", async ({
   page: p,
 }) => {
-  await p.goto("/cases/exp0/shared");
+  await p.goto("/cases/exp0/summary?share=new");
   await click(p, "Crear enlace");
   await p.locator("select[name=form]").selectOption({ index: 1 });
   await p.locator("dialog .primary").click();
@@ -221,7 +223,7 @@ test("consulta contextual, retorno al foco y navegación consolidada", async ({
 }) => {
   await p.goto("/cases/exp0");
   await expect(p.locator("aside nav a[href='/firm/templates']")).toHaveCount(0);
-  await click(p, "Consultar al asistente");
+  await click(p, "Preguntar al agente");
   await p
     .locator("dialog textarea")
     .first()
@@ -231,7 +233,7 @@ test("consulta contextual, retorno al foco y navegación consolidada", async ({
   await p.keyboard.press("Escape");
   await expect(p).toHaveURL(/cases\/exp0$/);
   await expect(
-    p.getByRole("button", { name: "Consultar al asistente" }),
+    p.getByRole("button", { name: "Preguntar al agente" }),
   ).toBeFocused();
   await p.locator("aside nav a[href='/firm']").click();
   await expect(p.locator("main a[href='/firm/templates']")).toBeVisible();
@@ -308,11 +310,9 @@ test("compara desde Biblioteca y conserva la selección", async ({
   await expect(p.locator(".files input:checked")).toHaveCount(2);
 });
 test("crear desde el expediente hereda el asunto", async ({ page: p }) => {
-  await p.goto("/cases/exp0");
-  await click(p, "Añadir tarea");
+  await p.goto("/cases/exp0/agenda");
+  await click(p, "Nuevo plazo o tarea");
   await p.locator("dialog input[name=name]").fill("Revisar anexos");
   await click(p, "Crear");
-  await expect(p).toHaveURL(/cases\/exp0$/);
-  await p.locator("main a[href='/cases/exp0/agenda']").click();
   await expect(p.locator("main")).toContainText("Revisar anexos");
 });

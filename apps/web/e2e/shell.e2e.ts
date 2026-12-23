@@ -65,10 +65,10 @@ test("el aviso sale con transición y permanece hasta terminar", async ({
       attributes: true,
     });
   });
-  await page.getByRole("button", { name: "Guardar vista" }).click();
-  await page.getByRole("dialog").locator("textarea").fill("Mi vista");
-  await page.getByRole("button", { name: "Guardar", exact: true }).click();
-  await expect(page.locator(".toast")).toHaveText("Vista guardada");
+  await page.getByRole("button", { name: /^Etapa de Amparo/ }).click();
+  await page.getByRole("menuitemradio", { name: "Sentencia" }).click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.locator(".toast")).toHaveText("Etapa actualizada");
   // The design keeps a toast for at least ten seconds (layer rules).
   await expect(page.locator(".toast")).toHaveCount(0, { timeout: 14000 });
   const seen = await page.evaluate(
@@ -80,8 +80,8 @@ test("el aviso sale con transición y permanece hasta terminar", async ({
 
 test("en móvil el diálogo es una hoja inferior con asa", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
-  await page.goto("/cases");
-  await page.getByRole("button", { name: "Nuevo expediente" }).first().click();
+  await page.goto("/cases?view=clients");
+  await page.getByRole("button", { name: "Nuevo cliente" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog).toBeVisible();
   await expect(dialog.locator(".grabber")).toBeVisible();

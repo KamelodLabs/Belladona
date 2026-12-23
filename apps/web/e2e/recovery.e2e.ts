@@ -5,7 +5,7 @@ import { goToClause } from "./studio";
 test("un archivo dañado o una cuota agotada dejan la solicitud abierta y el envío es recuperable", async ({
   page,
 }) => {
-  await page.goto("/cases/exp0/shared");
+  await page.goto("/cases/exp0/summary?share=new");
   await page.getByRole("button", { name: "Crear enlace" }).click();
   await page.locator('[name="upload"]').check();
   await page.locator('[name="request"]').fill("Contrato y anexo");
@@ -110,17 +110,20 @@ test("el despacho vacío crea un asunto con documento y tarea y retoma al volver
   await page.locator("nav a[href='/cases']").first().click();
   const press = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
-  await press("Nuevo expediente");
+  await press("Crear el primer expediente");
   const dialog = page.getByRole("dialog");
-  await dialog.getByLabel("Asunto").fill("Convenio de suministro");
   await dialog
-    .locator("select[name=client]")
-    .selectOption({ label: "Registrar nuevo cliente" });
+    .getByLabel("Nombre del expediente")
+    .fill("Convenio de suministro");
+  await dialog.getByRole("button", { name: "Crear cliente nuevo" }).click();
   await dialog.getByLabel("Nombre del cliente").fill("Acero de prueba");
-  await press("Crear");
+  await dialog.getByLabel("Contraparte").fill("Parte Contraria");
+  await press("Crear expediente");
   await expect(page.locator("h1")).toHaveText("Convenio de suministro");
   const matter = page.url();
-  await press("Nuevo documento");
+  await page.getByRole("link", { name: "Documentos" }).last().click();
+  await press("Nuevo");
+  await page.getByRole("menuitem", { name: "Redactar documento" }).click();
   await dialog.locator("input[name=name]").fill("Condiciones iniciales");
   await press("Crear");
   const editor = page.locator(".sheet .tiptap");
@@ -129,9 +132,9 @@ test("el despacho vacío crea un asunto con documento y tarea y retoma al volver
   await page.locator(".documentTitle a").click();
   await expect(page).toHaveURL(matter);
   await page.locator("main a[href$='/agenda']").click();
-  const quick = page.locator(".quickTask input").first();
-  await quick.fill("Revisar el plazo");
-  await quick.press("Enter");
+  await press("Nuevo plazo o tarea");
+  await dialog.locator("input[name=name]").fill("Revisar el plazo");
+  await press("Crear");
   await expect(page.locator("main")).toContainText("Revisar el plazo");
   await page.goto("/settings");
   await press("Salir de la demo");

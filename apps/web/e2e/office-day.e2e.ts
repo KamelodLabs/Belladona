@@ -9,7 +9,7 @@ test("dos contactos homónimos y folios similares no mezclan agendas ni document
   page,
 }) => {
   await page.goto("/cases");
-  await expect(page.getByPlaceholder("Buscar expediente")).toBeVisible();
+  await expect(page.locator(".mx-search input")).toBeVisible();
   await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
     const item = (id: string) => db.items.find((i) => i.id === id)!;
@@ -19,19 +19,22 @@ test("dos contactos homónimos y folios similares no mezclan agendas ni document
     localStorage.setItem(key, JSON.stringify(db));
   }, dataKey);
   await page.reload();
-  const search = page.getByPlaceholder("Buscar expediente");
+  const search = page.locator(".mx-search input");
   const desk = page.locator("main");
   await search.fill("EXP-2026/041");
   const matches = page.locator("main tbody tr");
   await expect(matches).toHaveCount(2);
-  await matches.filter({ hasText: "0419" }).click();
+  await matches.filter({ hasText: "0419" }).getByRole("link").click();
+  await desk.getByRole("link", { name: "Agenda" }).click();
   await expect(desk).toContainText("Audiencia de herederos");
 
   await expect(desk).not.toContainText("Anexo de condiciones");
   await page.goBack();
+  await page.goBack();
   await search.fill("contacto0@example.test");
   await page.locator('main a[href="/cases/exp0"]').first().click();
   await expect(desk).toContainText("0418");
+  await desk.getByRole("link", { name: "Documentos" }).click();
   await expect(desk).toContainText("Anexo de condiciones");
   await expect(desk).not.toContainText("Inventario de bienes");
 });
@@ -43,24 +46,28 @@ for (const width of [390, 1440]) {
       test.setTimeout(60000);
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/cases");
-      const search = page.getByPlaceholder("Buscar expediente");
+      const search = page.locator(".mx-search input");
       const desk = page.locator("main");
       await search.fill("contacto0@example.test");
       await page.locator('main a[href="/cases/exp0"]').first().click();
-      await button(page, "Consultar al asistente").click();
-      await page
-        .getByLabel("Consulta", { exact: true })
-        .fill("¿Cómo funciona la renovación?");
-      await button(page, "Enviar").click();
-      await expect(page.locator(".messages")).toContainText("30 días");
-      await page.locator(".messages .cite").first().click();
-      await expect(page.locator("mark").first()).toContainText(/renovación/i);
-      // Esc closes only the top layer: first the source, then the consultation.
-      await page.keyboard.press("Escape");
-      await expect(page.locator("mark")).toHaveCount(0);
-      await page.keyboard.press("Escape");
-      await expect(page.locator("dialog")).toHaveCount(0);
-      await expect(page).toHaveURL(/cases\/exp0$/);
+      // The phone's matter page has no actions: it asks from the Agente tab.
+      if (width > 768) {
+        await button(page, "Preguntar al agente").click();
+        await page
+          .getByLabel("Consulta", { exact: true })
+          .fill("¿Cómo funciona la renovación?");
+        await button(page, "Enviar").click();
+        await expect(page.locator(".messages")).toContainText("30 días");
+        await page.locator(".messages .cite").first().click();
+        await expect(page.locator("mark").first()).toContainText(/renovación/i);
+        // Esc closes only the top layer: first the source, then the consultation.
+        await page.keyboard.press("Escape");
+        await expect(page.locator("mark")).toHaveCount(0);
+        await page.keyboard.press("Escape");
+        await expect(page.locator("dialog")).toHaveCount(0);
+        await expect(page).toHaveURL(/cases\/exp0$/);
+      }
+      await desk.getByRole("link", { name: "Documentos" }).click();
       const contract = desk.getByRole("button", {
         name: /Contrato de suministro.docx/,
       });
@@ -93,8 +100,10 @@ for (const width of [390, 1440]) {
       await expect(page.locator(".inspector")).toContainText("Validar plazo");
       await page.goBack();
       await page.goBack();
+      await page.goBack();
       await expect(search).toHaveValue("contacto0@example.test");
       await page.locator('main a[href="/cases/exp0"]').first().click();
+      await desk.getByRole("link", { name: "Documentos" }).click();
       await contract.click();
       await page.locator("dialog").getByText("Editar en Estudio").click();
       await expect(editor).toContainText("Renovación por convenio escrito.");
@@ -107,11 +116,12 @@ for (const width of [390, 1440]) {
       test.setTimeout(60000);
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/cases");
-      await page.getByPlaceholder("Buscar expediente").fill("0418");
+      await page.locator(".mx-search input").fill("0418");
       await page.locator('main a[href="/cases/exp0"]').first().click();
-      await page
-        .getByRole("button", { name: "Compartir", exact: true })
-        .click();
+      // The phone's matter page has no Compartir: the panel has its address.
+      if (width > 768) await button(page, "Compartir").click();
+      else await page.goto("/cases/exp0/summary?share=1");
+      await button(page, "Nueva solicitud").click();
       await button(page, "Crear enlace").click();
       const form = page.locator("dialog form");
       await form.locator(".checklist button").first().click();
@@ -175,7 +185,7 @@ test("una instrucción escrita en el anexo no autoriza una acción del despacho"
     return route.abort();
   });
   await page.goto("/cases");
-  await expect(page.getByPlaceholder("Buscar expediente")).toBeVisible();
+  await expect(page.locator(".mx-search input")).toBeVisible();
   const before = await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
     const doc = db.items.find((i) => i.id === "annex")!;

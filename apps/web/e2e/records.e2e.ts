@@ -1,59 +1,114 @@
 import { test, expect } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
 
-test("los vencimientos son neutros y solo avisan cuando hace falta", async ({
-  page,
-}) => {
+test("un plazo sin urgencia no se colorea", async ({ page }) => {
   await page.goto("/cases");
-  const due = page.locator("tbody td[data-caption=Vencimiento] .due");
-  const urgency = await due.evaluateAll((els) =>
-    els.map((e) => e.getAttribute("data-urgency")),
-  );
-  expect(urgency).toContain("today");
-  expect(urgency).toContain("none");
+  const due = page.locator("tbody td.mx-due");
+  await expect(due.first()).toBeVisible();
   const colors = await due.evaluateAll((els) =>
-    els.map((e) => [e.getAttribute("data-urgency"), getComputedStyle(e).color]),
+    els.map((e) => [
+      e.getAttribute("data-tone"),
+      getComputedStyle(e.querySelector("b")!).color,
+    ]),
   );
-  const neutral = colors.find(([u]) => u === "none")![1];
-  const urgent = colors.find(([u]) => u === "today")![1];
-  expect(urgent).not.toBe(neutral);
-  expect(neutral).not.toBe("rgb(0, 102, 204)");
+  const urgent = colors.find(([tone]) => tone)![1];
+  const calm = colors.find(([tone]) => !tone)![1];
+  expect(urgent).not.toBe(calm);
 });
 
-test("cada expediente muestra el icono de su materia", async ({ page }) => {
-  await page.goto("/cases");
-  const icons = await page
-    .locator("tbody .tile svg")
-    .evaluateAll((els) => els.map((e) => e.getAttribute("class")));
-  expect(new Set(icons).size).toBeGreaterThan(3);
-});
-
-test("la ficha separa los datos y no duplica cliente ni responsable", async ({
+test("archivar saca el expediente de la lista y de la búsqueda, y se puede restaurar", async ({
   page,
 }) => {
   await page.goto("/cases/exp0");
-  const meta = page.locator(".meta");
-  await expect(meta).toContainText("Mercantil");
-  const separators = await meta
-    .locator("span:not(.pill)")
-    .evaluateAll((els) =>
-      els.map((e) => getComputedStyle(e, "::before").content),
-    );
-  expect(separators).toEqual(["none", '"·"', '"·"']);
-  const brief = page.locator(".caseBrief");
-  await expect(brief.getByText("Responsable", { exact: true })).toBeVisible();
-  await expect(brief.getByText("Cliente", { exact: true })).toBeVisible();
+  await page.getByRole("button", { name: "Más acciones" }).click();
+  await page.getByRole("menuitem", { name: "Archivar expediente" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Archivar expediente" })
+    .click();
+  const listed = page.locator('tbody a[href="/cases/exp0"]');
+  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(listed).toHaveCount(0);
+  await page.getByRole("button", { name: /Ver archivados/ }).click();
+  await page.getByRole("button", { name: "Restaurar" }).click();
+  await page.goto("/cases");
+  await expect(listed).toHaveCount(1);
+});
+
+test("no se crea un expediente con un conflicto sin resolver", async ({
+  page,
+}) => {
+  await page.goto("/cases/exp0");
+  await page.getByRole("button", { name: "Más acciones" }).waitFor();
+  await page.goto("/cases?new=1");
+  const form = page.getByRole("dialog");
+  const create = form.getByRole("button", { name: "Crear expediente" });
+  await form.getByLabel("Nombre del expediente").fill("Recurso adverso");
+  await form.getByRole("button", { name: "Crear cliente nuevo" }).click();
+  await form.getByLabel("Nombre del cliente").fill("Cliente Nuevo");
+  await expect(create).toBeDisabled();
+  // Acting against somebody who is already a client of the firm.
+  const client = await page.evaluate(
+    (key) =>
+      (JSON.parse(localStorage.getItem(key)!) as DB).items.find(
+        (i) => i.id === "cli0",
+      )!.name,
+    dataKey,
+  );
+  await form.getByLabel("Contraparte").fill(client);
+  await expect(form.getByText("Posible conflicto")).toBeVisible();
+  await expect(create).toBeDisabled();
+  await form.getByRole("button", { name: "Dispensar con motivo" }).click();
+  await form.getByLabel("Motivo de la dispensa").fill("No es adverso");
+  await form.getByRole("button", { name: "Registrar dispensa" }).click();
+  await create.click();
+  await expect(page.locator("h1")).toHaveText("Recurso adverso");
+});
+
+test("un cambio de etapa se confirma y queda en la actividad", async ({
+  page,
+}) => {
+  await page.goto("/cases");
+  const stage = page.getByRole("button", { name: /^Etapa de Amparo/ });
+  await stage.click();
+  await page.getByRole("menuitemradio", { name: "Sentencia" }).click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(stage).toContainText("Sentencia");
+  await page.locator("tbody a[data-row]", { hasText: "Amparo" }).click();
+  await page.getByRole("link", { name: "Actividad", exact: true }).click();
+  await expect(page.locator(".mx-activity")).toContainText(
+    "cambió la etapa a Sentencia",
+  );
+});
+
+test("el perfil Lector lee y pregunta, sin editar ni compartir", async ({
+  page,
+}) => {
+  await page.goto("/cases");
+  await page.locator("tbody a[data-row]").first().waitFor();
+  await page.evaluate((key) => {
+    const db = JSON.parse(localStorage.getItem(key)!) as DB;
+    db.prefs.role = "Lector";
+    localStorage.setItem(key, JSON.stringify(db));
+  }, dataKey);
+  await page.goto("/cases/exp0");
+  await expect(page.getByText("Tienes acceso de Lector")).toBeVisible();
   await expect(
-    page.locator("article").getByText("Responsable", { exact: true }),
+    page.getByRole("button", { name: "Preguntar al agente" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Compartir", exact: true }),
   ).toHaveCount(0);
-  await expect(page.locator("main").getByText("Ana Torres")).toHaveCount(1);
+  await expect(page.getByRole("button", { name: "Más acciones" })).toHaveCount(
+    0,
+  );
 });
 
 // The Galeeuz design replaced the sliding indicator with an instant underline.
 test("la pestaña activa se marca al instante", async ({ page }) => {
   await page.goto("/cases/exp0");
   const activity = page
-    .locator(".tabs")
+    .locator(".ui-tabs")
     .getByRole("link", { name: "Actividad" });
   await activity.click();
   await expect(page).toHaveURL(/activity$/);
@@ -72,11 +127,9 @@ test("un espacio sin expedientes invita a crear el primero", async ({
   }, dataKey);
   await page.reload();
   await page.goto("/cases");
-  const empty = page.locator(".empty");
-  await expect(empty).toHaveAttribute("data-variant", "first-run");
-  await expect(empty).toContainText("Aún no tienes expedientes");
+  await expect(page.getByText("Aún no hay expedientes")).toBeVisible();
   await expect(
-    empty.getByRole("button", { name: "Crear mi primer expediente" }),
+    page.getByRole("button", { name: "Crear el primer expediente" }),
   ).toBeVisible();
 });
 
@@ -84,11 +137,11 @@ test("una búsqueda sin coincidencias no se presenta como primer uso", async ({
   page,
 }) => {
   await page.goto("/cases");
-  await page.getByPlaceholder("Buscar expediente").fill("zzzz");
-  const empty = page.locator(".empty");
-  await expect(empty).toHaveAttribute("data-variant", "no-results");
-  await expect(empty).toContainText("Sin resultados");
-  await empty.getByRole("button", { name: "Restablecer filtros" }).click();
+  await page.locator(".mx-search input").fill("zzzz");
+  await expect(
+    page.getByText("Sin expedientes con estos filtros"),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Quitar filtros" }).click();
   await expect(page.locator("tbody tr")).toHaveCount(5);
 });
 

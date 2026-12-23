@@ -59,7 +59,7 @@ test("elegir fecha filtra sin abrir un registro ni arrastrar", async ({
 test("vista del destinatario previa al enlace, sin código ni contenido privado", async ({
   page,
 }) => {
-  await page.goto("/cases/exp0/shared");
+  await page.goto("/cases/exp0/summary?share=new");
   await page.getByRole("button", { name: "Crear enlace" }).click();
   const form = page.locator("dialog form");
   await form.locator(".checklist button").first().click();

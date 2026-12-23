@@ -21,7 +21,7 @@ test("las rutas anidadas no aceptan registros ajenos ni segmentos sobrantes", as
       "La renovación será automática",
     );
   }
-  await page.goto("/cases/exp0/shared");
+  await page.goto("/cases/exp0/summary?share=new");
   await page.getByRole("button", { name: "Crear enlace" }).click();
   await page.locator(".checklist button").first().click();
   await page.locator("dialog .primary").click();

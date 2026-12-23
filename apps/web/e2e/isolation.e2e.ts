@@ -3,7 +3,7 @@ import { dataKey, type DB } from "../src/features/overview/model";
 import { openPanel } from "./studio";
 
 test("revocar durante una carga no reactiva el enlace", async ({ page }) => {
-  await page.goto("/cases/exp0/shared");
+  await page.goto("/cases/exp0/summary?share=new");
   await page.getByRole("button", { name: "Crear enlace" }).click();
   await page.locator('[name="upload"]').check();
   await page.locator('[name="request"]').fill("Constancia");
@@ -97,9 +97,10 @@ test("cliente y expediente se persisten juntos o se recuperan juntos", async ({
 }) => {
   await page.goto("/cases");
   await page.getByRole("button", { name: "Nuevo expediente" }).click();
-  await page.getByLabel("Asunto").fill("Recurso con cliente");
-  await page.locator("select[name=client]").selectOption("new");
+  await page.getByLabel("Nombre del expediente").fill("Recurso con cliente");
+  await page.getByRole("button", { name: "Crear cliente nuevo" }).click();
   await page.getByLabel("Nombre del cliente").fill("Contacto de prueba");
+  await page.getByLabel("Contraparte").fill("Parte Contraria");
   await page.evaluate((key) => {
     const set = Storage.prototype.setItem;
     Storage.prototype.setItem = function (k, value) {
@@ -110,7 +111,7 @@ test("cliente y expediente se persisten juntos o se recuperan juntos", async ({
       set.call(this, k, value);
     };
   }, dataKey);
-  await page.getByRole("button", { name: "Crear", exact: true }).last().click();
+  await page.getByRole("button", { name: "Crear expediente" }).click();
   const retry = page.getByText("Reintentar guardado");
   await expect(retry).toBeVisible();
   const records = () =>

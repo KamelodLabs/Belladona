@@ -6,12 +6,14 @@ test(
   { tag: "@desktop" },
   async ({ page: p }) => {
     await p.goto("/cases");
-    const q = p.getByPlaceholder("Buscar expediente");
+    const q = p.locator(".mx-search input");
     await q.fill("amparo");
-    const stage = p.locator("tbody select");
-    await stage.selectOption("Sentencia");
-    await expect(stage).toHaveValue("Sentencia");
-    await p.locator("tbody a.start").click();
+    const stage = p.getByRole("button", { name: /^Etapa de Amparo/ });
+    await stage.click();
+    await p.getByRole("menuitemradio", { name: "Sentencia" }).click();
+    await press(p, "Confirmar");
+    await expect(stage).toContainText("Sentencia");
+    await p.locator("tbody a[data-row]").click();
     await p.locator(".ui-crumbs a").click();
     await expect(q).toHaveValue("amparo");
     await q.press("Escape");
@@ -19,11 +21,8 @@ test(
   },
 );
 test("alta rápida en expediente hereda el contexto", async ({ page: p }) => {
-  await p.goto("/cases/exp0/tasks");
-  const field = p.locator(".quickTask input").first();
-  await field.fill("Preparar acta");
-  await field.press("Enter");
-  await press(p, "Preparar acta");
+  await p.goto("/cases/exp0/agenda");
+  await press(p, "Nuevo plazo o tarea");
   await expect(p.locator("dialog select[name=matter]")).toHaveValue("exp0");
 });
 test("mover en semana con teclado conserva hora y permite deshacer", async ({
@@ -104,7 +103,7 @@ test("comentario de revisión sobrevive cambio de celda y ampliación de tabla",
 test("portal admite soltar, añadir y quitar antes del envío", async ({
   page: p,
 }) => {
-  await p.goto("/cases/exp0/shared");
+  await p.goto("/cases/exp0/summary?share=new");
   await press(p, "Crear enlace");
   await p.locator('[name="upload"]').check();
   await p.locator('[name="request"]').fill("Constancia");

@@ -13,8 +13,8 @@ for (const width of [1440, 390]) {
     async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/cases");
-      const search = page.getByPlaceholder("Buscar expediente");
-      const shell = page.locator(".find").filter({ has: search });
+      const search = page.locator(".mx-search input");
+      const shell = page.locator(".mx-search");
       await search.fill("Contrato");
       await expect(search).toBeFocused();
       expect(await ring(shell)).toBe(true);
@@ -62,7 +62,6 @@ test("alto contraste: el área de escritura cede el foco a las herramientas", as
 test("la búsqueda compartida no se recorta en móvil", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   for (const path of [
-    "/clients",
     "/library",
     "/guides",
     "/settings/account",

@@ -180,7 +180,7 @@ test("la cita usa la captura exacta, no el texto actual ni una versión posterio
 test("el portal no consulta el documento activo al leer una copia publicada", async ({
   page,
 }) => {
-  await page.goto("/cases/exp0/shared");
+  await page.goto("/cases/exp0/summary?share=new");
   await click(page, "Crear enlace");
   await page.locator(".checklist button").first().click();
   await page.locator("dialog .primary").click();
