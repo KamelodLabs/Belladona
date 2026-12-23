@@ -38,7 +38,7 @@ import {
   visit,
 } from "./store";
 import { useView } from "./view";
-import { day, fold, row } from "./model";
+import { day, fold, row, seesInternal } from "./model";
 import { A, Btn, Empty, Find, Header } from "./ui";
 
 const filterKeys = ["area", "place", "stage", "owner"] as const;
@@ -443,7 +443,12 @@ function Detail({ matter }: { matter: Matter }) {
             <ShareContent
               matter={matter}
               shares={shares}
-              docs={docs}
+              // Outsiders get no count of the firm's own notes.
+              docs={
+                seesInternal(p)
+                  ? docs
+                  : docs.map((d) => ({ ...d, notes: undefined }))
+              }
               today={today}
               onAccess={() => open("edit", { id: matter.id })}
               onNew={() => go(`${base}/summary?share=new`)}

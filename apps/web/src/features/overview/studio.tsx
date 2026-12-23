@@ -39,7 +39,7 @@ import { BubbleMenu } from "@tiptap/react/menus";
 import { MessageCircle, MessageSquare, PenLine } from "lucide-react";
 import { useApp, go, open, update, toast, retry, amend } from "./store";
 import { Versions } from "../editor/versions";
-import { snapshot, type EntityOf } from "./model";
+import { seesInternal, snapshot, type EntityOf } from "./model";
 import { plain, documentJson } from "./files";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
@@ -89,7 +89,11 @@ export default function Studio() {
   const { current, editorRevision, p } = useApp();
   const phone = useMedia("(max-width: 768px)");
   if (!current || current.trash || current.kind !== "doc") return <Nowhere />;
-  if (phone) return <Reading id={current.id} />;
+  // Comments, versions and change authors live here: outsiders read elsewhere.
+  if (!seesInternal(p))
+    return <Reading to={"/read/" + encodeURIComponent(current.id)} />;
+  if (phone)
+    return <Reading to={"/library?doc=" + encodeURIComponent(current.id)} />;
   return (
     <Desk
       key={JSON.stringify([current.id, editorRevision, p.role])}
@@ -97,9 +101,9 @@ export default function Studio() {
     />
   );
 }
-/** A phone reads: the document opens as its reading page, in place. */
-function Reading({ id }: { id: string }) {
-  useEffect(() => amend("/library?doc=" + encodeURIComponent(id)), [id]);
+/** Where there is only reading, the document opens as that page, in place. */
+function Reading({ to }: { to: string }) {
+  useEffect(() => amend(to), [to]);
   return null;
 }
 /** The editor writes one document: without one there is nothing to show. */

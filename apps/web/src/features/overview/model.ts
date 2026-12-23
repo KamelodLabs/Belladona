@@ -158,6 +158,14 @@ export function withoutStale(d: Item, fields: Partial<Item>): Partial<Item> {
 }
 const textOf = (n: RichText): string =>
   n.text ?? (n.content ?? []).map(textOf).join(n.type === "doc" ? "\n" : "");
+/**
+ * Who may see what the firm keeps to itself: comments, versions, change authors
+ * and agent reasons. This only hides them on screen: the server must strip
+ * `notes` (and the rest) from documents it returns to guests and externals.
+ */
+export const seesInternal = (p: { guest?: string; external?: string }) =>
+  !p.guest && p.external !== "Sí";
+
 export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
   return items
     .filter(

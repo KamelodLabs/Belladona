@@ -79,15 +79,23 @@ export function PhoneList({
   );
 }
 
-export function PhoneReading({ doc }: { doc: Document }) {
+export function PhoneReading({
+  doc,
+  internal,
+}: {
+  doc: Document;
+  /** False for guests and externals: comments and pending changes stay in. */
+  internal: boolean;
+}) {
   const [reading, readNotes] = useState(false);
   const blocks = pagesOf(doc).flatMap((s) => s.blocks);
   const jump = (i: number) =>
     document.getElementById("dc-clause-" + i)?.scrollIntoView();
-  const clauses = doc.redline
-    ? doc.redline.map((r) => r.title)
+  const redline = internal ? doc.redline : undefined;
+  const clauses = redline
+    ? redline.map((r) => r.title)
     : blocks.map((b) => b.clause ?? b.text.slice(0, 40));
-  const changed = doc.redline?.flatMap((r, i) =>
+  const changed = redline?.flatMap((r, i) =>
     r.parts.some((p) => typeof p !== "string") ? [[r.title, i] as const] : [],
   );
   return (
@@ -97,13 +105,15 @@ export function PhoneReading({ doc }: { doc: Document }) {
       </Banner>
       <p className="dc-meta">
         v{versionOf(doc)}
-        {doc.origin?.startsWith("Recibida") && " · Contraparte"}
-        {!!doc.pending && " · " + doc.pending + " cambios pendientes"} · solo
-        lectura
+        {internal && doc.origin?.startsWith("Recibida") && " · Contraparte"}
+        {internal &&
+          !!doc.pending &&
+          " · " + doc.pending + " cambios pendientes"}{" "}
+        · solo lectura
       </p>
       <article className="dc-sheet" data-theme="light" lang={doc.language}>
-        {doc.redline
-          ? doc.redline.map((r, i) => (
+        {redline
+          ? redline.map((r, i) => (
               <section key={i} id={"dc-clause-" + i}>
                 <h3>{r.title}</h3>
                 <p>
@@ -124,7 +134,7 @@ export function PhoneReading({ doc }: { doc: Document }) {
                 {b.text}
               </p>
             ))}
-        {!doc.redline && !blocks.length && <p>Sin texto disponible.</p>}
+        {!redline && !blocks.length && <p>Sin texto disponible.</p>}
       </article>
       <div className="dc-dock">
         <Menu
@@ -141,27 +151,31 @@ export function PhoneReading({ doc }: { doc: Document }) {
             </MenuItem>
           ))}
         </Menu>
-        <Menu
-          label="Cambios"
-          trigger={(p) => (
-            <Button icon={GitCompare} disabled={!changed?.length} {...p}>
-              Cambios
+        {internal && (
+          <>
+            <Menu
+              label="Cambios"
+              trigger={(p) => (
+                <Button icon={GitCompare} disabled={!changed?.length} {...p}>
+                  Cambios
+                </Button>
+              )}
+            >
+              {changed?.map(([name, i]) => (
+                <MenuItem key={i} onClick={() => jump(i)}>
+                  {name}
+                </MenuItem>
+              ))}
+            </Menu>
+            <Button
+              icon={MessageSquare}
+              disabled={!doc.notes?.length}
+              onClick={() => readNotes(true)}
+            >
+              Comentarios
             </Button>
-          )}
-        >
-          {changed?.map(([name, i]) => (
-            <MenuItem key={i} onClick={() => jump(i)}>
-              {name}
-            </MenuItem>
-          ))}
-        </Menu>
-        <Button
-          icon={MessageSquare}
-          disabled={!doc.notes?.length}
-          onClick={() => readNotes(true)}
-        >
-          Comentarios
-        </Button>
+          </>
+        )}
       </div>
       {reading && (
         <Modal title="Comentarios" exit={() => readNotes(false)}>

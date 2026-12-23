@@ -6,6 +6,7 @@ import { Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
 import { useStateDB, useApp, retry } from "./store";
+import { seesInternal } from "./model";
 import { Btn, Question, Toast } from "./ui";
 import { Assistant, Brand } from "./assistant";
 import { AllConversations } from "./conversations";
@@ -98,6 +99,7 @@ function Route() {
   )
     return <NotFound />;
   if (
+    (page === "compare" && !seesInternal(p)) ||
     invalidNested ||
     path.split("/").length > 6 ||
     path.includes("//") ||

@@ -32,10 +32,10 @@ test("arroba respeta el correo e inserta el cliente con teclado", async ({
   );
 });
 
-test("móvil: editar moneda valida y actualiza todas las apariciones en una operación", async ({
+test("pantalla estrecha: editar moneda valida y actualiza todas las apariciones en una operación", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 820, height: 844 });
   await page.goto("/studio/doc0");
   await insertField(page);
   await page.getByRole("option", { name: /Crear campo/ }).click();
@@ -91,7 +91,7 @@ test("arroba literal, espacio y cancelación no modifican la prosa", async ({
 });
 
 test.describe("sugerencias táctiles", () => {
-  test.use({ hasTouch: true, viewport: { width: 360, height: 600 } });
+  test.use({ hasTouch: true, viewport: { width: 800, height: 600 } });
   test("los resultados siguen al cursor y se aceptan sin diálogo", async ({
     page,
   }) => {

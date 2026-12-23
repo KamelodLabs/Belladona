@@ -1,3 +1,4 @@
+import { seesInternal } from "./model";
 /** The Documentos screens over the workspace data. */
 import { FolderInput } from "lucide-react";
 import { useState } from "react";
@@ -61,7 +62,9 @@ export function LibraryScreen() {
   const read = (d: Document, page?: number) =>
     go("/read/" + d.id + (page ? "?page=" + page : ""));
   const openDoc = (d: Document) =>
-    !guest && /\.docx?$/i.test(d.name) ? go("/studio/" + d.id) : read(d);
+    seesInternal(p) && /\.docx?$/i.test(d.name)
+      ? go("/studio/" + d.id)
+      : read(d);
   const bring = (files: File[]) => files.length && !readOnly && hold(files);
   const ids = () => chosen.filter((i) => docs.some((d) => d.id === i));
 
@@ -177,7 +180,7 @@ export function LibraryScreen() {
           <Header
             title={previewing.title ?? previewing.name.replace(/\.[^.]+$/, "")}
           />
-          <PhoneReading doc={previewing} />
+          <PhoneReading doc={previewing} internal={seesInternal(p)} />
         </>
       );
     return (

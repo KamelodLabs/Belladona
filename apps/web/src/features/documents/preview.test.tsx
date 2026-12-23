@@ -121,7 +121,9 @@ describe("teléfono", () => {
     expect(out).toContain("Escaneo sin texto");
   });
   test("leer es solo lectura y los cambios son ins y del", () => {
-    const out = renderToStaticMarkup(<PhoneReading doc={doc("addendum")} />);
+    const out = renderToStaticMarkup(
+      <PhoneReading doc={doc("addendum")} internal />,
+    );
     expect(out).toContain("Para editar, abre Galeeuz en una computadora");
     expect(out).toContain("<del>$185,000.00</del>");
     expect(out).toContain("<ins>$196,100.00</ins>");
