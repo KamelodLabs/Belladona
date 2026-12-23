@@ -16,10 +16,18 @@ import {
   type TrashRow,
 } from "../documents";
 import { Button, Modal, SelectField, Toast } from "@/shared/ui";
-import { askAbout } from "./commands";
 import { useMedia } from "./media";
 import { row } from "./model";
-import { go, save, toast, update, useApp, visit } from "./store";
+import {
+  askAbout,
+  go,
+  inspect,
+  save,
+  toast,
+  update,
+  useApp,
+  visit,
+} from "./store";
 import { Header } from "./ui";
 import { enqueue } from "./uploads";
 import { useView } from "./view";
@@ -275,7 +283,7 @@ export function LibraryScreen() {
             readOnly={readOnly}
             onClose={close}
             onOpen={() => openDoc(previewing)}
-            onCompare={() => go("/compare/" + previewing.id)}
+            onCompare={() => inspect("compare", undefined, [previewing.id])}
             onAsk={
               guest
                 ? undefined

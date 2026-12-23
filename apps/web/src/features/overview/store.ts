@@ -34,7 +34,6 @@ type State = {
   path: string;
   search: string;
   modal?: DialogState;
-  panel?: { kind: string; id?: string; ids?: string[] };
   notice?: string;
   error?: string;
   /** The first load failed: there is no workspace to show, only a retry. */
@@ -116,11 +115,29 @@ function subscribe(cb: () => void) {
     }
   };
 }
-export function inspect(kind: string, id?: string, ids?: string[]) {
-  emit({ panel: { kind, id, ids }, modal: undefined });
+/** Where a record is looked at: its own page, or a panel inside the library. */
+export function inspect(kind: string, id?: string, ids: string[] = []) {
+  if (kind === "doc") go("/library?doc=" + id);
+  else if (kind === "case") go("/cases/" + id);
+  else if (kind === "client") go("/cases?view=clients&client=" + id);
+  else if (kind === "chat") go("/assistant/" + id);
+  else if (kind === "history") go("/assistant/all");
+  else if (kind === "compare") {
+    const [left, right = left, version] = ids;
+    go(["/compare", left, right, version].filter(Boolean).join("/"));
+  } else {
+    const d = state!.db.items.find((i) => i.id === id);
+    askAbout(d?.kind === "case" ? d.id : d?.matter, ids);
+  }
 }
-export function dismiss() {
-  emit({ panel: undefined });
+/** A new conversation whose sources are these documents. */
+export function askAbout(matter: string | undefined, ids: string[] = []) {
+  const id = crypto.randomUUID();
+  sessionStorage.setItem(
+    "scope:new-" + id,
+    JSON.stringify({ matter: matter ?? "", ids }),
+  );
+  go("/assistant/new/" + id);
 }
 const at = () => ({ path: location.pathname, search: location.search });
 /** An old address becomes the new one before any screen reads it. */
@@ -132,7 +149,7 @@ function settle() {
 function back() {
   settle();
   if (/^\/(login|p)(\/|$)/.test(location.pathname)) clearViews();
-  emit({ ...at(), modal: undefined, panel: undefined });
+  emit({ ...at(), modal: undefined });
 }
 export const useStateDB = () =>
   useSyncExternalStore(

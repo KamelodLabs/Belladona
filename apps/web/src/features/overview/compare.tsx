@@ -5,10 +5,10 @@ import { dateLabel, row } from "./model";
 import { A, Header, Picker, Btn } from "./ui";
 import { importFiles } from "./files";
 import { FirstRun } from "./review-empty";
-export function Compare({ selection }: { selection?: string[] }) {
+export function Compare() {
   const app = useApp();
   const { list, get } = app;
-  const [id, tab, sub] = selection || [app.id, app.tab, app.sub];
+  const { id, tab, sub } = app;
   const docs = list("doc").filter((d) => d.text);
   const [left, l] = useState(
     id || docs.find((d) => d.versions?.length)?.id || docs[0]?.id,
@@ -30,7 +30,6 @@ export function Compare({ selection }: { selection?: string[] }) {
     [filter, change] = useState("Todo"),
     [pending, onlyPending] = useState(false);
   useEffect(() => {
-    if (selection) return;
     function follow() {
       const hash = location.hash;
       if (!hash || hash === "#main-content") return;
@@ -45,7 +44,7 @@ export function Compare({ selection }: { selection?: string[] }) {
     follow();
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
-  }, [selection]);
+  }, []);
   const old = (idx < 0 ? a?.text : a?.versions?.[idx]?.text) || "",
     fresh = b?.text || "";
   const diff = diffWordsWithSpace(old, fresh, {
@@ -56,12 +55,12 @@ export function Compare({ selection }: { selection?: string[] }) {
   if (!docs.length)
     return (
       <>
-        {!selection && <Header title="Comparar versiones" />}
+        <Header title="Comparar versiones" />
         <FirstRun
           title="Aún no hay documentos que comparar"
           action={
             <A className="primary" to="/library">
-              Ir a la Biblioteca
+              Ir a Documentos
             </A>
           }
         >
@@ -72,11 +71,9 @@ export function Compare({ selection }: { selection?: string[] }) {
     );
   return (
     <>
-      {!selection && (
-        <Header title="Comparar versiones">
-          <A to="/library">Biblioteca</A>
-        </Header>
-      )}
+      <Header title="Comparar versiones">
+        <A to="/library">Documentos</A>
+      </Header>
       <section className="stack comparison">
         <div className="pair">
           <label>

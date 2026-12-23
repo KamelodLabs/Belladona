@@ -26,16 +26,6 @@ export function newDeadline() {
   open("edit", { kind: "task" });
 }
 
-/** A new conversation whose sources are these documents. */
-export function askAbout(matter: string | undefined, ids: string[] = []) {
-  const id = crypto.randomUUID();
-  sessionStorage.setItem(
-    "scope:new-" + id,
-    JSON.stringify({ matter: matter ?? "", ids }),
-  );
-  go("/assistant/new/" + id);
-}
-
 /** The scope `askAbout` left; anything else in storage is ignored. */
 export function askedScope(key: string) {
   try {

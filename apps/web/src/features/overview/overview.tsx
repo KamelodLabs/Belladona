@@ -1,14 +1,13 @@
 "use client";
-import { DocumentReader, isBinary } from "./reader";
 
 import { AgentService } from "./service";
 import { resolveTheme, themeKey } from "./theme";
 import { Scheduler } from "./agent";
 import dynamic from "next/dynamic";
 import { useEffect } from "react";
-import { inspect, dismiss, visit, useStateDB, useApp, retry } from "./store";
-import { Modal, Btn, Results, Rows, Question, Toast } from "./ui";
-import { Assistant, Brand, Chat } from "./assistant";
+import { useStateDB, useApp, retry } from "./store";
+import { Btn, Question, Toast } from "./ui";
+import { Assistant, Brand } from "./assistant";
 import { AllConversations } from "./conversations";
 import { Records } from "./records";
 import { LibraryScreen } from "./library";
@@ -134,116 +133,6 @@ function Route() {
       return <NotFound />;
   }
 }
-function ContextPanel() {
-  const { panel } = useStateDB()!;
-  const { get, list, p } = useApp();
-  if (!panel) return null;
-  const { kind, id, ids } = panel;
-  const d = get(id);
-  const matter = d?.kind === "case" ? d.id : d?.matter;
-  const parent = get(d?.matter);
-  const subject =
-    parent?.name === d?.name.replace(/\.[^.]+$/, "")
-      ? parent?.folio
-      : parent?.name;
-  const heading =
-    kind === "ask"
-      ? d
-        ? "Consulta · " + d.name
-        : ids?.length
-          ? "Documentos seleccionados"
-          : "Agente"
-      : d?.name ||
-        {
-          history: "Historial",
-          compare: "Comparar versiones",
-        }[kind] ||
-        "Detalle";
-  return (
-    <Modal key={kind + id} title={heading} exit={dismiss} drawer>
-      {kind === "compare" ? (
-        <Compare selection={ids || []} />
-      ) : kind === "history" ? (
-        <Results />
-      ) : kind === "ask" || kind === "chat" ? (
-        <Chat
-          inline
-          initial={matter}
-          chat={d?.kind === "chat" ? d : undefined}
-          initialIds={ids}
-        />
-      ) : (
-        d && (
-          <>
-            <div className="flex">
-              <Btn className="primary" onClick={() => visit(d)}>
-                {kind === "doc"
-                  ? isBinary(d) || p.role === "Lector"
-                    ? "Abrir en Estudio"
-                    : "Editar en Estudio"
-                  : kind === "case"
-                    ? "Abrir expediente"
-                    : "Abrir cliente"}
-              </Btn>
-              {kind !== "client" && (
-                <Btn
-                  className="outline"
-                  onClick={() =>
-                    inspect("ask", id, kind === "doc" ? [d.id] : undefined)
-                  }
-                >
-                  Consultar al asistente
-                </Btn>
-              )}
-            </div>
-            {kind === "doc" ? (
-              <DocumentReader
-                doc={d}
-                caption={[d.status, subject].filter(Boolean).join(" · ")}
-              />
-            ) : (
-              <>
-                {" "}
-                <small>
-                  {[
-                    d.folio,
-                    d.tag,
-                    d.status,
-                    d.email,
-                    d.phone,
-                    get(d.client)?.name,
-                    get(d.matter)?.name,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </small>
-                <article className="excerpt">
-                  {d.text || "Sin texto disponible"}
-                </article>
-              </>
-            )}{" "}
-            {kind === "case" && (
-              <>
-                <h3>Próximas tareas</h3>
-                <Rows
-                  items={list("task")
-                    .filter((t) => t.matter === id && t.status !== "Hecha")
-                    .sort((a, b) => a.date!.localeCompare(b.date!))}
-                />
-              </>
-            )}
-            {kind === "client" && (
-              <>
-                <h3>Expedientes</h3>
-                <Rows items={list("case").filter((t) => t.client === id)} />
-              </>
-            )}
-          </>
-        )
-      )}
-    </Modal>
-  );
-}
 function Workspace() {
   const { page, p, path, current } = useApp();
   const portal = page === "p";
@@ -303,7 +192,6 @@ function Workspace() {
       <Route key={path} />
       <Scheduler />
       <Uploads />
-      <ContextPanel />
     </Shell>
   );
 }
