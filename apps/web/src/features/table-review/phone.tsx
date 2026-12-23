@@ -7,6 +7,7 @@ import {
   CircleDashed,
   CircleX,
   FileText,
+  Lock,
 } from "lucide-react";
 import { useState } from "react";
 import type { Document, TableReview } from "../../contracts";
@@ -58,7 +59,9 @@ export function PhoneReview({
   return (
     <div className="tr-phone">
       <Header title={title} />
-      <Banner tone="info">Para editar, abre Galeeuz en una computadora</Banner>
+      <Banner tone="info" icon={Lock}>
+        Para editar, abre Galeeuz en una computadora
+      </Banner>
       <p>
         {table.documentIds.length} documentos · toca uno para ver sus celdas
       </p>

@@ -119,9 +119,11 @@ export function NewReviewScreen() {
     const ids = selected.slice(0, 3).map((d) => d.id);
     setTrial({ ids, seconds: (now() - began) / 1000 });
   }
+  const shownTypes = ["date", "amount", "number", "text"];
   const trialColumns = columns
-    .filter((c) => ["date", "amount", "number", "text"].includes(c.type))
+    .filter((c) => shownTypes.includes(c.type))
     .filter((c) => c.name !== "Arrendador" && !c.name.startsWith("Pena"))
+    .toSorted((a, b) => shownTypes.indexOf(a.type) - shownTypes.indexOf(b.type))
     .slice(0, 4);
   const sample = (d: Document, c: ReviewColumn) =>
     answer(d, c, {
@@ -508,6 +510,7 @@ export function NewReviewScreen() {
             {confirming
               ? "Se ejecuta al crearla. "
               : cost.percent !== undefined &&
+                !!cells &&
                 `Usará cerca del ${cost.percent} % del límite semanal; quedará ${cost.left} %. `}
             Puedes salir: las celdas se van llenando.
           </span>

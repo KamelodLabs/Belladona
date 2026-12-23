@@ -110,7 +110,9 @@ export function Shell({
   // A table review keeps the whole width for its columns.
   // The editor keeps its whole width: there the sidebar is a drawer.
   const rail =
-    !phone && !writing && (narrow || (parts[0] === "reviews" && !!parts[1]));
+    !phone &&
+    !writing &&
+    (narrow || (parts[0] === "reviews" && !!parts[1] && parts[1] !== "new"));
   const [title, setTitle] = useState<HTMLElement | null>(null);
   const [actions, setActions] = useState<HTMLElement | null>(null);
   const [claims, setClaims] = useState(0);

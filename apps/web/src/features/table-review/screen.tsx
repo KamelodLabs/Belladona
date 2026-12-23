@@ -131,7 +131,10 @@ export function ReviewScreen({ review }: { review: Review }) {
   );
   const members = list("member");
   const me = memberId(p, members);
-  const person = (by: string) => memberName(by, p, members);
+  // Stored work may name its author instead of pointing at the member.
+  // An id has no spaces; anything else already is the name of the author.
+  const person = (by: string) =>
+    by.includes(" ") ? by : memberName(by, p, members);
   const actor = { type: "member", id: me } as const;
 
   const [filter, setFilter] = useView<string>("lit", "");

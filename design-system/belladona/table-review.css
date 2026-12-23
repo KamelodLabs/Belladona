@@ -1715,3 +1715,85 @@
     overflow-x: auto;
   }
 }
+
+:root .tr-grid :is(th, td) {
+  white-space: normal;
+}
+
+:root .shell.app:has(.tr-screen) .ui-crumbs b {
+  font-size: var(--fs-15);
+}
+
+:root td:is([data-type="date"], [data-type="amount"]) .tr-text {
+  white-space: nowrap;
+}
+
+:root .tr-body[data-compact] .tr-text {
+  text-align: start;
+}
+
+:root .tr-grid .tr-head {
+  padding: 0 4px 0 9px;
+}
+
+:root .tr-grid tbody th[scope="row"] .tr-name {
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .tr-toolbar .ui-chip {
+  font-size: var(--fs-12);
+}
+
+:root .tr-toolbar .ui-chip svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .shell.app:has(.tr-screen) .ui-crumbs :is(h1, b) {
+  font-size: var(--fs-15);
+  letter-spacing: normal;
+}
+
+:root .tr-grid .tr-head {
+  padding: 0 0 0 9px;
+  gap: 5px;
+}
+
+:root .tr-panel .checks li > span:first-of-type {
+  order: -1;
+  flex: none;
+  inline-size: 84px;
+}
+
+:root .tr-new .tr-col-name {
+  justify-content: flex-start;
+}
+
+:root .tr-new-docs header > :last-child {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
+:root .tr-phone li > button {
+  padding-inline-end: 14px;
+}
+
+:root .tr-phone li > button small {
+  letter-spacing: -0.005em;
+}
+
+:root .tr-new-docs header :is(input, label, .ui-search) {
+  inline-size: 100%;
+  max-inline-size: none;
+}
+
+:root .tr-new-head {
+  margin-block: 4px;
+}
+
+:root .tr-trial tbody th {
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+}

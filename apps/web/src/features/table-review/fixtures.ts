@@ -528,22 +528,22 @@ function build(
             type: "document",
             docId,
             version: stamp.at,
-            ...(special && { page: 1, clause: "Cláusula Cuarta, Renta" }),
+            ...(special && { page: 5, clause: "Cláusula Cuarta, Renta" }),
           },
           quote,
           language: "es",
           location: "located",
           checks: {
-            origin: { result: "passed", note: "Documento del expediente" },
+            origin: { result: "passed" },
             verbatim: {
               result: "passed",
-              ...(special && { note: "Coincide con la pág. 5" }),
+              ...(special && { note: "con la pág. 5" }),
             },
             support:
               special && columnId === "incremento"
                 ? {
                     result: "partial",
-                    note: "Parcial: sostiene los 3 puntos; «sin tope» se infiere",
+                    note: "sostiene los 3 puntos; «sin tope» se infiere",
                   }
                 : { result: "passed" },
             currency: { result: "not_checked" },
