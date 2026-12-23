@@ -246,7 +246,7 @@ export function LibraryScreen() {
               const added = moved.filter((i) => {
                 const d = get(i);
                 if (d?.kind !== "doc" || d.tags?.includes(tag)) return false;
-                update(i, { tags: [...(d.tags ?? []), tag] }, "", true, true);
+                update(i, { tags: [...(d.tags ?? []), tag] }, "", true);
                 return true;
               });
               if (added.length) say({ tag, ids: added });

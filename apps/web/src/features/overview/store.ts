@@ -12,6 +12,7 @@ import {
   type Item,
   type ItemOf,
   type Kind,
+  keepsDate,
 } from "./model";
 type DialogState = {
   action: string;
@@ -379,7 +380,13 @@ export function update(
   // The one generic patch: callers pass fields of the kind they are editing.
   if (d)
     saveTogether(
-      [{ item: { ...d, ...fields } as Item, event, keepDate }],
+      [
+        {
+          item: { ...d, ...fields } as Item,
+          event,
+          keepDate: keepDate || keepsDate(fields),
+        },
+      ],
       silent,
     );
 }

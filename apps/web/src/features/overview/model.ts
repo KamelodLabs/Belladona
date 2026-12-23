@@ -349,3 +349,7 @@ export const stages = [
   "Sentencia",
   "Cerrado",
 ];
+
+/** A label is metadata: it never moves the "Modificado" date. */
+export const keepsDate = (fields: object) =>
+  Object.keys(fields).join() === "tags";
