@@ -137,6 +137,9 @@ test("junto al lector, la autoridad se abre angosta y fuera de la columna", asyn
   await expect(card).toBeVisible();
   const box = (await card.boundingBox())!;
   expect(box.width).toBeLessThanOrEqual(360);
+  // It starts where the thread column ends, not over the answer.
+  const column = (await p.locator(".agThread .turn").first().boundingBox())!;
+  expect(box.x).toBeGreaterThanOrEqual(column.x + column.width);
 });
 
 test("la pregunta pone cada opción en una fila y no ofrece copiar", async ({

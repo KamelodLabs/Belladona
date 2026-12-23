@@ -114,3 +114,12 @@ test("a phone composer shows the lock while the agent works", () => {
   expect(draw(true)).not.toContain("lucide-chevron-down");
   expect(draw(false)).toContain("lucide-chevron-down");
 });
+
+test("nothing can be attached while the agent works", () => {
+  const out = renderToStaticMarkup(
+    <Composer value="" running matters={[]} matter="" docs={[]} ids={[]} />,
+  );
+  expect(out).toMatch(
+    /<button(?=[^>]*aria-label="Adjuntar)(?=[^>]*disabled)[^>]*>/,
+  );
+});
