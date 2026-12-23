@@ -331,7 +331,7 @@ export function Summary({
                           .join(" · ")}
                       </small>
                     </button>
-                    <Chips work={w} />
+                    <Chips work={w} worst />
                   </li>
                 );
               })}

@@ -209,3 +209,25 @@ test("a deadline of the next two weeks is marked; other steps are not", () => {
 test("hours are written with two digits", () => {
   expect(clock(new Date("2027-01-12T09:40:00").getTime())).toBe("09:40");
 });
+
+test("the summary names a problem alone; the work list counts everything", () => {
+  const work = [
+    { ...of<Chat>("chat", "plaza")[0]!, counts: { problem: 1, review: 2 } },
+  ];
+  const props = {
+    matter: plaza,
+    steps: [],
+    work,
+    today,
+    readOnly: false,
+    onStep: nothing,
+    onWork: nothing,
+    onAllWork: nothing,
+    onSource: nothing,
+    onEditFacts: nothing,
+  };
+  expect(html(<Summary {...props} />)).not.toContain("por revisar");
+  expect(
+    html(<WorkList work={work} today={today} onOpen={nothing} />),
+  ).toContain("2 por revisar");
+});

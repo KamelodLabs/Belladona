@@ -718,7 +718,7 @@
   min-block-size: 0;
   padding: 0 11px;
   border: 1px solid var(--c-border);
-  border-radius: var(--r-pill);
+  border-radius: 16px;
   background: var(--c-surface);
   box-shadow: none;
   color: var(--c-ink);
@@ -798,6 +798,14 @@
   color: var(--c-ink-2);
 }
 
+:root .mx-docs .mx-group button {
+  margin-inline-start: -3px;
+}
+
+:root .mx-docs td:first-child > * {
+  margin-block-start: 3px;
+}
+
 :root .mx-docs .mx-group svg {
   inline-size: 16px;
   block-size: 16px;
@@ -853,7 +861,7 @@
   inset-inline-start: calc(50% + 166px);
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
   block-size: 48px;
   padding: 0 8px 0 15px;
   border: 1px solid var(--c-hairline);
@@ -866,11 +874,11 @@
 }
 
 :root .mx-bulk b {
-  margin-inline-end: 12px;
+  margin-inline-end: 16px;
   font-weight: 600;
 }
 
-:root [role="menu"][aria-label="Nuevo"] {
+:root .mx-doctools .ui-menu {
   inline-size: 344px;
 }
 
@@ -900,7 +908,7 @@
   float: inline-start;
   inline-size: 16px;
   block-size: 16px;
-  margin: 10px 8px 0 0;
+  margin: 9px 8px 0 0;
 }
 
 :root .mx-worklist :is(tbody tr) {
@@ -926,10 +934,6 @@
   line-height: 16px;
 }
 
-:root .mx-worklist td:first-child button {
-  margin-inline-start: 24px;
-}
-
 :root .mx-agenda :is(th, td):nth-child(1) {
   inline-size: 40px;
 }
@@ -951,7 +955,7 @@
 }
 
 :root .mx-agenda thead th:nth-child(6) {
-  inline-size: 148px;
+  inline-size: 152px;
 }
 
 :root .mx-agenda tbody td {
@@ -994,6 +998,10 @@
   padding: 16px 0 0;
 }
 
+:root .mx-activity section + section {
+  padding-block-start: 3px;
+}
+
 :root .mx-activity h2 {
   margin: 0;
   padding-block-end: 7px;
@@ -1007,7 +1015,7 @@
 
 :root .mx-activity ol {
   margin: 0;
-  padding: 10px 0 0;
+  padding: 13px 0 0;
   list-style: none;
 }
 

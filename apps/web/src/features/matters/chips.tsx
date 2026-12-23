@@ -10,8 +10,17 @@ const words: [keyof ReturnType<typeof workCounts>, Status, string, string][] = [
 ];
 
 /** The verification counters of a piece of work. */
-export function Chips({ work }: { work: Chat | Review }) {
-  const counts = workCounts(work);
+export function Chips({
+  work,
+  worst,
+}: {
+  work: Chat | Review;
+  /** A short row names a problem alone. */
+  worst?: boolean;
+}) {
+  const all = workCounts(work);
+  const counts: typeof all =
+    worst && all.problem ? { problem: all.problem } : all;
   return (
     <span className="mx-chips">
       {words.map(([key, status, one, many]) =>
