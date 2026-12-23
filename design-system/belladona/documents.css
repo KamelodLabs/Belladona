@@ -1381,6 +1381,7 @@
     z-index: 6;
     inset: 52px 0 0 auto;
     block-size: auto;
+    align-self: stretch;
     box-shadow: var(--shadow-overlay);
   }
 
