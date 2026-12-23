@@ -1,6 +1,6 @@
 import { expect, test } from "vitest";
 import { initials } from "@/shared/ui";
-import { destination, destinations, destinationsFor } from "./nav";
+import { destination, destinations, destinationsFor, phoneTab } from "./nav";
 
 test("the five destinations of the design, in order", () => {
   expect(destinations.map((d) => d.label)).toEqual([
@@ -34,4 +34,10 @@ test("a guest is offered Documentos and nothing else", () => {
     "Documentos",
   ]);
   expect(destinationsFor(undefined)).toEqual(destinations);
+});
+
+test("a table review on the phone sits under Documentos, as its frame", () => {
+  expect(phoneTab("/reviews/rev1")).toBe("/library");
+  expect(phoneTab("/reviews/new")).toBe("/cases");
+  expect(phoneTab("/cases/exp0")).toBe("/cases");
 });

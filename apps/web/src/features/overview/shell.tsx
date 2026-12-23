@@ -21,7 +21,7 @@ import { AccountMenu } from "./account";
 import { Bandeja, InboxPage, useInbox } from "./bandeja";
 import { newConversation, newDeadline, uploadDocuments } from "./commands";
 import { allowedKey, globalKey, keyLabel } from "./keys";
-import { destination, destinationsFor } from "./nav";
+import { destination, destinationsFor, phoneTab } from "./nav";
 import { useMedia, useOnline } from "./media";
 import { Palette, SearchPage } from "./palette";
 import { Slots } from "./slots";
@@ -296,7 +296,7 @@ export function Shell({
         {phone && !writing && (
           <TabBar
             items={destinations}
-            current={page ? undefined : current?.href}
+            current={page ? undefined : phoneTab(path)}
           />
         )}
         {!phone && open === "search" && <Palette close={() => show()} />}

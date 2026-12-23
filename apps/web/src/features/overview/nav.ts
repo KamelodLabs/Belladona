@@ -18,6 +18,12 @@ export const destinations = [
 export const destinationsFor = (guest?: string) =>
   guest ? destinations.filter((d) => d.href === "/library") : destinations;
 
+/** The phone tab bar files a table review under Documentos, as its frame. */
+export const phoneTab = (path: string) =>
+  /^\/reviews\/(?!new\b)[^/]+/.test(path)
+    ? "/library"
+    : destination(path)?.href;
+
 /** The destination a screen belongs to, by its first path segment. */
 export function destination(path: string) {
   const [first = "assistant"] = path.split("/").filter(Boolean);
