@@ -624,12 +624,16 @@ img.viewer {
   }
 
   :root .sourceReader {
-    inset: 54px 0 0;
+    inset: env(safe-area-inset-top, 0) 0 0;
     z-index: 60;
     inline-size: auto;
     border: 0;
     border-radius: 16px 16px 0 0;
     box-shadow: 0 -54px 0 var(--c-canvas);
+  }
+
+  :root .sourceReader mark:focus-visible {
+    outline: none;
   }
 
   :root .sourceReader > header:first-child {
