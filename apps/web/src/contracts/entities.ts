@@ -111,7 +111,63 @@ type Base<K extends string> = {
   permissions?: Permissions;
 };
 
+/** Amounts follow the matter. `amount` is a decimal string, never a float. */
+export type Money = { amount: string; currency: string; monthly?: boolean };
+
+/** A fact of the summary; `source` numbers the citation behind it. */
+export type KeyFact = { text: string; source?: number };
+
+/** Something the matter waits for, shown under `Qué sigue`. */
+export type NextStep = {
+  kind: "deadline" | "confirm" | "review" | "request" | "ocr" | "payment";
+  title: string;
+  detail: string;
+  /** Local day; absent when there is no date. */
+  due?: string;
+  /** Local time and zone label, for example `18:00 CET`. */
+  time?: string;
+  action?: string;
+  /** Entity the action opens. */
+  target?: string;
+};
+
+export type ConflictCheck = {
+  result: "clear" | "possible" | "not_run" | "waived";
+  searched: string[];
+  matches: { name: string; role: string; matter?: string }[];
+  waiver?: { reason: string; by: string; at: number };
+  at?: number;
+};
+
 export type Matter = Base<"case"> & {
+  /** Matter type; its stages are the ones of this matter. */
+  typeId?: string;
+  value?: Money;
+  counterparty?: string;
+  related?: string;
+  representedParty?: string;
+  contact?: string;
+  governingLaw?: string;
+  venue?: string;
+  /** Working language of the matter. */
+  language?: string;
+  /** ISO 4217. */
+  currency?: string;
+  /** Local days. */
+  opened?: string;
+  validUntil?: string;
+  tribunal?: string;
+  team?: string[];
+  access?: "team" | "firm";
+  /** Members who may read and ask, not edit. */
+  readers?: string[];
+  facts?: KeyFact[];
+  factsNote?: string;
+  next?: NextStep[];
+  conflict?: ConflictCheck;
+  /** Matters are archived, never deleted. */
+  archived?: { by: string; at: number };
+
   /** The name in a narrow line. */
   short?: string;
   client?: string;
@@ -130,6 +186,11 @@ export type Matter = Base<"case"> & {
   ids?: string[];
 };
 export type Client = Base<"client"> & {
+  /** Legal name (razón social) when `name` is the short one. */
+  legal?: string;
+  /** Main contact. */
+  contact?: string;
+  lastContact?: number;
   email?: string;
   phone?: string;
   /** Persona física or Persona moral. */
@@ -154,6 +215,11 @@ export type Document = Base<"doc"> & {
   size?: number;
   status?: string;
   tag?: string;
+  /** Short remark beside the name, such as `18 págs.`. */
+  note?: string;
+  /** Human review state of the current version. */
+  review?: "verified" | "review" | "no_text" | "unverified";
+  owner?: string;
   /** Extraction note, for example a partially read PDF. */
   format?: string;
   /** Origin marker such as `agent-report`. */
@@ -165,7 +231,18 @@ export type Folder = Base<"folder"> & {
   parent?: string;
   ids?: string[];
 };
+/** How many statements of a piece of work are in each state. */
+export type Counts = {
+  verified?: number;
+  review?: number;
+  unverified?: number;
+  problem?: number;
+};
 export type Chat = Base<"chat"> & {
+  owner?: string;
+  /** Line under the title in work lists. */
+  detail?: string;
+  counts?: Counts;
   matter?: string;
   /** Document the chat belongs to, when opened from the studio. */
   parent?: string;
@@ -189,6 +266,8 @@ export type Task = Base<"task"> & {
   tag?: string;
   status?: string;
   text?: string;
+  /** A deadline nobody confirmed sends no reminder. */
+  confirmed?: boolean;
   /** Origin marker such as `agent-reminder`. */
   type?: string;
   ids?: string[];
@@ -235,6 +314,8 @@ export type Review = Base<"review"> & {
   access?: string;
   type?: string;
   owner?: string;
+  detail?: string;
+  counts?: Counts;
   /** Documents frozen when the review last ran. */
   copies?: Document[];
 };
@@ -277,6 +358,10 @@ export type Member = Base<"member"> & {
 };
 /** Audit trail entry. */
 export type Event = Base<"event"> & {
+  /** With `verb`, the entry reads `owner verb object`. */
+  verb?: string;
+  object?: string;
+  topic?: "documents" | "agent" | "client" | "deadlines";
   matter?: string;
   /** Entity the event is about. */
   parent?: string;

@@ -64,14 +64,18 @@ export function FilterChip({
   selected,
   set,
   state,
+  empty = "",
 }: {
   label: string;
+  /** Said when nothing is chosen, such as `Todas`. */
+  empty?: string;
   options: string[];
   selected: string[];
   set: (selected: string[]) => void;
   state?: "open";
 }) {
   const value = chipValue(selected);
+  const shown = value || empty;
   return (
     <Menu
       label={label}
@@ -85,8 +89,8 @@ export function FilterChip({
             data-active={value ? true : undefined}
             data-state={state}
           >
-            <span>{value ? label + ":" : label}</span>
-            {value && <b>{value}</b>}
+            <span>{shown ? label + ":" : label}</span>
+            {shown && <b>{shown}</b>}
             <Chevron aria-hidden="true" />
           </button>
         );

@@ -1,0 +1,448 @@
+/** The new matter form: a sheet on the desktop, a page on the phone. */
+import {
+  FileCheck,
+  Plus,
+  ShieldCheck,
+  TriangleAlert,
+  Upload,
+  CircleDashed,
+} from "lucide-react";
+import { useState, type FormEvent } from "react";
+import type { Client, ConflictCheck, Matter } from "../../contracts";
+import { Button, SelectField, TextField, type Options } from "@/shared/ui";
+import {
+  canCreate,
+  checkConflict,
+  clock,
+  currencyNames,
+  date,
+  dayOf,
+  forums,
+  types,
+  areas,
+} from "./model";
+
+export type NewMatterValues = {
+  name: string;
+  /** Id of the client, or empty when `clientName` names a new one. */
+  client: string;
+  clientName?: string;
+  counterparty: string;
+  related: string;
+  typeId: string;
+  area: string;
+  representedParty: string;
+  folio: string;
+  forum: string;
+  language: string;
+  currency: string;
+  owner: string;
+  access: "team" | "firm";
+  conflict: ConflictCheck;
+  files: File[];
+};
+
+const tones = {
+  clear: ["Sin conflicto", ShieldCheck],
+  possible: ["Posible conflicto", TriangleAlert],
+  not_run: ["No realizada", CircleDashed],
+  waived: ["Dispensada con motivo", FileCheck],
+} as const;
+
+export function ConflictResult({
+  check,
+  full,
+  onNames,
+  onReview,
+  onWaive,
+}: {
+  check: ConflictCheck;
+  /** Shows the names and the whole text instead of one line. */
+  full?: boolean;
+  onNames: () => void;
+  onReview: (matter: string) => void;
+  onWaive: () => void;
+}) {
+  const [title, Icon] = tones[check.result];
+  const clear = check.result === "clear";
+  return (
+    <div
+      className="mx-conflict"
+      data-result={check.result}
+      data-full={full || !clear || undefined}
+      role="status"
+    >
+      <p className="mx-conflict-title">
+        <Icon aria-hidden="true" />
+        <b>
+          {title}
+          {clear &&
+            !full &&
+            ` · ${check.searched.length} ${check.searched.length === 1 ? "nombre revisado" : "nombres revisados"}`}
+        </b>
+        {clear && !full && (
+          <button type="button" onClick={onNames}>
+            Ver nombres
+          </button>
+        )}
+      </p>
+      {clear && full && check.searched.map((name) => <p key={name}>{name}</p>)}
+      {check.result === "possible" && (
+        <>
+          {check.matches.map((m) => (
+            <p key={m.name}>
+              «{m.name}» coincide con{" "}
+              {m.matter
+                ? `la ${m.role} de ${m.matter}`
+                : `un ${m.role} del despacho`}
+              .
+            </p>
+          ))}
+          <p className="mx-conflict-actions">
+            {check.matches.some((m) => m.matter) && (
+              <Button
+                size="compact"
+                onClick={() =>
+                  onReview(check.matches.find((m) => m.matter)!.matter!)
+                }
+              >
+                Revisar
+              </Button>
+            )}
+            <Button size="compact" variant="ghost" onClick={onWaive}>
+              Dispensar con motivo
+            </Button>
+          </p>
+        </>
+      )}
+      {check.result === "not_run" && (
+        <p>
+          Faltan el cliente o la contraparte. La verificación se ejecuta al
+          completar las partes.
+        </p>
+      )}
+      {check.result === "waived" && check.waiver && (
+        <p>
+          Motivo: {check.waiver.reason.replace(/\.$/, "")}. Dispensó{" "}
+          {check.waiver.by} el {date(dayOf(check.waiver.at))},{" "}
+          {clock(check.waiver.at)}.
+        </p>
+      )}
+    </div>
+  );
+}
+
+const languages = ["Español", "Inglés", "Inglés y español", "Português"];
+
+export function NewMatterForm({
+  matters,
+  clients,
+  members,
+  me,
+  number,
+  phone,
+  initial,
+  onCancel,
+  onSubmit,
+}: {
+  matters: Matter[];
+  clients: Client[];
+  members: string[];
+  me: string;
+  number: string;
+  phone?: boolean;
+  initial?: Partial<NewMatterValues>;
+  onCancel: () => void;
+  onSubmit: (values: NewMatterValues) => void;
+}) {
+  const [v, set] = useState<Omit<NewMatterValues, "conflict" | "files">>({
+    name: "",
+    client: "",
+    counterparty: "",
+    related: "",
+    typeId: "lease",
+    area: types.lease!.area,
+    representedParty: types.lease!.sides[0]!,
+    folio: number,
+    forum: "mx-cdmx",
+    language: forums["mx-cdmx"]!.language,
+    currency: forums["mx-cdmx"]!.currency,
+    owner: me,
+    access: "team",
+    ...initial,
+  });
+  const [files, add] = useState<File[]>([]);
+  const [newClient, create] = useState(!!initial?.clientName);
+  const [waiver, waive] = useState<{ reason: string; open?: boolean }>({
+    reason: "",
+  });
+  const [waived, setWaived] = useState<ConflictCheck["waiver"]>();
+  const [names, showNames] = useState(false);
+  const patch = (p: Partial<typeof v>) => {
+    // A changed party needs a new check, so a waiver does not survive it.
+    if (
+      "client" in p ||
+      "clientName" in p ||
+      "counterparty" in p ||
+      "related" in p
+    )
+      setWaived(undefined);
+    set((was) => ({ ...was, ...p }));
+  };
+  const clientName = newClient
+    ? (v.clientName ?? "")
+    : (clients.find((c) => c.id === v.client)?.legal ??
+      clients.find((c) => c.id === v.client)?.name ??
+      "");
+  const found = checkConflict(
+    { client: clientName, counterparty: v.counterparty, related: v.related },
+    matters,
+    clients.flatMap((c) => [c.name, c.legal ?? c.name]),
+    0,
+  );
+  const check: ConflictCheck =
+    waived && found.result === "possible"
+      ? { ...found, result: "waived", waiver: waived }
+      : found;
+  const ready = !!v.name.trim() && canCreate(check);
+  const forum = forums[v.forum]!;
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    if (ready)
+      onSubmit({ ...v, conflict: { ...check, at: Date.now() }, files });
+  }
+  const text = (key: keyof typeof v, label: string, props = {}) => (
+    <TextField
+      label={label}
+      value={String(v[key] ?? "")}
+      onChange={(e) => patch({ [key]: e.target.value })}
+      {...props}
+    />
+  );
+  const select = (
+    key: keyof typeof v,
+    label: string,
+    options: Options,
+    onChange?: (value: string) => void,
+  ) => (
+    <SelectField
+      label={label}
+      options={options}
+      value={String(v[key] ?? "")}
+      onChange={(e) =>
+        (onChange ?? ((value) => patch({ [key]: value })))(e.target.value)
+      }
+    />
+  );
+  const clientField = newClient
+    ? text("clientName", "Nombre del cliente", { autoFocus: true })
+    : select("client", "Cliente", [
+        ["", "Selecciona un cliente"],
+        ...clients.map((c): [string, string] => [c.id, c.legal ?? c.name]),
+      ]);
+  const toggleClient = (
+    <button
+      type="button"
+      className="mx-newclient"
+      onClick={() => {
+        create(!newClient);
+        patch({ client: "", clientName: "" });
+      }}
+    >
+      {newClient ? (
+        "Elegir un cliente existente"
+      ) : (
+        <>
+          <Plus aria-hidden="true" />
+          Crear cliente nuevo
+        </>
+      )}
+    </button>
+  );
+  const areaSelect = select("area", "Área", areas, (area) => {
+    const typeId = Object.keys(types).find((k) => types[k]!.area === area)!;
+    patch({ area, typeId, representedParty: types[typeId]!.sides[0]! });
+  });
+  const lawSelect = select(
+    "forum",
+    "Ley aplicable",
+    Object.entries(forums).map(([k, f]): [string, string] => [k, f.law]),
+    (key) =>
+      patch({
+        forum: key,
+        language: forums[key]!.language,
+        currency: forums[key]!.currency,
+      }),
+  );
+  const languageSelect = select("language", "Idioma de trabajo", languages);
+  const ownerSelect = select("owner", "Responsable", members);
+  const conflict = (
+    <ConflictResult
+      check={check}
+      full={names}
+      onNames={() => showNames(true)}
+      onReview={(name) => {
+        const other = matters.find((m) => m.name === name);
+        if (other) window.open("/cases/" + other.id, "_blank", "noopener");
+      }}
+      onWaive={() => waive({ reason: "", open: true })}
+    />
+  );
+  const waiverField = waiver.open && check.result === "possible" && (
+    <div className="mx-waiver">
+      <TextField
+        area
+        rows={2}
+        label="Motivo de la dispensa"
+        value={waiver.reason}
+        onChange={(e) => waive({ ...waiver, reason: e.target.value })}
+      />
+      <Button
+        size="compact"
+        disabled={!waiver.reason.trim()}
+        onClick={() =>
+          setWaived({ reason: waiver.reason.trim(), by: me, at: Date.now() })
+        }
+      >
+        Registrar dispensa
+      </Button>
+    </div>
+  );
+  if (phone)
+    return (
+      <form className="mx-form mx-form-phone" onSubmit={submit}>
+        {text("name", "Nombre del expediente")}
+        {clientField}
+        {toggleClient}
+        {text("counterparty", "Contraparte")}
+        {areaSelect}
+        {lawSelect}
+        {languageSelect}
+        {ownerSelect}
+        {check.result === "clear" ? (
+          <p className="mx-help">
+            Sin conflicto · {check.searched.length} nombres revisados. Acceso:{" "}
+            {v.access === "team"
+              ? "solo equipo del expediente"
+              : "todo el despacho"}
+            .
+          </p>
+        ) : (
+          <>
+            {conflict}
+            {waiverField}
+          </>
+        )}
+        <Button type="submit" variant="primary" size="large" disabled={!ready}>
+          Crear expediente
+        </Button>
+      </form>
+    );
+  return (
+    <form className="mx-form" onSubmit={submit}>
+      {text("name", "Nombre del expediente", { autoFocus: true })}
+      <div className="mx-pair">
+        <div className="mx-client-field">
+          {clientField}
+          {toggleClient}
+        </div>
+        {text("counterparty", "Contraparte")}
+      </div>
+      {text("related", "Partes relacionadas (opcional)")}
+      {conflict}
+      {waiverField}
+      <div className="mx-pair">
+        {areaSelect}
+        {select(
+          "typeId",
+          "Tipo",
+          Object.entries(types)
+            .filter(([, t]) => t.area === v.area)
+            .map(([k, t]): [string, string] => [k, t.label]),
+          (typeId) =>
+            patch({ typeId, representedParty: types[typeId]!.sides[0]! }),
+        )}
+      </div>
+      <div className="mx-pair">
+        {select(
+          "representedParty",
+          "Parte representada",
+          types[v.typeId]!.sides,
+        )}
+        {text("folio", "Número (opcional)")}
+      </div>
+      <div className="mx-pair">
+        {lawSelect}
+        <SelectField
+          label="Foro o sede"
+          options={Object.entries(forums).map(([k, f]): [string, string] => [
+            k,
+            f.venue,
+          ])}
+          value={v.forum}
+          onChange={(e) =>
+            patch({
+              forum: e.target.value,
+              language: forums[e.target.value]!.language,
+              currency: forums[e.target.value]!.currency,
+            })
+          }
+        />
+      </div>
+      <div className="mx-pair">
+        {languageSelect}
+        {select(
+          "currency",
+          "Moneda",
+          Object.entries(currencyNames).map(([k, n]): [string, string] => [
+            k,
+            `${k} · ${n}`,
+          ]),
+        )}
+      </div>
+      <p className="mx-help">
+        {forum.coverage
+          ? "Valores predeterminados del despacho. Cámbialos si este asunto es distinto."
+          : "Sin cobertura de reglas para este foro: los plazos se registran a mano."}
+      </p>
+      <div className="mx-pair">
+        {ownerSelect}
+        {select("access", "Acceso", [
+          ["team", "Solo equipo del expediente"],
+          ["firm", "Todo el despacho"],
+        ])}
+      </div>
+      <label
+        className="mx-drop"
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          add([...files, ...e.dataTransfer.files]);
+        }}
+      >
+        <Upload aria-hidden="true" />
+        <b>
+          {files.length
+            ? files.map((f) => f.name).join(", ")
+            : "Arrastra documentos para empezar"}
+        </b>
+        <small>PDF y DOCX</small>
+        <input
+          type="file"
+          multiple
+          accept=".pdf,.docx"
+          className="visually-hidden"
+          onChange={(e) => add([...files, ...(e.target.files ?? [])])}
+        />
+      </label>
+      <div className="mx-form-end">
+        <Button variant="ghost" onClick={onCancel}>
+          Cancelar
+        </Button>
+        <Button type="submit" variant="primary" disabled={!ready}>
+          Crear expediente
+        </Button>
+      </div>
+    </form>
+  );
+}

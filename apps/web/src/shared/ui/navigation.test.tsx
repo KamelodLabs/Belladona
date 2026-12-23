@@ -51,3 +51,17 @@ test("tabs keep their strip class and add no sliding indicator", () => {
   expect(out).toContain("ui-tabs");
   expect(out).not.toContain("data-indicator");
 });
+
+test("a chip without a choice can still say what it shows", () => {
+  const out = html(
+    <FilterChip
+      label="Área"
+      empty="Todas"
+      options={[]}
+      selected={[]}
+      set={() => {}}
+    />,
+  );
+  expect(out).toContain("<span>Área:</span><b>Todas</b>");
+  expect(out).not.toContain("data-active");
+});

@@ -1,0 +1,61 @@
+import { renderToStaticMarkup as html } from "react-dom/server";
+import { expect, test } from "vitest";
+import type { Client, ConflictCheck, Matter } from "../../contracts";
+import { canon } from "./fixtures";
+import { ConflictResult, NewMatterForm } from "./new-matter";
+
+const all = canon();
+const matters = all.filter((d) => d.kind === "case") as Matter[];
+const clients = all.filter((d) => d.kind === "client") as Client[];
+const nothing = () => {};
+const box = (check: ConflictCheck) =>
+  html(
+    <ConflictResult
+      check={check}
+      onNames={nothing}
+      onReview={nothing}
+      onWaive={nothing}
+    />,
+  );
+
+test("each result of the conflict check says what it means", () => {
+  const searched = ["A", "B", "C"];
+  expect(box({ result: "clear", searched, matches: [] })).toContain(
+    "Sin conflicto · 3 nombres revisados",
+  );
+  const possible = box({
+    result: "possible",
+    searched,
+    matches: [{ name: "Comercial Nébula", role: "contraparte", matter: "X" }],
+  });
+  expect(possible).toContain("Posible conflicto");
+  expect(possible).toContain("Dispensar con motivo");
+  expect(box({ result: "not_run", searched, matches: [] })).toContain(
+    "No realizada",
+  );
+  expect(
+    box({
+      result: "waived",
+      searched,
+      matches: [],
+      waiver: { reason: "No es adverso", by: "Mariana Solís", at: 0 },
+    }),
+  ).toContain("Motivo: No es adverso. Dispensó Mariana Solís");
+});
+
+test("an empty form cannot create a matter", () => {
+  const out = html(
+    <NewMatterForm
+      matters={matters}
+      clients={clients}
+      members={["Mariana Solís"]}
+      me="Mariana Solís"
+      number="2026-0181"
+      onCancel={nothing}
+      onSubmit={nothing}
+    />,
+  );
+  expect(out).toContain("Nombre del expediente");
+  expect(out).toContain("Arrastra documentos para empezar");
+  expect(out).toMatch(/<button[^>]*disabled=""[^>]*>Crear expediente/);
+});
