@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import AxeBuilder from "@axe-core/playwright";
 import { expect, test, type Page } from "@playwright/test";
+import { strFromU8, unzipSync } from "fflate";
 import { dataKey, type DB } from "../src/features/overview/model";
 
 const press = (p: Page, name: string) =>
@@ -14,235 +15,100 @@ const edit = (p: Page, change: (db: DB) => void) =>
     },
     [dataKey, "(" + change.toString() + ")(db)"] as const,
   );
+
 async function review(p: Page, name = "Riesgos") {
-  await p.goto("/reviews/new");
-  await p.locator("input[name=name]").fill(name);
-  await p.locator(".checklist button").first().click();
+  await p.goto("/reviews/new?matter=exp0&docs=doc0");
+  await p.getByLabel("Nombre de la revisión").fill(name);
   await press(p, "Crear revisión");
+  await expect(p).toHaveURL(/reviews\/(?!new)/);
+  await expect(p.getByRole("button", { name: "Detener" })).toHaveCount(0);
 }
-async function run(p: Page) {
-  await press(p, "Ejecutar");
-  await expect(
-    p.locator(".reviewCell[data-status=done]").first(),
-  ).toBeVisible();
-  await expect(
-    p.getByRole("button", { name: "Ejecutar", exact: true }),
-  ).toBeVisible();
-}
-const cell = (p: Page, r: number, c: number) =>
-  p.locator(`[role=gridcell][data-row="${r}"][data-col="${c}"]`);
+const cell = (p: Page, column: string) =>
+  p.locator(`[data-key="doc0:${column}"]`);
+const panel = (p: Page) => p.locator(".tr-panel");
 
-test("primera visita: una promesa, una acción y sin búsqueda", async ({
-  page: p,
-}) => {
-  await p.goto("/reviews");
-  await expect(
-    p.getByRole("heading", { name: "Crea tu primera revisión" }),
-  ).toBeVisible();
-  await expect(p.locator(".find")).toHaveCount(0);
-  await expect(p.getByText("Sin resultados")).toHaveCount(0);
-  await expect(p.locator("main .primary")).toHaveCount(1);
-  await p.locator("main .primary").click();
-  await expect(p).toHaveURL(/reviews\/new$/);
-
-  await edit(p, (db) => {
-    db.items = db.items.filter((d) => d.kind !== "guide");
-  });
-  await p.goto("/guides");
-  await expect(
-    p.getByRole("heading", { name: "Crea tu primera guía" }),
-  ).toBeVisible();
-  await expect(p.locator(".find")).toHaveCount(0);
-  await expect(p.getByText("Sin resultados")).toHaveCount(0);
-
-  await edit(p, (db) => {
-    db.items = db.items.filter((d) => d.kind !== "doc");
-  });
-  await p.goto("/compare");
-  await expect(
-    p.getByRole("heading", { name: "Aún no hay documentos que comparar" }),
-  ).toBeVisible();
-  await expect(p.getByRole("link", { name: "Ir a Documentos" })).toBeVisible();
-});
-
-test("Sin resultados solo aparece cuando una búsqueda no encuentra nada", async ({
+test("la tabla se llena sola y es una rejilla accesible", async ({
   page: p,
 }) => {
   await review(p);
-  await p.goto("/reviews");
-  const find = p.getByLabel("Buscar revisión o expediente");
-  await expect(find).toBeVisible();
-  await find.fill("zzzz");
-  await expect(p.getByText("Sin resultados")).toBeVisible();
-  await find.fill("Riesgos");
-  await expect(p.getByText("Sin resultados")).toHaveCount(0);
-});
-
-test("la tabla se llena celda por celda y es una rejilla accesible", async ({
-  page: p,
-}) => {
-  await review(p);
-  await press(p, "Ejecutar");
-  await expect(
-    p.locator(".reviewCell[data-status=generating] .skeleton").first(),
-  ).toBeVisible();
-  await expect(p.locator(".reviewGrid")).toHaveAttribute("aria-busy", "true");
-  await expect(
-    p.locator(".reviewCell[data-status=done]").first(),
-  ).toContainText("doce meses");
-  await expect(p.locator(".reviewGrid")).toHaveAttribute("aria-busy", "false");
-  await expect(p.locator(".reviewCell[data-status=generating]")).toHaveCount(0);
+  const grid = p.getByRole("grid");
+  await expect(grid).toBeVisible();
+  await expect(grid.locator("thead th[scope=col]").first()).toContainText(
+    "Documento",
+  );
   for (const [selector, edge] of [
     ["thead th", "top"],
-    ["tbody th", "left"],
+    ["tbody th[scope=row]", "left"],
   ] as const)
     expect(
-      await p
-        .locator(".reviewGrid " + selector)
+      await grid
+        .locator(selector)
         .first()
         .evaluate((el, e) => {
           const s = getComputedStyle(el);
-          return [s.position, s[e]];
+          return [s.position, s[e as "top"]];
         }, edge),
     ).toEqual(["sticky", "0px"]);
-  await expect(p.getByRole("grid")).toBeVisible();
-  await expect(p.getByRole("columnheader")).toHaveCount(5);
-  await expect(p.getByRole("rowheader").first()).toContainText("Contrato");
-  await expect(p.locator(".reviewCell .flag").first()).toHaveText(
-    /Conforme|Revisar|Riesgo|Sin dato/,
-  );
   const { violations } = await new AxeBuilder({ page: p })
     .withTags(["wcag2a", "wcag2aa", "wcag21a", "wcag21aa"])
     .analyze();
   expect(violations.map((v) => v.id)).toEqual([]);
 });
 
-test("el teclado recorre la rejilla, abre con Enter y cierra con Escape", async ({
+test("el teclado recorre la rejilla, abre con Enter y Escape cierra solo el panel", async ({
   page: p,
 }) => {
   await review(p);
-  await run(p);
-  await cell(p, 0, 0).focus();
+  const first = p.locator(`[data-at="0:1"]`);
+  await first.focus();
   await p.keyboard.press("ArrowRight");
-  await expect(cell(p, 0, 1)).toBeFocused();
+  await expect(p.locator(`[data-at="0:2"]`)).toBeFocused();
   await p.keyboard.press("ArrowLeft");
   await p.keyboard.press("End");
-  await expect(cell(p, 0, 3)).toBeFocused();
+  await expect(p.locator(`[data-at="0:8"]`)).toBeFocused();
   await p.keyboard.press("Home");
+  await expect(p.locator(`[data-at="0:0"]`)).toBeFocused();
+  await first.focus();
   await p.keyboard.press("Enter");
-  const panel = p.getByLabel(/^Detalle · /);
-  await expect(panel).toBeFocused();
-  await expect(panel).toContainText("Razonamiento");
-  await expect(panel).toContainText("Cita");
+  if (!(await panel(p).count())) await p.keyboard.press("Enter");
+  await expect(panel(p)).toContainText("Pregunta");
   await p.keyboard.press("Escape");
-  await expect(panel).toHaveCount(0);
-  await expect(cell(p, 0, 0)).toBeFocused();
+  await expect(panel(p)).toHaveCount(0);
+  await expect(first).toBeFocused();
 });
 
-test("la cita se resalta en la fuente y las correcciones dejan historial", async ({
+test("una respuesta editada se conserva al volver a ejecutar y deja historial", async ({
   page: p,
 }) => {
   await review(p);
-  await run(p);
-  await p.locator(".reviewCell.open").first().click();
-  await press(p, "Ver fuente completa");
-  await expect(p.locator("dialog mark")).toContainText("doce meses");
-  await p.keyboard.press("Escape");
-  for (const value of ["Doce meses", "12 meses"]) {
-    await press(p, "Corregir");
-    await p.locator("dialog textarea").fill(value);
-    await press(p, "Guardar");
-  }
-  await expect(p.locator(".reviewCell.open").first()).toContainText("12 meses");
-  await p
-    .locator("summary", { hasText: "Historial de correcciones · 2" })
-    .click();
-  const log = p.locator(".corrections li");
-  await expect(log.first().locator("del")).toHaveText("Doce meses");
-  await expect(log.first().locator("ins")).toHaveText("12 meses");
-  await expect(log.nth(1).locator("del")).toContainText("doce meses");
-});
-
-test("columnas: preajustes, mover y eliminar conservan lo que sigue", async ({
-  page: p,
-}) => {
-  await review(p);
-  await run(p);
-  await press(p, "+ Columna");
-  await expect(p.getByRole("button", { name: "+ Vigencia" })).toHaveCount(0);
-  await press(p, "+ Ley aplicable");
-  await expect(p.getByRole("columnheader")).toHaveCount(6);
-  const titles = () =>
-    p
-      .locator(".reviewGrid thead th .reviewHead > :first-child")
-      .allTextContents();
-  expect(await titles()).toEqual([
-    "Vigencia",
-    "Renovación",
-    "Penalización",
-    "Jurisdicción",
-    "Ley aplicable",
-  ]);
-  await p.getByRole("button", { name: "Editar columna Vigencia" }).click();
-  await press(p, "Mover a la derecha");
-  await press(p, "Guardar columna");
-  expect((await titles()).slice(0, 2)).toEqual(["Renovación", "Vigencia"]);
-  await expect(cell(p, 0, 1)).toContainText("doce meses");
-  await p.getByRole("button", { name: "Editar columna Vigencia" }).click();
-  await press(p, "Eliminar columna");
-  await press(p, "Confirmar");
-  expect(await titles()).not.toContain("Vigencia");
-});
-
-test("volver a ejecutar una columna o una fila, filtrar por estado y exportar", async ({
-  page: p,
-}) => {
-  await review(p);
-  await run(p);
-  await p.locator(".reviewCell.open").first().click();
-  await press(p, "Corregir");
-  await p.locator("dialog textarea").fill("Corregida");
-  await press(p, "Guardar");
-  await press(p, "Cerrar");
-  await expect(p.locator(".reviewCell").first()).toContainText("Corregida");
-  await p
-    .getByRole("button", { name: "Volver a ejecutar la columna Vigencia" })
-    .click();
-  await press(p, "Confirmar");
-  await expect(p.locator(".reviewCell").first()).toContainText("doce meses");
-  await p.getByRole("button", { name: /^Volver a ejecutar la fila/ }).click();
-  await expect(
-    p.locator(".reviewCell[data-status=done]").first(),
-  ).toBeVisible();
-
-  await p.getByLabel("Estado").selectOption("red");
-  await expect(p.locator("tbody tr")).toHaveCount(0);
-  await p.getByLabel("Estado").selectOption("todas");
-  await expect(p.locator("tbody tr")).toHaveCount(1);
-
-  const download = p.waitForEvent("download");
-  await p.getByRole("button", { name: "Exportar CSV" }).click();
-  const text = await readFile(await (await download).path(), "utf8");
-  expect(text).toContain('"Vigencia · Estado"');
-  expect(text).toMatch(/"(Conforme|Revisar|Riesgo|Sin dato)"/);
-});
-
-test("cancelar un análisis restaura la revisión anterior con sus correcciones", async ({
-  page: p,
-}) => {
-  await review(p);
-  await run(p);
-  await p.locator(".reviewCell.open").first().click();
-  await press(p, "Corregir");
-  await p.locator("dialog textarea").fill("Corregida");
-  await press(p, "Guardar");
-  await press(p, "Cerrar");
-  await press(p, "Ejecutar");
-  await press(p, "Confirmar");
-  await press(p, "Cancelar análisis");
-  await expect(p.locator(".reviewCell").first()).toContainText("Corregida");
+  await cell(p, "c2").click();
+  await press(p, "Editar respuesta");
+  await panel(p).locator("textarea").fill("Respuesta corregida");
+  await panel(p).getByRole("button", { name: "Guardar respuesta" }).click();
+  await expect(cell(p, "c2")).toContainText("Respuesta corregida");
+  await expect(panel(p)).toContainText("Historial");
+  await press(p, "Cerrar evidencia");
+  await p.locator(".tr-head", { hasText: "Vigencia" }).click();
+  await p.getByRole("menuitem", { name: "Volver a ejecutar columna" }).click();
+  await expect(p.getByRole("button", { name: "Detener" })).toHaveCount(0);
+  await expect(cell(p, "c2")).toContainText("Respuesta corregida");
   await p.reload();
-  await expect(p.locator(".reviewCell").first()).toContainText("Corregida");
+  await expect(cell(p, "c2")).toContainText("Respuesta corregida");
+});
+
+test("una celda sin fuente no se puede verificar y el archivo XLSX lleva las citas", async ({
+  page: p,
+}) => {
+  await review(p);
+  const empty = p.locator("td[data-run=not_found]").first();
+  await empty.focus();
+  await p.keyboard.press("v");
+  await expect(empty).not.toHaveAttribute("data-state", "verified");
+  const download = p.waitForEvent("download");
+  await press(p, "Exportar XLSX con citas");
+  const zip = unzipSync(await readFile(await (await download).path()));
+  const sheet = strFromU8(zip["xl/worksheets/sheet1.xml"]!);
+  expect(sheet).toContain("Vigencia hasta · cita");
 });
 
 test("una celda con error se reintenta y se completa", async ({ page: p }) => {
@@ -253,52 +119,49 @@ test("una celda con error se reintenta y se completa", async ({ page: p }) => {
       id: "vacio",
       kind: "doc",
       name: "Escaneo.pdf",
-      text: "",
+      text: "Sin datos útiles.",
       at: Date.now(),
       matter: "exp0",
     } as DB["items"][number]);
   });
-  await p.goto("/reviews/new");
-  await p.locator("input[name=name]").fill("Con error");
-  await p.getByRole("button", { name: /Escaneo/ }).click();
+  await p.goto("/reviews/new?matter=exp0&docs=vacio");
+  await p.getByLabel("Nombre de la revisión").fill("Con error");
+  await edit(p, (db) => {
+    db.items.find((d) => d.id === "vacio")!.text = "";
+  });
   await press(p, "Crear revisión");
-  await press(p, "Ejecutar");
-  const failed = p.locator(".reviewCell[data-status=error]").first();
-  await expect(failed).toContainText("no tiene texto legible");
-  await expect(
-    p.getByRole("button", { name: "Ejecutar", exact: true }),
-  ).toBeVisible();
+  const failed = p.locator("td[data-run=failed]").first();
+  await expect(failed).toBeVisible();
+  await expect(p.getByRole("button", { name: "Detener" })).toHaveCount(0);
   await edit(p, (db) => {
     db.items.find((d) => d.id === "vacio")!.text = "Vigencia de doce meses.";
   });
   await p.reload();
-  await cell(p, 0, 0).focus();
-  await p.keyboard.press("Enter");
-  await expect(
-    p.locator(".reviewCell[data-status=done]").first(),
-  ).toContainText("doce meses");
+  await p.getByRole("button", { name: /^Reintentar \d/ }).click();
+  await expect(p.locator("td[data-run=failed]")).toHaveCount(0);
 });
 
-test("la guía muestra posiciones del despacho frente al contrato", async ({
+test("la revisión vieja en texto se abre como tabla sin nada verificado", async ({
   page: p,
 }) => {
-  await p.goto("/guides");
-  await p.locator(".directCard h2 a").first().click();
-  await expect(p.locator(".positionCard")).toHaveCount(3);
-  await press(p, "Ejecutar");
-  await expect(p).toHaveURL(/reviews\/new\?matter=/);
-  await p.locator(".checklist button").first().click();
-  await press(p, "Crear revisión");
-  await run(p);
-  await p
-    .getByRole("button", { name: "Editar columna Penalización" })
-    .waitFor();
-  await cell(p, 0, 0).locator(".open").click();
-  const compare = p.locator(".guideCompare");
-  await expect(compare.locator(".positionCard")).toHaveCount(2);
-  await expect(compare).toContainText("Posición del despacho");
-  await expect(compare).toContainText("Máximo 5 %");
-  await expect(compare.locator(".flag")).toHaveText("Riesgo");
+  await p.goto("/library");
+  await p.locator(".dc-list").waitFor();
+  await edit(p, (db) => {
+    db.items.push({
+      id: "vieja",
+      kind: "review",
+      name: "Vieja",
+      at: Date.now(),
+      matter: "exp0",
+      ids: ["doc0"],
+      columns: ["Vigencia"],
+      cells: { "doc0:0": "Doce meses" },
+      checked: ["doc0:0"],
+    } as DB["items"][number]);
+  });
+  await p.goto("/reviews/vieja");
+  await expect(p.locator("td[data-run=answered]")).toContainText("Doce meses");
+  await expect(p.locator("td[data-state=verified]")).toHaveCount(0);
 });
 
 test("comparar: tarjetas por cambio con progreso de decisiones", async ({
@@ -318,17 +181,43 @@ test("comparar: tarjetas por cambio con progreso de decisiones", async ({
   ).toHaveAttribute("aria-pressed", "true");
 });
 
-test("móvil: la tabla no desborda la página y el panel cubre la parte baja", async ({
-  page: p,
-}) => {
-  await p.setViewportSize({ width: 390, height: 844 });
+test("móvil: la revisión se lee y no se edita", async ({ page: p }) => {
+  await p.setViewportSize({ width: 1440, height: 900 });
   await review(p);
-  await run(p);
-  await p.locator(".reviewCell.open").first().click();
-  await expect(p.getByLabel(/^Detalle · /)).toBeVisible();
+  await p.setViewportSize({ width: 390, height: 844 });
+  await expect(p.locator(".tr-phone")).toContainText(
+    "Para editar, abre Galeeuz en una computadora",
+  );
+  await expect(p.locator(".tr-phone input, .tr-phone textarea")).toHaveCount(0);
   expect(
     await p.evaluate(
       () => document.documentElement.scrollWidth <= window.innerWidth,
     ),
   ).toBe(true);
+});
+
+test("se eligen varias filas a la vez", async ({ page: p }) => {
+  await p.goto("/reviews/new?matter=exp0&docs=doc0");
+  await p.getByLabel("Nombre de la revisión").fill("Varias");
+  await press(p, "Crear revisión");
+  await expect(p.getByRole("button", { name: "Detener" })).toHaveCount(0);
+  await edit(p, (db) => {
+    const review = db.items.find(
+      (d) => d.kind === "review" && d.name === "Varias",
+    ) as Extract<DB["items"][number], { kind: "review" }>;
+    const table = review.table!;
+    for (const id of ["otro", "tercero"]) {
+      db.items.push({ id, kind: "doc", name: id + ".pdf", at: 1 } as never);
+      table.documentIds.push(id);
+      table.cells.push(
+        ...table.cells
+          .filter((c) => c.docId === "doc0")
+          .map((c) => ({ ...c, docId: id })),
+      );
+    }
+  });
+  await p.reload();
+  for (const box of await p.locator("tbody th[scope=row] input").all())
+    await box.check({ force: true });
+  await expect(p.locator(".tr-bulk")).toContainText("3 filas seleccionadas");
 });

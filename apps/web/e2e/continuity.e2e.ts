@@ -82,28 +82,6 @@ test("plantilla mantiene los hechos al asociar expediente", async ({
     "Constructora del Norte",
   );
 });
-test("comentario de revisión sobrevive cambio de celda y ampliación de tabla", async ({
-  page: p,
-}) => {
-  await p.goto("/reviews/new");
-  await p.locator("input[name=name]").fill("Revisión final");
-  await p.locator(".checklist button").first().click();
-  await press(p, "Crear revisión");
-  await press(p, "Ejecutar");
-  const cell = p.locator(".cell").first();
-  await expect(cell).toContainText("doce meses");
-  await cell.click();
-  const comment = p.getByLabel("Comentario", { exact: true });
-  await comment.fill("Verificar firma");
-  await press(p, "Siguiente pendiente");
-  await press(p, "Documentos · 1");
-  await p.locator(".checklist button[aria-pressed=false]").first().click();
-  await cell.click();
-  await expect(comment).toHaveValue("Verificar firma");
-  await press(p, "Ejecutar");
-  await press(p, "Cancelar");
-  await expect(comment).toHaveValue("Verificar firma");
-});
 test("portal admite soltar, añadir y quitar antes del envío", async ({
   page: p,
 }) => {

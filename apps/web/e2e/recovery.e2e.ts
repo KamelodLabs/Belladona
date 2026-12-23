@@ -69,30 +69,34 @@ test("un archivo dañado o una cuota agotada dejan la solicitud abierta y el env
   await expect(portal.getByText(/anexo.txt/)).toHaveCount(1);
 });
 
-test("cancelar análisis y retirar una verificación conserva la nota", async ({
-  page,
-}) => {
-  const press = (name: string) =>
-    page.getByRole("button", { name, exact: true }).click();
-  await page.goto("/reviews/new");
-  await page.locator("input[name=name]").fill("Control");
-  await page.locator(".checklist button").first().click();
-  await press("Crear revisión");
-  await press("Ejecutar");
-  await press("Cancelar análisis");
-  await expect(page.getByRole("status")).toContainText("canceló");
-  await press("Ejecutar");
-  const cell = page.locator(".cell").first();
-  await expect(cell).toContainText("doce meses");
-  await cell.click();
-  const comment = page.getByLabel("Comentario", { exact: true });
-  await comment.fill("Revisar plazo");
-  await press("Marcar verificada");
-  await press("Retirar verificación");
+test("detener una revisión conserva lo ya respondido", async ({ page }) => {
+  await page.goto("/library");
+  await page.locator(".dc-list").waitFor();
+  const ids = await page.evaluate((key) => {
+    const db = JSON.parse(localStorage.getItem(key)!);
+    const ids = Array.from({ length: 30 }, (_, i) => "stop" + i);
+    for (const id of ids)
+      db.items.push({
+        id,
+        kind: "doc",
+        name: id + ".pdf",
+        text: "Vigencia de doce meses.",
+        at: Date.now(),
+        matter: "exp0",
+      });
+    localStorage.setItem(key, JSON.stringify(db));
+    return ids;
+  }, dataKey);
+  await page.goto("/reviews/new?matter=exp0&docs=" + ids.join(","));
+  await page.getByLabel("Nombre de la revisión").fill("Control");
+  await page.getByRole("button", { name: "Crear revisión" }).click();
+  await page.locator("td[data-run=answered]").first().waitFor();
+  await page.getByRole("button", { name: "Detener" }).click();
+  await expect(page.getByRole("button", { name: "Detener" })).toHaveCount(0);
+  await expect(page.locator("td[data-run=answered]").first()).toBeVisible();
+  await expect(page.locator("td[data-run=not_run]").first()).toBeVisible();
   await page.reload();
-  await expect(cell).not.toContainText("Verificado");
-  await cell.click();
-  await expect(comment).toHaveValue("Revisar plazo");
+  await expect(page.locator("td[data-run=not_run]").first()).toBeVisible();
 });
 
 test("el despacho vacío crea un asunto con documento y tarea y retoma al volver", async ({

@@ -18,17 +18,7 @@ import {
 import { Button, Modal, SelectField, Toast } from "@/shared/ui";
 import { useMedia } from "./media";
 import { OriginalDownload } from "./original-download";
-import { row } from "./model";
-import {
-  askAbout,
-  go,
-  inspect,
-  save,
-  toast,
-  update,
-  useApp,
-  visit,
-} from "./store";
+import { askAbout, go, inspect, save, toast, update, useApp } from "./store";
 import { Header } from "./ui";
 import { enqueue } from "./uploads";
 import { useView } from "./view";
@@ -262,12 +252,8 @@ export function LibraryScreen() {
               if (added.length) say({ tag, ids: added });
             },
             review: () => {
-              const item = row("review", "Nueva revisión", {
-                ids: ids(),
-                columns: ["Vigencia", "Renovación", "Penalización"],
-              });
-              void save(item);
-              visit(item);
+              const first = get(ids()[0])?.matter ?? "";
+              go(`/reviews/new?matter=${first}&docs=${ids().join(",")}`);
             },
             ask: (asked) => askAbout(undefined, asked),
             remove: ask,

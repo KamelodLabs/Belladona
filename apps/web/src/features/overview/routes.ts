@@ -31,11 +31,10 @@ export function redirect(url: string): string {
       return url;
     case "studio":
       return id ? url : "/library";
-    // ponytail: the review list, the compare first run and the tools have no
-    // new home yet. Unit 8, 9 and 11 add their redirects with the replacement.
+    // Reviews are listed inside their matter. The compare first run and the
+    // tools keep their address until their unit replaces them.
     case "reviews":
-      // ponytail: a guide or a tool travels as `matter` too; unit 8 rebuilds
-      // the new-review screen with its own parameters.
+      if (!id) return "/cases";
       return id === "new" && tab ? "/reviews/new?matter=" + tab : url;
     case "guides":
       return "/firm/playbooks" + rest;

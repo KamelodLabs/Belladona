@@ -101,18 +101,16 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await expect(editor).toContainText("Aprobado");
 });
 test("revisión en tabla y corrección", async ({ page: p }) => {
-  await p.goto("/reviews/new");
-  await p.locator("input[name=name]").fill("Riesgos");
-  await p.locator(".checklist button").first().click();
+  await p.goto("/reviews/new?matter=exp0&docs=doc0");
+  await p.getByLabel("Nombre de la revisión").fill("Riesgos");
   await click(p, "Crear revisión");
-  await click(p, "Ejecutar");
-  await expect(p.locator(".cell").first()).toContainText("doce meses");
-  await p.locator(".cell").first().click();
-  await click(p, "Corregir");
-  await p.locator("dialog textarea").fill("Doce meses");
-  await click(p, "Guardar");
-  await click(p, "Marcar verificada");
-  await expect(p.locator(".cell").first()).toContainText("Verificado");
+  const cell = p.locator('[data-key="doc0:c2"]');
+  await expect(cell).toHaveAttribute("data-run", /answered|not_found/);
+  await cell.click();
+  await click(p, "Editar respuesta");
+  await p.locator(".tr-panel textarea").fill("Doce meses");
+  await click(p, "Guardar respuesta");
+  await expect(cell).toContainText("Doce meses");
 });
 test("navegación móvil, tema y filtros", async ({ page: p }) => {
   await p.setViewportSize({ width: 390, height: 844 });

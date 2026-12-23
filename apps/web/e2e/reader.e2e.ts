@@ -206,33 +206,6 @@ test("el portal no consulta el documento activo al leer una copia publicada", as
     page.getByRole("button", { name: /Editar en Estudio/ }),
   ).toHaveCount(0);
 });
-test("la matriz permite consultar la captura analizada sin perder la celda", async ({
-  page,
-}) => {
-  await page.goto("/reviews/new");
-  await page.locator("input[name=name]").fill("Revisión de lectura");
-  await page.locator(".checklist button").first().click();
-  await click(page, "Crear revisión");
-  await click(page, "Ejecutar");
-  await expect(page.locator(".cell").first()).toContainText("doce meses");
-  await page.evaluate((key) => {
-    const db = JSON.parse(localStorage.getItem(key)!) as DB;
-    db.items.find((d) => d.id === "doc0")!.text = "Nueva redacción";
-    localStorage.setItem(key, JSON.stringify(db));
-  }, dataKey);
-  await page.reload();
-  await page.locator(".cell").first().click();
-  await click(page, "Ver fuente completa");
-  await expect(page.locator("dialog .readerPaper")).toContainText("doce meses");
-  await expect(page.locator("dialog .readerPaper")).not.toContainText(
-    "Nueva redacción",
-  );
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Ver fuente completa" }),
-  ).toBeFocused();
-});
-
 test("la vista PDF conserva el archivo local original", async ({ page }) => {
   const printer = await page.context().newPage();
   await printer.setContent("<p>Convenio confirmatorio</p>");

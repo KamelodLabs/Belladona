@@ -237,7 +237,7 @@ function Tool({ d }: { d: Item }) {
   const tool = list("tool").find((t) => t.name === entries[step]);
   function use(t: Item) {
     if (t.tag === "Tabular" || type === "guide") {
-      go("/reviews/new/" + t.id);
+      go("/reviews/new?playbook=" + t.id);
       return;
     }
     const chat = row("chat", t.name, {

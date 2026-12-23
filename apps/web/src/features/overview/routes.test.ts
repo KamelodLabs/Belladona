@@ -10,7 +10,7 @@ const moved: [string, string][] = [
   ["/cases/exp0/shared", "/cases/exp0/summary?share=1"],
   ["/studio", "/library"],
   ["/studio/exp0?x=1", "/studio/exp0?x=1"],
-  ["/reviews", "/reviews"],
+  ["/reviews", "/cases"],
   ["/reviews/new/exp0", "/reviews/new?matter=exp0"],
   ["/compare", "/compare"],
   ["/guides", "/firm/playbooks"],

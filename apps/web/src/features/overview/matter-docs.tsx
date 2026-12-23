@@ -21,8 +21,8 @@ import {
   SearchField,
 } from "@/shared/ui";
 import { getFile, importFiles } from "./files";
-import { fold, row } from "./model";
-import { inspect, open, save, toast, update, useApp, visit } from "./store";
+import { fold } from "./model";
+import { inspect, open, go, toast, update, useApp } from "./store";
 import { useView } from "./view";
 
 const states = {
@@ -65,15 +65,8 @@ export function MatterDocs({
   const picked = docs.filter((d) => selected.includes(d.id));
   const upload = (files: File[], parent?: string) =>
     void importFiles(files, matter.id, parent ?? folder);
-  function newReview(ids: string[]) {
-    const item = row("review", "Nueva revisión", {
-      ids,
-      matter: matter.id,
-      columns: ["Vigencia", "Renovación", "Penalización"],
-    });
-    save(item);
-    visit(item);
-  }
+  const newReview = (ids: string[]) =>
+    go(`/reviews/new?matter=${matter.id}&docs=${ids.join(",")}`);
   async function fetchOne(d: Document) {
     try {
       await getFile(d, !!d.file);
