@@ -1,3 +1,4 @@
+import { tracks } from "../editor/tracked";
 import type {
   Entity,
   EntityOf,
@@ -135,12 +136,31 @@ export function caseCopy(doc: Item, matter: string) {
     status: doc.file && !doc.json ? "Original" : "Borrador",
   });
 }
+/** What describes one text of a document and lies about any other. */
+export const derived = {
+  facts: undefined,
+  redline: undefined,
+  briefing: undefined,
+  sheets: undefined,
+  excerpt: undefined,
+  outline: undefined,
+  pageCount: undefined,
+  pending: undefined,
+  review: undefined,
+};
+/** `fields` plus the clearing of what the old text described. */
+export function withoutStale(d: Item, fields: Partial<Item>): Partial<Item> {
+  return d.kind === "doc" && "text" in fields && fields.text !== d.text
+    ? ({ ...derived, ...fields } as Partial<Item>)
+    : fields;
+}
 export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
   return items
     .filter(
       (d) =>
         d.kind === "doc" &&
         d.tag !== "Seguimiento" &&
+        !(d.json && tracks(d.json)) &&
         !d.trash &&
         d.matter === share.matter &&
         share.ids?.includes(d.id),

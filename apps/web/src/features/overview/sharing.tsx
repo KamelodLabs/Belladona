@@ -1,3 +1,4 @@
+import { tracks } from "../editor/tracked";
 import { DocumentReader, ReadButton } from "./reader";
 import { askText } from "./store";
 import { pendingFields } from "./legal-fields";
@@ -142,11 +143,15 @@ export function ShareForm() {
           Solo se publica una copia de texto de la versión actual, sin historial
           ni notas privadas. Revisa el texto antes de compartir.
         </small>
+        <TrackedNotice
+          docs={list("doc").filter((d) => d.matter === matter.id)}
+        />
         <Multi
           items={list("doc").filter(
             (d) =>
               d.matter === matter.id &&
               !!d.text &&
+              !(d.json && tracks(d.json)) &&
               d.tag !== "Seguimiento" &&
               !pendingFields(d),
           )}
@@ -286,6 +291,17 @@ export function ShareForm() {
       </form>
     </Modal>
   );
+}
+/** Why a document with unresolved changes is missing from the list above. */
+export function TrackedNotice({ docs }: { docs: Item[] }) {
+  const held = docs.filter((d) => d.json && tracks(d.json));
+  return held.length ? (
+    <p role="status">
+      No se puede compartir {held.map((d) => `«${d.name}»`).join(", ")} porque
+      tiene cambios registrados sin resolver. Acéptalos o recházalos en el
+      editor.
+    </p>
+  ) : null;
 }
 function LinkActions({ id }: { id: string }) {
   const url = location.origin + "/p/" + id;

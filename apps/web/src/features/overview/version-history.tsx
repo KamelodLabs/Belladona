@@ -1,3 +1,4 @@
+import { liveText } from "../editor/tracked";
 import { defaultPaper } from "./paper";
 import { mapNote } from "./comment-anchors";
 import { type Editor } from "@tiptap/react";
@@ -359,7 +360,7 @@ export function VersionHistory({
     const body = {
       paper: v.paper,
       json: ed.getJSON(),
-      text: ed.getText({ blockSeparator: "\n" }),
+      text: liveText(ed.schema, ed.getJSON()),
     };
     const restored = snapshot(
       { ...doc, ...body },

@@ -1,3 +1,4 @@
+import { resolve } from "../editor/tracked";
 import { templatePaper } from "./paper";
 import { DocumentReader } from "./reader";
 import { DeliveryMenu } from "./delivery";
@@ -219,7 +220,7 @@ function Tool({ d }: { d: Item }) {
   );
   const source =
     d.kind === "template"
-      ? templateSource(d.json || plain(d.text || ""))
+      ? templateSource(resolve(d.json || plain(d.text || ""), "accept"))
       : undefined;
   const m = get(matter),
     text = d.text || "",

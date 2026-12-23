@@ -3,7 +3,7 @@ import { withClauseHeadings } from "./clauses";
 import { dimensions, outputPaper } from "./paper";
 import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
-import { row, snapshot, type Item } from "./model";
+import { row, snapshot, type Item, derived } from "./model";
 import { pendingFields } from "./legal-fields";
 import { repository } from "./repository";
 import {
@@ -441,11 +441,7 @@ export async function addVersion(id: string, f: File) {
       ...d,
       ...data,
       json: undefined,
-      sheets: undefined,
-      excerpt: undefined,
-      facts: undefined,
-      redline: undefined,
-      review: undefined,
+      ...derived,
       size: f.size,
       file,
       owner: db.prefs.name,

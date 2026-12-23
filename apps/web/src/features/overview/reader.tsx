@@ -149,6 +149,22 @@ export function rich(node: JSONContent): ReactNode {
   }
   for (const mark of node.marks || []) {
     switch (mark.type) {
+      case "insertion":
+      case "deletion": {
+        const Tag = mark.type === "insertion" ? "ins" : "del";
+        const by = String(mark.attrs?.author ?? "");
+        const when = new Date(Number(mark.attrs?.at) || 0);
+        body = (
+          <Tag
+            data-author={by}
+            dateTime={when.toISOString()}
+            title={`${by} · ${when.toLocaleDateString("es-MX")}`}
+          >
+            {body}
+          </Tag>
+        );
+        break;
+      }
       case "legalStyle":
         body = <span style={textStyle(mark.attrs)}>{body}</span>;
         break;

@@ -8,6 +8,7 @@ import { draftText, isLiteral, revisionWarning } from "./engine";
 import { Btn } from "./ui";
 import { useApp, canWriteDocument, toast } from "./store";
 import type { Item } from "./model";
+import { tracks } from "../editor/tracked";
 
 // Keep the existing chat composer beside the captured range, including after
 // zooming the sheet or opening the on-screen keyboard.
@@ -111,6 +112,9 @@ export function useDrafting(ed: Editor | null, doc: Item) {
       return;
     }
     if (!ed?.isEditable || p.role === "Lector") return;
+    // The agent would read struck text as current: a person decides first.
+    if (tracks(ed.getJSON()))
+      return toast("Resuelve los cambios registrados antes de usar el agente.");
     cite(undefined);
     compare(source);
     capture({ state: ed.state, doc, slash });

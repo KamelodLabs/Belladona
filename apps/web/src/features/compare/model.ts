@@ -50,6 +50,7 @@ function blocks(node?: RichText, out: Block[] = []) {
     const marks = new Set<string>();
     let text = "";
     for (const leaf of node.content ?? []) {
+      if (leaf.marks?.some((m) => m.type === "deletion")) continue;
       text += leaf.text ?? "";
       for (const m of leaf.marks ?? []) marks.add(m.type);
     }

@@ -13,6 +13,7 @@ import {
   type ItemOf,
   type Kind,
   keepsDate,
+  withoutStale,
 } from "./model";
 type DialogState = {
   action: string;
@@ -382,7 +383,7 @@ export function update(
     saveTogether(
       [
         {
-          item: { ...d, ...fields } as Item,
+          item: { ...d, ...withoutStale(d, fields) } as Item,
           event,
           keepDate: keepDate || keepsDate(fields),
         },

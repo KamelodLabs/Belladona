@@ -49,6 +49,7 @@ import { snapshot, row, type EntityOf } from "./model";
 import { plain, documentJson } from "./files";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
+import { liveText, resolve, tracks } from "../editor/tracked";
 import { Toolbar, Format, EditorMenu } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
 import { useDrafting } from "./drafting";
@@ -223,7 +224,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
         const mapped = current.notes?.map((n) => mapNote(n, transaction));
         const changes = {
           json: editor.getJSON(),
-          text: editor.getText({ blockSeparator: "\n" }),
+          text: liveText(editor.schema, editor.getJSON()),
           status: "Borrador",
           notes: mapped,
         };
@@ -319,10 +320,16 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     track(true);
     showComments();
   }
+  const marked = !!ed && tracks(ed.getJSON());
   function endTracking(accepted: boolean) {
-    if (!baseline || !ed?.isEditable) return;
-    if (!accepted)
-      ed.commands.setContent(baseline.json || plain(baseline.text));
+    if (!ed?.isEditable || !(marked || baseline)) return;
+    // Marked changes are resolved in place; the older way restores the start.
+    if (marked)
+      ed.commands.setContent(
+        resolve(ed.getJSON(), accepted ? "accept" : "reject"),
+      );
+    else if (!accepted)
+      ed.commands.setContent(baseline!.json || plain(baseline!.text));
     update(
       d.id,
       {
@@ -699,7 +706,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                     "Nombre de la plantilla. Se vaciarán los campos, el encabezado y el pie de página, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
                   );
                   if (!name || !ed) return;
-                  const json = templateSource(ed.getJSON());
+                  const json = templateSource(resolve(ed.getJSON(), "accept"));
                   save(
                     row("template", name, {
                       json,
@@ -1038,7 +1045,8 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           <Chat
             studio={{
               passage:
-                ed && !binary ? (
+                // The agent never reads text somebody struck.
+                ed && !binary && !marked ? (
                   <AgentPassage
                     ed={ed}
                     blocks={blocks}
@@ -1306,7 +1314,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
               )}
               {right === "Comentarios" && (
                 <>
-                  {historyMode && (
+                  {(historyMode || marked) && (
                     <article className="stack">
                       <b>Seguimiento de texto</b>
                       <p className="pre">
