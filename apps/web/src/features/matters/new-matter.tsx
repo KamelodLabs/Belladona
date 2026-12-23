@@ -394,7 +394,7 @@ export function NewMatterForm({
       </form>
     );
   return (
-    <form className="mx-form" onSubmit={submit}>
+    <form ref={form} className="mx-form" onSubmit={submit}>
       {text("name", "Nombre del expediente", { autoFocus: true })}
       <div className="mx-pair">
         <div className="mx-client-field">

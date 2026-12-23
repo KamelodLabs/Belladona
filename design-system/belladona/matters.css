@@ -27,12 +27,17 @@
   margin-block-end: 12px;
 }
 
+/* Gives up room to long filter names before the row wraps. */
 :root .mx-toolbar .mx-search {
-  inline-size: 148px;
+  flex: 1.2 1 96px;
+  min-inline-size: 96px;
+  max-inline-size: 148px;
 }
 
 :root .mx-toolbar .mx-search.mx-wide {
+  flex: none;
   inline-size: 264px;
+  max-inline-size: none;
   margin-inline-start: 16px;
 }
 
@@ -139,7 +144,7 @@
 :root .mx-noresults {
   display: flex;
   justify-content: center;
-  padding-block-start: 150px;
+  padding-block-start: 126px;
 }
 
 /* Matter list: 250 150 134 142 140 138 128 62 */
@@ -1479,7 +1484,9 @@
   :root .mx-toolbar .mx-search,
   :root .mx-toolbar .mx-search.mx-wide,
   :root .mx-doctools .mx-search {
+    flex-basis: 100%;
     inline-size: 100%;
+    max-inline-size: none;
     margin-inline-start: 0;
   }
 
@@ -1770,4 +1777,9 @@
   :root .mx-matter .ui-matter-meta {
     flex-wrap: wrap;
   }
+}
+
+/* Both empty states of the list keep their sentence on one line. */
+:root :is(.mx-center, .mx-noresults) .ui-empty > p {
+  max-inline-size: 600px;
 }
