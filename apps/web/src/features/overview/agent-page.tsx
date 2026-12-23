@@ -2,7 +2,15 @@
 // thread and the draft beside it. It draws; `Chat` decides.
 import { useState, type ReactNode, type Ref } from "react";
 import type { Confirmation, Message } from "../../contracts";
-import { DraftPanel, Home, isBlocked, rows, settle, turnFrom } from "../agent";
+import {
+  DraftPanel,
+  Home,
+  isBlocked,
+  resumeRun,
+  rows,
+  settle,
+  turnFrom,
+} from "../agent";
 import { Toast } from "@/shared/ui";
 import { jobs } from "./actions";
 import { day, row } from "./model";
@@ -113,22 +121,7 @@ export function useConfirmations(current?: {
         );
       },
       onResume() {
-        if (!m?.events) return;
-        store(m, [
-          ...m.events.filter((e) => e.type !== "turn_done"),
-          {
-            type: "turn_done",
-            reason: "paused",
-            seq: m.events.length,
-            turnId: m.events[0]!.turnId,
-          },
-          {
-            type: "resumed",
-            cause: "person",
-            seq: m.events.length + 1,
-            turnId: m.events[0]!.turnId,
-          },
-        ]);
+        if (m?.events) store(m, resumeRun([m])[0]!.events!);
       },
     }),
     undo() {

@@ -9,6 +9,7 @@ import {
   Gauge,
   Inbox,
   RefreshCw,
+  Play,
   RotateCw,
   Send,
   Table2,
@@ -24,6 +25,7 @@ import {
   type InboxItem,
   type InboxType,
 } from "./inbox";
+import { resumeRun } from "../agent/rules";
 import {
   go,
   inspect,
@@ -118,7 +120,7 @@ function actions(item: InboxItem, done: () => void): Action[] {
         ["Rechazar", resolve("Rechazado")],
       ];
     case "runs_ready":
-      return [["Reanudar todos", usage]];
+      return [];
     case "schedule_skipped":
       return [["Ver programación", to("/firm/scheduled")]];
     case "payment_failed":
@@ -126,6 +128,47 @@ function actions(item: InboxItem, done: () => void): Action[] {
     case "report":
       return [["Ver informe", () => inspect("doc", item.targetId)]];
   }
+}
+
+/** Nothing here starts by itself: each run waits for its button. */
+function PausedRuns({ runs }: { runs: NonNullable<InboxItem["runs"]> }) {
+  const { get } = useApp();
+  const resume = (ids: string[]) => {
+    for (const id of ids) {
+      const chat = get(id);
+      if (chat?.kind === "chat")
+        void update(id, { messages: resumeRun(chat.messages ?? []) }, "");
+    }
+  };
+  return (
+    <div className="appRuns">
+      <Button
+        variant="primary"
+        icon={Play}
+        onClick={() => resume(runs.map((r) => r.id))}
+      >
+        Reanudar todos
+      </Button>
+      <ul>
+        {runs.map((run) => (
+          <li key={run.id}>
+            <span>
+              {run.name}
+              <small>{run.detail}</small>
+            </span>
+            <Button
+              size="compact"
+              aria-label={"Reanudar " + run.name}
+              onClick={() => resume([run.id])}
+            >
+              Reanudar
+            </Button>
+          </li>
+        ))}
+      </ul>
+      <p>Las tareas programadas corren en su próxima hora programada.</p>
+    </div>
+  );
 }
 
 const groups = [
@@ -185,7 +228,7 @@ function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
         if (!shown.length) return null;
         return (
           <section key={group} aria-label={label}>
-            <h3>{label}</h3>
+            {shown.some((i) => !i.runs) && <h3>{label}</h3>}
             <ul>
               {shown.map((item) => {
                 const Icon = icons[item.type];
@@ -215,6 +258,7 @@ function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
                     <div>
                       <b>{text(item)}</b>
                       <small>{line.join(" · ")}</small>
+                      {item.runs && <PausedRuns runs={item.runs} />}
                       <span>
                         {actions(item, done).map(([label, run], i) => (
                           <Button
@@ -285,7 +329,11 @@ export function Bandeja() {
       >
         <header>
           <h2>Bandeja</h2>
-          <span>{count(items.length)}</span>
+          <span>
+            {items[0]?.runs
+              ? items[0].runs.length + " en pausa"
+              : count(items.length)}
+          </span>
         </header>
         {shown && <Notices items={items} close={close} />}
         <footer>

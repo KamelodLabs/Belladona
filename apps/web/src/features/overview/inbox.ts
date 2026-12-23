@@ -1,3 +1,4 @@
+import { pausedRuns } from "../agent/model";
 /** What waits for this person: only things that need an action. */
 import { active } from "../matters";
 import { day, type DB } from "./model";
@@ -31,6 +32,8 @@ export type InboxItem = {
   from?: { type: "agent" } | { type: "member"; name: string };
   targetId: string;
   at: number;
+  /** Only for `runs_ready`: the paused runs this person may resume. */
+  runs?: { id: string; name: string; detail?: string }[];
 };
 
 const templates: Record<InboxType, string> = {
@@ -58,7 +61,12 @@ const templates: Record<InboxType, string> = {
 /** A notice the server words itself brings `titulo`. */
 export const text = (item: Pick<InboxItem, "type" | "values">) =>
   item.values.titulo ??
-  templates[item.type].replace(/\{(\w+)\}/g, (_, key) => item.values[key]!);
+  (item.type === "runs_ready" && item.values.n === "1"
+    ? "1 trabajo en pausa listo para reanudar"
+    : templates[item.type].replace(
+        /\{(\w+)\}/g,
+        (_, key) => item.values[key]!,
+      ));
 
 export function when(at: number, now = new Date()) {
   const date = new Date(at);
@@ -67,6 +75,21 @@ export function when(at: number, now = new Date()) {
   if (day(0, date) === day(0, now)) return time;
   if (day(0, date) === day(-1, now)) return "ayer " + time;
   return date.toLocaleDateString("es-MX", { day: "numeric", month: "short" });
+}
+
+function resetLine(at: number, now: Date) {
+  const date = new Date(at);
+  const long = date
+    .toLocaleDateString("es-MX", {
+      weekday: "short",
+      day: "numeric",
+      month: "short",
+    })
+    .replace(/[.,]/g, "");
+  const time =
+    date.getHours() + ":" + String(date.getMinutes()).padStart(2, "0");
+  const today = day(0, date) === day(0, now) ? "hoy, " : "";
+  return `El uso se restableció ${today}${long}, a las ${time}. No se reanudan solos.`;
 }
 
 /** Weekdays from today to `date`; holidays need a calendar we do not have. */
@@ -148,7 +171,33 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
   // local adapter reads fixtures from the `inbox` preference.
   const served: InboxItem[] = JSON.parse(p.inbox || "[]");
   const archived: string[] = JSON.parse(p.inboxArchived || "[]");
-  return [...served, ...deadlines, ...deliveries, ...reports].filter(
-    (i) => !archived.includes(i.id),
-  );
+  // ponytail: the local adapter has no usage meter; the reset is a preference.
+  const reset = Number(p.usageResetAt || 0);
+  const paused = pausedRuns(
+    live.filter((d) => d.kind === "chat"),
+    reset,
+  ).map((r) => ({ ...r, detail: r.detail ?? get(r.matter)?.name }));
+  const resumable: InboxItem[] = paused.length
+    ? [
+        {
+          id: "runs:" + reset,
+          type: "runs_ready",
+          group: "decision",
+          values: {
+            n: String(paused.length),
+            detalle: resetLine(reset, now),
+          },
+          targetId: "",
+          at: reset,
+          runs: paused,
+        },
+      ]
+    : [];
+  return [
+    ...resumable,
+    ...served,
+    ...deadlines,
+    ...deliveries,
+    ...reports,
+  ].filter((i) => !archived.includes(i.id));
 }

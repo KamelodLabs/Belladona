@@ -1,4 +1,9 @@
-import type { AgentEvent, Authority, Confirmation } from "../../contracts";
+import type {
+  AgentEvent,
+  Authority,
+  Confirmation,
+  Message,
+} from "../../contracts";
 
 const outbound = ["send", "share", "export"];
 const never = [...outbound, "publish_playbook", "buy_reset"];
@@ -53,4 +58,19 @@ export function settle(
           : "awaiting_confirmation";
     return { ...e, reason };
   });
+}
+
+/** The stored messages with their paused run started again by a person. */
+export function resumeRun(messages: Message[]): Message[] {
+  const last = messages.at(-1);
+  if (!last?.events) return messages;
+  const { turnId } = last.events[0]!;
+  const kept = last.events.filter((e) => e.type !== "turn_done");
+  const seq = last.events.length;
+  const events: AgentEvent[] = [
+    ...kept,
+    { type: "turn_done", reason: "paused", seq, turnId },
+    { type: "resumed", cause: "person", seq: seq + 1, turnId },
+  ];
+  return [...messages.slice(0, -1), { ...last, events }];
 }

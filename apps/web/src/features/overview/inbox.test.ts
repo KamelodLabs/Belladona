@@ -1,4 +1,5 @@
 import { expect, test } from "vitest";
+import { demos } from "../agent/demo";
 import { row, type DB } from "./model";
 import { inboxItems, text, when } from "./inbox";
 
@@ -95,4 +96,22 @@ test("a deadline nobody confirmed sends no reminder", () => {
   };
   const db = { prefs: {}, items: [task] };
   expect(inboxItems(db, new Date("2027-01-12T10:00:00"))).toHaveLength(0);
+});
+
+test("after the weekly reset one notice lists the paused runs", () => {
+  const data = db({
+    usageResetAt: String(now.getTime()),
+    alerts: "Desactivar",
+  });
+  data.items.push(
+    row("chat", "Cronología", {
+      id: "p1",
+      at: now.getTime() - 1000,
+      messages: [{ q: "q", a: "", events: demos.pausado.events }],
+    }),
+  );
+  const notice = inboxItems(data, now).find((i) => i.type === "runs_ready")!;
+  expect(text(notice)).toBe("1 trabajo en pausa listo para reanudar");
+  expect(notice.runs?.map((r) => r.id)).toEqual(["p1"]);
+  expect(notice.values.detalle).toContain("No se reanudan solos");
 });

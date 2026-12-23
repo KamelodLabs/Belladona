@@ -1325,3 +1325,39 @@
   font-size: var(--fs-13);
   line-height: 18px;
 }
+
+/* Paused runs in Bandeja (frame EekH1) --------------------------------- */
+:root .appNotices li[data-type="runs_ready"] {
+  background: none;
+}
+:root .appNotices li[data-type="runs_ready"] > svg {
+  display: none;
+}
+:root .appNotices li[data-type="runs_ready"] > div {
+  flex: 1;
+  min-inline-size: 0;
+}
+:root .appRuns > ul {
+  margin-block-start: 8px;
+}
+:root .appRuns li {
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 0;
+  border-block-start: 1px solid var(--c-hairline);
+  border-radius: 0;
+  font-size: var(--fs-13);
+}
+:root .appRuns li > span {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+:root .appRuns li small,
+:root .appRuns > p {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+:root .appRuns > p {
+  margin: 4px 0 0;
+}

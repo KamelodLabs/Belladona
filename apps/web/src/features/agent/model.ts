@@ -131,3 +131,40 @@ export const rows = (
       when: when(chat.at, now),
       group: group(chat.at, now),
     }));
+
+/** What a person decided and what was captured: events carry neither. */
+export function withStored(turn: Turn, stored: Message["citations"]): Turn {
+  return {
+    ...turn,
+    citations: turn.citations.map((c) => {
+      const kept = stored?.find((x) => x.id === c.id);
+      return kept
+        ? { ...c, human: kept.human, ...(kept.text && { text: kept.text }) }
+        : c;
+    }),
+  };
+}
+
+/**
+ * Runs a limit stopped before the weekly reset. The reset starts none of them:
+ * a person resumes them.
+ */
+export function pausedRuns(chats: Chat[], resetAt: number) {
+  return chats.flatMap((chat) => {
+    const msg = chat.messages?.at(-1);
+    if (!msg?.events || chat.at >= resetAt) return [];
+    const turn = turnFrom(msg);
+    if (turn.phase !== "paused" || turn.pause?.reason === "agent_read_only")
+      return [];
+    const { read, total } = turn.progress ?? {};
+    return [
+      {
+        id: chat.id,
+        name: chat.name,
+        matter: chat.matter,
+        detail:
+          total === undefined ? undefined : `${read ?? 0} de ${total} leídos`,
+      },
+    ];
+  });
+}

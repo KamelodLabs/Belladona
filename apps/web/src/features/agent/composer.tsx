@@ -28,7 +28,7 @@ export type ComposerProps = {
   locked?: boolean;
   disabled?: boolean;
   placeholder?: string;
-  matters: { id: string; name: string }[];
+  matters: { id: string; name: string; short?: string }[];
   matter: string;
   onMatter?: (id: string) => void;
   docs: { id: string; name: string }[];
@@ -153,7 +153,9 @@ export function Composer({
           ) : (
             <Files aria-hidden="true" />
           )}
-          {phone && current ? current.name + " · " + sources : sources}
+          {phone && current
+            ? (current.short ?? current.name) + " · " + sources
+            : sources}
           <ChevronDown aria-hidden="true" />
         </button>
       )}
@@ -218,8 +220,10 @@ export function Composer({
         placeholder={
           placeholder ??
           (running
-            ? "Añade una indicación mientras trabaja…"
-            : "Pide una revisión, una redacción o una búsqueda")
+            ? "Añade una indicación" + (phone ? "…" : " mientras trabaja…")
+            : phone
+              ? "Pregunta o pide una redacción"
+              : "Pide una revisión, una redacción o una búsqueda")
         }
         value={value}
         onChange={(e) => onChange?.(e.target.value)}

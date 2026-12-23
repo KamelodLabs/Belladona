@@ -10,7 +10,7 @@ import {
 import { jobs, persist, Response } from "./actions";
 import { notes } from "./agent";
 import { AgentPage, useConfirmations, type DraftView } from "./agent-page";
-import { Composer, turnFrom } from "../agent";
+import { Composer, turnFrom, withStored } from "../agent";
 import { Button } from "@/shared/ui";
 import { useMedia } from "./media";
 import type { Revision } from "./drafting";
@@ -1284,14 +1284,7 @@ export function Chat({
   /** A stored turn keeps what a person decided on its citations. */
   function turnAt(m: Message): Turn {
     if (!m.events) return turnOf(m, legacyCitation(m, get(m.source)));
-    const turn = turnFrom(m);
-    return {
-      ...turn,
-      citations: turn.citations.map((c) => ({
-        ...c,
-        human: m.citations?.find((x) => x.id === c.id)?.human ?? c.human,
-      })),
-    };
+    return withStored(turnFrom(m), m.citations);
   }
   const thread = [
     ...messages.map((msg, i) => ({
@@ -1538,7 +1531,7 @@ export function Chat({
                 placeholder={placeholder}
                 matters={list("case")
                   .filter((m) => !m.archived || m.id === matter)
-                  .map((m) => ({ id: m.id, name: m.name }))}
+                  .map((m) => ({ id: m.id, name: m.name, short: m.short }))}
                 matter={matter}
                 onMatter={(id) => {
                   if (missingMatter) choose([]);
