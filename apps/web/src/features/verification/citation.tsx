@@ -59,6 +59,9 @@ export function CitationChip({
   const chip = useRef<HTMLButtonElement>(null);
   const card = useRef<HTMLDivElement>(null);
   const timer = useRef(0);
+  // Set while the source is being read: the focus that comes back is a return,
+  // not a visit, and must not open the card again.
+  const reading = useRef(false);
   const authority = citation.source.type === "authority";
   function later(next: "hover" | undefined, delay: number) {
     clearTimeout(timer.current);
@@ -129,11 +132,14 @@ export function CitationChip({
         aria-expanded={!!shown}
         aria-controls={shown ? id : undefined}
         onFocus={(e) => {
-          if (e.target.matches(":focus-visible")) later("hover", 0);
+          if (!reading.current && e.target.matches(":focus-visible"))
+            later("hover", 0);
+          reading.current = false;
         }}
         onClick={() => {
           clearTimeout(timer.current);
           if (authority) return set("pinned");
+          reading.current = true;
           hide();
           open();
         }}

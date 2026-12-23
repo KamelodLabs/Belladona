@@ -402,9 +402,13 @@ test("la cita se numera en el texto, muestra sus comprobaciones y abre la fuente
     "30 días de anticipación",
   );
   await expect(reader).toContainText("Cita 1 de 1");
+  await p.mouse.move(0, 0);
   await p.keyboard.press("Escape");
   await expect(reader).toHaveCount(0);
   await expect(pill).toBeFocused();
+  // Coming back to the chip does not open its card over the next Esc.
+  await p.waitForTimeout(400);
+  await expect(card).toHaveCount(0);
 });
 
 test("solo una persona marca la cita como verificada, y queda guardado", async ({
