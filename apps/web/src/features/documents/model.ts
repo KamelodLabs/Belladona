@@ -1,5 +1,11 @@
 /** What the library and the reader know, without the interface. */
-import type { Document, Entity, Matter, Sheet } from "../../contracts";
+import type {
+  Citation,
+  Document,
+  Entity,
+  Matter,
+  Sheet,
+} from "../../contracts";
 
 export const fold = (s = "") =>
   s
@@ -181,7 +187,6 @@ export const maxBytes = 20_000_000;
  * repeats every one of these checks.
  */
 export function uploadProblem({ name, size }: { name: string; size: number }) {
-  // eslint-disable-next-line no-control-regex -- control characters are refused
   if (/[\\/\u0000-\u001f]/.test(name) || !name.trim() || name.length > 200)
     return "El nombre del archivo no es válido";
   if (!allowed.test(name.split(".").pop() ?? "") || !name.includes("."))
@@ -258,3 +263,16 @@ export const purged = (d: Document): Document => ({
     at: v.at,
   })),
 });
+
+/**
+ * Whether the quote is where the citation says: that document, that version and
+ * that page. Anything missing means it is not found. The server repeats it.
+ */
+export function located(doc: Document, citation: Citation) {
+  const { source, quote } = citation;
+  if (doc.trash || source.type !== "document" || source.docId !== doc.id)
+    return false;
+  if (source.version !== versionOf(doc) || !quote || !source.page) return false;
+  const sheet = pagesOf(doc).find((s) => s.page === source.page);
+  return !!sheet?.blocks.some((b) => b.text.includes(quote));
+}

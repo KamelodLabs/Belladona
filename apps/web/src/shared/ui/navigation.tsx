@@ -65,7 +65,10 @@ export function FilterChip({
   set,
   state,
   empty = "",
+  counts,
 }: {
+  /** Shown beside each option, which then draws its box. */
+  counts?: number[];
   label: string;
   /** Said when nothing is chosen, such as `Todas`. */
   empty?: string;
@@ -80,7 +83,7 @@ export function FilterChip({
     <Menu
       label={label}
       trigger={(props, open) => {
-        const Chevron = open || state ? ChevronUp : ChevronDown;
+        const Chevron = !counts && (open || state) ? ChevronUp : ChevronDown;
         return (
           <button
             type="button"
@@ -96,9 +99,11 @@ export function FilterChip({
         );
       }}
     >
-      {options.map((option) => (
+      {options.map((option, i) => (
         <MenuItem
           key={option}
+          className={counts && "ui-check-item"}
+          shortcut={counts && String(counts[i])}
           selection="checkbox"
           checked={selected.includes(option)}
           onClick={() =>
