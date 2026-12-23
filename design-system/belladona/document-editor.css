@@ -480,27 +480,6 @@
   min-block-size: 0;
 }
 
-:root .ed-agent .studioAgent {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-block-size: 0;
-  inline-size: 100%;
-  margin: 0;
-  padding: 0 12px 12px;
-}
-
-:root .ed-shortcuts div {
-  display: flex;
-  justify-content: space-between;
-  gap: 16px;
-  padding-block: 6px;
-}
-
-:root .ed-shortcuts dd {
-  margin: 0;
-}
-
 /* Export */
 :root .ed-export {
   display: flex;
@@ -583,46 +562,12 @@
 }
 
 /* The agent fills its tab: a composer at the foot until it is opened. */
-:root .ed-agent .studioAgent.chatwrap:not([data-command="true"]) {
-  justify-content: flex-end;
-  max-block-size: none;
-  padding: 8px 12px 12px;
-  background: none;
-}
 
 /* A drafting request floats beside the text it changes. */
-:root .ed-agent .studioAgent.chatwrap[data-command="true"] {
-  flex: none;
-  inline-size: min(660px, 100vw - 16px);
-  padding: 0;
-  overflow: auto;
-  background: none;
-}
 
 /* With room to spare, a reviewed proposal docks in the panel. */
-@media screen and (min-width: 1360px) {
-  :root .ed-agent .studioAgent.chatwrap[data-command="true"][data-side="true"] {
-    position: static;
-    flex: 1;
-    inline-size: 100%;
-    max-block-size: none !important;
-    padding: 12px;
-  }
-}
 
 /* The starters and the passage show in the tab before the first question. */
-:root .ed-agent .studioAgent .documentPrompts {
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  gap: 8px;
-  min-block-size: 0;
-  overflow: auto;
-}
-
-:root .ed-view .formatDesk {
-  display: block;
-}
 
 /* Changes tab */
 :root .ed-changes {
@@ -1179,6 +1124,29 @@
   }
 }
 
+:root .ed-chat {
+  display: flex;
+  flex-direction: column;
+  min-block-size: 0;
+  block-size: 100%;
+}
+:root .ed-chat .agThread {
+  flex: 1;
+  min-block-size: 0;
+  overflow-y: auto;
+  padding-inline: 0;
+}
+:root .ed-chat .agDock {
+  inline-size: 100%;
+  padding-block-end: 0;
+}
+:root .ed-sizes {
+  display: flex;
+  gap: 16px;
+  margin-block: 0 16px;
+  border: 0;
+  padding: 0;
+}
 /* Narrower windows: the panel lies over the sheet; the bar sheds labels. */
 @media (max-width: 1199px) {
   :root .ed-bar .ed-panel-toggle[aria-pressed="true"] {
@@ -1210,10 +1178,6 @@
   :root .ed-panel:has(.studioAgent[data-command="true"]) .ed-panel-head,
   :root .ed[data-revision="true"] .scrim {
     display: none;
-  }
-
-  :root .ed-agent .studioAgent.chatwrap[data-command="true"] {
-    z-index: 6;
   }
 
   :root .ed-crumb,

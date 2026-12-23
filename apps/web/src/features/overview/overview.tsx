@@ -134,7 +134,6 @@ function Route() {
     case "compare":
       return <Compare />;
     case "guides":
-    case "tools":
     case "templates":
     case "forms":
     case "flows":

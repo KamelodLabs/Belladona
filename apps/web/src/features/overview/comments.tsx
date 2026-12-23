@@ -6,8 +6,8 @@ import { Decoration } from "@tiptap/pm/view";
 import { closeHistory } from "@tiptap/pm/history";
 import { Check } from "lucide-react";
 import { Avatar, Button } from "../../shared/ui";
-import { clauseAt } from "../editor/outline";
-import { structure } from "./document-map";
+import { clauseAt, structure } from "../editor/outline";
+
 import { type Item, type Note, type Reply, snapshot } from "./model";
 import { anchors, attached, mapNote, replaceable } from "./comment-anchors";
 import { canWriteDocument, toast, update, useApp } from "./store";

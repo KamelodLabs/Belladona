@@ -1,12 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
-import {
-  documentMenu,
-  openExport,
-  openOutline,
-  openPanel,
-  outline,
-} from "./studio";
+import { openExport, openOutline, outline } from "./studio";
 
 test("la barra ocupa una fila y exportar ofrece Word y PDF", async ({
   page,
@@ -30,40 +24,6 @@ test("la barra ocupa una fila y exportar ofrece Word y PDF", async ({
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".ed-panel")).toBeHidden();
   await expect(outline(page)).toBeHidden();
-});
-test("el explorador importa originales en el asunto y consulta sin cambiar de documento", async ({
-  page,
-}) => {
-  await page.goto("/studio/doc0");
-  const explorer = await openPanel(page, "Fuentes del expediente");
-  const name =
-    "Convenio de colaboración para la prestación de servicios jurídicos.txt";
-  await explorer.locator("input[type=file]").setInputFiles({
-    name,
-    mimeType: "text/plain",
-    buffer: Buffer.from("Texto de referencia"),
-  });
-  await expect(explorer.getByText(name, { exact: true })).toBeVisible();
-  await expect(
-    explorer.getByText("Contrato de suministro.docx", { exact: true }),
-  ).toHaveCount(0);
-  await expect(explorer.getByText(/Sucesión/)).toHaveCount(0);
-  const reference = explorer.getByRole("button", { name, exact: true });
-  if (process.env.STUDIO_SCREENSHOTS === "1")
-    await page.screenshot({
-      animations: "disabled",
-      path: ".cache/legal-explorer.png",
-    });
-  await reference.click();
-  await expect(page.locator(".ed-panel")).toContainText("Texto de referencia");
-  await expect(page.getByLabel("Documento fuente")).toHaveCount(0);
-  await expect(page).toHaveURL(/studio\/doc0$/);
-  await page.getByLabel("Cerrar panel").click();
-  await openPanel(page, "Fuentes del expediente");
-  await page.getByRole("button", { name: "Abrir documento: " + name }).click();
-  const original = page.waitForEvent("download");
-  await documentMenu(page, "Descargar original");
-  expect((await original).suggestedFilename()).toBe(name);
 });
 test("el índice salta al título exacto incluso si se repite", async ({
   page,
@@ -150,7 +110,6 @@ test("el PDF A4 deja margen para imprimir sin controles ni doble sangría", asyn
 }) => {
   await page.goto("/studio/doc0");
   await page.locator(".sheet .tiptap h1").waitFor();
-  await openPanel(page, "Fuentes del expediente");
   const data = await page.pdf({
     format: "A4",
     path:

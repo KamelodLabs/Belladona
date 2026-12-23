@@ -1,18 +1,9 @@
-import { SourcesPanel } from "./workbench";
 import { FieldSteps, FieldsPanel, suggestion } from "../editor/fields";
-import { StudioHome } from "./studio-home";
-import { revisionMarks } from "./review-choices";
-import { AgentPassage } from "./agent-passage";
-import { ClauseReview } from "./clause-review";
-import { FormatDesk } from "./format-desk";
-import { DocumentMap, structure } from "./document-map";
-import { usePageViews } from "./page-views";
-import { printStyle, templatePaper } from "./paper";
-import { PaperSettings } from "./paper-settings";
-import { DocumentReader, Viewer, isBinary } from "./reader";
+import { defaultPaper, printStyle } from "./paper";
+import { FormatDialog } from "../editor/format";
+import { Viewer, isBinary } from "./reader";
 import { commentAnchors, mapNote } from "./comment-anchors";
 import { useComments } from "./comments";
-import { CommandPalette, type Command } from "./command-palette";
 import { useKeyboardInset, useMedia } from "./studio-chrome";
 import {
   EditorBar,
@@ -22,24 +13,20 @@ import {
   ShowOutline,
   type Mode,
 } from "../editor/frame";
-import { outlineEntries } from "../editor/outline";
+import { outlineEntries, structure } from "../editor/outline";
 import { ExportDialog } from "../editor/export";
-import { Shortcuts } from "../editor/shortcuts";
 import { changeCount, emptyFields, hasFields } from "../editor/counts";
-import { MenuItem } from "../../shared/ui";
-import { useStateDB, inspect, askText, save, download } from "./store";
+import { useStateDB } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
-import { redo, undo } from "@tiptap/pm/history";
 import { BubbleMenu } from "@tiptap/react/menus";
-import { MessageCircle, MessageSquare, Minimize2, PenLine } from "lucide-react";
+import { MessageCircle, MessageSquare, PenLine } from "lucide-react";
 import { useApp, go, open, update, toast } from "./store";
 import { Versions } from "../editor/versions";
-import { snapshot, row, type EntityOf } from "./model";
-import { plain, documentJson, getFile } from "./files";
-import { downloadName } from "../editor/name";
+import { snapshot, type EntityOf } from "./model";
+import { plain, documentJson } from "./files";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
 import type { RichText } from "../../contracts";
@@ -56,15 +43,8 @@ import {
   blockedReason,
   type Change,
 } from "../editor/tracked";
-import { Toolbar } from "./toolbar";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
-import { useDrafting } from "./drafting";
-import {
-  fieldFrom,
-  pendingFields,
-  templateSource,
-  documentText,
-} from "./legal-fields";
+import { fieldFrom, pendingFields } from "./legal-fields";
 import { Chat } from "./assistant";
 import "katex/dist/katex.min.css";
 function locate(ed: Editor, quote: string) {
@@ -88,21 +68,18 @@ function locate(ed: Editor, quote: string) {
 }
 export default function Studio() {
   const { current, editorRevision, p } = useApp();
-  if (!current || current.trash || current.kind !== "doc")
-    return (
-      <StudioHome
-        key={current?.id}
-        matter={
-          current?.trash || current?.kind !== "case" ? undefined : current
-        }
-      />
-    );
+  if (!current || current.trash || current.kind !== "doc") return <Nowhere />;
   return (
     <Desk
       key={JSON.stringify([current.id, editorRevision, p.role])}
       d={current}
     />
   );
+}
+/** The editor writes one document: without one there is nothing to show. */
+function Nowhere() {
+  useEffect(() => go("/library"), []);
+  return null;
 }
 // A new options object makes BubbleMenu dispatch a transaction on every render.
 const selectionPosition = {
@@ -113,10 +90,8 @@ const selectionPosition = {
 } as const;
 function Desk({ d }: { d: EntityOf<"doc"> }) {
   const { p, list, get } = useApp();
-  const matter = get(d.matter),
-    files = list("doc").filter((x) => x.matter === d.matter);
+  const matter = get(d.matter);
   const compact = useMedia("(max-width: 900px)");
-  const [concentration, focusMode] = useState(false);
   const [outline, showOutline] = useState(() => innerWidth >= 1200),
     [right, panel] = useState(() =>
       innerWidth < 1200 || p.role === "Lector"
@@ -125,9 +100,8 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           ? "Cambios"
           : "Agente",
     ),
-    [reading, read] = useState(p.role === "Lector"),
-    [source, show] = useState("");
-  const [palette, setPalette] = useState(false);
+    [reading, read] = useState(p.role === "Lector");
+  const [formatting, setFormatting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const [historyMode, track] = useState(d.tag === "Seguimiento");
   // One source of truth: Sugerir is shown exactly while tracking runs.
@@ -137,29 +111,14 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   const binary = isBinary(d);
   const ref = useRef<HTMLDivElement>(null);
   useKeyboardInset(ref);
-  const editWithAgent = useRef<(slash?: boolean) => boolean>(() => false);
   const ed = useEditor(
     {
-      extensions: [...extensions, commentAnchors, revisionMarks],
+      extensions: [...extensions, commentAnchors],
       content: documentJson(d),
       editable: mode !== "Leer",
       immediatelyRender: false,
       shouldRerenderOnTransaction: true,
       editorProps: {
-        handleTextInput(view, from, to, text) {
-          if (
-            text === "/" &&
-            from === to &&
-            view.editable &&
-            !view.composing &&
-            view.state.selection.empty &&
-            view.state.selection.$from.parent.type.name === "paragraph" &&
-            view.state.selection.$from.parent.content.size === 0
-          ) {
-            return editWithAgent.current(true);
-          }
-          return false;
-        },
         handleClickOn(view, _pos, node, at) {
           if (!view.editable || node.type.name !== "templateVariable")
             return false;
@@ -174,14 +133,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                 .setSelection(Selection.atStart(view.state.doc))
                 .scrollIntoView(),
             );
-            return true;
-          }
-          if (
-            view.editable &&
-            (e.ctrlKey || e.metaKey) &&
-            e.key.toLowerCase() === "j"
-          ) {
-            editWithAgent.current();
             return true;
           }
           const { selection } = view.state;
@@ -225,14 +176,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     },
     [d.id],
   );
-  const { begin, revision } = useDrafting(ed, d);
-  useLayoutEffect(() => {
-    editWithAgent.current = (slash = false) => {
-      if (slash && revision) return false;
-      begin(slash);
-      return true;
-    };
-  }, [begin, revision]);
   const canvas = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const area = canvas.current;
@@ -261,13 +204,8 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       area.removeEventListener("scroll", remember);
     };
   }, [ed, binary, d.id]);
-  const views = usePageViews(canvas, d, binary ? null : ed, {
-    fontFamily: p.font || "var(--font-doc)",
-    fontSize: Number(p.size || 16) + "px",
-  });
   // Only one panel at a time on phones; wide screens may dock both.
   function showPanel(name: string) {
-    focusMode(false);
     if (compact || innerWidth < 1200) showOutline(false);
     panel(name);
   }
@@ -281,13 +219,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   );
 
   const baseline = baselineOf(d);
-  const tracked =
-    historyMode && baseline && right === "Cambios"
-      ? diffWordsWithSpace(baseline.text, d.text || "", {
-          timeout: 100,
-          maxEditLength: 5000,
-        })
-      : null;
   function tracking() {
     if (historyMode) {
       showPanel("Cambios");
@@ -390,18 +321,12 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           },
           "Versión guardada",
         );
-  const others = files.filter((f) => f.id !== d.id);
-  const active = others.find((f) => f.id === source);
-
-  const reviewDialog = useRef<HTMLDialogElement>(null);
   const tree = ed?.state.doc;
   const blocks = useMemo(
     () => (tree && !binary ? structure(tree, d.name) : []),
     [tree, binary, d.name],
   );
-  const headings = blocks.filter((b) => b.level);
   const editing = mode !== "Leer" && p.role !== "Lector";
-  const configuring = right === "Formato del documento";
   const canConfigure = !!ed?.isEditable && !historyMode && p.role !== "Lector";
   // Sheets close after an action so the page is visible again.
   const settle = () => {
@@ -410,28 +335,13 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       showOutline(false);
     }
   };
-  function reviewClauses() {
-    reviewDialog.current?.showModal();
-  }
   function closeInspector() {
     panel("");
-  }
-  // The format panel took the focus from the menu that opened it.
-  function closeFormat() {
-    closeInspector();
-    requestAnimationFrame(() =>
-      ref.current
-        ?.querySelector<HTMLElement>(
-          '.ed-bar [aria-label="Más opciones del documento"]',
-        )
-        ?.focus(),
-    );
   }
   const error = useStateDB()?.error;
   const pending = pendingFields(d);
   function switchMode(value: Mode) {
     if (!ed || p.role === "Lector") return;
-    revision?.close();
     read(value === "Leer");
     // Reading starts with nothing but the text; views open on request.
     if (value === "Leer") panel("");
@@ -444,340 +354,39 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
     if (value === "Sugerir" && !historyMode) tracking();
     else if (value === "Sugerir") showPanel("Cambios");
   }
-  function concentrate(active: boolean) {
-    focusMode(active);
-    ed?.commands.focus();
-  }
-  function goTo(at: number) {
-    if (!ed) return;
-    settle();
-    ed.chain().focus().setTextSelection(at).scrollIntoView().run();
-  }
-  const focusAgent = () =>
-    document
-      .querySelector<HTMLTextAreaElement>(".studioAgent textarea")
-      ?.focus();
   const toggleInspector = () =>
     right
       ? closeInspector()
       : showPanel(editing && !binary ? "Agente" : "Comentarios");
 
-  // Document-scoped command palette: every action lives here too.
-  useEffect(() => {
-    function key(e: KeyboardEvent) {
-      if (
-        e.isComposing ||
-        !(e.ctrlKey || e.metaKey) ||
-        e.altKey ||
-        e.shiftKey ||
-        e.key.toLowerCase() !== "k"
-      )
-        return;
-      e.preventDefault();
-      setPalette((open) => !open);
-    }
-    window.addEventListener("keydown", key);
-    return () => window.removeEventListener("keydown", key);
-  }, []);
-  // Built only while the palette is open.
-  const commands = () => {
-    const list: Command[] = [];
-    if (!ed || binary) return list;
-    const run = () => ed.chain().focus();
-    const write = editing;
-    const add = (
-      group: string,
-      label: string,
-      action: () => void,
-      more: Partial<Command> = {},
-    ) =>
-      list.push({
-        id: group + ":" + label,
-        group,
-        label,
-        run: action,
-        ...more,
-      });
-    add("Modo", "Editar", () => switchMode("Editar"), {
-      disabled: p.role === "Lector",
-    });
-    add("Modo", "Sugerir", () => switchMode("Sugerir"), {
-      disabled: p.role === "Lector",
-      keywords: "comentarios sugerencias cambios",
-    });
-    add("Modo", "Leer", () => switchMode("Leer"), {
-      disabled: p.role === "Lector",
-    });
-    (
-      [
-        ["Negrita", "bold", "Ctrl/⌘ B"],
-        ["Cursiva", "italic", "Ctrl/⌘ I"],
-        ["Subrayado", "underline", "Ctrl/⌘ U"],
-        ["Tachado", "strike", ""],
-      ] as const
-    ).forEach(([label, mark, shortcut]) =>
-      add("Formato", label, () => run().toggleMark(mark).run(), {
-        disabled: !write,
-        shortcut,
-      }),
+  // Asking opens the agent beside the text, with its field ready.
+  function askAgent() {
+    showPanel("Agente");
+    requestAnimationFrame(() =>
+      ref.current
+        ?.querySelector<HTMLTextAreaElement>(".ed-chat textarea")
+        ?.focus(),
     );
-    add("Formato", "Resaltar", () => run().toggleHighlight().run(), {
-      disabled: !write,
-    });
-    add(
-      "Formato",
-      "Título de cláusula",
-      () => run().toggleHeading({ level: 2 }).run(),
-      { disabled: !write, keywords: "encabezado título 2" },
-    );
-    add("Formato", "Párrafo normal", () => run().setParagraph().run(), {
-      disabled: !write,
-    });
-    add(
-      "Formato",
-      "Lista con viñetas",
-      () => run().toggleList("bulletList", "listItem").run(),
-      { disabled: !write },
-    );
-    add(
-      "Formato",
-      "Lista numerada",
-      () => run().toggleList("orderedList", "listItem").run(),
-      { disabled: !write },
-    );
-    add("Formato", "Deshacer", () => undo(ed.state, ed.view.dispatch), {
-      disabled: !write,
-      shortcut: "Ctrl/⌘ Z",
-    });
-    add("Formato", "Rehacer", () => redo(ed.state, ed.view.dispatch), {
-      disabled: !write,
-      shortcut: "Ctrl/⌘ Shift Z",
-    });
-    add("Formato", "Panel de formato", () => showPanel("Insertar y formato"), {
-      disabled: !write,
-      keywords: "fuente párrafo estilos contrato cifras plazos",
-    });
-    add(
-      "Insertar",
-      "Campo",
-      () => {
-        ed.view.focus();
-        pickField({ at: ed.state.selection.from });
-      },
-      { disabled: !write, shortcut: "@", keywords: "dato variable" },
-    );
-    add(
-      "Insertar",
-      "Salto de página",
-      () => run().insertContent({ type: "pageBreak" }).run(),
-      { disabled: !write },
-    );
-    add("Insertar", "Línea horizontal", () => run().setHorizontalRule().run(), {
-      disabled: !write,
-    });
-    add("Revisar", "Comentar selección", () => comments.begin(), {
-      disabled: !ed.isEditable,
-      shortcut: "Ctrl/⌘ Alt M",
-      keywords: "anotar nota",
-    });
-    add("Revisar", "Proponer cambio", () => comments.begin(true), {
-      disabled: !ed.isEditable || historyMode || ed.state.selection.empty,
-      keywords: "sugerir sugerencia",
-    });
-    add(
-      "Revisar",
-      historyMode ? "Ver seguimiento" : "Registrar cambios",
-      tracking,
-      {
-        disabled: !ed.isEditable,
-        keywords: "control de cambios seguimiento",
-      },
-    );
-    add("Revisar", "Cotejar con otro documento", () =>
-      inspect("compare", undefined, [d.id]),
-    );
-    add(
-      "Revisar",
-      "Comparar selección con anexo u otro documento",
-      () => begin(false, true),
-      {
-        disabled:
-          !ed.isEditable ||
-          ed.state.selection.empty ||
-          !d.matter ||
-          !others.some((f) => f.text?.trim()),
-      },
-    );
-    add("Revisar", "Revisión por cláusulas", reviewClauses);
-    add("Revisar", "Ver comentarios", showComments);
-    add("Agente", "Editar con el agente", () => begin(), {
-      disabled: !ed.isEditable,
-      shortcut: "Ctrl/⌘ J",
-    });
-    add("Agente", "Consultar al agente", focusAgent, {
-      keywords: "preguntar pregunta",
-    });
-    add("Documento", "Datos del documento", () => showPanel("Campos"), {
-      keywords: "campos",
-      disabled: !hasFields(ed.state.doc),
-    });
-    add("Documento", "Fuentes del expediente", () => showPanel("Fuentes"), {
-      keywords: "documentos anexos explorar importar",
-    });
-    add("Documento", "Historial de versiones", () => showPanel("Versiones"));
-    add("Documento", "Exportar", () => setExporting(true), {
-      keywords: "descargar word pdf imprimir exportar",
-    });
-    add("Documento", "Vista previa de impresión", () => views.openPreview(), {
-      keywords: "pdf páginas",
-    });
-    add(
-      "Documento",
-      "Formato del documento",
-      () => showPanel("Formato del documento"),
-      {
-        disabled: !canConfigure,
-        keywords: "márgenes papel numeración encabezado",
-      },
-    );
-    add(
-      "Documento",
-      "Compartir",
-      () => open("share", { matter: d.matter, parent: d.id }),
-      {
-        disabled: !matter || historyMode || !!pending || p.role === "Lector",
-      },
-    );
-    add(
-      "Documento",
-      "Nuevo documento",
-      () => open("edit", { kind: "doc", matter: d.matter }),
-      {
-        disabled: p.role === "Lector",
-      },
-    );
-    add("Documento", outline ? "Ocultar esquema" : "Mostrar esquema", () =>
-      showOutline(!outline),
-    );
-    add("Documento", "Concentración", () => concentrate(true), {
-      keywords: "enfoque pantalla completa",
-    });
-    headings.forEach((h) =>
-      add("Ir a cláusula", h.text, () => goTo(h.at), { keywords: "índice" }),
-    );
-    return list;
-  };
+  }
   const fields = !!ed && !binary && hasFields(ed.state.doc);
   const tabNames = binary
     ? ["Comentarios"]
     : [...(fields ? ["Campos"] : []), "Cambios", "Comentarios", "Agente"];
   const openComments = d.notes?.filter((n) => !n.done).length;
-  const shown = revision ? "Agente" : right;
+  const shown = right;
   const entries = outlineEntries(
     blocks.filter((b, i) => i > 0 || b.level !== 1),
   );
   const caret = ed?.state.selection.from ?? 0;
   const current = entries.findLastIndex((e) => e.at <= caret + 1);
-  const frameless = reading || concentration;
-  const askName = async () => {
-    const name = await askText(
-      "Nombre de la plantilla. Se vaciarán los campos, el encabezado y el pie de página, pero se copiarán el texto fijo y las imágenes. Revisa que no contengan datos privados.",
-    );
-    if (!name || !ed) return;
-    const json = templateSource(resolve(ed.getJSON(), "accept"));
-    save(
-      row("template", name, {
-        json,
-        text: documentText(json),
-        paper: templatePaper(d.paper),
-      }),
-      "Plantilla guardada",
-    );
-  };
-  const view = (name: string) => () => showPanel(name);
-  const menu = (
-    <>
-      {!binary && ed && (
-        <>
-          <MenuItem onClick={view("Buscar en el documento")}>
-            Buscar en el documento
-          </MenuItem>
-          {editing && (
-            <MenuItem onClick={view("Insertar y formato")}>
-              Insertar y formato
-            </MenuItem>
-          )}
-          <MenuItem
-            disabled={!canConfigure}
-            onClick={view("Formato del documento")}
-          >
-            Formato del documento
-          </MenuItem>
-          <MenuItem onClick={view("Vista")}>Vista de páginas</MenuItem>
-          <MenuItem onClick={() => views.openPreview()}>
-            Vista previa de impresión
-          </MenuItem>
-          <MenuItem disabled={!ed.isEditable} onClick={() => comments.begin()}>
-            Comentar selección
-          </MenuItem>
-          <MenuItem onClick={showComments}>Ver comentarios</MenuItem>
-          <MenuItem onClick={reviewClauses}>Revisión por cláusulas</MenuItem>
-          <MenuItem onClick={() => inspect("compare", undefined, [d.id])}>
-            Cotejar con otro documento
-          </MenuItem>
-        </>
-      )}
-      {d.file && (
-        <MenuItem onClick={() => getFile(d, true)}>Descargar original</MenuItem>
-      )}
-      <MenuItem onClick={view("Fuentes")}>Fuentes del expediente</MenuItem>
-      {!binary && ed && (
-        <>
-          <MenuItem onClick={() => concentrate(true)}>Concentración</MenuItem>
-          <MenuItem
-            disabled={historyMode || p.role === "Lector"}
-            onClick={() => void askName()}
-          >
-            Guardar como plantilla
-          </MenuItem>
-          <MenuItem onClick={() => go("/templates")}>Usar plantilla</MenuItem>
-          <MenuItem
-            disabled={pending}
-            onClick={() =>
-              download(downloadName(d.name) + ".txt", d.text || "")
-            }
-          >
-            Descargar como texto
-          </MenuItem>
-          <MenuItem
-            onClick={() =>
-              download(
-                downloadName(d.name) + ".json",
-                JSON.stringify(documentJson(d)),
-              )
-            }
-          >
-            Copia editable (.json)
-          </MenuItem>
-          <MenuItem shortcut="Ctrl/⌘ K" onClick={() => setPalette(true)}>
-            Buscar una acción
-          </MenuItem>
-          <MenuItem onClick={view("Atajos de escritura")}>
-            Atajos de escritura
-          </MenuItem>
-        </>
-      )}
-    </>
-  );
+  const frameless = reading;
   return (
     <div
       className="ed"
-      data-workspace={!binary && !concentration}
+      data-workspace={!binary}
       data-reading={reading}
       data-mode={mode}
       ref={ref}
-      data-concentration={concentration}
-      data-revision={!!revision}
       onKeyDown={(e) => {
         if (
           e.nativeEvent.isComposing ||
@@ -785,10 +394,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
         )
           return;
         const target = e.target as Element;
-        if (e.key === "Escape" && concentration && !field && !revision) {
-          e.preventDefault();
-          concentrate(false);
-        }
         if (
           e.key === "Escape" &&
           compact &&
@@ -800,21 +405,9 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           showOutline(false);
           ed?.view.focus();
         }
-        if (e.altKey && e.key === "F10") {
-          e.preventDefault();
-          const bubble = ref.current?.querySelector<HTMLElement>(".bubble");
-          const group = bubble?.checkVisibility({ visibilityProperty: true })
-            ? bubble
-            : ref.current?.querySelector(".ed-format");
-          group
-            ?.querySelector<HTMLElement>(
-              "button:not(:disabled):not([tabindex='-1'])",
-            )
-            ?.focus();
-        }
       }}
     >
-      {!concentration && (
+      {
         <EditorBar
           back={() => go(matter ? "/cases/" + matter.id : "/library")}
           crumb={
@@ -835,7 +428,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           mode={mode}
           setMode={switchMode}
           locked={p.role === "Lector" || binary}
-          menu={menu}
+          format={binary || !ed ? undefined : () => setFormatting(true)}
           panel={{
             open: !!shown,
             toggle: toggleInspector,
@@ -849,30 +442,20 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           }
           exportDocument={!binary && ed ? () => setExporting(true) : undefined}
         />
-      )}
-      {concentration && (
-        <div className="focusBar between">
-          <b>{d.name}</b>
-          <Btn
-            label="Salir de concentración"
-            onClick={() => concentrate(false)}
-          >
-            <Minimize2 />
-            Salir de concentración <kbd>Esc</kbd>
-          </Btn>
-        </div>
-      )}
-      {ed && !binary && (
-        <ClauseReview
-          dialog={reviewDialog}
-          blocks={blocks}
-          editable={ed.isEditable}
-          go={(b, comment) => {
-            settle();
-            ed.commands.setTextSelection({ from: b.at, to: b.end });
-            ed.view.focus();
-            ed.commands.scrollIntoView();
-            if (comment) comments.begin();
+      }
+      {ed && !binary && formatting && (
+        <FormatDialog
+          size={(d.paper ?? defaultPaper).size}
+          writable={canConfigure}
+          close={() => setFormatting(false)}
+          apply={(size) => {
+            setFormatting(false);
+            if (canConfigure)
+              update(
+                d.id,
+                { paper: { ...(d.paper ?? defaultPaper), size } },
+                "Formato actualizado",
+              );
           }}
         />
       )}
@@ -887,11 +470,9 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
               ? "Reintenta el guardado antes de continuar."
               : pending
                 ? "Completa o unifica los campos pendientes."
-                : revision
-                  ? "Termina la propuesta pendiente."
-                  : historyMode
-                    ? blockedReason(ed.schema, ed.getJSON(), original)
-                    : ""
+                : historyMode
+                  ? blockedReason(ed.schema, ed.getJSON(), original)
+                  : ""
           }
           seeChanges={() => showPanel("Cambios")}
           seeFields={() => showPanel("Campos")}
@@ -930,7 +511,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           ) : (
             ed && (
               <>
-                {editing && !concentration && (
+                {editing && (
                   <FormatBar
                     ed={ed}
                     insertField={() => {
@@ -961,22 +542,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                 <div
                   className="canvas"
                   ref={canvas}
-                  data-continuous={views.continuous}
-                  data-paged={views.paged || undefined}
                   data-incomplete={pending}
-                  onKeyDownCapture={(e) => {
-                    if (
-                      !e.nativeEvent.isComposing &&
-                      e.altKey &&
-                      (e.ctrlKey || e.metaKey) &&
-                      e.key.toLowerCase() === "m" &&
-                      ed.isEditable
-                    ) {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      comments.begin();
-                    }
-                  }}
                   onClickCapture={(e) => {
                     const anchor = (e.target as Element).closest<HTMLElement>(
                       "[data-thread]",
@@ -985,7 +551,14 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                       comments.activate(Number(anchor.dataset.thread));
                   }}
                 >
-                  <div className="sheet" data-theme="light" style={views.style}>
+                  <div
+                    className="sheet"
+                    data-theme="light"
+                    style={{
+                      fontFamily: p.font || "var(--font-doc)",
+                      fontSize: Number(p.size || 16) + "px",
+                    }}
+                  >
                     <EditorContent editor={ed} />
                     <BubbleMenu
                       editor={ed}
@@ -1001,7 +574,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                         <MessageSquare />
                         Comentar
                       </Btn>
-                      <Btn disabled={!ed.isEditable} onClick={() => begin()}>
+                      <Btn disabled={!ed.isEditable} onClick={askAgent}>
                         <MessageCircle />
                         Preguntar al agente
                       </Btn>
@@ -1034,17 +607,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
         <aside
           className="ed-panel"
           aria-label="Panel del documento"
-          hidden={!shown || concentration}
-          onKeyDown={(e) => {
-            if (
-              configuring &&
-              e.key === "Escape" &&
-              !e.nativeEvent.isComposing
-            ) {
-              e.stopPropagation();
-              closeFormat();
-            }
-          }}
+          hidden={!shown}
           data-view={shown}
         >
           <Panel
@@ -1061,13 +624,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
               role="tabpanel"
               hidden={shown === "Agente"}
             >
-              {configuring && (
-                <PaperSettings
-                  doc={d}
-                  enabled={canConfigure}
-                  close={closeFormat}
-                />
-              )}
               {shown === "Campos" && ed && !binary && (
                 <FieldsPanel
                   ed={ed}
@@ -1082,65 +638,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   }
                 />
               )}
-              {shown === "Buscar en el documento" && ed && !binary && (
-                <DocumentMap
-                  review={reviewClauses}
-                  notes={d.notes || []}
-                  activate={comments.activate}
-                  comment={ed.isEditable ? () => comments.begin() : undefined}
-                  ed={ed}
-                  blocks={blocks}
-                  close={settle}
-                  hide={closeInspector}
-                />
-              )}
-              {shown === "Insertar y formato" && ed && editing && (
-                <>
-                  <Toolbar
-                    ed={ed}
-                    insertField={() => {
-                      ed.view.focus();
-                      pickField({ at: ed.state.selection.from });
-                    }}
-                  />
-                  <FormatDesk
-                    blocks={blocks}
-                    annotate={() => comments.begin()}
-                    document={d}
-                    ed={ed}
-                    jumped={settle}
-                  />
-                </>
-              )}
-              {shown === "Vista" && ed && !binary && (
-                <>
-                  <small>
-                    {ed.getText().trim().split(/\s+/).length} palabras
-                  </small>
-                  {views.options}
-                </>
-              )}
-              {shown === "Atajos de escritura" && <Shortcuts />}
-              {shown === "Fuentes" && (
-                <SourcesPanel
-                  doc={d}
-                  others={others}
-                  writable={p.role !== "Lector"}
-                  consult={(id) => {
-                    show(id);
-                    panel("Consultar documento");
-                  }}
-                />
-              )}
-              {shown === "Consultar documento" &&
-                (active ? (
-                  <>
-                    <b>{active.name}</b>
-                    <DocumentReader key={active.id} doc={active} expand />
-                  </>
-                ) : (
-                  <p>El documento ya no está disponible.</p>
-                ))}
               {shown === "Versiones" && ed && !binary && (
                 <Versions
                   ed={ed}
@@ -1162,6 +659,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                       oneByOne={oneByOne}
                       decide={decideOne}
                       acceptAll={() => endTracking(true)}
+                      rejectAll={() => endTracking(false)}
                       name={d.title || d.name.replace(/\.docx$/i, "")}
                       version={(d.versions?.length || 0) + 1}
                       clause={(at) => {
@@ -1175,51 +673,40 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   {!(historyMode || marked) && (
                     <p>No hay cambios pendientes.</p>
                   )}
-                  {(historyMode || marked) && (
+                  {historyMode && !marked && (
                     <article className="stack">
-                      {!marked && (
-                        <>
-                          <b>Seguimiento de texto</b>
-                          <p className="pre">
-                            {tracked?.map((x, i) =>
-                              x.added ? (
-                                <ins key={i}>{x.value}</ins>
-                              ) : x.removed ? (
-                                <del key={i}>{x.value}</del>
-                              ) : (
-                                x.value
-                              ),
-                            ) ||
-                              "Abre el comparador para revisar el documento."}
-                          </p>
-                          <Btn
-                            className="outline"
-                            disabled={!ed?.isEditable}
-                            onClick={() => endTracking(true)}
-                          >
-                            Aceptar todos
-                          </Btn>
-                        </>
-                      )}
-                      <Btn
-                        disabled={!ed?.isEditable}
-                        onClick={() => endTracking(false)}
-                      >
-                        Rechazar todos
-                      </Btn>
-                      {baseline && (
+                      <b>Ediciones sin marca</b>
+                      <p className="pre">
+                        {baseline &&
+                          diffWordsWithSpace(baseline.text, d.text || "", {
+                            timeout: 100,
+                            maxEditLength: 5000,
+                          })?.map((x, i) =>
+                            x.added ? (
+                              <ins key={i}>{x.value}</ins>
+                            ) : x.removed ? (
+                              <del key={i}>{x.value}</del>
+                            ) : (
+                              x.value
+                            ),
+                          )}
+                      </p>
+                      <p>Solo se pueden decidir todas juntas.</p>
+                      <div className="end">
                         <Btn
-                          onClick={() =>
-                            inspect("compare", undefined, [
-                              d.id,
-                              d.id,
-                              String(d.baseline),
-                            ])
-                          }
+                          disabled={!ed?.isEditable}
+                          onClick={() => endTracking(false)}
                         >
-                          Revisar uno a uno
+                          Rechazar todos
                         </Btn>
-                      )}
+                        <Btn
+                          className="outline"
+                          disabled={!ed?.isEditable}
+                          onClick={() => endTracking(true)}
+                        >
+                          Aceptar todos
+                        </Btn>
+                      </div>
                     </article>
                   )}
                 </>
@@ -1228,22 +715,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
             </div>
             <div className="ed-agent" hidden={shown !== "Agente"}>
               <Chat
-                studio={{
-                  passage:
-                    // The agent never reads text somebody struck.
-                    ed && !binary && !marked ? (
-                      <AgentPassage
-                        ed={ed}
-                        blocks={blocks}
-                        edit={ed.isEditable ? () => begin() : undefined}
-                        comment={
-                          ed.isEditable ? () => comments.begin() : undefined
-                        }
-                      />
-                    ) : null,
-                  revision,
-                  begin: !binary && editing ? () => begin() : undefined,
-                }}
+                studio
                 initial={d.matter}
                 document={d}
                 chat={list("chat").find(
@@ -1261,12 +733,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           </Panel>
         </aside>
       </div>
-      {views.preview}
-      <CommandPalette
-        commands={commands}
-        open={palette}
-        close={() => setPalette(false)}
-      />
     </div>
   );
 }

@@ -40,7 +40,6 @@ import {
 import { FirstRun } from "./review-empty";
 import { GuidePositions } from "./guide-positions";
 const kinds: Record<string, [Kind, string]> = {
-  tools: ["tool", "Herramientas"],
   forms: ["form", "Cuestionarios"],
   guides: ["guide", "Guías de revisión"],
   templates: ["template", "Plantillas"],

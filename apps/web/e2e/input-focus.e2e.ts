@@ -1,3 +1,4 @@
+import { commentSelection } from "./studio";
 import { expect, test, type Locator } from "@playwright/test";
 
 const ring = (target: Locator) =>
@@ -85,7 +86,8 @@ test("el comentario móvil enfocado integra el borde y mantiene el contraste", a
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio/doc0");
-  await page.locator(".sheet .tiptap").press("Control+Alt+m");
+  await page.locator(".sheet .tiptap p").first().click({ clickCount: 3 });
+  await commentSelection(page);
   const input = page.getByLabel("Nuevo comentario");
   for (const forcedColors of ["none", "active"] as const) {
     await page.emulateMedia({ forcedColors });

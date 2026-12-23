@@ -18,6 +18,7 @@ export function Changes({
   oneByOne,
   decide,
   acceptAll,
+  rejectAll,
   clause,
   name,
   version,
@@ -27,6 +28,8 @@ export function Changes({
   oneByOne: boolean;
   decide: (change: Change, decision: "accept" | "reject") => void;
   acceptAll: () => void;
+  /** The way out when a change cannot be decided on its own. */
+  rejectAll: () => void;
   /** The clause a position falls in, as the card names it. */
   clause: (at: number) => string;
   name: string;
@@ -87,6 +90,11 @@ export function Changes({
           />{" "}
           Vista previa sin cambios
         </label>
+        {!oneByOne && (
+          <Button variant="ghost" disabled={!ed.isEditable} onClick={rejectAll}>
+            Rechazar todos
+          </Button>
+        )}
         <Button
           disabled={!ed.isEditable || !preview}
           onClick={() => confirm(true)}

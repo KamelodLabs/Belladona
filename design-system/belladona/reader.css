@@ -411,19 +411,6 @@ img.viewer {
 }
 
 /* The reader takes the side of the matter context and of a narrow popover. */
-:root .chatwrap:has(.sourceReader) .agentRail {
-  display: none;
-}
-
-:root .chatwrap:has(.sourceReader) .sourcePopover[data-authority] {
-  inline-size: 360px;
-}
-
-@media (min-width: 1100px) {
-  :root .chatwrap:not(.embedded):has(.sourceReader) {
-    padding-inline-end: 460px;
-  }
-}
 
 :root .sourceReader > header:first-child {
   display: flex;

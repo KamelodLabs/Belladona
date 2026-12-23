@@ -3,6 +3,7 @@ import { expect, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 import { dataKey } from "../src/features/overview/model";
 import {
+  commentSelection,
   inspector,
   openPanel,
   restoreVersion,
@@ -21,17 +22,6 @@ for (const width of [1440, 390]) {
       await page.goto("/studio/doc0");
       const editor = page.locator(".sheet .tiptap");
       await expect(editor.locator("h1")).toHaveText("Contrato de suministro");
-      await editor.getByText(/La renovación será automática/).click();
-      await openPanel(page, "Fuentes del expediente");
-      await page
-        .getByRole("button", { name: "Anexo de condiciones.docx", exact: true })
-        .click();
-      await expect(page.locator(".ed-panel")).toContainText(
-        "Renovación por convenio escrito.",
-      );
-      await click("Cerrar panel");
-      await expect(page).toHaveURL(/studio\/doc0$/);
-
       await editor.press("Control+End");
       await page.keyboard.press("Enter");
       await page.keyboard.type("Fecha de aviso: @fecha");
@@ -44,12 +34,7 @@ for (const width of [1440, 390]) {
       const writtenDate = await date.innerText();
       await editor.press("Control+End");
       await page.keyboard.press("Enter");
-      await page.keyboard.type("/");
-      const prompt = page.getByLabel("Instrucción de redacción");
       const clause = "Aviso expreso de 30 días.";
-      await prompt.fill("Escribe: " + clause);
-      await prompt.press("Control+Enter");
-      await expect(editor).not.toContainText(clause);
       await page.evaluate(
         ({ key, clause }) => {
           const write = Storage.prototype.setItem;
@@ -63,7 +48,7 @@ for (const width of [1440, 390]) {
         },
         { key: dataKey, clause },
       );
-      await page.getByText("Aplicar propuesta").click();
+      await page.keyboard.insertText(clause);
       const status = page.getByRole("status", { name: "Estado de guardado" });
       await expect(status).toHaveText("Sin guardar");
       await expect(editor).toContainText(clause);
@@ -75,7 +60,7 @@ for (const width of [1440, 390]) {
 
       await editor.press("Control+End");
       await page.keyboard.press("Shift+Home");
-      await page.keyboard.press("Control+Alt+m");
+      await commentSelection(page);
       const comment = page.getByLabel("Nuevo comentario");
       const privateNote = "Confirmar alcance con la socia";
       await comment.fill(privateNote);

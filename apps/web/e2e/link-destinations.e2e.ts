@@ -1,4 +1,3 @@
-import { openTools } from "./studio";
 import { expect, test } from "@playwright/test";
 
 test("las rutas anidadas no aceptan registros ajenos ni segmentos sobrantes", async ({
@@ -54,50 +53,4 @@ test("el fragmento de comparación conserva destino al recargar y avisa si falta
   );
   await page.goBack();
   await expect(target).toBeFocused();
-});
-
-test("el editor rechaza direcciones malformadas y mantiene un enlace HTTPS con fragmento", async ({
-  page,
-}) => {
-  await page.goto("/studio/doc0");
-  const editor = page.locator(".sheet .tiptap");
-  const press = (name: string) =>
-    page.getByRole("button", { name, exact: true }).click();
-  const insert = async (value: string) => {
-    await openTools(page);
-    await editor.press("Control+End");
-    await press("Insertar");
-    await press("Enlace");
-    await page.getByRole("dialog").getByRole("textbox").fill(value);
-    await press("Guardar");
-  };
-  for (const url of [
-    "https://",
-    "https://ejemplo.test:99999",
-    "https://usuario:clave@ejemplo.test",
-    "https://ejemplo.test/%zz",
-    "javascript:void(0)",
-    "data:text/plain,prueba",
-  ]) {
-    await insert(url);
-    await expect(
-      page.getByRole("status").filter({ hasText: "HTTPS válida" }),
-    ).toBeVisible();
-    await expect(editor.locator("a")).toHaveCount(0);
-  }
-  const value = "https://ejemplo.test/contrato#aviso";
-  await insert(value);
-  await page.reload();
-  const link = editor.locator("a");
-  await expect(link).toHaveAttribute("href", value);
-  await expect(link).toHaveAttribute("rel", /noreferrer/);
-  await openTools(page);
-  await link.click();
-  await press("Insertar");
-  await expect(
-    page.getByRole("link", { name: "Abrir enlace en otra pestaña" }),
-  ).toHaveAttribute("href", value);
-  await press("Quitar enlace");
-  await expect(editor.locator("a")).toHaveCount(0);
-  await expect(editor).toContainText(value);
 });

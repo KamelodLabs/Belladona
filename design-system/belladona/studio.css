@@ -100,17 +100,6 @@
 
 /* Editor workbench accents now follow the single blue accent. */
 
-.desk .formatDesk .markRow button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.desk .stageBody h2 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-
 /* ==========================================================================
    Studio · one calm desk
    Header (mode, compact tools, actions) · outline | page | inspector ·
@@ -170,24 +159,6 @@
   backdrop-filter: var(--bar-filter);
 }
 
-.outline .documentMap {
-  min-block-size: 0;
-  padding: var(--space-3);
-  gap: var(--space-3);
-}
-
-.outline .documentMap > .between {
-  display: flex;
-  padding-inline-end: 0;
-}
-
-.outline .documentMap > .between b {
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-title);
-}
-
 .outline .handle {
   inset: 0 0 0 auto;
 }
@@ -230,33 +201,6 @@
   font-size: var(--text-2xs);
   line-height: 16px;
   text-align: center;
-}
-
-.inspector .formatDesk {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.inspector .formatDesk > .segmented {
-  margin-block-end: var(--space-3);
-}
-
-.sourceRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-1);
-  border-block-end: var(--hairline-width) solid var(--hairline);
-}
-
-.sourceRow > button:first-child {
-  justify-content: flex-start;
-  min-inline-size: 0;
-  text-align: start;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 /* Page ---------------------------------------------------------------------
@@ -362,57 +306,6 @@
 }
 
 /* Agent dock · a compact pill that grows into the conversation ------------- */
-.desk .studioAgent.chatwrap:not([data-command="true"]) {
-  position: relative;
-  inset: auto;
-  inline-size: 100%;
-  inset-inline: auto;
-  flex: none;
-  justify-content: center;
-  padding: var(--space-2) var(--space-3);
-  background: var(--canvas);
-  border-block-start: 0;
-  transition: max-height var(--dur-sheet) var(--ease-drawer);
-}
-
-.desk .studioAgent.chatwrap[data-open="false"] {
-  max-block-size: 64px;
-  overflow: hidden;
-}
-
-.desk .studioAgent.chatwrap[data-open="false"][data-command="false"] {
-  position: relative;
-  inset: auto;
-  inline-size: 100%;
-  background: var(--canvas);
-}
-
-.desk .studioAgent[data-open="false"] .conversation {
-  inline-size: min(100%, 560px);
-  max-inline-size: 560px;
-  margin-inline: auto;
-}
-
-.desk .studioAgent[data-open="false"] .composer {
-  border: var(--hairline-width) solid var(--rule);
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-sm);
-}
-
-.desk .studioAgent[data-open="false"] .composer:focus-within {
-  box-shadow:
-    var(--shadow-md),
-    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-.desk
-  .studioAgent[data-open="true"]:not(
-    [data-side="true"],
-    [data-command="true"]
-  ) {
-  max-block-size: min(46dvh, 52%);
-}
 
 .desk .editing:has(.studioAgent[data-open="false"]) .status {
   padding-inline-end: var(--space-3);
@@ -420,15 +313,6 @@
 }
 
 @media screen and (min-width: 1200px) {
-  .desk[data-workspace="true"]
-    .editing
-    .studioAgent[data-open="false"][data-command="false"] {
-    position: relative;
-    inline-size: 100%;
-    padding: var(--space-2) var(--space-3);
-    background: var(--canvas);
-  }
-
   .desk[data-workspace="true"]
     .editing:has(.studioAgent[data-open="false"])
     .status {
@@ -482,10 +366,6 @@
   .desk .status {
     flex-wrap: nowrap;
     overflow: hidden;
-  }
-
-  .desk .studioAgent.chatwrap {
-    padding: var(--space-2);
   }
 
   .inspector,

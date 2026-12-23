@@ -10,8 +10,7 @@
 .desk,
 .conversation,
 .editing,
-.inspector,
-.chatwrap {
+.inspector {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -263,13 +262,6 @@ main > section {
   margin: auto;
   padding: 7vh var(--space-5);
 }
-.chatwrap {
-  flex: 1;
-  min-height: 0;
-  align-items: stretch;
-  gap: 0;
-  position: relative;
-}
 .conversation {
   flex: 1;
   flex-direction: column;
@@ -277,22 +269,6 @@ main > section {
   overflow: auto;
   gap: var(--space-4);
 }
-.greet .emblem {
-  height: 50px;
-  width: 50px;
-  margin-bottom: var(--space-3);
-}
-.greet h2 {
-  font-size: clamp(32px, 3vw, 46px);
-  font-weight: 525;
-  letter-spacing: -0.055em;
-}
-.greet p {
-  color: var(--muted);
-  font-size: var(--text-xl);
-  margin-top: 9px;
-}
-.composeArea,
 .messages {
   width: min(100%, 760px);
   flex: none;
@@ -322,10 +298,6 @@ main > section {
 .center {
   text-align: center;
   justify-content: center;
-}
-.composeArea > small {
-  margin-top: var(--space-3);
-  font-size: var(--text-xs);
 }
 .drawer:has(.pair) {
   width: min(1050px, 100vw);

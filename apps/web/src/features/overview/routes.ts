@@ -31,11 +31,13 @@ export function redirect(url: string): string {
       return url;
     case "studio":
       return id ? url : "/library";
-    // Reviews are listed inside their matter. The compare first run and the
-    // tools keep their address until their unit replaces them.
+    // Reviews are listed inside their matter. The compare first run keeps its
+    // address.
     case "reviews":
       if (!id) return "/cases";
       return id === "new" && tab ? "/reviews/new?matter=" + tab : url;
+    case "tools":
+      return "/firm/templates";
     case "guides":
       return "/firm/playbooks" + rest;
     case "templates":

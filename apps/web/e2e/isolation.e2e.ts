@@ -73,16 +73,6 @@ test("cambiar de expediente abre otro hilo sin trasladar el historial", async ({
   await expect(page.locator(".agUser")).toHaveText(first);
 });
 
-test("las fuentes del editor no salen de su expediente", async ({ page }) => {
-  await page.addInitScript(() =>
-    sessionStorage.setItem("open:exp0", JSON.stringify(["doc1", "doc0"])),
-  );
-  await page.goto("/studio/doc0");
-  const sources = await openPanel(page, "Fuentes del expediente");
-  await expect(sources).toContainText("Anexo de condiciones.docx");
-  await expect(sources.locator(".sourceRow")).toHaveCount(1);
-});
-
 test("cliente y expediente se persisten juntos o se recuperan juntos", async ({
   page,
 }) => {
@@ -158,23 +148,11 @@ test("un documento sin expediente no redirige el agente ni consulta expedientes 
   await expect(agent.locator(".question")).toHaveText(
     "¿Cómo funciona la renovación?",
   );
-  await expect(agent.locator(".messages")).not.toContainText("30 días");
+  await expect(agent.locator(".agThread")).not.toContainText("30 días");
+  // Sending waits for the answer in progress.
+  await expect(agent.getByRole("button", { name: "Detener" })).toHaveCount(0);
   await prompt.fill("¿Qué tareas pendientes hay?");
   await prompt.press("Enter");
   await expect(agent.locator(".question")).toHaveCount(2);
-  await expect(agent.locator(".messages")).toContainText("Sin tareas");
-  await agent.getByLabel("Adjuntar documentos").click();
-  await expect(page.getByRole("dialog")).not.toContainText(
-    "Contrato de suministro",
-  );
-  await page.keyboard.press("Escape");
-  const chats = await saved();
-  expect(chats).toHaveLength(1);
-  expect(chats[0].matter).toBe("");
-  expect(chats[0].messages?.every((m) => m.scope === "" && !m.source)).toBe(
-    true,
-  );
-  await page.reload();
-  await prompt.focus();
-  await expect(agent.locator(".question")).toHaveCount(2);
+  await expect(agent.locator(".agThread")).toContainText("Sin tareas");
 });

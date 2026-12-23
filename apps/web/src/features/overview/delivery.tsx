@@ -4,7 +4,7 @@ import { type Item } from "./model";
 import { download } from "./store";
 import { getFile, plain, word } from "./files";
 import { pendingFields } from "./legal-fields";
-import { EditorMenu } from "./toolbar";
+import { EditorMenu } from "./editor-menu";
 import { A, Btn } from "./ui";
 
 export function DeliveryMenu({

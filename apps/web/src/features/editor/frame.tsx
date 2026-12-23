@@ -42,7 +42,7 @@ export function EditorBar({
   mode,
   setMode,
   locked,
-  menu,
+  format,
   panel,
   share,
   exportDocument,
@@ -56,7 +56,7 @@ export function EditorBar({
   mode: Mode;
   setMode: (mode: Mode) => void;
   locked: boolean;
-  menu: ReactNode;
+  format?: () => void;
   panel: { open: boolean; toggle: () => void; draft: boolean };
   share?: { disabled: boolean; run: () => void };
   exportDocument?: () => void;
@@ -103,19 +103,13 @@ export function EditorBar({
         ))}
       </div>
       <span className="ed-space" />
-      <Menu
-        align="end"
-        label="Más opciones del documento"
-        trigger={(props) => (
-          <IconButton
-            {...props}
-            label="Más opciones del documento"
-            icon={Ellipsis}
-          />
-        )}
-      >
-        {menu}
-      </Menu>
+      {format && (
+        <IconButton
+          label="Formato del documento"
+          icon={Ellipsis}
+          onClick={format}
+        />
+      )}
       <IconButton
         label="Panel del documento"
         icon={PanelRight}

@@ -62,6 +62,7 @@ test("each card names author and clause; the open one says why", () => {
       oneByOne
       decide={() => {}}
       acceptAll={() => {}}
+      rejectAll={() => {}}
       clause={() => "Cláusula 4"}
       name="Addendum"
       version={4}
@@ -92,4 +93,22 @@ test("accepting all says what will and will not happen", () => {
   expect(out).toContain("restaurar la v4 desde Versiones");
   expect(out).toContain("No se envía nada al cliente");
   expect(out).toContain("Aceptar 2 cambios");
+});
+
+test("edits without a mark can still be turned down, all together", () => {
+  const props = {
+    ed,
+    decide: () => {},
+    acceptAll: () => {},
+    rejectAll: () => {},
+    clause: () => "",
+    name: "Addendum",
+    version: 4,
+  };
+  expect(
+    renderToStaticMarkup(<Changes {...props} oneByOne={false} />),
+  ).toContain("Rechazar todos");
+  expect(renderToStaticMarkup(<Changes {...props} oneByOne />)).not.toContain(
+    "Rechazar todos",
+  );
 });

@@ -4,15 +4,6 @@
    composer, provenance beside the conversation and no dashboard noise.
    ========================================================================== */
 
-.chatwrap {
-  position: relative;
-  min-width: 0;
-}
-
-.chatwrap > .conversation {
-  min-width: 0;
-}
-
 /* Empty state ----------------------------------------------------------- */
 .conversation.fresh {
   align-items: center;
@@ -21,53 +12,10 @@
   padding: var(--space-10) var(--space-6) 64px;
   background: var(--paper);
 }
-.agentStart {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  max-width: 720px;
-  text-align: center;
-}
-
-.agentStart h2 {
-  font-family: var(--font-display);
-  font-size: clamp(28px, 3vw, 40px);
-  font-weight: 550;
-  line-height: 1.04;
-  letter-spacing: var(--tracking-display);
-  color: var(--ink);
-  text-wrap: balance;
-}
 
 /* Embedded agent (matter drawer, editor) */
-.greet {
-  text-align: center;
-}
-
-.greet h2 {
-  font-family: var(--font-display);
-  font-size: clamp(22px, 2.4vw, 30px);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-}
-
-.greet p {
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: var(--text-base);
-}
 
 /* Composer -------------------------------------------------------------- */
-.composeArea {
-  width: min(100%, 760px);
-  flex: none;
-}
-
-.agentStart + .composeArea {
-  width: min(100%, 760px);
-}
 
 .composer {
   display: flex;
@@ -81,10 +29,6 @@
   transition:
     border-color var(--dur-base) var(--ease-out),
     box-shadow var(--dur-base) var(--ease-out);
-}
-
-.studioAgent[data-open="false"] .composer {
-  flex-direction: row;
 }
 
 .composer:focus-within {
@@ -112,11 +56,6 @@
   letter-spacing: -0.01em;
   field-sizing: content;
   resize: none;
-}
-
-.agentStart + .composeArea .composer > textarea {
-  min-height: 82px;
-  font-size: var(--text-xl);
 }
 
 .composer > textarea:focus-visible {
@@ -249,12 +188,6 @@
   min-height: 36px;
 }
 
-.composeArea > small.center {
-  margin-top: var(--space-3);
-  font-size: var(--text-xs);
-  color: var(--subtle);
-}
-
 /* Conversation ---------------------------------------------------------- */
 .conversation:not(.fresh) {
   align-items: stretch;
@@ -272,13 +205,6 @@
   overflow: auto;
   font-size: var(--text-lg);
   scrollbar-width: thin;
-}
-
-.conversation:not(.fresh) .composeArea {
-  width: min(100%, 780px);
-  margin: 0 auto;
-  padding: 6px var(--space-6) 14px;
-  background: linear-gradient(to bottom, transparent, var(--paper) 18%);
 }
 
 .messages > .stack {
@@ -411,21 +337,8 @@
     padding: 28px var(--space-4) 44px;
   }
 
-  .agentStart h2 {
-    font-size: clamp(30px, 9vw, 40px);
-  }
-
-  .agentStart + .composeArea .composer {
-    padding: var(--space-3) var(--space-3) var(--space-2);
-    border-radius: var(--radius-xl);
-  }
-
   .conversation:not(.fresh) .messages {
     padding: var(--space-5) 14px var(--space-3);
-  }
-
-  .conversation:not(.fresh) .composeArea {
-    padding: 6px var(--space-3) var(--space-3);
   }
 
   .messages .question {
@@ -494,9 +407,6 @@
   font: 17px/1.7 var(--font-display);
 }
 @media (max-width: 1000px) {
-  .chatwrap > .conversation[data-writing="true"] {
-    display: none;
-  }
   .agentSheet .sheetWidth {
     display: none;
   }
@@ -794,9 +704,6 @@
 }
 
 /* Jump to the end ------------------------------------------------------------------ */
-.composeArea {
-  position: relative;
-}
 
 .jumpEnd {
   position: absolute;

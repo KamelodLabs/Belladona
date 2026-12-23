@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { dataKey, type DB } from "../src/features/overview/model";
 import { defaultPaper } from "../src/features/overview/paper";
-import { openPanel, saveWord, documentMenu } from "./studio";
+import { openPanel, saveWord } from "./studio";
 
 const paper = {
   ...defaultPaper,
@@ -156,11 +156,24 @@ test("la cabecera se imprime como texto y nunca como reglas de estilo", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
-  await documentMenu(page, "Formato del documento");
-  await page
-    .getByLabel("Encabezado", { exact: true })
-    .fill('";} } .sheet{display:none!important} /* </style>');
-  await page.getByRole("button", { name: "Aplicar", exact: true }).click();
+  // Nothing on screen edits a header; a stored one must still print as text.
+  await page.locator(".sheet .tiptap").waitFor();
+  await page.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("galeeuz-workspace-v1")!);
+    db.items.find((i: { id: string }) => i.id === "doc0").paper = {
+      size: "A4",
+      landscape: false,
+      top: 20,
+      bottom: 20,
+      left: 20,
+      right: 20,
+      header: '";} } .sheet{display:none!important} /* </style>',
+      footer: "",
+      numbering: "none",
+    };
+    localStorage.setItem("galeeuz-workspace-v1", JSON.stringify(db));
+  });
+  await page.reload();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".sheet")).toBeVisible();
 });

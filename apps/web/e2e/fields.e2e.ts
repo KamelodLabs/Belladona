@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { setMode, openTools } from "./studio";
+import { setMode, insertField } from "./studio";
 
 test("arroba respeta el correo e inserta el cliente con teclado", async ({
   page,
@@ -37,22 +37,16 @@ test("móvil: editar moneda valida y actualiza todas las apariciones en una oper
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio/doc0");
-  const add = page.getByRole("button", { name: "Insertar", exact: true });
-  await openTools(page);
-  await add.click();
-  await page.getByRole("button", { name: "Campo", exact: true }).click();
+  await insertField(page);
   await page.getByRole("option", { name: /Crear campo/ }).click();
   await page.getByLabel("Nombre del campo").fill("Honorarios");
   await page.getByLabel("Tipo de campo").selectOption("currency");
   await page.getByLabel("Valor del campo").fill("1234");
   await page.getByRole("form").getByText("Insertar", { exact: true }).click();
-  await openTools(page);
-  await add.click();
-  await page.getByRole("button", { name: "Campo", exact: true }).click();
+  await insertField(page);
   await page.getByRole("option", { name: /Honorarios/ }).click();
   const chips = page.locator(".tiptap [data-field]");
   await expect(chips).toHaveText(["$1,234.00", "$1,234.00"]);
-  await page.getByRole("button", { name: "Cerrar panel" }).click();
   await chips.first().click();
   const value = page.getByLabel("Valor del campo");
   await value.fill("1.345");
@@ -61,8 +55,7 @@ test("móvil: editar moneda valida y actualiza todas las apariciones en una oper
   await value.fill("940.5");
   await page.getByText("Aplicar a todo el documento").click();
   await expect(chips).toHaveText(["$940.50", "$940.50"]);
-  await openTools(page);
-  await page.getByRole("button", { name: "Deshacer", exact: true }).click();
+  await page.locator(".tiptap").press("Control+z");
   await expect(chips).toHaveText(["$1,234.00", "$1,234.00"]);
   await page.reload();
   await setMode(page, "Leer");

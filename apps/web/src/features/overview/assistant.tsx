@@ -13,23 +13,16 @@ import { AgentPage, useConfirmations, type DraftView } from "./agent-page";
 import { Composer, turnFrom, withStored } from "../agent";
 import { Button } from "@/shared/ui";
 import { useMedia } from "./media";
-import type { Revision } from "./drafting";
 import { infer, report } from "./engine";
 import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
-  ArrowUp,
-  ArrowUpRight,
-  ChevronUp,
-  Paperclip,
   Copy,
   RefreshCw,
-  Square,
   History,
   SquarePen,
   FilePlus2,
   Download,
-  X,
 } from "lucide-react";
 import type { StoredCitation } from "../../contracts";
 import {
@@ -61,7 +54,7 @@ import {
   type Reviewer,
   type SourceView,
 } from "../verification";
-import { Attachments, DropOverlay } from "./agent-composer";
+import { Attachments } from "./agent-composer";
 import { askedScope } from "./commands";
 import {
   toast,
@@ -86,7 +79,7 @@ import {
   type Item,
   type Message,
 } from "./model";
-import { Btn, Header, Modal, Multi } from "./ui";
+import { Btn, Header } from "./ui";
 import { importFiles } from "./files";
 export function Brand() {
   return (
@@ -263,22 +256,13 @@ export function Chat({
   onQuote?: (q: string) => void;
   draftId?: string;
   initialIds?: string[];
-  studio?: {
-    passage?: React.ReactNode;
-    revision?: Revision;
-    begin?: () => void;
-  };
+  /** Beside the editor: the document is the whole scope. */
+  studio?: boolean;
 }) {
   const { list, get, p } = useApp();
   const phone = useMedia("(max-width: 768px)");
   const managed = useAgentService();
   const embedded = !!onQuote;
-  const [expanded, expand] = useState(false);
-  const [passageOpen, showPassage] = useState(false);
-  const readingPassage =
-    !!studio?.passage && passageOpen && expanded && !studio.revision;
-  const revision = studio?.revision;
-  const editing = !!revision;
   const threads = studio
     ? list("chat").filter(
         (c) =>
@@ -326,7 +310,6 @@ export function Chat({
     [q, write] = useState(
       () => prompt || sessionStorage.getItem(draftKey) || "",
     ),
-    [pick, show] = useState(""),
     [live, setLive] = useState<{
       key: string;
       turn: Turn;
@@ -338,12 +321,10 @@ export function Chat({
       index: number;
       proposal?: PanelSource;
     }>(),
-    [chatId, identify] = useState(chat?.id),
-    [dragging, drag] = useState(false);
+    [chatId, identify] = useState(chat?.id);
   // Matters behind the question the agent is asking, in the order of its choices.
   const [choices, offer] = useState<string[]>([]);
   const pending = live?.turn.phase === "running" ? live : undefined;
-  const dragDepth = useRef(0);
   const { ref: scroller, away, jump } = useStickToBottom();
   function clarify(ids: string[]) {
     offer(ids);
@@ -380,23 +361,6 @@ export function Chat({
   const timer = useRef<AbortController | null>(null);
   const [error, fail] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (editing && !revision?.parked)
-      area.current?.focus({ preventScroll: true });
-  }, [editing, revision?.reviewing, revision?.parked]);
-  function switchThread(id: string) {
-    if (!document) return;
-    const thread = threads.find((t) => t.id === id);
-    const key = "draft:" + (thread?.id || document.id);
-    setDraftKey(key);
-    write(sessionStorage.getItem(key) || "");
-    identify(thread?.id);
-    choose(thread?.ids || [document.id]);
-    clarify([]);
-    fail("");
-    view(undefined);
-    area.current?.focus();
-  }
   const mounted = useRef(true),
     background = useRef(false),
     fetching = useRef(false);
@@ -1487,6 +1451,56 @@ export function Chat({
     if (pending) return;
     choose([...new Set([...ids, ...(await importFiles(files, matter))])]);
   }
+  const composer = (
+    <>
+      {error && <p role="alert">{error}</p>}
+      {p.role === "Lector" && (
+        <p className="agNote">Tu perfil es de solo lectura.</p>
+      )}
+      {invalidScope && (
+        <div role="alert">
+          No se pudo recuperar el alcance del borrador. Revisa el expediente y
+          las fuentes.
+          <Btn onClick={() => confirmScope(false)}>Confirmar alcance</Btn>
+        </div>
+      )}
+      <Composer
+        value={q}
+        onChange={edit}
+        onSend={() => ask(q)}
+        onStop={() => timer.current?.abort()}
+        running={running}
+        locked={scopeLocked}
+        disabled={invalidScope || p.role === "Lector"}
+        placeholder={placeholder}
+        matters={list("case")
+          .filter((m) => !m.archived || m.id === matter)
+          .map((m) => ({ id: m.id, name: m.name, short: m.short }))}
+        matter={matter}
+        onMatter={(id) => {
+          if (missingMatter) choose([]);
+          setMatter(id);
+          clarify([]);
+          fail("");
+        }}
+        docs={all}
+        ids={ids}
+        onIds={choose}
+        count={matter ? all.length : 0}
+        onFiles={(files) => void attach(files)}
+        phone={phone}
+        textareaRef={area}
+      >
+        {!current && selected.length > 0 && (
+          <Attachments
+            files={selected}
+            disabled={!!pending}
+            remove={(id) => choose(ids.filter((x) => x !== id))}
+          />
+        )}
+      </Composer>
+    </>
+  );
   if (paged)
     return (
       <>
@@ -1516,58 +1530,7 @@ export function Chat({
               </button>
             ) : undefined
           }
-          composer={
-            <>
-              {error && <p role="alert">{error}</p>}
-              {p.role === "Lector" && (
-                <p className="agNote">Tu perfil es de solo lectura.</p>
-              )}
-              {invalidScope && (
-                <div role="alert">
-                  No se pudo recuperar el alcance del borrador. Revisa el
-                  expediente y las fuentes.
-                  <Btn onClick={() => confirmScope(false)}>
-                    Confirmar alcance
-                  </Btn>
-                </div>
-              )}
-              <Composer
-                value={q}
-                onChange={edit}
-                onSend={() => ask(q)}
-                onStop={() => timer.current?.abort()}
-                running={running}
-                locked={scopeLocked}
-                disabled={invalidScope || p.role === "Lector"}
-                placeholder={placeholder}
-                matters={list("case")
-                  .filter((m) => !m.archived || m.id === matter)
-                  .map((m) => ({ id: m.id, name: m.name, short: m.short }))}
-                matter={matter}
-                onMatter={(id) => {
-                  if (missingMatter) choose([]);
-                  setMatter(id);
-                  clarify([]);
-                  fail("");
-                }}
-                docs={all}
-                ids={ids}
-                onIds={choose}
-                count={matter ? all.length : 0}
-                onFiles={(files) => void attach(files)}
-                phone={phone}
-                textareaRef={area}
-              >
-                {!current && selected.length > 0 && (
-                  <Attachments
-                    files={selected}
-                    disabled={!!pending}
-                    remove={(id) => choose(ids.filter((x) => x !== id))}
-                  />
-                )}
-              </Composer>
-            </>
-          }
+          composer={composer}
         />
         {source && panel.length > 0 && (
           <SourceReader
@@ -1583,323 +1546,19 @@ export function Chat({
       </>
     );
   return (
-    <div
-      className={
-        "chatwrap " +
-        (embedded ? "embedded" : "") +
-        (studio ? " studioAgent" : "")
-      }
-      data-side={
-        !!studio &&
-        ((expanded && !editing) || (revision?.hasSelection && !revision.parked))
-      }
-      data-open={editing || expanded}
-      data-passage={readingPassage}
-      ref={revision?.panel}
-      data-command={editing && !revision?.parked}
-      data-reviewing={revision?.reviewing}
-      role={studio ? "region" : undefined}
-      aria-label={studio ? "Agente del documento" : undefined}
-      onKeyDown={(e) => {
-        if (
-          !studio ||
-          e.key !== "Escape" ||
-          e.nativeEvent.isComposing ||
-          pick ||
-          source
-        )
-          return;
-        e.stopPropagation();
-        if (revision) revision.escape();
-        else {
-          showPassage(false);
-          expand(false);
-          area.current?.blur();
-        }
-      }}
-    >
-      {revision?.parked ? (
-        <Btn className="outline" onClick={revision.resume}>
-          Retomar propuesta
-        </Btn>
-      ) : null}
-      <div
-        hidden={revision?.parked}
-        className={"conversation " + (fresh ? "fresh" : "")}
-      >
-        {studio && !editing && expanded && (
-          <div className="between threadBar">
-            <select
-              aria-label="Conversaciones del documento"
-              disabled={!!pending}
-              value={current?.id || ""}
-              onChange={(e) => {
-                showPassage(false);
-                switchThread(e.target.value);
-              }}
-            >
-              <option value="">Nueva conversación</option>
-              {threads.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            {studio.passage && (
-              <Btn
-                className="passageSwitch"
-                aria-pressed={readingPassage}
-                onClick={() => showPassage(!readingPassage)}
-              >
-                {readingPassage ? "Consulta" : "Fragmento"}
-              </Btn>
-            )}
-            <Btn
-              label="Minimizar agente"
-              onClick={() => {
-                showPassage(false);
-                expand(false);
-              }}
-            >
-              <X />
-            </Btn>
-          </div>
-        )}
-        {readingPassage && (
-          <div className="passageWorkspace">{studio?.passage}</div>
-        )}
-        {studio && expanded && fresh && !editing && !readingPassage && (
-          <div className="documentPrompts">
-            <h3>Agente de redacción</h3>
-            {studio.passage}
-            {!q && (
-              <>
-                <small>Consultar el documento completo</small>
-                {[
-                  "Resumen de este documento",
-                  "Identifica las obligaciones de cada parte",
-                  "Busca fechas y plazos",
-                ].map((prompt) => (
-                  <Btn
-                    key={prompt}
-                    className="outline"
-                    onClick={() => {
-                      write(prompt);
-                      sessionStorage.setItem(draftKey, prompt);
-                      area.current?.focus();
-                    }}
-                  >
-                    {prompt}
-                    <ArrowUpRight />
-                  </Btn>
-                ))}
-              </>
-            )}
-          </div>
-        )}
-        {studio &&
-        (editing || !expanded || fresh || readingPassage) ? null : fresh ? (
-          !embedded ? (
-            <div className="agentStart">
-              <h2>{matter ? get(matter)?.name : "¿En qué trabajamos?"}</h2>
-            </div>
-          ) : (
-            <div className="greet">
-              <h2>
-                {embedded
-                  ? get(matter)?.name || "Agente"
-                  : "Hola, " + p.name.split(" ")[0]}
-              </h2>
-              {!embedded && <p>¿Qué quieres resolver?</p>}
-            </div>
-          )
-        ) : (
-          <div className="messages" ref={scroller}>
-            {thread}
-          </div>
-        )}
-        <div className="composeArea" hidden={readingPassage}>
-          {away && !fresh && (
-            <button
-              type="button"
-              className="jumpEnd"
-              onClick={() => jump(true)}
-            >
-              <ArrowDown aria-hidden="true" />
-              Ir al final
-            </button>
-          )}
-          {!editing && (!studio || expanded) && error && (
-            <p role="alert">{error}</p>
-          )}
-          <div
-            className="composer"
-            data-dragging={dragging || undefined}
-            onDragEnter={(e) => {
-              if (
-                editing ||
-                pending ||
-                !Array.from(e.dataTransfer.types).some(
-                  (t) => t === "Files" || t === "doc",
-                )
-              )
-                return;
-              dragDepth.current++;
-              drag(true);
-            }}
-            onDragLeave={() => {
-              dragDepth.current = Math.max(0, dragDepth.current - 1);
-              if (!dragDepth.current) drag(false);
-            }}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={async (e) => {
-              e.preventDefault();
-              dragDepth.current = 0;
-              drag(false);
-              if (editing || pending) return;
-              const id = e.dataTransfer.getData("doc");
-              choose([
-                ...new Set([
-                  ...ids,
-                  ...(id
-                    ? [id]
-                    : await importFiles(
-                        Array.from(e.dataTransfer.files),
-                        matter,
-                      )),
-                ]),
-              ]);
-            }}
-          >
-            {dragging && <DropOverlay />}
-            {studio && !editing && !expanded && <Brand />}
-            {revision?.header}
-            {!editing && (!studio || expanded) && selected.length > 0 && (
-              <Attachments
-                files={selected}
-                disabled={!!pending}
-                remove={(id) => choose(ids.filter((x) => x !== id))}
-              />
-            )}
-            <textarea
-              readOnly={revision ? revision.busy : !!pending}
-              ref={area}
-              rows={revision?.reviewing ? 3 : studio ? 1 : 2}
-              placeholder={
-                revision?.placeholder ||
-                (studio
-                  ? "Pregunta al agente…"
-                  : embedded
-                    ? "¿Qué necesitas?"
-                    : "Escribe una consulta o adjunta un documento…")
-              }
-              aria-label={
-                revision
-                  ? revision.reviewing
-                    ? "Propuesta"
-                    : "Instrucción de redacción"
-                  : "Consulta"
-              }
-              onFocus={() => {
-                if (studio && !editing) expand(true);
-              }}
-              value={revision?.value ?? q}
-              onChange={(e) => {
-                if (revision) return revision.change(e.target.value);
-                clarify([]);
-                fail("");
-                write(e.target.value);
-                sessionStorage.setItem(draftKey, e.target.value);
-              }}
-              onKeyDown={(e) => {
-                // Safari reports 229 for the Enter that confirms an IME phrase.
-                const composing =
-                  e.nativeEvent.isComposing || e.keyCode === 229;
-                if (
-                  e.key === "Enter" &&
-                  (!revision?.reviewing || e.ctrlKey || e.metaKey) &&
-                  !e.shiftKey &&
-                  !composing
-                ) {
-                  e.preventDefault();
-                  if (revision) {
-                    if (!revision.reviewing) void revision.propose();
-                  } else ask(q);
-                }
-              }}
-            />
-            {revision ? (
-              revision.footer
-            ) : studio && !expanded ? (
-              <Btn
-                label="Abrir agente"
-                className="openStudioAgent"
-                onClick={() => area.current?.focus()}
-              >
-                <ChevronUp />
-              </Btn>
-            ) : (
-              <div className="between">
-                <div className="flex">
-                  {studio?.begin && (
-                    <Btn
-                      className="outline"
-                      aria-keyshortcuts="Control+j Meta+j"
-                      onClick={studio.begin}
-                    >
-                      Editar texto
-                    </Btn>
-                  )}
-                  <Btn
-                    label="Adjuntar documentos"
-                    disabled={!!pending}
-                    onClick={() => show("Documentos")}
-                  >
-                    <Paperclip />
-                  </Btn>
-                </div>
-                <div className="flex">
-                  <Btn
-                    label={pending ? "Detener" : "Enviar"}
-                    className="send primary"
-                    disabled={!pending && (!q.trim() || invalidScope)}
-                    onClick={() => {
-                      // Stopping keeps what was written; with nothing yet, the question returns to the field.
-                      if (pending) timer.current?.abort();
-                      else ask(q);
-                    }}
-                  >
-                    {pending ? <Square /> : <ArrowUp />}
-                  </Btn>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+    <div className="ed-chat" role="region" aria-label="Agente del documento">
+      <div className="agThread" ref={scroller}>
+        {thread}
       </div>
-      {pick && (
-        <Modal title={pick} exit={() => show("")}>
-          <Multi items={all} selected={ids} set={choose} />
-          <label>
-            Subir archivos
-            <input
-              type="file"
-              multiple
-              onChange={async (e) => {
-                const added = await importFiles(
-                  Array.from(e.target.files || []),
-                  matter,
-                );
-                choose([...ids, ...added]);
-                if (added.length) show("");
-              }}
-            />
-          </label>
-          <Btn className="primary" onClick={() => show("")}>
-            Listo · {ids.length}
-          </Btn>
-        </Modal>
-      )}
+      <div className="agDock">
+        {away && messages.length > 0 && (
+          <button type="button" className="jumpEnd" onClick={() => jump(true)}>
+            <ArrowDown aria-hidden="true" />
+            Ir al final
+          </button>
+        )}
+        {composer}
+      </div>
       {source && panel.length > 0 && (
         <SourceReader
           sources={panel}

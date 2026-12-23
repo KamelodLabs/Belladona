@@ -1,10 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openPanel, openTools } from "./studio";
+import { openPanel, insertField } from "./studio";
 
 async function insertClient(page: Page) {
-  await openTools(page);
-  await page.getByRole("button", { name: "Insertar", exact: true }).click();
-  await page.getByRole("button", { name: "Campo", exact: true }).click();
+  await insertField(page);
   await page.locator(".tiptap").press("Enter");
   await expect(page.locator(".tiptap [data-field]")).toHaveCount(1);
 }
@@ -68,8 +66,7 @@ test("una edición en otra pestaña invalida el campo abierto y el historial ant
   await other.keyboard.insertText("Actualización externa");
   await expect(page.locator(".tiptap")).toContainText("Actualización externa");
   await expect(page.getByText("Aplicar a todo el documento")).toHaveCount(0);
-  await openTools(page);
-  await page.getByLabel("Deshacer", { exact: true }).click();
+  await page.locator(".tiptap").press("Control+z");
   await page.reload();
   await expect(page.locator(".tiptap")).toContainText("Actualización externa");
   await expect(page.locator(".tiptap [data-field]")).toHaveText(
@@ -77,15 +74,12 @@ test("una edición en otra pestaña invalida el campo abierto y el historial ant
   );
 });
 
-test("el cambio de rol en otra pestaña cierra la propuesta y desactiva el editor", async ({
+test("el cambio de rol en otra pestaña desactiva el editor", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
-  await page.locator(".tiptap").press("Control+j");
-  const input = page.getByLabel("Instrucción de redacción");
-  await input.fill("Escribe: Cambio no autorizado");
-  await input.press("Control+Enter");
-  await expect(page.getByText("Aplicar propuesta")).toBeVisible();
+  // The editor must be listening before the other tab saves.
+  await page.locator(".tiptap").waitFor();
   const other = await page.context().newPage();
   await other.goto("/settings/firm");
   await other.getByLabel("Simular rol").selectOption("Lector");
@@ -94,7 +88,6 @@ test("el cambio de rol en otra pestaña cierra la propuesta y desactiva el edito
     "contenteditable",
     "false",
   );
-  await expect(page.getByText("Aplicar propuesta")).toHaveCount(0);
   await openPanel(page, "Versiones");
   await page.locator(".ed-version-row").first().click();
   await expect(

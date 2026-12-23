@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { openPanel } from "./studio";
+import { commentSelection, openPanel } from "./studio";
 
 async function selectLast(page: Page) {
   await page.goto("/studio/doc0");
@@ -16,7 +16,7 @@ async function selectLast(page: Page) {
 const click = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
 async function comment(page: Page) {
-  await page.keyboard.press("Control+Alt+m");
+  await commentSelection(page);
   const box = page.getByLabel("Nuevo comentario");
   await expect(box).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -89,9 +89,10 @@ test("el borrador móvil sobrevive al cierre, se puede cancelar y no se publica 
   await expect(box).toHaveValue("Borrador privado");
   await click(page, "Cancelar");
   await expect(box).toHaveCount(0);
+  await click(page, "Cerrar panel");
   await ed.press("Control+End");
   await page.keyboard.press("Shift+Home");
-  await page.keyboard.press("Control+Alt+m");
+  await commentSelection(page);
   await expect(box).toHaveValue("");
   await box.fill("Confirmar");
   await click(page, "Cerrar panel");
@@ -153,7 +154,8 @@ test("lectura conserva comentarios anteriores y no permite alterarlos", async ({
     localStorage.setItem(key, JSON.stringify(db));
   }, dataKey);
   await page.reload();
-  await openPanel(page, "Comentarios");
+  // Reading shows no panel until a commented passage is chosen.
+  await page.locator(".sheet [data-thread]").click();
   const rail = page.locator(".ed-panel");
   await expect(rail).toContainText("Respuesta anterior");
   await expect(

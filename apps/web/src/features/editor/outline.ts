@@ -1,3 +1,6 @@
+import type { Node } from "@tiptap/pm/model";
+import { fold } from "../overview/model";
+import { isClauseTitle } from "../overview/clauses";
 const ordinals = [
   "PRIMERA",
   "SEGUNDA",
@@ -39,3 +42,25 @@ export const clauseAt = (
   blocks: Parameters<typeof outlineEntries>[0],
   at: number,
 ) => outlineEntries(blocks).findLast((e) => e.at <= at);
+
+type Block = { text: string; at: number; end: number; level: number };
+export function structure(doc: Node, name: string) {
+  const blocks: Block[] = [];
+  doc.descendants((node, pos) => {
+    if (!node.isTextblock) return;
+    const text = node.textContent.trim();
+    if (!text) return false;
+    const title =
+      pos === 0 && fold(text) === fold(name.replace(/\.[^.]+$/, ""));
+    const level = title
+      ? 0
+      : isClauseTitle(text)
+        ? 1
+        : node.type.name === "heading"
+          ? Number(node.attrs.level)
+          : 0;
+    blocks.push({ text, at: pos + 1, end: pos + 1 + node.content.size, level });
+    return false;
+  });
+  return blocks;
+}

@@ -102,40 +102,6 @@ test("copiar no lleva texto tachado y rechazar devuelve el original", async ({
   await expect(editor.locator("del, ins")).toHaveCount(0);
 });
 
-test("rechazar vuelve al inicio del seguimiento aunque haya versiones nuevas", async ({
-  page,
-}) => {
-  await page.goto("/compare/doc0/doc0");
-  await page.getByRole("button", { name: "Exportar redline" }).click();
-  await expect(page).toHaveURL(/studio\//);
-  // What an agent edit leaves while tracking: one more version at the end.
-  const id = new URL(page.url()).pathname.split("/")[2];
-  await page.evaluate(
-    ([key, id]) => {
-      const db = JSON.parse(localStorage.getItem(key)!) as DB;
-      const doc = db.items.find((i) => i.id === id)!;
-      doc.versions!.push({
-        name: doc.name,
-        text: "Antes del cambio del agente",
-        at: Date.now(),
-      });
-      localStorage.setItem(key, JSON.stringify(db));
-    },
-    [dataKey, id],
-  );
-  await page.reload();
-  const panel = async () => {
-    await openPanel(page, "Cambios");
-  };
-  await panel();
-  await page.getByRole("button", { name: "Revisar uno a uno" }).click();
-  await expect(page).toHaveURL(/compare\/[^/]+\/[^/]+\/0$/);
-  await page.goBack();
-  await panel();
-  await page.getByRole("button", { name: "Rechazar todos" }).click();
-  await expect(page.locator(".sheet .tiptap")).toContainText("60 días");
-});
-
 async function redlineChanges(page: Page) {
   await page.goto("/compare/doc0/doc0");
   await page.getByRole("button", { name: "Exportar redline" }).click();

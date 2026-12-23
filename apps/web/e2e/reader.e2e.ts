@@ -1,7 +1,6 @@
 import { openDoc, upload } from "./library";
 import { test, expect, type Page } from "@playwright/test";
 import { type DB, dataKey } from "../src/features/overview/model";
-import { openPanel } from "./studio";
 
 const click = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
@@ -120,27 +119,6 @@ for (const width of [1440, 390])
       expect(requests).toBe(0);
     },
   );
-test("ampliar una referencia conserva el borrador y devuelve el foco", async ({
-  page,
-}) => {
-  await page.goto("/studio/doc0");
-  const ed = page.locator(".sheet .tiptap");
-  await ed.press("Control+End");
-  await page.keyboard.type(" Anotación solo local");
-  await openPanel(page, "Fuentes del expediente");
-  await page.getByRole("button", { name: /^Anexo/ }).click();
-  const expand = page.getByRole("button", { name: "Ampliar lectura" });
-  await expand.click();
-  await expect(page.locator("dialog .readerPaper")).toBeVisible();
-  const reference = page.getByRole("dialog", {
-    name: "Anexo de condiciones.docx",
-  });
-  await expect(reference).toContainText("Renovación por convenio escrito.");
-  await expect(reference).not.toContainText("Anotación solo local");
-  await page.keyboard.press("Escape");
-  await expect(expand).toBeFocused();
-  await expect(ed).toContainText("Anotación solo local");
-});
 test("la cita usa la captura exacta, no el texto actual ni una versión posterior", async ({
   page,
 }) => {
