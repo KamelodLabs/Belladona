@@ -9,7 +9,7 @@ import type {
   TableReview,
 } from "../../contracts";
 import { verifyQuote } from "../overview/citations";
-import { analyze } from "../overview/review-engine";
+import { analyze } from "./engine";
 import { find, update } from "../overview/store";
 import { cellKey } from "./model";
 
