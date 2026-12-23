@@ -1,9 +1,14 @@
 import { Check, ChevronsUpDown } from "lucide-react";
 import { initials, Menu } from "@/shared/ui";
 import { useApp } from "./store";
-import { currentWorkspace, memberships, switchWorkspace } from "./workspaces";
+import {
+  currentWorkspace,
+  memberships,
+  switchWorkspace,
+  type Membership,
+} from "./workspaces";
 
-/** The firm mark and name; with more than one firm it opens the switcher. */
+/** The firm mark and name; it opens the switcher. */
 export function WorkspaceSwitcher() {
   const { p } = useApp();
   const firms = memberships();
@@ -15,7 +20,6 @@ export function WorkspaceSwitcher() {
       <b title={p.firm}>{p.firm}</b>
     </>
   );
-  if (firms.length < 2) return <div className="appFirm">{inside}</div>;
   const current = currentWorkspace();
   return (
     <Menu
@@ -28,7 +32,10 @@ export function WorkspaceSwitcher() {
       )}
     >
       <p role="presentation">Tus despachos · {p.email}</p>
-      {firms.map((firm) => (
+      {(firms.length
+        ? firms
+        : [{ id: current, name: p.firm, job: p.title }]
+      ).map((firm: Membership) => (
         <button
           key={firm.id}
           type="button"
