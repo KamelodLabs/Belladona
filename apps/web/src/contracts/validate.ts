@@ -176,6 +176,7 @@ const entities = {
     language: "string?",
     tags: "strings?",
     origin: "string?",
+    summary: "string?",
     pageCount: "number?",
     sheets: "sheets?",
     outline: "outline?",

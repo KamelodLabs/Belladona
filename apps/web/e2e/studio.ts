@@ -116,3 +116,23 @@ export async function openExport(page: Page) {
   await page.getByRole("button", { name: "Exportar", exact: true }).click();
   return page.getByRole("dialog", { name: /^Exportar / });
 }
+
+export const versionRow = (page: Page, n: number) =>
+  page.locator(".ed-version-row").filter({ hasText: new RegExp("^v" + n) });
+
+// Naming the current text, the first row, is how a version is saved.
+export async function saveVersion(page: Page, name: string) {
+  const rows = page.locator(".ed-version-row");
+  const before = await rows.count();
+  await rows.first().click();
+  await page.getByRole("button", { name: "Nombrar versión" }).click();
+  await page.getByRole("dialog").getByRole("textbox").fill(name);
+  await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+  await expect(rows).toHaveCount(before + 1);
+}
+
+export async function restoreVersion(page: Page, n: number) {
+  await versionRow(page, n).click();
+  await page.getByRole("button", { name: "Restaurar", exact: true }).click();
+  await page.getByRole("button", { name: "Confirmar", exact: true }).click();
+}

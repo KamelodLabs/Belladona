@@ -237,12 +237,23 @@ const plazaDocs: Record<string, Extra> = {
     title: "Addendum 2026",
     detail: "v4 · de la contraparte · hoy, 10:30",
     origin: "Recibida de Inmobiliaria Reforma 222 · subida por Mariana Solís",
+    summary:
+      "Subida por Mariana Solís a las 10:05. Redline sin firmar: cambia renta, garantías, preaviso y pena.",
     versions: [
-      { name: "v1", text: "", at: at("2026-12-18", "09:00") },
+      {
+        name: "v1",
+        text: "",
+        author: FR,
+        label: "Borrador inicial",
+        summary: "Creado desde la plantilla «Convenio modificatorio».",
+        at: at("2026-12-18", "16:15"),
+      },
       {
         name: "v2",
         text: "",
         author: DI,
+        summary:
+          "Observaciones de Inmobiliaria Reforma 222 incorporadas como sugerencias.",
         origin: "Comentarios de la contraparte",
         at: at("2027-01-05", "12:40"),
       },
@@ -250,6 +261,7 @@ const plazaDocs: Record<string, Extra> = {
         name: "v3",
         author: MS,
         origin: "Enviada al cliente",
+        summary: "A Rodrigo Mendoza, en DOCX con control de cambios.",
         at: at("2027-01-08", "17:05"),
         ...convenio(false),
       },

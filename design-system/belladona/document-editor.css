@@ -835,6 +835,69 @@
   }
 }
 
+/* Versions view */
+:root .ed .ed-view:has(.ed-versions) {
+  padding: 8px;
+}
+
+:root .ed-versions > small {
+  display: block;
+  padding: 0 12px 8px;
+  color: var(--c-ink-2);
+}
+
+:root .ed .ed-versions ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .ed .ed-versions li {
+  margin: 0 0 4px;
+  border-radius: 8px;
+}
+
+:root .ed .ed-versions li[data-open] {
+  background: var(--c-accent-tint);
+}
+
+:root .ed .ed-version-row {
+  display: grid;
+  grid-template-columns: 30px 1fr;
+  row-gap: 2px;
+  inline-size: 100%;
+  padding: 8px 12px;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font: 13px/18px var(--font-ui);
+  text-align: start;
+}
+
+:root .ed-version-row b {
+  font-weight: 600;
+}
+
+:root .ed-version-row span {
+  grid-column: 1 / -1;
+  color: var(--c-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root .ed .ed-version-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 4px 12px 12px;
+}
+
+:root .ed-version-actions small {
+  color: var(--c-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
 /* Narrower windows: the panel lies over the sheet; the bar sheds labels. */
 @media (max-width: 1199px) {
   :root .ed-bar .ed-panel-toggle[aria-pressed="true"] {

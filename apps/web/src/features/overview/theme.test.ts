@@ -32,13 +32,7 @@ test("el guion inicial aplica el tema guardado antes de pintar", () => {
 });
 
 test("las hojas de documento quedan claras en modo oscuro", () => {
-  for (const file of [
-    "studio",
-    "page-views",
-    "reader",
-    "../compare/screen",
-    "version-history",
-  ]) {
+  for (const file of ["studio", "page-views", "reader", "../compare/screen"]) {
     const source = readFileSync(resolve(__dirname, file + ".tsx"), "utf8");
     const sheets = [
       ...source.matchAll(

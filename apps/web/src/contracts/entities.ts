@@ -28,6 +28,8 @@ export type Paper = {
 export type Version = {
   /** Where this version came from, such as `Enviada al cliente`. */
   origin?: string;
+  /** One line about what changed in it. */
+  summary?: string;
   paper?: Paper;
   author?: string;
   label?: string;
@@ -247,6 +249,7 @@ export type Document = Base<"doc"> & {
   tags?: string[];
   /** Where the current version came from. */
   origin?: string;
+  summary?: string;
   /** Pages of the original, when the server has counted them. */
   pageCount?: number;
   /** Text by page and paragraph; written by the server. */

@@ -2,7 +2,13 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 import { strFromU8, unzipSync } from "fflate";
 import { dataKey } from "../src/features/overview/model";
-import { openPanel, saveWord } from "./studio";
+import {
+  inspector,
+  openPanel,
+  restoreVersion,
+  saveVersion,
+  saveWord,
+} from "./studio";
 
 for (const width of [1440, 390]) {
   test(
@@ -78,30 +84,14 @@ for (const width of [1440, 390]) {
       await expect(editor.locator("[data-thread]")).toHaveText(clause);
       await click("Cerrar panel");
       await openPanel(page, "Versiones");
-      await page
-        .getByLabel("Nombre de la versión")
-        .fill("Revisión del cliente");
-      await click("Guardar instantánea");
-      await expect(page.locator(".timeline")).toContainText(
-        "Revisión del cliente",
-      );
-      await click("Comparar v1");
-      await page.getByLabel("Versión de destino").selectOption("1");
-      const changes = page.getByRole("region", { name: "Cambios de texto" });
-      await expect(changes.locator("del").first()).toContainText("60");
-      await expect(changes).toContainText("Aviso expreso");
-      await click("Volver al historial");
-      for (const version of [1, 3]) {
-        await click("Leer v" + version);
-        await click("Restaurar");
-        await click("Confirmar");
-        if (version === 1) {
-          await expect(editor).toContainText("60 días");
-          await expect(editor).not.toContainText(clause);
-          await page.reload();
-          await openPanel(page, "Versiones");
-        }
-      }
+      await saveVersion(page, "Revisión del cliente");
+      await expect(inspector(page)).toContainText("Revisión del cliente");
+      await restoreVersion(page, 1);
+      await expect(editor).toContainText("60 días");
+      await expect(editor).not.toContainText(clause);
+      await page.reload();
+      await openPanel(page, "Versiones");
+      await restoreVersion(page, 3);
       await expect(editor).toContainText(clause);
       await expect(date).toHaveText(writtenDate);
       await page.reload();

@@ -2,7 +2,14 @@ import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { test, expect, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { openPanel, saveWord, documentMenu } from "./studio";
+import {
+  documentMenu,
+  openPanel,
+  restoreVersion,
+  saveVersion,
+  saveWord,
+  versionRow,
+} from "./studio";
 
 const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
@@ -110,14 +117,12 @@ test("las versiones recuperan la página completa; las plantillas no copian dato
   await button(page, "Aplicar").click();
   const original = await documentPaper(page);
   await openPanel(page, "Versiones");
-  await button(page, "Guardar instantánea").click();
+  await saveVersion(page, "Copia");
   await settings(page);
   await size.selectOption("Oficio");
   await button(page, "Aplicar").click();
   await openPanel(page, "Versiones");
-  await button(page, "Leer v2").click();
-  await button(page, "Restaurar").click();
-  await button(page, "Confirmar").click();
+  await restoreVersion(page, 2);
   await expect.poll(() => documentPaper(page)).toEqual(original);
   await documentMenu(page, "Guardar como plantilla");
   await page.getByRole("dialog").getByRole("textbox").fill("Modelo Carta");
@@ -171,32 +176,13 @@ test("antes de restaurar se ven los encabezados y pies que llegarán a Word", as
   await page.getByLabel("Encabezado", { exact: true }).fill(prior);
   await button(page, "Aplicar").click();
   await openPanel(page, "Versiones");
-  await button(page, "Guardar instantánea").click();
+  await saveVersion(page, "Copia");
   await settings(page);
   await page.getByLabel("Encabezado", { exact: true }).fill("");
   await page.getByLabel("Pie de página", { exact: true }).fill(current);
   await button(page, "Aplicar").click();
   await openPanel(page, "Versiones");
-  await button(page, "Leer v2").click();
-  const preview = page.getByRole("region", { name: "Vista previa de v2" });
-  await expect(preview).toContainText(prior);
-  await expect(preview).toContainText("Sin pie de página");
-  await expect(preview).not.toContainText(current);
-  expect(
-    await preview.evaluate((el) => el.scrollWidth <= el.clientWidth),
-  ).toBeTruthy();
-  await button(page, "Comparar").click();
-  const changes = page.getByRole("region", {
-    name: "Cambios de encabezado y pie",
-  });
-  await expect(changes).toContainText(prior);
-  await expect(changes).toContainText(current);
-  await expect(changes).toContainText("Sin encabezado");
-  await expect(changes).toContainText("Sin pie de página");
-  await expect(page.getByRole("dialog")).toContainText("El texto coincide");
-  if (process.env.STUDIO_SCREENSHOTS === "1")
-    await page.screenshot({ path: ".cache/paper-history.png" });
-  await button(page, "Leer versión").click();
+  await versionRow(page, 2).click();
   await button(page, "Restaurar").click();
   const dialog = page.getByRole("dialog", { name: /¿Restaurar v2/ });
   await expect(dialog).toContainText(prior);
@@ -222,21 +208,4 @@ test("antes de restaurar se ven los encabezados y pies que llegarán a Word", as
   const zip = unzipSync(await readFile(await (await download).path()));
   expect(strFromU8(zip["word/header1.xml"])).toContain(prior);
   expect(Object.keys(zip)).not.toContain("word/footer1.xml");
-  const editor = page.locator(".sheet .tiptap");
-  await editor.press("Control+End");
-  await page.keyboard.insertText(" Nuevo anexo.");
-  await openPanel(page, "Versiones");
-  await button(page, "Leer v3").click();
-  await expect(
-    page.getByRole("region", { name: "Vista previa de v3" }),
-  ).toContainText(current);
-
-  await button(page, "Comparar").click();
-  await expect(changes).toBeInViewport();
-  await button(page, "Siguiente cambio").click();
-  await expect(
-    page.locator(".readerPaper [aria-current=step]"),
-  ).toBeInViewport();
-  await button(page, "Cambio anterior").click();
-  await expect(changes).toBeInViewport();
 });

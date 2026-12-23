@@ -1,6 +1,12 @@
 import { docRow, upload } from "./library";
 import { test, expect, type Page } from "@playwright/test";
-import { openPanel, saveWord, startTracking, openTools } from "./studio";
+import {
+  openPanel,
+  openTools,
+  saveVersion,
+  saveWord,
+  startTracking,
+} from "./studio";
 const click = (p: Page, name: string) =>
   p.getByRole("button", { name, exact: true }).first().click();
 test.beforeEach(async ({ page }) => {
@@ -72,7 +78,7 @@ test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   await p.keyboard.press("Control+End");
   await p.keyboard.type(" Aprobado");
   await openPanel(p, "Versiones");
-  await click(p, "Guardar instantánea");
+  await saveVersion(p, "Con el aprobado");
   await click(p, "Cerrar panel");
   await p.reload();
   await expect(editor).toContainText("Aprobado");

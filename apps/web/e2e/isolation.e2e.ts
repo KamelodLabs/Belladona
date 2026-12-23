@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { openPanel } from "./studio";
+import { openPanel, versionRow } from "./studio";
 
 test("revocar durante una carga no reactiva el enlace", async ({ page }) => {
   await page.goto("/cases/exp0/summary?share=new");
@@ -45,14 +45,9 @@ test("cancelar restauración mantiene el borrador del editor", async ({
 }) => {
   await page.goto("/studio/doc0");
   await openPanel(page, "Versiones");
-  await page.getByRole("button", { name: "Leer v1" }).click();
-  await page
-    .getByRole("button", { name: "Restaurar", exact: true })
-    .first()
-    .click();
+  await versionRow(page, 1).click();
+  await page.getByRole("button", { name: "Restaurar", exact: true }).click();
   await page.getByRole("dialog").getByText("Cancelar").click();
-  await expect(page.locator("dialog .readerPaper")).toBeVisible();
-  await page.keyboard.press("Escape");
   await expect(page.locator(".tiptap")).toContainText("30 días");
 });
 

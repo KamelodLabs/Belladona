@@ -35,7 +35,7 @@ import { redo, undo } from "@tiptap/pm/history";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { MessageCircle, MessageSquare, Minimize2, PenLine } from "lucide-react";
 import { useApp, go, open, update, toast } from "./store";
-import { VersionHistory } from "./version-history";
+import { Versions } from "../editor/versions";
 import { snapshot, row, type EntityOf } from "./model";
 import { plain, documentJson, getFile } from "./files";
 import { downloadName } from "../editor/name";
@@ -1144,7 +1144,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   <p>El documento ya no está disponible.</p>
                 ))}
               {shown === "Versiones" && ed && !binary && (
-                <VersionHistory
+                <Versions
                   ed={ed}
                   doc={d}
                   save={version}

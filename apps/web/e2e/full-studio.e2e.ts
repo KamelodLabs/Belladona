@@ -3,12 +3,13 @@ import { unzipSync, strFromU8 } from "fflate";
 import { readFile } from "node:fs/promises";
 import {
   currentClause,
+  documentMenu,
   goToClause,
   inspector,
   openPanel,
-  runCommand,
   openTools,
-  documentMenu,
+  runCommand,
+  saveVersion,
   saveWord,
   setMode,
 } from "./studio";
@@ -38,8 +39,7 @@ for (const width of [1440, 390]) {
       await expect(panel).toContainText("convenio escrito");
       await click("Cerrar panel");
       await openPanel(page, "Versiones");
-      await page.getByLabel("Nombre de la versión").fill("Para firma");
-      await click("Guardar instantánea");
+      await saveVersion(page, "Para firma");
       await expect(inspector(page)).toContainText("Para firma");
       await documentMenu(page, "Vista previa de impresión");
       await expect(page.locator(".pageDialog")).toBeVisible();
