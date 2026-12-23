@@ -115,3 +115,19 @@ test("after the weekly reset one notice lists the paused runs", () => {
   expect(notice.runs?.map((r) => r.id)).toEqual(["p1"]);
   expect(notice.values.detalle).toContain("No se reanudan solos");
 });
+
+test("the reset is dated as the frame writes it", () => {
+  const data = db({
+    usageResetAt: String(now.getTime()),
+    alerts: "Desactivar",
+  });
+  data.items.push(
+    row("chat", "Cronología", {
+      id: "p1",
+      at: now.getTime() - 1000,
+      messages: [{ q: "q", a: "", events: demos.pausado.events }],
+    }),
+  );
+  const notice = inboxItems(data, now).find((i) => i.type === "runs_ready")!;
+  expect(notice.values.detalle).toContain("hoy, mar 12 ene, a las 12:00");
+});

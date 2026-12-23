@@ -85,7 +85,7 @@ function resetLine(at: number, now: Date) {
       day: "numeric",
       month: "short",
     })
-    .replace(/[.,]/g, "");
+    .replace(/[.,]| de(?= )/g, "");
   const time =
     date.getHours() + ":" + String(date.getMinutes()).padStart(2, "0");
   const today = day(0, date) === day(0, now) ? "hoy, " : "";
