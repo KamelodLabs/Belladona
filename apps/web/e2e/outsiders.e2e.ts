@@ -62,6 +62,17 @@ async function as(page: Page, prefs: Record<string, string>) {
           parts: [{ del: "Aviso viejo" }, { ins: "Nuevo" }],
         },
       ];
+      // Shared with the link guest; the external is assigned to the matter.
+      db.items.push({
+        id: "sh1",
+        kind: "share",
+        name: "Entrega",
+        at: 1,
+        matter: doc.matter,
+        ids: [doc.id],
+      });
+      const matter = db.items.find((d: { id: string }) => d.id === doc.matter);
+      matter.team = [db.prefs.name];
       Object.assign(db.prefs, prefs);
       localStorage.setItem(key as string, JSON.stringify(db));
     },

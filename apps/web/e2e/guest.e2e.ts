@@ -9,10 +9,32 @@ test("un invitado solo alcanza los documentos de su expediente", async ({
   const own = await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!);
     db.prefs.guest = "exp0";
+    const docs = (
+      db.items as {
+        id: string;
+        kind: string;
+        matter?: string;
+        name: string;
+        type?: string;
+        tag?: string;
+      }[]
+    ).filter(
+      (d) =>
+        d.kind === "doc" &&
+        d.matter === "exp0" &&
+        d.type !== "agent-report" &&
+        d.tag !== "Seguimiento",
+    );
+    db.items.push({
+      id: "sh1",
+      kind: "share",
+      name: "Entrega",
+      at: 1,
+      matter: "exp0",
+      ids: docs.map((d) => d.id),
+    });
     localStorage.setItem(key, JSON.stringify(db));
-    return (db.items as { kind: string; matter?: string; name: string }[])
-      .filter((d) => d.kind === "doc" && d.matter === "exp0")
-      .map((d) => d.name);
+    return docs.map((d) => d.name);
   }, dataKey);
   await page.reload();
   const palette = page.getByRole("dialog", { name: "Buscar o ir a" });

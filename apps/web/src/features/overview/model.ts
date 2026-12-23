@@ -1,3 +1,4 @@
+import { shareState } from "../matters/model";
 import { tracks, baselineOf } from "../editor/tracked";
 import type {
   Entity,
@@ -190,11 +191,16 @@ const pick = (from: object, keys: readonly string[]) =>
       .map((k) => [k, (from as Record<string, unknown>)[k]]),
   );
 
-/**
- * A document as someone outside the firm may read it: listed fields only, and
- * the stored baseline as its text while tracking runs. The server must enforce
- * the same allowlist; this client view is not the control.
+/*
+ * The one rule for people outside the firm: they see a document only when it
+ * was shared with them, and never anything pending in it (the agreed baseline,
+ * or no text at all). Shared means an open share that lists it for a link
+ * guest, and the matters they are assigned to for an external. No signal means
+ * not visible. The server must enforce the same rule and the same field
+ * allowlist: this client view is not the control.
  */
+
+/** A document as an outsider may read it: listed fields only. */
 export function shown<T extends Item | Entity>(
   p: { guest?: string; external?: string },
   d: T,
@@ -202,17 +208,22 @@ export function shown<T extends Item | Entity>(
   if (seesInternal(p) || d.kind !== "doc") return d;
   const doc = d as EntityOf<"doc">;
   const tracked = (json?: RichText) => !!json && tracks(json);
-  const running =
+  const pending =
     doc.baseline !== undefined ||
     tracked(doc.json) ||
-    tracked(doc.parallel?.json);
-  const base = running ? baselineOf(doc) : undefined;
+    tracked(doc.parallel?.json) ||
+    (doc.pending ?? 0) > 0 ||
+    !!doc.redline?.length ||
+    !!doc.conflicts?.length;
+  const base = pending ? baselineOf(doc) : undefined;
   const agreed = base && !tracked(base.json) ? base : undefined;
   return {
     ...pick(doc, outsiderFields.doc),
-    ...(running
-      ? agreed && { text: agreed.text, json: agreed.json }
-      : pick(doc, currentText)),
+    ...(!pending
+      ? pick(doc, currentText)
+      : agreed
+        ? { text: agreed.text, json: agreed.json }
+        : { stage: "review" }),
     // Only how many there are: that is the version number.
     versions: doc.versions?.map((v) => ({
       name: doc.name,
@@ -223,22 +234,45 @@ export function shown<T extends Item | Entity>(
 }
 
 /**
- * What an outsider's screens are given: shared documents and their matter.
- * Every other kind, known or not, is not there. The server must send the same
- * and nothing more; this client view is not the control.
+ * What an outsider's screens are given: what was shared with them and its
+ * matter. Every other kind, known or not, is not there.
  */
 export function visible<T extends Item | Entity>(
-  p: { guest?: string; external?: string },
+  p: { guest?: string; external?: string; name?: string },
   items: T[],
 ): T[] {
   if (seesInternal(p)) return items;
-  return items.flatMap((d) => {
-    if (d.trash || (d.kind !== "doc" && d.kind !== "case")) return [];
-    const matter = d.kind === "case" ? d.id : (d as { matter?: string }).matter;
-    if (p.guest && matter !== p.guest) return [];
-    return d.kind === "doc"
+  const today = day();
+  const live = items.filter((d) => !d.trash);
+  const matters = new Set(
+    (live.filter((d) => d.kind === "case") as EntityOf<"case">[])
+      .filter((m) =>
+        p.guest
+          ? m.id === p.guest
+          : !!p.name &&
+            (m.owner === p.name ||
+              !!m.team?.includes(p.name) ||
+              !!m.readers?.includes(p.name)),
+      )
+      .map((m) => m.id),
+  );
+  const shares = (
+    live.filter((d) => d.kind === "share") as EntityOf<"share">[]
+  ).filter((s) => shareState(s, today) === "open");
+  return live.flatMap((d) => {
+    if (d.kind === "case")
+      return matters.has(d.id) ? [pick(d, outsiderFields.case) as T] : [];
+    if (d.kind !== "doc") return [];
+    const doc = d as EntityOf<"doc">;
+    const shared =
+      !!doc.matter &&
+      (p.guest
+        ? doc.matter === p.guest &&
+          shares.some((s) => s.matter === doc.matter && s.ids?.includes(doc.id))
+        : matters.has(doc.matter));
+    return shared && doc.type !== "agent-report" && doc.tag !== "Seguimiento"
       ? [shown(p, d)]
-      : [pick(d, outsiderFields.case) as T];
+      : [];
   });
 }
 

@@ -133,15 +133,24 @@ test("what is worked out from the draft stays in while tracking runs", () => {
   expect(clean.briefing).toBeUndefined();
 });
 
+const item = (kind: string, id: string, rest = {}) =>
+  ({ id, kind, name: id, at: 1, ...rest }) as unknown as Entity;
+const open = (ids: string[], rest = {}) =>
+  item("share", "s", { matter: "m", ids, ...rest });
+const ids = (who: object, items: Entity[]) =>
+  visible(who, items).map((d) => d.id);
+
 test("an outsider's list holds only shared documents and their matter", () => {
-  const item = (kind: string, id: string, rest = {}) =>
-    ({ id, kind, name: id, at: 1, ...rest }) as unknown as Entity;
   const items = [
     item("case", "m", { conflict: {}, facts: [], text: "resumen interno" }),
     item("case", "other"),
     { ...tracked, matter: "m" },
+    item("doc", "unshared", { matter: "m" }),
+    item("doc", "report", { matter: "m", type: "agent-report" }),
+    item("doc", "copy", { matter: "m", tag: "Seguimiento" }),
     item("doc", "other-doc", { matter: "other" }),
     item("doc", "gone", { matter: "m", trash: true }),
+    open(["d", "report", "copy", "other-doc", "gone", "chat"]),
     ...["chat", "review", "cells", "playbook", "tool", "member", "nuevo"].map(
       (kind) => item(kind, kind, { matter: "m", parent: "m" }),
     ),
@@ -150,4 +159,59 @@ test("an outsider's list holds only shared documents and their matter", () => {
   expect(seen.map((d) => d.id)).toEqual(["m", "d"]);
   expect(JSON.stringify(seen)).not.toContain("resumen interno");
   expect(visible({}, items)).toBe(items);
+});
+
+test("a share that is over shares nothing", () => {
+  const doc = item("doc", "d", { matter: "m" });
+  for (const over of [
+    { status: "Revocado" },
+    { status: "Completado" },
+    { expires: "2000-01-01" },
+    { matter: "other" },
+  ])
+    expect(ids(guest, [doc, open(["d"], over)])).toEqual([]);
+  expect(ids(guest, [doc, open(["d"])])).toEqual(["d"]);
+});
+
+test("an external sees only the matters they are assigned to", () => {
+  const items = [
+    item("case", "mine", { team: ["Eva"] }),
+    item("case", "read", { readers: ["Eva"] }),
+    item("case", "theirs", { team: ["Ana"] }),
+    item("doc", "a", { matter: "mine" }),
+    item("doc", "b", { matter: "theirs" }),
+    item("doc", "loose"),
+  ];
+  expect(ids({ external: "Sí", name: "Eva" }, items)).toEqual([
+    "mine",
+    "read",
+    "a",
+  ]);
+  expect(ids({ external: "Sí" }, items)).toEqual([]);
+});
+
+test("anything pending shows the agreed text, or none at all", () => {
+  for (const marker of [
+    { pending: 2 },
+    { redline: [{ title: "1", parts: [] }] },
+    { conflicts: [{}] },
+    { baseline: 0 },
+  ]) {
+    const draft = {
+      ...tracked,
+      baseline: undefined,
+      text: "Borrador reservado",
+      json: body(words("Borrador reservado")),
+      ...marker,
+    } as unknown as Document;
+    const based = shown(guest, { ...draft, baseline: 0 });
+    expect(based.text).toBe("Plazo de 30 días.");
+    expect(based.file).toBeUndefined();
+    if ("baseline" in marker) continue;
+    const bare = shown(guest, draft);
+    expect(bare.text).toBeUndefined();
+    expect(bare.json).toBeUndefined();
+    expect(bare.file).toBeUndefined();
+    expect(bare.stage).toBe("review");
+  }
 });
