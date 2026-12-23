@@ -17,6 +17,7 @@ import {
 } from "../documents";
 import { Button, Modal, SelectField, Toast } from "@/shared/ui";
 import { useMedia } from "./media";
+import { OriginalDownload } from "./original-download";
 import { row } from "./model";
 import {
   askAbout,
@@ -282,6 +283,11 @@ export function LibraryScreen() {
             doc={previewing}
             readOnly={readOnly}
             onClose={close}
+            download={
+              previewing.file && !guest ? (
+                <OriginalDownload doc={previewing} />
+              ) : undefined
+            }
             onOpen={() => openDoc(previewing)}
             onCompare={() => inspect("compare", undefined, [previewing.id])}
             onAsk={

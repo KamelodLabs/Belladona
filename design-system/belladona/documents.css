@@ -863,7 +863,7 @@
 }
 
 :root .dc-tray h2 {
-  margin: 0;
+  margin: 0 auto 0 0;
   font-size: var(--fs-13);
   font-weight: 600;
   line-height: 18px;
@@ -1541,4 +1541,21 @@
 :root .dc-dock .ui-btn {
   flex: 1;
   min-block-size: 44px;
+}
+
+:root .dc-original {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 24px;
+}
+
+:root .dc-original .viewer {
+  flex: 1;
+  min-block-size: 70dvh;
+}
+
+:root .dc-preview > footer {
+  flex-wrap: wrap;
 }

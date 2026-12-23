@@ -7,7 +7,7 @@ import {
   MessageCircle,
   X,
 } from "lucide-react";
-import { useRef, useState } from "react";
+import { useRef, useState, type ReactNode } from "react";
 import type { Document } from "../../contracts";
 import {
   Button,
@@ -34,7 +34,10 @@ export function Preview({
   onCompare,
   onAsk,
   onConfirm,
+  download,
 }: {
+  /** The original file, when there is one and this person may take it. */
+  download?: ReactNode;
   doc: Document;
   readOnly: boolean;
   onClose: () => void;
@@ -164,6 +167,7 @@ export function Preview({
         <Button variant="primary" onClick={onOpen}>
           Abrir
         </Button>
+        {download}
         <Button disabled={versionOf(doc) < 2} onClick={onCompare}>
           Comparar versiones
         </Button>

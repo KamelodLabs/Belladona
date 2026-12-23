@@ -73,6 +73,25 @@ describe("subidas", () => {
   });
 });
 
+describe("bandeja de subidas", () => {
+  const tray = (states: ("ready" | "uploading")[]) =>
+    renderToStaticMarkup(
+      <UploadTray
+        title="Subiendo"
+        items={states.map((state, i) => ({
+          id: String(i),
+          name: "a.pdf",
+          state,
+        }))}
+        on={{ version: nothing, keep: nothing, retry: nothing, drop: nothing }}
+      />,
+    );
+  test("se cierra solo cuando no queda nada pendiente", () => {
+    expect(tray(["ready", "ready"])).toContain("Cerrar subidas");
+    expect(tray(["ready", "uploading"])).not.toContain("Cerrar subidas");
+  });
+});
+
 describe("teléfono", () => {
   test("la lista agrupa por el expediente abierto", () => {
     const out = renderToStaticMarkup(

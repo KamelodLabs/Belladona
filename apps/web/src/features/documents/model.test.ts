@@ -3,6 +3,7 @@ import { isEntity, type Document } from "../../contracts";
 import { canon, NOW } from "../matters/fixtures";
 import { library } from "./fixtures";
 import {
+  readyDetail,
   bytesSize,
   daysUntil,
   duplicateOf,
@@ -159,4 +160,15 @@ describe("lo que llega guardado", () => {
   ])("rechaza %o", (extra) => {
     expect(isEntity({ ...doc, ...extra })).toBe(false);
   });
+});
+
+test("una extracción incompleta se dice al terminar de subir", () => {
+  expect(readyDetail("PDF con texto")).toBe("Listo");
+  expect(readyDetail("PDF con texto parcial")).toBe(
+    "Listo · PDF con texto parcial",
+  );
+  expect(readyDetail("Primeras 120 páginas")).toBe(
+    "Listo · Primeras 120 páginas",
+  );
+  expect(readyDetail(undefined)).toBe("Listo");
 });

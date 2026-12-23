@@ -14,6 +14,7 @@ import {
 } from "../verification";
 import { NotFound } from "./not-found";
 import { useMedia } from "./media";
+import { DocumentReader } from "./reader";
 import { askText, copy, go, save, toast, useApp } from "./store";
 import { Header } from "./ui";
 
@@ -111,6 +112,29 @@ export function ReaderScreen() {
       />
     );
   }
+  // An uploaded file with no pages from the server is read as the original.
+  if (
+    (doc.file || doc.json) &&
+    !doc.sheets &&
+    index === undefined &&
+    !doc.trash
+  )
+    return (
+      <>
+        <Header title={doc.name} />
+        <div className="dc-original">
+          <DocumentReader
+            doc={doc}
+            caption={[
+              doc.status,
+              list("case").find((m) => m.id === doc.matter)?.folio,
+            ]
+              .filter(Boolean)
+              .join(" · ")}
+          />
+        </div>
+      </>
+    );
   return (
     <>
       <Header title="Documentos" />

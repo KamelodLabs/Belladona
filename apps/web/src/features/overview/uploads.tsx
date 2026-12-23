@@ -3,6 +3,7 @@ import { useSyncExternalStore } from "react";
 import {
   duplicateOf,
   parseUploads,
+  readyDetail,
   uploadProblem,
   UploadTray,
   type Upload,
@@ -32,7 +33,7 @@ function settle(id: string, doc: string) {
       state: "failed",
       detail: "Escaneo sin texto: no se podrá buscar ni citar",
     });
-  } else patch(id, { doc, state: "ready", detail: "Listo" });
+  } else patch(id, { doc, state: "ready", detail: readyDetail(saved?.format) });
 }
 
 async function run(id: string) {

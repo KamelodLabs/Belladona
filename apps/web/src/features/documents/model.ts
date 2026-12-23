@@ -276,3 +276,9 @@ export function located(doc: Document, citation: Citation) {
   const sheet = pagesOf(doc).find((s) => s.page === source.page);
   return !!sheet?.blocks.some((b) => b.text.includes(quote));
 }
+
+/** What a finished upload says: an incomplete extraction is never silent. */
+export const readyDetail = (format?: string) =>
+  format === "PDF con texto parcial" || format === "Primeras 120 páginas"
+    ? "Listo · " + format
+    : "Listo";

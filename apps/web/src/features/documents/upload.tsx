@@ -72,6 +72,7 @@ export function UploadTray({
 }) {
   const [closed, close] = useState(false);
   if (!items.length) return null;
+  const done = items.every((f) => f.state === "ready");
   return (
     <section className="dc-tray" aria-label="Subidas">
       <header>
@@ -83,6 +84,14 @@ export function UploadTray({
           aria-expanded={!closed}
           onClick={() => close(!closed)}
         />
+        {done && (
+          <IconButton
+            label="Cerrar subidas"
+            icon={X}
+            size="compact"
+            onClick={() => items.forEach((f) => on.drop(f.id))}
+          />
+        )}
       </header>
       {!closed && (
         <>
