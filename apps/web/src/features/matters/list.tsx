@@ -272,7 +272,9 @@ export function MatterList({
                   </Menu>
                 </td>
                 <td className="mx-due" data-tone={tone || undefined}>
-                  <b>{next ? date(next) : "—"}</b>
+                  <b data-none={!next || undefined}>
+                    {next ? date(next) : "—"}
+                  </b>
                   <small>{note}</small>
                 </td>
                 <td>{m.owner && <Avatar name={m.owner} />}</td>
