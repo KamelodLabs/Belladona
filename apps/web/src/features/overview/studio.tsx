@@ -366,12 +366,25 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   function closeInspector() {
     panel("");
   }
+  // The format panel took the focus from the menu that opened it.
+  function closeFormat() {
+    closeInspector();
+    requestAnimationFrame(() =>
+      ref.current
+        ?.querySelector<HTMLElement>(
+          '.ed-bar [aria-label="Más opciones del documento"]',
+        )
+        ?.focus(),
+    );
+  }
   const error = useStateDB()?.error;
   const pending = pendingFields(d);
   function switchMode(value: Mode) {
     if (!ed || p.role === "Lector") return;
     revision?.close();
     read(value === "Leer");
+    // Reading starts with nothing but the text; views open on request.
+    if (value === "Leer") panel("");
     ed.setEditable(value !== "Leer", false);
     if (value === "Editar" && historyMode) {
       toast("Resuelve los cambios en seguimiento antes de volver a Editar.");
@@ -657,6 +670,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           <MenuItem disabled={!ed.isEditable} onClick={() => comments.begin()}>
             Comentar selección
           </MenuItem>
+          <MenuItem onClick={showComments}>Ver comentarios</MenuItem>
           <MenuItem onClick={reviewClauses}>Revisión por cláusulas</MenuItem>
           <MenuItem onClick={() => inspect("compare", undefined, [d.id])}>
             Cotejar con otro documento
@@ -902,6 +916,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                   className="canvas"
                   ref={canvas}
                   data-continuous={views.continuous}
+                  data-paged={views.paged || undefined}
                   data-incomplete={pending}
                   onKeyDownCapture={(e) => {
                     if (
@@ -973,7 +988,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
         <aside
           className="ed-panel"
           aria-label="Panel del documento"
-          hidden={!shown || frameless}
+          hidden={!shown || concentration}
           onKeyDown={(e) => {
             if (
               configuring &&
@@ -981,7 +996,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
               !e.nativeEvent.isComposing
             ) {
               e.stopPropagation();
-              closeInspector();
+              closeFormat();
             }
           }}
           data-view={shown}
@@ -1004,7 +1019,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                 <PaperSettings
                   doc={d}
                   enabled={canConfigure}
-                  close={closeInspector}
+                  close={closeFormat}
                 />
               )}
               {shown === "Campos" && ed && !binary && (
@@ -1057,7 +1072,6 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                     {ed.getText().trim().split(/\s+/).length} palabras
                   </small>
                   {views.options}
-                  {views.controls}
                 </>
               )}
               {shown === "Atajos de escritura" && <Shortcuts />}
@@ -1180,6 +1194,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           </Panel>
         </aside>
       </div>
+      {views.preview}
       <CommandPalette
         commands={commands}
         open={palette}

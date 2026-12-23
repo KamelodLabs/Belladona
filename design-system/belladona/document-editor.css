@@ -302,7 +302,7 @@
   padding-block-start: 24px;
 }
 
-:root .ed .sheet {
+:root .ed .canvas > .sheet {
   inline-size: min(680px, 100%);
   min-block-size: 100%;
   margin: 0 auto;
@@ -312,7 +312,7 @@
   color: var(--c-ink);
 }
 
-:root .ed[data-reading="true"] .sheet {
+:root .ed[data-reading="true"] .canvas > .sheet {
   inline-size: min(736px, 100%);
   padding-inline: 72px;
 }
@@ -377,6 +377,15 @@
 :root .ed .sheet ins {
   color: var(--c-accent);
   text-underline-offset: 3px;
+}
+
+/* Paper view, when asked for: the document's own page. */
+@media screen {
+  :root .ed .canvas[data-paged] > .sheet {
+    inline-size: var(--paper-width);
+    min-block-size: var(--paper-height);
+    padding: var(--paper-padding);
+  }
 }
 
 /* Panel */
@@ -563,6 +572,48 @@
   gap: 8px;
 }
 
+/* The agent fills its tab: a composer at the foot until it is opened. */
+:root .ed-agent .studioAgent.chatwrap:not([data-command="true"]) {
+  justify-content: flex-end;
+  max-block-size: none;
+  padding: 8px 12px 12px;
+  background: none;
+}
+
+/* A drafting request floats beside the text it changes. */
+:root .ed-agent .studioAgent.chatwrap[data-command="true"] {
+  flex: none;
+  inline-size: min(660px, 100vw - 16px);
+  padding: 0;
+  overflow: auto;
+  background: none;
+}
+
+/* With room to spare, a reviewed proposal docks in the panel. */
+@media screen and (min-width: 1360px) {
+  :root .ed-agent .studioAgent.chatwrap[data-command="true"][data-side="true"] {
+    position: static;
+    flex: 1;
+    inline-size: 100%;
+    max-block-size: none !important;
+    padding: 12px;
+  }
+}
+
+/* The starters and the passage show in the tab before the first question. */
+:root .ed-agent .studioAgent .documentPrompts {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 8px;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+:root .ed-view .formatDesk {
+  display: block;
+}
+
 /* Narrower windows: the panel lies over the sheet; the bar sheds labels. */
 @media (max-width: 1199px) {
   :root .ed-bar .ed-panel-toggle[aria-pressed="true"] {
@@ -579,6 +630,25 @@
 
   :root .ed-close-tabs {
     opacity: 1;
+  }
+
+  /* While drafting, the request alone lies over the page. */
+  :root .ed-panel:has(.studioAgent[data-command="true"]) {
+    position: static;
+    inline-size: 0;
+    block-size: 0;
+    border: 0;
+    box-shadow: none;
+    background: none;
+  }
+
+  :root .ed-panel:has(.studioAgent[data-command="true"]) .ed-panel-head,
+  :root .ed[data-revision="true"] .scrim {
+    display: none;
+  }
+
+  :root .ed-agent .studioAgent.chatwrap[data-command="true"] {
+    z-index: 6;
   }
 
   :root .ed-crumb,
@@ -599,9 +669,19 @@
     min-inline-size: 0;
   }
 
-  :root .ed-space,
-  :root .ed-saved {
+  /* A failed save stays in sight on a phone too. */
+  :root .ed-space {
     display: none;
+  }
+
+  /* Said to screen readers only, to keep the bar short. */
+  :root .ed-saved:not([data-state="failed"]) {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   :root .ed-modes {
@@ -611,6 +691,11 @@
   :root .ed-bar > :is(button.ui-btn) {
     order: 1;
     padding-inline: 8px;
+  }
+
+  /* The older scrim sits above everything; the sheets must stay above it. */
+  :root .ed .scrim {
+    z-index: 5;
   }
 
   :root .ed-body .ed-side,
@@ -632,9 +717,13 @@
     translate: none;
   }
 
-  :root .ed .sheet,
-  :root .ed[data-reading="true"] .sheet {
+  :root .ed .canvas > .sheet,
+  :root .ed[data-reading="true"] .canvas > .sheet {
     padding: 24px 20px;
+  }
+
+  :root .ed .canvas {
+    padding-inline: 12px;
   }
 }
 
@@ -643,10 +732,30 @@
     display: none;
   }
 
-  :root .ed {
+  /* The page size, margins and running text come from the document. */
+  :root .shell:has(.ed) {
+    page: studio;
+  }
+
+  :root .ed,
+  :root .ed :is(.ed-body, .ed-main) {
     display: block;
     block-size: auto;
     overflow: visible;
+  }
+
+  :root .ed .canvas,
+  :root .ed .canvas > .sheet,
+  :root .ed[data-reading="true"] .canvas > .sheet {
+    display: block;
+    inline-size: 100%;
+    block-size: auto;
+    min-block-size: 0;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    box-shadow: none;
+    zoom: 1;
   }
 
   :root[data-print="clean"] .ed .sheet del {

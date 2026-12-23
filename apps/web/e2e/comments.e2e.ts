@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { openPanel, setMode } from "./studio";
+import { openPanel } from "./studio";
 
 async function selectLast(page: Page) {
   await page.goto("/studio/doc0");
@@ -111,8 +111,7 @@ test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas
   await comment(page);
   await ed.press("Control+Home");
   await page.keyboard.press("Shift+End");
-  await setMode(page, "Sugerir");
-  await click(page, "Sugerir");
+  await click(page, "Proponer redacción");
   await page.getByLabel("Texto propuesto").fill("Nuevo título");
   await click(page, "Publicar");
   await click(page, "Aceptar");
@@ -122,8 +121,7 @@ test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas
   );
   await ed.press("Control+End");
   await page.keyboard.press("Shift+Home");
-  await setMode(page, "Sugerir");
-  await click(page, "Sugerir");
+  await click(page, "Proponer redacción");
   await page.getByLabel("Texto propuesto").fill("Otro importe");
   await click(page, "Publicar");
   await ed.press("Control+End");

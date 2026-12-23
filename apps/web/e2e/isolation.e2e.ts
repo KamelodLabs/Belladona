@@ -78,18 +78,14 @@ test("cambiar de expediente abre otro hilo sin trasladar el historial", async ({
   await expect(page.locator(".agUser")).toHaveText(first);
 });
 
-test("una pestaña de otro expediente no se recupera en el editor", async ({
-  page,
-}) => {
+test("las fuentes del editor no salen de su expediente", async ({ page }) => {
   await page.addInitScript(() =>
     sessionStorage.setItem("open:exp0", JSON.stringify(["doc1", "doc0"])),
   );
   await page.goto("/studio/doc0");
-  await expect(page.locator(".editing .tabs a")).toHaveCount(1);
-  await expect(page.locator(".editing .tabs a")).toHaveAttribute(
-    "href",
-    "/studio/doc0",
-  );
+  const sources = await openPanel(page, "Fuentes del expediente");
+  await expect(sources).toContainText("Anexo de condiciones.docx");
+  await expect(sources.locator(".sourceRow")).toHaveCount(1);
 });
 
 test("cliente y expediente se persisten juntos o se recuperan juntos", async ({

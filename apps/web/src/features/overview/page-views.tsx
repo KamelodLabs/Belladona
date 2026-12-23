@@ -7,7 +7,6 @@ import {
   File,
   ScrollText,
   Maximize2,
-  ChevronDown,
   Minus,
   Plus,
   X,
@@ -16,7 +15,6 @@ import { dimensions, outputPaper } from "./paper";
 import type { Item } from "./model";
 import { rich } from "./reader";
 import { documentJson } from "./files";
-import { EditorMenu } from "./toolbar";
 import { Btn } from "./ui";
 import { useView } from "./view";
 
@@ -53,6 +51,8 @@ export function usePageViews(
   const fit = width ? Math.floor((100 * width) / (size.width * pixels)) : 100;
   const percent =
     zoom > 0 ? zoom : continuous ? 100 : zoom === -1 ? fit : Math.min(100, fit);
+  // The sheet keeps the designed width until the person asks for paper.
+  const paged = !continuous && (mode === "paper" || zoom !== 0);
   const style = {
     ...font,
     "--paper-width": size.width + "mm",
@@ -61,7 +61,7 @@ export function usePageViews(
     "--paper-padding": [p.top, p.right, p.bottom, p.left]
       .map((n) => n + "mm")
       .join(" "),
-    "--paper-scale": percent / 100,
+    "--paper-scale": paged || continuous ? percent / 100 : 1,
   } as CSSProperties;
   const options = (
     <div className="viewOptions">
@@ -129,29 +129,16 @@ export function usePageViews(
     options,
     style,
     continuous,
-    controls: editor && (
-      <>
-        <EditorMenu
-          title={"Vista y zoom: " + percent + "%"}
-          icon={
-            <>
-              <BookOpen />
-              {percent}%<ChevronDown />
-            </>
-          }
-        >
-          {options}
-        </EditorMenu>
-        {!!preview && (
-          <Preview
-            doc={doc}
-            font={font}
-            initial={preview}
-            editor={editor}
-            exit={() => show(0)}
-          />
-        )}
-      </>
+    paged,
+    // Rendered apart from the options so it opens from the document menu too.
+    preview: editor && !!preview && (
+      <Preview
+        doc={doc}
+        font={font}
+        initial={preview}
+        editor={editor}
+        exit={() => show(0)}
+      />
     ),
   };
 }

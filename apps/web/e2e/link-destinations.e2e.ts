@@ -1,3 +1,4 @@
+import { openTools } from "./studio";
 import { expect, test } from "@playwright/test";
 
 test("las rutas anidadas no aceptan registros ajenos ni segmentos sobrantes", async ({
@@ -63,6 +64,7 @@ test("el editor rechaza direcciones malformadas y mantiene un enlace HTTPS con f
   const press = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
   const insert = async (value: string) => {
+    await openTools(page);
     await editor.press("Control+End");
     await press("Insertar");
     await press("Enlace");
@@ -89,6 +91,7 @@ test("el editor rechaza direcciones malformadas y mantiene un enlace HTTPS con f
   const link = editor.locator("a");
   await expect(link).toHaveAttribute("href", value);
   await expect(link).toHaveAttribute("rel", /noreferrer/);
+  await openTools(page);
   await link.click();
   await press("Insertar");
   await expect(

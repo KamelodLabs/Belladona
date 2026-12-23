@@ -42,7 +42,9 @@ test("pegar un campo toma el valor del documento de destino, nunca el de origen"
   await expect(page.locator(".tiptap")).not.toContainText(
     "Constructora del Norte",
   );
-  await expect(page.getByLabel("Compartir", { exact: true })).toBeDisabled();
+  await expect(
+    page.getByRole("button", { name: "Compartir", exact: true }),
+  ).toBeDisabled();
   await fields.first().click();
   await page.getByLabel("Valor del campo").fill("Elena Morales");
   await page.getByText("Aplicar a todo el documento").click();
@@ -66,6 +68,7 @@ test("una edición en otra pestaña invalida el campo abierto y el historial ant
   await other.keyboard.insertText("Actualización externa");
   await expect(page.locator(".tiptap")).toContainText("Actualización externa");
   await expect(page.getByText("Aplicar a todo el documento")).toHaveCount(0);
+  await openTools(page);
   await page.getByLabel("Deshacer", { exact: true }).click();
   await page.reload();
   await expect(page.locator(".tiptap")).toContainText("Actualización externa");

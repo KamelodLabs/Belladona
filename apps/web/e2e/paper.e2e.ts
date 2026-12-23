@@ -8,7 +8,8 @@ const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 async function settings(page: Page) {
   const close = button(page, "Cerrar panel");
-  if (await close.isVisible()) await close.click();
+  // The notice sits over the panel's corner and waits while pointed at.
+  if (await close.isVisible()) await close.press("Enter");
   await documentMenu(page, "Formato del documento");
   await expect(page.getByLabel("Tamaño del papel")).toBeFocused();
 }
@@ -32,7 +33,7 @@ for (const width of [1440, 390])
     await size.selectOption("Carta");
     await expect(preview).toContainText("21.59 × 27.94 cm");
     await size.press("Escape");
-    await expect(button(page, "Archivo")).toBeFocused();
+    await expect(button(page, "Más opciones del documento")).toBeFocused();
     expect(await documentPaper(page)).toBeUndefined();
     await settings(page);
     await size.selectOption("Oficio");
@@ -118,8 +119,7 @@ test("las versiones recuperan la página completa; las plantillas no copian dato
   await button(page, "Restaurar").click();
   await button(page, "Confirmar").click();
   await expect.poll(() => documentPaper(page)).toEqual(original);
-  await button(page, "Archivo").click();
-  await button(page, "Guardar como plantilla").click();
+  await documentMenu(page, "Guardar como plantilla");
   await page.getByRole("dialog").getByRole("textbox").fill("Modelo Carta");
   await button(page, "Guardar").click();
   await page.goto("/templates");
@@ -154,8 +154,10 @@ test("una edición remota invalida el panel y lectura impide aplicar", async ({
     "contenteditable",
     "false",
   );
-  await button(page, "Archivo").click();
-  await expect(button(page, "Configurar página")).toBeDisabled();
+  await button(page, "Más opciones del documento").click();
+  await expect(
+    page.getByRole("menuitem", { name: "Formato del documento" }),
+  ).toBeDisabled();
 });
 
 test("antes de restaurar se ven los encabezados y pies que llegarán a Word", async ({

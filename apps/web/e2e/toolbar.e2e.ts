@@ -1,3 +1,4 @@
+import { openTools } from "./studio";
 import { test, expect } from "@playwright/test";
 
 test("seleccionar una tabla con flechas, cancelar y editar solo dentro de la tabla", async ({
@@ -5,6 +6,7 @@ test("seleccionar una tabla con flechas, cancelar y editar solo dentro de la tab
 }) => {
   await page.goto("/studio/doc0");
   const editor = page.locator(".sheet .tiptap");
+  await openTools(page);
   await editor.press("Control+End");
   const insert = page.getByRole("button", { name: "Insertar", exact: true });
   const menu = page.getByRole("group", { name: "Insertar", exact: true });
@@ -61,6 +63,7 @@ test("las herramientas de texto respetan la selección y reúnen las marcas de t
 }) => {
   await page.goto("/studio/doc0");
   const editor = page.locator(".sheet .tiptap");
+  await openTools(page);
   await editor.locator("h1").dblclick({ position: { x: 36, y: 16 } });
   await page
     .getByLabel("Más herramientas de texto", { exact: true })
@@ -84,6 +87,7 @@ test.describe("insertar con el dedo", () => {
   }) => {
     await page.goto("/studio/doc0");
     const editor = page.locator(".sheet .tiptap");
+    await openTools(page);
     await editor.press("Control+End");
     const insert = page.getByRole("button", { name: "Insertar", exact: true });
     await insert.tap();

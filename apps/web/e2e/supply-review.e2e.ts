@@ -135,7 +135,7 @@ for (const width of [1440, 390]) {
       }
       const close = page.getByRole("button", { name: "Cerrar panel" });
       if (await close.isVisible()) await close.click();
-      await page.locator(".ed-crumb a").click();
+      await page.getByRole("button", { name: "Volver" }).click();
       await expect(page).toHaveURL(/\/cases\/exp0$/);
     },
   );

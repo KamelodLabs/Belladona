@@ -6,7 +6,6 @@ const button = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
 async function views(page: Page) {
   await documentMenu(page, "Vista de páginas");
-  await page.getByRole("button", { name: /^Vista y zoom: \d+%$/ }).click();
   await expect(page.locator(".viewOptions")).toBeInViewport({ ratio: 1 });
 }
 test("el zoom mantiene la fuente, las coordenadas y la edición al volver de la vista previa", async ({
@@ -16,6 +15,10 @@ test("el zoom mantiene la fuente, las coordenadas y la edición al volver de la 
   const editor = page.locator(".sheet .tiptap");
   const sheet = page.locator(".canvas .sheet");
   await editor.press("Control+End");
+  // The sheet is the designed 680 until paper is asked for.
+  expect((await sheet.boundingBox())!.width).toBeCloseTo(680, 0);
+  await views(page);
+  await button(page, "Papel").click();
   const initial = await editor.boundingBox();
   const font = await editor.evaluate((e) => getComputedStyle(e).fontSize);
   expect(
@@ -168,7 +171,7 @@ for (const width of [1440, 390])
       await expect(button(page, "Página siguiente")).toBeDisabled();
       await page.keyboard.press("Home");
       await expect(flow.locator("h1")).toBeInViewport();
-      await button(page, "Una página").click();
+      await dialog.getByRole("button", { name: "Una página" }).click();
       await expect(part).not.toBeInViewport();
       await button(page, "Página siguiente").click();
       await expect(part).toBeInViewport();

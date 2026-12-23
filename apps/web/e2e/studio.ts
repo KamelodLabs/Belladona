@@ -14,6 +14,10 @@ export function outline(page: Page) {
 
 export async function openOutline(page: Page) {
   const map = outline(page);
+  // A panel sheet on a phone lies over the outline's button.
+  const close = inspector(page).getByRole("button", { name: "Cerrar panel" });
+  if ((await page.locator(".scrim").isVisible()) && (await close.isVisible()))
+    await close.click();
   const show = page.getByRole("button", { name: "Mostrar esquema" });
   // The outline's initial state settles after hydration.
   await expect(map.or(show)).toBeVisible();
@@ -29,6 +33,12 @@ export function inspector(page: Page) {
 const tabbed = ["Campos", "Cambios", "Comentarios", "Agente"];
 
 export async function documentMenu(page: Page, item: string | RegExp) {
+  // A sheet on a phone lies over the bar; close it before using the bar.
+  if (await page.locator(".scrim").isVisible()) {
+    const close = inspector(page).getByRole("button", { name: "Cerrar panel" });
+    if (await close.isVisible()) await close.click();
+    else await page.getByRole("button", { name: "Ocultar esquema" }).click();
+  }
   await page
     .getByRole("button", { name: "Más opciones del documento" })
     .click();
@@ -38,9 +48,16 @@ export async function documentMenu(page: Page, item: string | RegExp) {
 // Tabs live in the panel; the other views open from the bar or its menu.
 export async function openPanel(page: Page, name: string) {
   const panel = inspector(page);
-  if (name === "Versiones")
+  if (
+    name === "Insertar y formato" &&
+    (await panel.locator(".toolbar").isVisible())
+  )
+    return panel;
+  if (name === "Versiones") {
+    if (await page.locator(".scrim").isVisible())
+      await panel.getByRole("button", { name: "Cerrar panel" }).click();
     await page.getByTitle("Versiones", { exact: true }).click();
-  else if (!tabbed.includes(name)) await documentMenu(page, name);
+  } else if (!tabbed.includes(name)) await documentMenu(page, name);
   else {
     if (!(await panel.getByRole("tab").first().isVisible())) {
       if (await panel.isVisible())
@@ -48,10 +65,7 @@ export async function openPanel(page: Page, name: string) {
       const toggle = page.getByRole("button", { name: "Panel del documento" });
       // Wide windows open the panel by choosing a mode or a menu entry.
       if (await toggle.isVisible()) await toggle.click();
-      else {
-        await documentMenu(page, "Comentar selección");
-        await page.keyboard.press("Escape");
-      }
+      else await documentMenu(page, "Ver comentarios");
     }
     // The comments tab carries its count as a badge in its name.
     await panel

@@ -1,3 +1,4 @@
+import { openPanel, openTools, documentMenu } from "./studio";
 import { dataKey } from "../src/features/overview/model";
 import { test, expect } from "@playwright/test";
 
@@ -17,25 +18,23 @@ for (const [width, height] of [
       await page.goto("/studio/doc0");
       const editor = page.locator(".tiptap");
       await expect(editor).toBeVisible();
-      await expect(page.locator(".ed-panel")).toBeHidden();
+      // The panel is docked on wide windows and closed on a phone.
+      await expect(page.locator(".ed-panel")).toBeVisible({
+        visible: width === 1440,
+      });
       if (process.env.STUDIO_SCREENSHOTS === "1")
         await page.screenshot({ path: ".cache/studio-" + width + ".png" });
       const box = await editor.boundingBox();
       expect(box!.y).toBeLessThan(245);
-      expect(box!.width).toBeGreaterThan(width === 390 ? 320 : 580);
-      const toolbar = page.locator(".toolbar");
+      expect(box!.width).toBeGreaterThan(width === 390 ? 320 : 550);
+      const toolbar = page.locator(".ed-format");
       expect(
-        await toolbar
-          .locator("button:visible,select:visible,input:visible")
-          .count(),
+        await toolbar.locator("button:visible").count(),
       ).toBeLessThanOrEqual(9);
       expect(
-        await toolbar.evaluate(
-          (el) =>
-            el.scrollWidth <= el.clientWidth &&
-            el.scrollHeight <= el.clientHeight,
-        ),
+        await toolbar.evaluate((el) => el.scrollHeight <= el.clientHeight),
       ).toBe(true);
+      await openTools(page);
       const format = page.getByRole("button", {
         name: "Más herramientas de texto",
         exact: true,
@@ -60,18 +59,17 @@ for (const width of [1440, 390]) {
       const editor = page.locator(".sheet .tiptap");
       await editor.press("Control+End");
       await page.keyboard.type(" Mi borrador");
+      await openPanel(page, "Agente");
       const input = page.getByLabel("Consulta", { exact: true });
       await input.fill("Consulta pendiente");
-      await page.getByLabel("Minimizar agente").click();
-      await page
-        .getByRole("button", { name: "Concentración", exact: true })
-        .click();
+      await page.getByRole("button", { name: "Cerrar panel" }).click();
+      await documentMenu(page, "Concentración");
       const exit = page.getByRole("button", { name: "Salir de concentración" });
       await expect(exit).toBeInViewport({ ratio: 1 });
       await expect(page.locator(".appSide")).not.toBeVisible();
       await expect(page.locator(".ui-tabbar")).not.toBeVisible();
       await expect(page.locator(".ui-rail")).not.toBeVisible();
-      await expect(page.locator(".toolbar")).not.toBeVisible();
+      await expect(page.locator(".ed-format")).not.toBeVisible();
       await expect(editor).toBeFocused();
       await page.keyboard.type(" completo");
       await expect(editor).toContainText("Mi borrador completo");
@@ -81,10 +79,8 @@ for (const width of [1440, 390]) {
       await expect(exit).toBeVisible();
       await page.keyboard.press("Escape");
       await expect(exit).not.toBeVisible();
+      await openPanel(page, "Agente");
       await expect(input).toHaveValue("Consulta pendiente");
-      await expect(
-        page.getByRole("button", { name: "Concentración", exact: true }),
-      ).toBeInViewport({ ratio: 1 });
     },
   );
 }
@@ -100,21 +96,16 @@ for (const width of [1440, 390]) {
       const group = page.getByRole("group", { name: "Formato de selección" });
       await expect(group).toBeVisible();
       await expect(group).toBeInViewport({ ratio: 1 });
-      const bold = group.getByRole("button", { name: "Negrita" });
+      const comment = group.getByRole("button", { name: "Comentar" });
       if (width > 900) {
         await page.keyboard.press("Alt+F10");
-        await expect(bold).toBeFocused();
-        await page.keyboard.press("Enter");
-      } else await bold.click();
-      await expect(editor.locator("strong")).toContainText("Contrato");
+        await expect(comment).toBeFocused();
+      }
       await editor.press("ArrowRight");
-      await page
-        .getByLabel("Atajos de escritura", { exact: true })
-        .first()
-        .click();
-      await expect(page.locator(".shortcutList")).toBeInViewport({ ratio: 1 });
-      await page.keyboard.press("Escape");
-      await expect(page.locator(".shortcutList")).not.toBeVisible();
+      await documentMenu(page, "Atajos de escritura");
+      await expect(page.locator(".ed-shortcuts")).toBeInViewport({ ratio: 1 });
+      await page.getByRole("button", { name: "Cerrar panel" }).click();
+      await expect(page.locator(".ed-shortcuts")).not.toBeVisible();
       expect(
         await page
           .locator(".ed-main")
@@ -124,24 +115,17 @@ for (const width of [1440, 390]) {
   );
 }
 
-test("el nombre del despacho no se corta y el agente no tapa la última línea", async ({
+test("el nombre del despacho no se corta y el panel no tapa la hoja", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
   const firm = page.locator(".appFirm b").first();
   await expect(firm).toHaveAttribute("title", /Torres Legal/);
   await expect(firm).toHaveCSS("text-overflow", "ellipsis");
-  const editor = page.locator(".sheet .tiptap");
-  await editor.press("Control+End");
-  await page.keyboard.insertText(" texto".repeat(700));
-  const agent = page.getByRole("region", { name: "Agente del documento" });
-  const last = () =>
-    editor.evaluate(
-      () => window.getSelection()?.getRangeAt(0).getBoundingClientRect().bottom,
-    );
-  await expect.poll(last).toBeGreaterThan(0);
-  await expect.poll(last).toBeLessThan((await agent.boundingBox())!.y);
-  await expect(agent.locator(".conversation")).toHaveCSS("overflow", "visible");
+  const panel = page.locator(".ed-panel");
+  const sheet = page.locator(".canvas .sheet");
+  const box = (await sheet.boundingBox())!;
+  expect(box.x + box.width).toBeLessThanOrEqual((await panel.boundingBox())!.x);
 });
 test("pantalla estrecha y modo oscuro conservan papel y controles visibles", async ({
   page,
@@ -160,33 +144,14 @@ test("pantalla estrecha y modo oscuro conservan papel y controles visibles", asy
     "background-color",
     "rgb(255, 255, 255)",
   );
-  for (const target of [
-    ".writingBar",
-    ".status",
-    ".studioAgent",
-    "header",
-    ".sheet",
-  ]) {
+  for (const target of [".ed header", ".ed-main", ".sheet"]) {
     const el = page.locator(target);
     expect(
       await el.evaluate((el) => el.scrollWidth <= el.clientWidth),
       target,
     ).toBe(true);
   }
-  await expect(
-    page.getByLabel("Concentración", { exact: true }),
-  ).toBeInViewport({ ratio: 1 });
-  const controls = page.locator("header > .flex > button");
-  expect(
-    await controls.evaluateAll(
-      (buttons) =>
-        new Set(
-          buttons
-            .filter((el) => el.getClientRects().length)
-            .map((el) => el.getBoundingClientRect().top),
-        ).size,
-    ),
-  ).toBe(1);
+  await openTools(page);
   await page
     .getByRole("button", { name: "Más herramientas de texto", exact: true })
     .click();

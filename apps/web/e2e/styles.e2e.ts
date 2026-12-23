@@ -2,11 +2,14 @@ import { test, expect, type Page } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 import { unzipSync, strFromU8 } from "fflate";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { saveWord, documentMenu } from "./studio";
+import { saveWord, documentMenu, openTools } from "./studio";
 
 const btn = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true });
-const tools = (page: Page) => btn(page, "Más herramientas de texto").click();
+const tools = async (page: Page) => {
+  await openTools(page);
+  await btn(page, "Más herramientas de texto").click();
+};
 const combo = (page: Page, name: string) =>
   page.getByRole("combobox", { name, exact: true });
 test("propiedades reales, selección mixta, vista previa e impresión", async ({
@@ -19,6 +22,7 @@ test("propiedades reales, selección mixta, vista previa e impresión", async ({
   await page.keyboard.insertText("Cláusula adicional");
   await page.keyboard.press("Shift+Home");
   await page.keyboard.press("Control+b");
+  await openTools(page);
   await page.getByRole("button", { name: /^Estilo de párrafo: .+$/ }).click();
   if (process.env.STUDIO_SCREENSHOTS === "1")
     await page.screenshot({
@@ -53,11 +57,10 @@ test("propiedades reales, selección mixta, vista previa e impresión", async ({
       animations: "disabled",
     });
   await combo(page, "Interlineado").selectOption("2");
-  await expect(ed.locator("h1")).toHaveCSS("line-height", /54\.4/);
+  await expect(ed.locator("h1")).toHaveCSS("line-height", "40px");
   await expect(last).toHaveCSS("line-height", "32px");
   await page.reload();
   await documentMenu(page, "Vista de páginas");
-  await page.getByRole("button", { name: /^Vista y zoom: \d+%$/ }).click();
   await btn(page, "Una página").click();
   const preview = page.locator(".pageFlow p:last-child");
   await expect(preview).toHaveCSS("text-align", "justify");
@@ -97,12 +100,14 @@ test("los títulos y las citas conservan el ancla y el campo; deshacer conserva 
   await draft.press("Control+Enter");
   await btn(page, "Cerrar panel").click();
   await ed.press("Control+End");
+  await openTools(page);
   await page.getByRole("button", { name: /^Estilo de párrafo: .+$/ }).click();
   await btn(page, "Título 2").click();
   await expect(ed.locator("h2 [data-thread]")).toContainText("Comparece");
   await expect(ed.locator("h2 [data-field]")).toHaveCount(1);
   await btn(page, "Deshacer").click();
   await expect(ed.locator("p [data-thread]")).toContainText("Comparece");
+  await openTools(page);
   await page.getByRole("button", { name: /^Estilo de párrafo: .+$/ }).click();
   await btn(page, "Cita en bloque").click();
   await expect(ed.locator("blockquote [data-field]")).toHaveCount(1);

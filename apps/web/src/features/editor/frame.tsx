@@ -17,7 +17,7 @@ import {
   Users,
   X,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import type { Editor } from "@tiptap/react";
 import { Button, IconButton, Menu, MenuItem } from "../../shared/ui";
 import type { OutlineEntry } from "./outline";
@@ -148,6 +148,13 @@ export function Outline({
   go: (at: number) => void;
   hide: () => void;
 }) {
+  const list = useRef<HTMLOListElement>(null);
+  // The clause being written stays in sight in a long list.
+  useEffect(() => {
+    list.current
+      ?.querySelector("[aria-current]")
+      ?.scrollIntoView({ block: "nearest" });
+  }, [current]);
   return (
     <aside className="ed-outline" aria-label="Esquema del documento">
       <div className="ed-outline-head">
@@ -160,7 +167,7 @@ export function Outline({
         />
       </div>
       {!entries.length && <p>Escribe una cláusula para verla aquí.</p>}
-      <ol className="mapList">
+      <ol className="mapList" ref={list}>
         {entries.map((e, i) => (
           <li key={e.at + ":" + i}>
             <button

@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { openOutline, setMode } from "./studio";
+import { openPanel, setMode } from "./studio";
 
 for (const width of [1440, 390]) {
   test(
@@ -9,7 +9,7 @@ for (const width of [1440, 390]) {
       await page.goto("/studio/doc0");
       const ed = page.locator(".sheet .tiptap");
       await expect(ed).toBeVisible();
-      const open = () => openOutline(page);
+      const open = () => openPanel(page, "Buscar en el documento");
       const map = await open();
       const search = map.getByRole("textbox");
       await search.fill("zzzz");
@@ -47,23 +47,20 @@ for (const width of [1440, 390]) {
     },
   );
 }
-test("lectura, anotación y seguimiento desde el documento", async ({
-  page,
-}) => {
+test("leer no escribe; sugerir abre los cambios", async ({ page }) => {
   await page.goto("/studio/doc0");
-  const review = page.getByRole("group", { name: "Herramientas de revisión" });
   const ed = page.locator(".sheet .tiptap");
   await setMode(page, "Leer");
   await expect(ed).toHaveAttribute("contenteditable", "false");
-  await expect(review).toHaveCount(0);
+  await expect(page.locator(".ed-panel")).toBeHidden();
   await setMode(page, "Editar");
   await expect(ed).toHaveAttribute("contenteditable", "true");
-  await expect(review).toHaveCount(0);
   await setMode(page, "Sugerir");
   await expect(ed).toHaveAttribute("contenteditable", "true");
-  await expect(page.locator(".ed-panel")).toBeVisible();
-  await review.getByText("Registrar cambios").click();
-  await expect(review.getByText("Ver seguimiento")).toBeVisible();
+  await expect(page.getByRole("tab", { name: "Cambios" })).toHaveAttribute(
+    "aria-selected",
+    "true",
+  );
 });
 test("el índice sigue al cursor hasta la última cláusula y vuelve al inicio", async ({
   page,
@@ -90,24 +87,16 @@ test("el índice sigue al cursor hasta la última cláusula y vuelve al inicio",
     );
   });
   await ed.press("Control+End");
-  const current = page.locator(".mapList [aria-current]");
-  await expect(current).toContainText("Artículo 55.");
+  const current = page.locator(".ed-outline [aria-current]");
+  await expect(current).toContainText("Artículo 55");
   await expect(current).toBeInViewport();
-  await page.getByRole("button", { name: "Sección anterior" }).click();
-  await expect(current).toContainText("Artículo 54.");
-  await expect(ed).toBeFocused();
   await ed.press("Control+Home");
-  await expect
-    .poll(() =>
-      ed.evaluate((el) =>
-        el
-          .querySelector("h1")
-          ?.contains(window.getSelection()?.anchorNode ?? null),
-      ),
-    )
-    .toBe(true);
-  await expect(current).toHaveCount(0);
-  await page.getByRole("button", { name: "Sección siguiente" }).click();
-  await expect(current).toContainText("PRIMERA.");
-  await expect(current).toBeInViewport();
+  const map = await openPanel(page, "Buscar en el documento");
+  await map.getByRole("button", { name: "Sección siguiente" }).click();
+  const found = map.locator(".mapList [aria-current]");
+  await expect(found).toContainText("PRIMERA.");
+  await expect(found).toBeInViewport();
+  await expect(
+    map.getByRole("button", { name: "Sección anterior" }),
+  ).toBeDisabled();
 });

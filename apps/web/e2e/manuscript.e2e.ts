@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { goToClause, openOutline } from "./studio";
+import { goToClause, documentMenu } from "./studio";
 for (const width of [1440, 390]) {
   test("Del índice al párrafo y su comentario a " + width, async ({ page }) => {
     await page.setViewportSize({ width, height: 900 });
@@ -10,10 +10,7 @@ for (const width of [1440, 390]) {
     await goToClause(page, /Renovación/);
     await expect(ed).toBeFocused();
     const open = async () => {
-      await openOutline(page);
-      await page
-        .getByRole("button", { name: "Revisión por cláusulas" })
-        .click();
+      await documentMenu(page, "Revisión por cláusulas");
     };
     await open();
     const modal = page.getByRole("dialog", {
@@ -50,7 +47,7 @@ test("el agente recorre párrafos y prepara cambios sin modificar el original", 
   const original = await ed.innerText();
   const click = (name: string) =>
     page.getByRole("button", { name, exact: true }).click();
-  await click("TERCERA. Renovación");
+  await goToClause(page, /Renovación/);
   await click("Abrir agente");
   const passage = page.locator(".agentPassage");
   await expect(passage).toContainText("30 días");

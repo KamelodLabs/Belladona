@@ -52,6 +52,7 @@ test("móvil: editar moneda valida y actualiza todas las apariciones en una oper
   await page.getByRole("option", { name: /Honorarios/ }).click();
   const chips = page.locator(".tiptap [data-field]");
   await expect(chips).toHaveText(["$1,234.00", "$1,234.00"]);
+  await page.getByRole("button", { name: "Cerrar panel" }).click();
   await chips.first().click();
   const value = page.getByLabel("Valor del campo");
   await value.fill("1.345");
@@ -60,6 +61,7 @@ test("móvil: editar moneda valida y actualiza todas las apariciones en una oper
   await value.fill("940.5");
   await page.getByText("Aplicar a todo el documento").click();
   await expect(chips).toHaveText(["$940.50", "$940.50"]);
+  await openTools(page);
   await page.getByRole("button", { name: "Deshacer", exact: true }).click();
   await expect(chips).toHaveText(["$1,234.00", "$1,234.00"]);
   await page.reload();

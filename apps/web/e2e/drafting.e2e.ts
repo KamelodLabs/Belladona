@@ -1,4 +1,4 @@
-import { openTools } from "./studio";
+import { openTools, openPanel } from "./studio";
 import { enableAgent } from "./service";
 import { expect, test } from "@playwright/test";
 
@@ -22,7 +22,7 @@ test("propuesta local conserva el original al rechazar y permite deshacer al apl
   await prompt.press("Control+Enter");
   await page.getByText("Aplicar propuesta").click();
   await expect(editor).toContainText("Propuesta aceptada");
-  await page.getByRole("button", { name: "Deshacer", exact: true }).click();
+  await editor.press("Control+z");
   await expect(editor).not.toContainText("Propuesta aceptada");
 });
 
@@ -94,6 +94,7 @@ test("un solo agente conserva la consulta al editar y permite retomar la convers
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto("/studio/doc0");
+  await openPanel(page, "Agente");
   const question = page.getByLabel("Consulta", { exact: true });
   await expect(question).toBeVisible();
   await expect(
@@ -126,6 +127,7 @@ test("un solo agente conserva la consulta al editar y permite retomar la convers
   await expect(page.locator(".studioAgent .messages")).not.toBeVisible();
   await expect(page.locator(".studioAgent")).toBeInViewport({ ratio: 1 });
   await page.goto("/studio/doc1");
+  await openPanel(page, "Agente");
   await question.focus();
   await expect(threads).not.toContainText("renovación");
 });
@@ -147,7 +149,7 @@ test("el agente de selección descarta una respuesta tardía al cancelar", async
   await page.reload();
   const editor = page.locator(".tiptap");
   await editor.locator("h1").dblclick({ position: { x: 36, y: 16 } });
-  await page.getByRole("button", { name: "Editar con el agente" }).click();
+  await page.getByRole("button", { name: "Preguntar al agente" }).click();
   const question = page.getByLabel("Instrucción de redacción");
   await expect(question).toBeFocused();
   await expect(page.locator(".revision")).toContainText("Contrato");

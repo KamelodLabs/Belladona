@@ -5,7 +5,6 @@ import {
   currentClause,
   goToClause,
   inspector,
-  openOutline,
   openPanel,
   runCommand,
   openTools,
@@ -105,10 +104,11 @@ for (const width of [1440, 390]) {
     async ({ page }) => {
       await page.setViewportSize({ width, height: 900 });
       await page.goto("/studio/doc0");
-      await goToClause(page, /TERCERA/);
-      expect(await currentClause(page)).toContain("TERCERA");
-      await (await openOutline(page)).getByLabel("Sección siguiente").click();
-      expect(await currentClause(page)).toContain("CUARTA");
+      await goToClause(page, /Renovación/);
+      expect(await currentClause(page)).toContain("Renovación");
+      const map = await openPanel(page, "Buscar en el documento");
+      await map.getByRole("button", { name: "Sección siguiente" }).click();
+      expect(await currentClause(page)).toContain("Penalización");
       await openTools(page);
       await page.getByRole("button", { name: "Cifras y plazos" }).click();
       const clause = page
@@ -131,7 +131,8 @@ for (const width of [390, 1440]) {
     async ({ page }) => {
       await page.setViewportSize({ width, height: 844 });
       await page.goto("/studio/doc0");
-      await goToClause(page, /TERCERA/);
+      await goToClause(page, /Renovación/);
+      await openPanel(page, "Agente");
       const q = page.getByLabel("Consulta", { exact: true });
       await q.fill("Contrastar el aviso");
       const agent = page.locator(".studioAgent");
@@ -146,7 +147,7 @@ for (const width of [390, 1440]) {
         .click();
       await expect(q).toHaveValue("Contrastar el aviso");
       await agent.getByLabel("Minimizar agente").click();
-      expect(await currentClause(page)).toContain("CUARTA");
+      expect(await currentClause(page)).toContain("Penalización");
     },
   );
 }

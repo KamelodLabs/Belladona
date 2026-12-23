@@ -186,7 +186,7 @@ test("el índice reconoce cláusulas de texto y los campos guardan una identidad
     page.getByRole("button", { name, exact: true }).click();
   const editor = page.locator(".sheet .tiptap");
   await expect(editor).toBeVisible();
-  await goToClause(page, /TERCERA/);
+  await goToClause(page, /Renovación/);
   expect(
     await editor.evaluate(
       (e) =>

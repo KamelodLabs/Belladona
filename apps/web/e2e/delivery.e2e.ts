@@ -115,6 +115,8 @@ test("las acciones de entrega y edición no se superponen al cambiar de ancho", 
   )
     .getByRole("button", { name: "Ocultar esquema" })
     .click();
+  // An open sheet covers the bar by design: close the panel as well.
+  await page.getByRole("button", { name: "Cerrar panel" }).click();
   for (const width of [320, 390, 768, 901, 1081, 1280, 1440]) {
     await page.setViewportSize({ width, height: 820 });
     const header = page.locator("header");
