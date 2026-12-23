@@ -2140,3 +2140,8 @@
 :root .tr-ask small svg {
   flex: none;
 }
+
+/* Frame S75Mr */
+:root .tr-column > .tr-editor h2 {
+  margin-block-end: 4px;
+}
