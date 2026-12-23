@@ -243,7 +243,7 @@
 
 /* Clients ----------------------------------------------------------------- */
 :root .mx-clients > thead th:nth-child(1) {
-  inline-size: 40.9%;
+  inline-size: 39.86%;
 }
 
 :root .mx-clients > thead th:nth-child(2) {
@@ -262,7 +262,7 @@
   background: var(--c-sunken);
 }
 
-:root .mx-clients .mx-expand {
+:root .mx-clients button.mx-expand {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -280,7 +280,7 @@
   font-weight: 500;
 }
 
-:root .mx-clients .mx-contact {
+:root .mx-clients button.mx-contact {
   display: block;
   font-weight: 400;
 }
@@ -291,6 +291,7 @@
 }
 
 :root .mx-nested thead th {
+  block-size: 28px;
   font-size: var(--fs-11);
 }
 
@@ -298,7 +299,7 @@
   block-size: 40px !important;
 }
 
-:root .mx-nested :is(th, td):nth-child(1) {
+:root .mx-nested table :is(th, td):nth-child(1) {
   inline-size: 53.14%;
   padding-inline-start: 48px;
 }
@@ -308,22 +309,22 @@
   font-weight: 500;
 }
 
-:root .mx-nested :is(th, td):nth-child(2) {
+:root .mx-nested table :is(th, td):nth-child(2) {
   inline-size: 8.74%;
   padding-inline-start: 10px;
 }
 
-:root .mx-nested :is(th, td):nth-child(3) {
+:root .mx-nested table :is(th, td):nth-child(3) {
   inline-size: 16.78%;
   padding-inline-start: 10px;
 }
 
-:root .mx-nested :is(th, td):nth-child(4) {
+:root .mx-nested table :is(th, td):nth-child(4) {
   inline-size: 15.9%;
   padding-inline-start: 10px;
 }
 
-:root .mx-nested :is(th, td):nth-child(5) {
+:root .mx-nested table :is(th, td):nth-child(5) {
   padding-inline-start: 12px;
 }
 
@@ -372,6 +373,7 @@
 
 :root dialog.mx-confirm::backdrop {
   background: var(--c-scrim);
+  backdrop-filter: none;
 }
 
 :root .mx-confirm h2 {
@@ -402,6 +404,7 @@
   display: flex;
   gap: 8px;
   margin: 0;
+  padding-inline-end: 12px;
   font-size: var(--fs-13);
   line-height: 18px;
 }
