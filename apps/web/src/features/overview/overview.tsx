@@ -24,7 +24,12 @@ import { Access, Settings } from "./settings";
 const Studio = dynamic(() => import("./studio"), {
   loading: () => <p role="status">Preparando el editor…</p>,
 });
-const Reviews = dynamic(() => import("./review").then((m) => m.Reviews));
+const ReviewScreen = dynamic(() =>
+  import("../table-review").then((m) => m.ReviewScreen),
+);
+const NewReview = dynamic(() =>
+  import("../table-review").then((m) => m.NewReviewScreen),
+);
 const Compare = dynamic(() => import("./review").then((m) => m.Compare));
 function Route() {
   const { page, id, current, tab, sub, path, get, p, query } = useApp();
@@ -116,7 +121,13 @@ function Route() {
     case "calendar":
       return <Calendar />;
     case "reviews":
-      return <Reviews />;
+      return current?.kind === "review" && current.table ? (
+        <ReviewScreen key={current.id} review={current} />
+      ) : id === "new" ? (
+        <NewReview />
+      ) : (
+        <NotFound />
+      );
     case "compare":
       return <Compare />;
     case "guides":

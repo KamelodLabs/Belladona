@@ -126,8 +126,11 @@ export function Header({
   title,
   back,
   plain,
+  crumbs,
   children,
 }: {
+  /** The whole path, when it is deeper than a list and its record. */
+  crumbs?: [string, string?][];
   title: string;
   back?: [string, string];
   /** The page draws its own heading: the bar only says where it is. */
@@ -143,6 +146,8 @@ export function Header({
       {createPortal(
         plain && slots.phone ? (
           <p className="appTitleText">{back?.[1] ?? title}</p>
+        ) : crumbs && !slots.phone ? (
+          <Breadcrumb heading items={crumbs} />
         ) : back && !slots.phone ? (
           <Breadcrumb heading={!plain} items={[[back[1], back[0]], [title]]} />
         ) : (
