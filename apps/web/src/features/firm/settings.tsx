@@ -670,10 +670,8 @@ function Security({ firm }: { firm: Firm }) {
       )}
       {line(
         "Verificación en dos pasos",
-        "Activa con aplicación autenticadora desde 3 mar 2026.",
-        <Button onClick={() => toast("Se administra al iniciar sesión.")}>
-          Administrar
-        </Button>,
+        "Activa con aplicación autenticadora desde 3 mar 2026. Todavía no se puede administrar desde aquí.",
+        <Button disabled>Administrar</Button>,
       )}
       {firm.admin &&
         line(
