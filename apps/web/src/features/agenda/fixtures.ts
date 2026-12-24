@@ -367,7 +367,10 @@ const rows: Spec[] = [
     matter,
     place: "cdmx",
     owner: MS,
-    display: { matter: label, week: name.split(" ")[1] },
+    display: {
+      matter: label,
+      week: name.split(" ")[1]!.replace(/^\w/, (c) => c.toUpperCase()),
+    },
   })),
 ];
 

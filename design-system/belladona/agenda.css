@@ -32,6 +32,7 @@
   text-align: start;
   white-space: normal;
   box-shadow: none;
+  gap: 0;
 }
 
 :root .ag button:focus-visible {
@@ -51,7 +52,7 @@
 }
 
 :root .ag-bar > .ui-segmented {
-  margin-inline-end: 16px;
+  margin-inline-end: 17px;
 }
 
 :root .ag-bar > h2 {
@@ -67,6 +68,10 @@
 
 :root .ag-filters {
   margin-block-start: 16px;
+}
+
+:root .ag .ui-btn-primary {
+  font-weight: 500;
 }
 
 /* List -------------------------------------------------------------------- */
@@ -362,6 +367,7 @@
 }
 
 :root .ag .ag-pending {
+  padding-block-end: 7px;
   color: var(--c-accent);
   font-weight: 500;
 }
@@ -371,7 +377,8 @@
 }
 
 :root .ag .ag-subscribe {
-  block-size: 38px;
+  block-size: 43px;
+  padding-block-end: 5px;
   color: var(--c-ink-2);
 }
 
@@ -468,6 +475,7 @@
   z-index: 6;
   inset-block: 52px 0;
   inset-inline-end: 0;
+  background: var(--c-surface);
   font-size: var(--fs-13);
   line-height: 18px;
 }
@@ -618,13 +626,14 @@
 }
 
 :root .ag-panel a {
+  font-weight: inherit;
   color: inherit;
   text-decoration: none;
 }
 
 :root .ag .ag-quote {
   margin-block-start: 8px;
-  padding: 12px 11px 11px;
+  padding: 12px 11px 10px;
   border: 1px solid var(--c-hairline);
   border-radius: var(--r-segment);
   background: var(--c-sunken);
@@ -686,7 +695,7 @@
 }
 
 :root .ag-section {
-  margin-block-start: 19px;
+  margin-block-start: 17px;
   padding-block-start: 15px;
   border-block-start: 1px solid var(--c-hairline);
 }
@@ -696,7 +705,15 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-block-start: 8px;
+  margin-block-start: 7px;
+}
+
+:root .ag .ag-reminders .ui-btn {
+  font-size: var(--fs-12);
+}
+
+:root .ag .ag-docs {
+  margin-block-start: 20px;
 }
 
 :root .ag-reminders > span {
@@ -748,7 +765,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin-block-start: 23px;
+  margin-block-start: 24px;
   padding-block-start: 15px;
   border-block-start: 1px solid var(--c-hairline);
 }
@@ -786,7 +803,7 @@
 :root .ag .ag-warn {
   display: flex;
   gap: 6px;
-  margin-block-start: 13px;
+  margin-block-start: 15px;
   color: var(--c-review);
   font-size: var(--fs-12);
   line-height: 16px;
@@ -869,6 +886,31 @@
   font-weight: 400;
 }
 
+:root .ag-due[data-ruled] strong {
+  margin-block-start: 8px;
+}
+
+:root .ag-due[data-ruled] + .ag-norule {
+  margin-block-start: 8px;
+}
+
+:root .ag .ag-norule + .ag-explain {
+  margin-block-start: 10px;
+}
+
+:root .ag .ag-coverage {
+  margin-block-start: 20px;
+  padding-block-end: 20px;
+}
+
+:root .ag .ag-preview ~ .ag-owner {
+  margin-block-start: 20px;
+}
+
+:root .ag .ag-panel-foot > div + .ag-hint {
+  margin-block-start: 10px;
+}
+
 /* New date ---------------------------------------------------------------- */
 :root .ag .ag-create {
   position: fixed;
@@ -883,7 +925,7 @@
   max-block-size: calc(100dvh - 129px);
   overflow: auto;
   margin: 0;
-  padding: 18px 19px 19px;
+  padding: 17px 19px 19px;
   border: 1px solid var(--c-hairline);
   border-radius: var(--r-sheet);
   background: var(--c-raised);
@@ -976,6 +1018,7 @@
   border: 1px solid var(--c-border-control);
   border-radius: var(--r-control);
   background: var(--c-surface);
+  color: var(--c-ink);
 }
 
 :root .ag .ag-rules > ul {
@@ -1019,7 +1062,7 @@
 }
 
 :root .ag-proposal {
-  margin-block-start: 1px;
+  margin-block-start: 0;
   padding: 12px 11px 11px;
   border: 1px dashed var(--c-accent);
   border-radius: var(--r-segment);
@@ -1039,7 +1082,7 @@
 }
 
 :root .ag-nocover {
-  padding: 12px;
+  padding: 12px 12px 14px;
   border-radius: var(--r-segment);
   background: var(--c-issue-bg);
 }
@@ -1109,6 +1152,7 @@
 
 :root dialog.ag-recalc::backdrop {
   background: var(--c-scrim);
+  backdrop-filter: none;
 }
 
 :root .ag .ag-recalc h2 {
@@ -1128,7 +1172,7 @@
   align-items: center;
   gap: 12px;
   block-size: 42px;
-  margin-block-start: 15px;
+  margin-block-start: 16px;
   padding-inline: 11px;
   border: 1px solid var(--c-hairline);
   border-radius: var(--r-segment);
@@ -1215,6 +1259,10 @@
 :root .ag-recalc td:first-child :is(b, small) {
   display: block;
   font-weight: 500;
+}
+
+:root .ag-recalc td:first-child small {
+  font-weight: 400;
 }
 
 :root .ag-recalc td small {
@@ -1432,7 +1480,7 @@
   display: grid;
   grid-template-columns: 14px 1fr;
   column-gap: 6px;
-  padding-block: 8px;
+  padding-block: 8px 16px;
   border-block-end: 1px solid var(--c-hairline);
 }
 
@@ -1455,12 +1503,13 @@
 
 :root .ag .ag-loose {
   flex-direction: column;
+  align-items: flex-start;
   font-size: var(--fs-12);
   line-height: 16px;
 }
 
 :root .ag-loose b {
-  font-weight: 500;
+  font-weight: 400;
 }
 
 :root .ag-loose small {
@@ -1516,7 +1565,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
+  gap: 10px;
+  padding-inline-end: 6px;
   block-size: 44px;
   border-inline-start: 1px solid var(--c-hairline);
   border-block-end: 1px solid var(--c-hairline);
@@ -1603,10 +1653,15 @@
 :root .ag-hours > div:first-child span {
   display: block;
   block-size: 48px;
-  padding: 4px 6px 0;
+  padding-inline: 6px;
   color: var(--c-ink-3);
   font-size: var(--fs-11);
   line-height: 14px;
+  translate: 0 -8px;
+}
+
+:root .ag-hours > div:first-child span:first-child {
+  translate: 0 4px;
 }
 
 :root .ag-hours > div:first-child b {
@@ -1653,10 +1708,10 @@
   padding: 3px 5px;
   border: 1px solid transparent;
   border-radius: var(--r-control);
-  background: var(--c-canvas);
+  background: color-mix(in srgb, var(--c-ink) 6.5%, var(--c-surface));
   color: var(--c-ink);
   font-size: var(--fs-11);
-  font-weight: 500;
+  font-weight: 400;
   line-height: 14px;
 }
 
@@ -1671,7 +1726,17 @@
 }
 
 :root .ag .ag-allday .ag-block {
-  min-block-size: 81px;
+  min-block-size: 80px;
+}
+
+:root .ag .ag-allday .ag-block small {
+  margin-block-start: auto;
+  line-height: 14px;
+  padding-block-end: 12px;
+}
+
+:root .ag .ag-block[data-compact] {
+  font-weight: 600;
 }
 
 :root .ag-block b {

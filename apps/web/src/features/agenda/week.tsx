@@ -5,6 +5,7 @@ import {
   KeyboardSensor,
   PointerSensor,
   pointerWithin,
+  closestCenter,
   useDraggable,
   useDroppable,
   useSensor,
@@ -73,7 +74,7 @@ function Block({
                 label,
                 unconfirmed && !at.time && "sin conf.",
                 overdue && "vencida",
-                at.time,
+                at.time?.replace(/^0/, ""),
               ]
                 .filter(Boolean)
                 .join(" · ")}
@@ -215,7 +216,10 @@ export function Week({
   return (
     <DndContext
       sensors={sensors}
-      collisionDetection={pointerWithin}
+      // A keyboard drag has no pointer to be within.
+      collisionDetection={(args) =>
+        args.pointerCoordinates ? pointerWithin(args) : closestCenter(args)
+      }
       onDragStart={({ active }) =>
         hold({ task: loose.find((t) => t.id === active.id)! })
       }
@@ -329,7 +333,18 @@ export function Week({
           </div>
         </div>
       </div>
-      <DragOverlay dropAnimation={null}>
+      <DragOverlay
+        dropAnimation={null}
+        style={{ width: 118, height: 49 }}
+        // The card hangs up and left of the pointer, clear of the slot.
+        modifiers={[
+          ({ transform }) => ({
+            ...transform,
+            x: transform.x - 83,
+            y: transform.y - 35,
+          }),
+        ]}
+      >
         {drag && (
           <div className="ag-block ag-ghost" data-tone="task">
             <b>

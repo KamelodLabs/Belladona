@@ -269,45 +269,47 @@ export function AgendaScreen() {
       });
     const matter = matters.find((m) => m.id === set.matter);
     return (
-      <ProposalList
-        set={set}
-        matter={matter?.name}
-        allowed={canWrite(p, matter)}
-        onBack={close}
-        onPage={() => inspect("doc", set.docId)}
-        discard={(id) => keep([id])}
-        accept={(ids) => {
-          const stamp = { by: me, at: Date.now() };
-          const tasks: Task[] = set.items
-            .filter((i) => ids.includes(i.id))
-            .map((i) => ({
-              id: set.docId + "-" + i.id,
-              kind: "task",
-              name: i.title,
-              at: Date.now(),
-              matter: set.matter,
-              date: i.time ? i.day + "T" + i.time : i.day,
-              zone,
-              ...(i.time && {
-                instant: instants(i.day + "T" + i.time, zone)[0],
-              }),
-              tag: i.type,
-              owner: matter?.owner ?? me,
-              status: "Pendiente",
-              confirmed: true,
-              ids: [set.docId],
-              deadline: {
-                source: "calculated",
-                label: "desde " + set.document,
-                ...(matter?.place && { place: matter.place }),
-                proposed: { by: "Agente", at: Date.now() },
-                confirmedBy: stamp,
-                reminders: [3, 1],
-              },
-            }));
-          if (write(ctx, tasks, "Plazos creados")) keep(ids);
-        }}
-      />
+      <div className="ag">
+        <ProposalList
+          set={set}
+          matter={matter?.name}
+          allowed={canWrite(p, matter)}
+          onBack={close}
+          onPage={() => inspect("doc", set.docId)}
+          discard={(id) => keep([id])}
+          accept={(ids) => {
+            const stamp = { by: me, at: Date.now() };
+            const tasks: Task[] = set.items
+              .filter((i) => ids.includes(i.id))
+              .map((i) => ({
+                id: set.docId + "-" + i.id,
+                kind: "task",
+                name: i.title,
+                at: Date.now(),
+                matter: set.matter,
+                date: i.time ? i.day + "T" + i.time : i.day,
+                zone,
+                ...(i.time && {
+                  instant: instants(i.day + "T" + i.time, zone)[0],
+                }),
+                tag: i.type,
+                owner: matter?.owner ?? me,
+                status: "Pendiente",
+                confirmed: true,
+                ids: [set.docId],
+                deadline: {
+                  source: "calculated",
+                  label: "desde " + set.document,
+                  ...(matter?.place && { place: matter.place }),
+                  proposed: { by: "Agente", at: Date.now() },
+                  confirmedBy: stamp,
+                  reminders: [3, 1],
+                },
+              }));
+            if (write(ctx, tasks, "Plazos creados")) keep(ids);
+          }}
+        />
+      </div>
     );
   }
 
@@ -319,7 +321,7 @@ export function AgendaScreen() {
             tasks={shown}
             today={today}
             zone={zone}
-            context={(t) => t.deadline?.display?.context ?? matterName(t)}
+            context={(t) => t.deadline?.display?.context ?? chip(t)}
             onOpen={openTask}
           />
         ) : (

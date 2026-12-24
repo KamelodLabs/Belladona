@@ -35,6 +35,16 @@ export function Subscribe() {
         className="ag-feed"
         onToggle={(e) => {
           set(e.newState === "open");
+          // Under its button, flush with its right edge.
+          const by = document.querySelector(".ag-subscribe");
+          if (e.newState === "open" && by) {
+            const box = by.getBoundingClientRect();
+            const height = e.currentTarget.offsetHeight;
+            const top = Math.min(box.bottom - 9, innerHeight - height - 8);
+            e.currentTarget.style.top = Math.max(8, top) + "px";
+            e.currentTarget.style.right =
+              document.documentElement.clientWidth - box.right + 1 + "px";
+          }
           if (e.newState === "open" && !stored)
             writePrefs(p, { agendaFeed: token() });
         }}

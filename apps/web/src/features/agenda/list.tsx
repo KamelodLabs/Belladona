@@ -2,7 +2,7 @@ import { Briefcase, TriangleAlert } from "lucide-react";
 import type { Task } from "../../contracts";
 import { Avatar } from "@/shared/ui";
 import { rove } from "../matters";
-import { dayMonth, shortDay, when, type Group } from "./model";
+import { shortDay, when, type Group } from "./model";
 import { Confirmation, Source, TypeIcon } from "./parts";
 
 export type Names = (task: Task) => string | undefined;
@@ -21,10 +21,9 @@ function Time({
   const near = group === "today" || group === "tomorrow";
   const main = near
     ? (w.time ?? "todo el día")
-    : shortDay(w.day).replace(
-        group === "overdue" ? "" : " " + dayMonth(w.day).split(" ")[1],
-        "",
-      ) + (w.time ? " · " + w.time : "");
+    : (group === "week"
+        ? shortDay(w.day).replace(/ \S+$/, "")
+        : shortDay(w.day)) + (w.time ? " · " + w.time : "");
   return (
     <span className="ag-time" data-overdue={group === "overdue" || undefined}>
       <span>
