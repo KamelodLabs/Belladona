@@ -74,7 +74,7 @@ test("detener una revisión conserva lo ya respondido", async ({ page }) => {
   await page.locator(".dc-list").waitFor();
   const ids = await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!);
-    const ids = Array.from({ length: 30 }, (_, i) => "stop" + i);
+    const ids = Array.from({ length: 20 }, (_, i) => "stop" + i);
     for (const id of ids)
       db.items.push({
         id,
@@ -90,6 +90,11 @@ test("detener una revisión conserva lo ya respondido", async ({ page }) => {
   await page.goto("/reviews/new?matter=exp0&docs=" + ids.join(","));
   await page.getByLabel("Nombre de la revisión").fill("Control");
   await page.getByRole("button", { name: "Crear revisión" }).click();
+  // Large enough to be confirmed, small enough to fit what is left of the week.
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Crear revisión" })
+    .click();
   await page.locator("td[data-run=answered]").first().waitFor();
   await page.getByRole("button", { name: "Detener" }).click();
   await expect(page.getByRole("button", { name: "Detener" })).toHaveCount(0);
