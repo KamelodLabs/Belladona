@@ -68,6 +68,7 @@ export const names: Record<Kind, string> = {
   form: "Cuestionario",
   review: "Revisión",
   member: "Integrante",
+  firm: "Despacho",
   share: "Enlace",
 };
 export { Btn, Find, Field, Tabs, useRetained };
@@ -447,31 +448,5 @@ export function Toast({ text, retry }: { text: string; retry?: () => void }) {
       action={retry && { label: "Reintentar guardado", run: retry }}
       onClose={() => toast("")}
     />
-  );
-}
-
-const firmTabs: [href: string, label: string, pages: string[]][] = [
-  ["/firm/playbooks", "Playbooks", ["guides"]],
-  ["/firm/templates", "Plantillas", ["templates", "forms"]],
-  ["/firm/scheduled", "Programado", ["flows"]],
-  ["/firm/team", "Equipo", ["team"]],
-  ["/firm/settings/profile", "Ajustes", ["settings"]],
-];
-
-/** The sections of Despacho. */
-export function FirmTabs() {
-  const { page, id } = useApp();
-  const at = page === "settings" && id === "team" ? "team" : page;
-  return (
-    <Tabs>
-      {firmTabs.map(([href, label, pages]) => {
-        const active = pages.includes(at);
-        return (
-          <A key={href} to={href} className={active ? "active" : ""}>
-            {label}
-          </A>
-        );
-      })}
-    </Tabs>
   );
 }

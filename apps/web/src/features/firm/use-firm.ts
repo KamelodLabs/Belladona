@@ -26,7 +26,10 @@ export function useFirm() {
       const stored = find(firmId);
       const now = stored?.kind === "firm" && stored.data ? stored.data : data;
       const next = run(now, me.id, command);
-      const record = stored ?? row("firm", "Despacho", { id: firmId });
+      const record =
+        stored?.kind === "firm"
+          ? stored
+          : row("firm", "Despacho", { id: firmId });
       if (save({ ...record, data: next }, "", true) === undefined) return;
       return next;
     } catch (error) {

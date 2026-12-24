@@ -27,6 +27,7 @@ import { typeIcons } from "./grid";
 import { typeNames } from "./columns";
 import { canEdit, cellKey } from "./model";
 import { column, columnsOf, estimate, playbooks } from "./playbooks";
+import { useFirm } from "../firm/use-firm";
 import { answer, startRun } from "./run";
 
 // Read outside render.
@@ -53,20 +54,21 @@ export function NewReviewScreen() {
   const [q, search] = useState("");
   const [all, showAll] = useState(false);
 
-  const guides = list("guide").map((g) => ({
-    id: g.id,
-    name: g.name,
-    summary: "",
-    columns: (g.text ?? "")
-      .split("\n")
-      .filter((l) => l.trim())
-      .map((l): [string, AnswerType, string] => {
-        const [name, standard] = l.split("|").map((s) => s.trim());
-        return [name!, "text", standard || name!];
-      }),
-    extra: [],
-  }));
-  const library = [...playbooks, ...guides];
+  // Published rules only: a draft changes no review until it is published.
+  const published = useFirm()
+    .data.playbooks.filter((b) => b.version > 0 && b.rules.length > 0)
+    .map((b) => ({
+      id: b.id,
+      name: b.name,
+      summary: "",
+      columns: b.rules.map((r): [string, AnswerType, string] => [
+        r.topic,
+        "text",
+        r.standard.text || r.topic,
+      ]),
+      extra: [],
+    }));
+  const library = [...playbooks, ...published];
   const initial = library.find((b) => b.id === query.get("playbook"));
   const [book, setBook] = useState(initial ?? playbooks[0]!);
   const [own, setOwn] = useState(!!query.get("own"));
