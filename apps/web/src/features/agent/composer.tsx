@@ -28,6 +28,8 @@ export type ComposerProps = {
   locked?: boolean;
   disabled?: boolean;
   placeholder?: string;
+  /** Names the scope instead of counting it. */
+  sourceLabel?: string;
   matters: { id: string; name: string; short?: string }[];
   matter: string;
   onMatter?: (id: string) => void;
@@ -54,6 +56,7 @@ export function Composer({
   locked,
   disabled,
   placeholder,
+  sourceLabel,
   matters,
   matter,
   onMatter,
@@ -73,12 +76,17 @@ export function Composer({
   const [dragging, drag] = useState(false);
   const current = matters.find((m) => m.id === matter);
   const total = ids.length || count || 0;
-  const sources = total ? documents(total) : "Leyes y criterios";
+  const sources =
+    sourceLabel ?? (total ? documents(total) : "Leyes y criterios");
   const scope = current?.name ?? "Sin expediente";
 
   const matterItems = (
     <>
-      {[{ id: "", name: "Sin expediente" }, ...matters].map((m) => (
+      {[
+        // With no way to choose, there is only the matter it already has.
+        ...(onMatter ? [{ id: "", name: "Sin expediente" }] : []),
+        ...matters,
+      ].map((m) => (
         <MenuItem
           key={m.id}
           selection="radio"

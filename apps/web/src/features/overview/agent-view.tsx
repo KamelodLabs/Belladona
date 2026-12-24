@@ -105,9 +105,15 @@ function Answer({
           const to = Math.min(cut - b.start, b.text.length);
           const piece = b.text.slice(from, to);
           from = to;
+          const bare = turn.unsourced.some((r) => r.to === cut);
           return (
             <Fragment key={cut}>
-              {bold(piece)} {chips((o) => o === cut)}
+              {bare ? (
+                <span className="unsourced">{bold(piece)}</span>
+              ) : (
+                bold(piece)
+              )}{" "}
+              {chips((o) => o === cut)}
             </Fragment>
           );
         })}

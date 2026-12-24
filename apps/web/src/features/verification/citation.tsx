@@ -11,6 +11,8 @@ export type SourceView = {
   label: number;
   text?: string;
   found?: boolean;
+  /** The source drawn as its own row, under this title. */
+  row?: string;
 };
 
 /** Beside the answer column when it fits, otherwise under or over the chip. */
@@ -109,7 +111,12 @@ export function CitationChip({
       removeEventListener("pointerdown", outside);
     };
   }, [shown]);
-  const label = shortSource(citation, source.name, source.label);
+  const page =
+    citation.source.type === "document" ? citation.source.page : undefined;
+  const label =
+    source.row && page
+      ? source.row + " · pág. " + page
+      : shortSource(citation, source.name, source.label);
   const problem =
     citation.human.state === "problem" ||
     citation.location !== "located" ||

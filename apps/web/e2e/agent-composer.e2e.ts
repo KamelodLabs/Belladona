@@ -153,3 +153,19 @@ test("un documento adjunto se muestra como chip y se puede quitar", async ({
   await chips.getByRole("button", { name: "Quitar nota-demo.txt" }).click();
   await expect(chips).toHaveCount(0);
 });
+
+test("junto al texto, el alcance es este documento y no se adjunta nada", async ({
+  page: p,
+}) => {
+  await p.goto("/studio/doc0");
+  await p.getByRole("tab", { name: "Agente" }).click();
+  const agent = p.getByRole("region", { name: "Agente del documento" });
+  await expect(box(p)).toHaveAttribute(
+    "placeholder",
+    "Pregunta o pide un cambio",
+  );
+  await expect(agent.getByRole("button", { name: /^Fuentes:/ })).toHaveText(
+    "Este documento",
+  );
+  await expect(agent.getByLabel("Documentos adjuntos")).toHaveCount(0);
+});

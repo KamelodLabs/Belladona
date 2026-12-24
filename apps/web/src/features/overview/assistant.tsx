@@ -1075,6 +1075,8 @@ export function Chat({
     const exact = m.source === c.source.docId && m.revision !== undefined;
     return {
       name: doc.name,
+      // Beside the editor a source is a row naming the whole document.
+      row: studio ? (doc.title ?? doc.name) : undefined,
       label: exact ? m.revision! + 1 : versionOf(doc, c.source.version).label,
       text,
       found,
@@ -1335,6 +1337,7 @@ export function Chat({
               onRetry={msg ? () => ask(msg.q, msg.scope, true, msg) : undefined}
               usage={<Link href="/firm/settings/plan">Ver el uso</Link>}
               actions={
+                !studio &&
                 msg &&
                 !msg.job &&
                 !msg.tasks &&
@@ -1411,11 +1414,15 @@ export function Chat({
             ? state?.draft
               ? "Añade una indicación mientras redacta…"
               : undefined
-            : messages.length || live
-              ? phone
-                ? undefined
-                : "Responde o pide un cambio"
-              : undefined;
+            : studio
+              ? "Pregunta o pide un cambio"
+              : messages.length || live
+                ? phone
+                  ? undefined
+                  : "Responde o pide un cambio"
+                : undefined;
+  // Beside the editor the document is the scope; naming it twice says nothing.
+  const onlyThis = studio && ids.length === 1 && ids[0] === document?.id;
   const [opened2, openDraft] = useState<DraftView>();
   const [closedDraft, closeDraft] = useState(false);
   const writing = state?.draft;
@@ -1485,19 +1492,30 @@ export function Chat({
         onSend={() => ask(q)}
         onStop={() => timer.current?.abort()}
         running={running}
-        locked={scopeLocked}
+        locked={!studio && scopeLocked}
+        sourceLabel={onlyThis ? "Este documento" : undefined}
         disabled={invalidScope || p.role === "Lector"}
         placeholder={placeholder}
         matters={list("case")
-          .filter((m) => !m.archived || m.id === matter)
-          .map((m) => ({ id: m.id, name: m.name, short: m.short }))}
+          .filter((m) =>
+            studio ? m.id === matter : !m.archived || m.id === matter,
+          )
+          .map((m) => ({
+            id: m.id,
+            name: studio ? (m.short ?? m.name) : m.name,
+            short: m.short,
+          }))}
         matter={matter}
-        onMatter={(id) => {
-          if (missingMatter) choose([]);
-          setMatter(id);
-          clarify([]);
-          fail("");
-        }}
+        onMatter={
+          studio
+            ? undefined
+            : (id) => {
+                if (missingMatter) choose([]);
+                setMatter(id);
+                clarify([]);
+                fail("");
+              }
+        }
         docs={all}
         ids={ids}
         onIds={choose}
@@ -1506,7 +1524,7 @@ export function Chat({
         phone={phone}
         textareaRef={area}
       >
-        {!current && selected.length > 0 && (
+        {!current && !onlyThis && selected.length > 0 && (
           <Attachments
             files={selected}
             disabled={!!pending}
