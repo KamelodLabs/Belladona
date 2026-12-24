@@ -1,0 +1,48 @@
+/**
+ * The workspace the local adapter starts with: the sample firm of the design,
+ * composed from each area's own fixture. All of it is example data.
+ */
+import { conversations } from "../agent/fixtures";
+import { library } from "../documents/fixtures";
+import { canon, prefs } from "../matters/fixtures";
+import {
+  asEntities,
+  laborReview,
+  leaseReview,
+  portfolioDocs,
+} from "../table-review/fixtures";
+import { row, seed, type DB } from "./model";
+
+/** The browser tests written on the older, small workspace ask for it. */
+const smallWorkspace = () =>
+  typeof document !== "undefined" &&
+  document.cookie.includes("galeeuz-sample=small");
+
+/** The people of the firm. The ids are the ones the usage record counts by. */
+const members = () =>
+  (
+    [
+      ["ms", "Mariana Solís", "msolis", "Propietario"],
+      ["di", "Diego Ibarra", "dibarra", "Editor"],
+      ["fr", "Fernanda Rueda", "frueda", "Editor"],
+      ["lc", "Luis Carranza", "lcarranza", "Editor"],
+    ] as const
+  ).map(([id, name, user, tag]) =>
+    row("member", name, { id, tag, email: user + "@ibarrasolis.mx" }),
+  );
+
+export function sample(): DB {
+  if (smallWorkspace()) return seed();
+  const reviews = asEntities(leaseReview(), laborReview());
+  const replaced = new Set(reviews.map((i) => i.id));
+  return {
+    items: [
+      ...library(canon()).filter((i) => !replaced.has(i.id)),
+      ...reviews,
+      ...portfolioDocs(),
+      ...conversations(),
+      ...members(),
+    ],
+    prefs: { ...prefs },
+  };
+}

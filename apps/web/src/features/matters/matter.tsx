@@ -453,7 +453,10 @@ export function ShareContent({
   onNew: () => void;
 }) {
   const contact = matter.contact?.split(" · ")[0];
-  const copies = shares.flatMap((s) => s.copies ?? []);
+  // The same copy can travel in more than one link: it is listed once.
+  const copies = [
+    ...new Map(shares.flatMap((s) => s.copies ?? []).map((c) => [c.id, c])),
+  ].map(([, c]) => c);
   const published = copies.map((c) => ({
     name: c.name,
     version: (c.versions?.length ?? 0) + 1,

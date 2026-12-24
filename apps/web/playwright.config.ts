@@ -9,6 +9,22 @@ export default defineConfig({
     baseURL: "http://127.0.0.1:3840",
     launchOptions: { executablePath: process.env.CHROMIUM_PATH },
     viewport: { width: 1440, height: 900 },
+    // Specs that seed nothing were written on the small workspace.
+    storageState: {
+      origins: [],
+      cookies: [
+        {
+          name: "galeeuz-sample",
+          value: "small",
+          domain: "127.0.0.1",
+          path: "/",
+          expires: -1,
+          httpOnly: false,
+          secure: false,
+          sameSite: "Lax" as const,
+        },
+      ],
+    },
   },
   webServer: [
     {

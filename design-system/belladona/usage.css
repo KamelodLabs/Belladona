@@ -433,9 +433,18 @@
   }
   .us-meter {
     max-inline-size: none;
+    margin-block: -4px 8px;
+    padding: 16px;
     border: 0;
-    background: var(--c-surface);
+    background: var(--c-sunken);
     border-radius: 8px;
+  }
+  .us-meter p b {
+    color: var(--c-ink);
+    font-size: var(--fs-13);
+  }
+  .us-meter p b[data-warn] {
+    color: var(--c-review);
   }
   .agPaused footer {
     flex-direction: column;

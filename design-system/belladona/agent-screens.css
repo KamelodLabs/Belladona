@@ -1285,7 +1285,7 @@
   }
   :root .agDock {
     inline-size: calc(100% - 24px);
-    padding-block-end: 12px;
+    padding-block-end: 10px;
   }
   :root .agHome {
     gap: 24px;
@@ -1479,6 +1479,24 @@
   }
 }
 
+@media (max-width: 768px) {
+  :root .shell.app .agPage .agThread .turn {
+    gap: 12px;
+  }
+  :root .shell.app .agPage .agTurn .answerText .p:not(:last-child) {
+    margin-block-end: 20px;
+  }
+  :root .shell.app .agTurn .agVerify {
+    margin-block-start: 6px;
+  }
+  :root .shell.app .agTurn .agReceipt {
+    margin-block-start: -2px;
+  }
+  :root .shell.app .agTurn .agVerify ~ .agLaw {
+    margin-block-start: 0;
+  }
+}
+
 /* Phone work and confirmation (frames rKDkG, Y0vHU) -------------------- */
 @media (max-width: 768px) {
   :root .shell.app .agTrace {
@@ -1554,7 +1572,7 @@
 }
 @media (max-width: 768px) {
   :root .shell.app .agThread {
-    padding-block-end: 9px;
+    padding-block-end: 4px;
   }
 }
 
