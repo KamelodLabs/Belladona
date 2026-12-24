@@ -115,6 +115,27 @@ const is = {
       ["MXN", "USD", "EUR", "GBP"].includes(c.currency as string)
     );
   },
+  requestItems: (v: unknown) =>
+    listOf(v, (x) =>
+      conforms(x, {
+        id: "string",
+        label: "string",
+        short: "string?",
+        help: "string?",
+        type: "string",
+        options: "strings?",
+        draft: "boolean?",
+      }),
+    ),
+  contact: (v: unknown) =>
+    conforms(v, {
+      name: "string",
+      title: "string",
+      email: "string",
+      phone: "string",
+    }),
+  submitted: (v: unknown) =>
+    conforms(v, { at: "number", done: "number", total: "number" }),
   stamp: (v: unknown) => conforms(v, { by: "string", at: "number" }),
   stage: (v: unknown) =>
     ["draft", "review", "final", "shared"].includes(v as never),
@@ -319,6 +340,14 @@ const entities = {
     status: "string?",
     text: "string?",
     copies: "entities?",
+    token: "string?",
+    email: "string?",
+    company: "string?",
+    contact: "contact?",
+    items: "requestItems?",
+    sentAt: "number?",
+    openedAt: "number?",
+    submitted: "submitted?",
   },
   delivery: {
     matter: "string?",
@@ -327,6 +356,9 @@ const entities = {
     json: "object?",
     status: "string?",
     review: "string?",
+    item: "string?",
+    issue: "string?",
+    cite: "string?",
     file: "string?",
     size: "number?",
     format: "string?",

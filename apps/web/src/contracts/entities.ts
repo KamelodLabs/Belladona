@@ -417,7 +417,33 @@ export type Review = Base<"review"> & {
   /** Typed columns and cells; replaces `columns` and `cells`. */
   table?: import("./review").TableReview;
 };
+export type RequestItem = {
+  id: string;
+  label: string;
+  /** Short name for receipts and activity, such as "Acta constitutiva". */
+  short?: string;
+  help?: string;
+  type: "text" | "date" | "option" | "file";
+  options?: string[];
+  /** Drafted by the agent and not accepted yet. Never visible to the client. */
+  draft?: boolean;
+};
 export type Share = Base<"share"> & {
+  /**
+   * The secret of the link. The server issues it, stores only its hash,
+   * expires it and rate-limits code attempts. It never goes into page text,
+   * logs or analytics.
+   */
+  token?: string;
+  email?: string;
+  /** Client firm, as the request addresses it. */
+  company?: string;
+  /** Person of the firm the client can write to. */
+  contact?: { name: string; title: string; email: string; phone: string };
+  items?: RequestItem[];
+  sentAt?: number;
+  openedAt?: number;
+  submitted?: { at: number; done: number; total: number };
   matter?: string;
   recipient?: string;
   /** Last valid local calendar day, `YYYY-MM-DD`. */
@@ -444,6 +470,12 @@ export type Delivery = Base<"delivery"> & {
   status?: string;
   /** Reviewer note sent back to the client. */
   review?: string;
+  /** Request item this answers. */
+  item?: string;
+  /** A problem found in what was received. Internal. */
+  issue?: string;
+  /** Where the problem was found, as the firm reads it. Internal. */
+  cite?: string;
   file?: string;
   size?: number;
   format?: string;
