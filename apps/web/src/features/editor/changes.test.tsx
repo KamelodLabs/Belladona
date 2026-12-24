@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { extensions } from "../overview/extensions";
 import { AcceptAll, Changes, Pending } from "./changes";
-import { authorMark, changes } from "./tracked";
+import { authorMark, changes, foreign } from "./tracked";
 
 const run = (text: string, type: string, author: string, more = {}) => ({
   type: "text",
@@ -117,7 +117,6 @@ const clauses = getSchema(extensions).nodeFromJSON({
       { type: "text", text: `Cláusula ${n}: ` },
       run("antes", "deletion", "Contraparte", {
         topic: "Tema " + n,
-        summary: "resumen " + n,
       }),
     ],
   })),
@@ -141,7 +140,6 @@ test("a card names what it is about; far clauses fold into one line", () => {
   // The open card is headed by its topic; its neighbour adds it to the clause.
   expect(out).toContain("<b>Tema 5</b>");
   expect(out).toContain("Contraparte · Cláusula 4 · Tema 4");
-  expect(out).toContain("resumen 4");
   expect(out).toContain("Cláusula 3 · 1 cambio de la contraparte");
   expect(out).toContain("Cláusulas 6 y 7 · 2 cambios de la contraparte");
   expect(out).not.toContain("Tema 6");
@@ -153,4 +151,72 @@ test("outside Sugerir the pending changes are only counted, by author", () => {
   expect(out).toContain(
     "1 de la contraparte y 1 sugerencia del Agente. Revísalos en Sugerir.",
   );
+});
+
+// What a pasted or dropped page says about a change is never believed.
+test("pasted changes keep their author and date, nothing they say about themselves", () => {
+  const pasted = getSchema(extensions).nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          run("renuncia", "insertion", "Contraparte", {
+            ...agent,
+            topic: "Formato",
+          }),
+        ],
+      },
+    ],
+  });
+  const slice = foreign(pasted.slice(0, pasted.content.size));
+  const [mark] = slice.content.firstChild!.firstChild!.marks;
+  expect(mark!.attrs).toEqual({
+    author: "Contraparte",
+    at: Date.UTC(2027, 0, 12, 16, 30),
+    reason: "",
+    source: "",
+    topic: "",
+  });
+});
+
+const card = (type: string, summary: string, text: string) => {
+  const one = getSchema(extensions).nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [run(text, type, "Contraparte", { summary })],
+      },
+      {
+        type: "paragraph",
+        content: [run("otra cosa", "insertion", "Agente")],
+      },
+    ],
+  });
+  // The second change is the open one: the first shows collapsed.
+  return renderToStaticMarkup(
+    <Changes
+      ed={{ state: { doc: one }, isEditable: true } as never}
+      start={1}
+      oneByOne
+      decide={() => {}}
+      acceptAll={() => {}}
+      clause={() => ""}
+      name="Addendum"
+      version={4}
+    />,
+  );
+};
+
+test("a summary never hides the text it describes", () => {
+  const out = card("insertion", "Ajuste menor", "renuncia a todo reclamo");
+  expect(out).toContain("<ins>Inserta «renuncia a todo reclamo»</ins>");
+  expect(out).not.toContain("Ajuste menor");
+});
+
+test("a summary over a deletion still reads as a deletion", () => {
+  const out = card("deletion", "Ajuste menor", "con fianza");
+  expect(out).toContain("<del>con fianza</del>");
+  expect(out).toContain("Se elimina");
 });

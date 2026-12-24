@@ -2,7 +2,7 @@ import { Mark, getText, getTextSerializersFromSchema } from "@tiptap/core";
 import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { initials } from "../../shared/ui/marks";
-import { Fragment, Slice, type Node, type Schema } from "@tiptap/pm/model";
+import { Fragment, Node, Schema, Slice } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import { Transform } from "@tiptap/pm/transform";
 import type { RichText, Version } from "../../contracts";
@@ -27,7 +27,7 @@ const author = {
 /** A reason or source for a change: plain text, bounded. */
 export const note = (value: unknown) =>
   typeof value === "string" ? value.slice(0, 300) : "";
-const about = (name: "reason" | "source" | "topic" | "summary") => ({
+const about = (name: "reason" | "source" | "topic") => ({
   default: "",
   parseHTML: (e: HTMLElement) => note(e.dataset[name]),
   renderHTML: (a: Record<string, unknown>) =>
@@ -40,6 +40,26 @@ const at = {
     "data-at": String(stamp(a.at).getTime()),
   }),
 };
+
+/**
+ * Pasted and dropped content keeps who changed it and when, never what it says
+ * about itself. Not in parseHTML: the editor re-reads its own DOM through it.
+ */
+export function foreign(slice: Slice): Slice {
+  const clean = (fragment: Fragment): Fragment =>
+    Fragment.fromArray(
+      fragment.content.map((node) =>
+        (node.isText ? node : node.copy(clean(node.content))).mark(
+          node.marks.map((m) =>
+            m.type.name === "insertion" || m.type.name === "deletion"
+              ? m.type.create({ author: m.attrs.author, at: m.attrs.at })
+              : m,
+          ),
+        ),
+      ),
+    );
+  return new Slice(clean(slice.content), slice.openStart, slice.openEnd);
+}
 const tracked = (name: "insertion" | "deletion", tag: "ins" | "del") =>
   Mark.create({
     name,
@@ -50,7 +70,6 @@ const tracked = (name: "insertion" | "deletion", tag: "ins" | "del") =>
       reason: about("reason"),
       source: about("source"),
       topic: about("topic"),
-      summary: about("summary"),
     }),
     parseHTML: () => [{ tag: tag + "[data-author]" }],
     renderHTML: ({ HTMLAttributes }) => [tag, HTMLAttributes, 0],
@@ -76,6 +95,7 @@ export const Insertion = tracked("insertion", "ins").extend({
   addProseMirrorPlugins: () => [
     new Plugin({
       props: {
+        transformPasted: foreign,
         decorations: (state) => {
           // One mark per author in a paragraph, stacked when there are two.
           const seen = new Map<number, string[]>();
@@ -254,9 +274,8 @@ export type Change = {
   /** Why the author proposes it and what supports it, when they said. */
   reason: string;
   source: string;
-  /** What it is about, and what it leaves in a few words, when written. */
+  /** What it is about, when the application wrote it. */
   topic: string;
-  summary: string;
 };
 
 /** Each run of one author's struck and inserted text, in reading order. */
@@ -280,7 +299,6 @@ export function changes(doc: Node) {
         reason: note(mark.attrs.reason),
         source: note(mark.attrs.source),
         topic: note(mark.attrs.topic),
-        summary: note(mark.attrs.summary),
       };
       out.push(change);
     }

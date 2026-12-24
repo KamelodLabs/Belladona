@@ -119,3 +119,20 @@ test("preferencias, reinicio y originales usan sus rutas", async () => {
     "DELETE files/f2",
   ]);
 });
+
+test("lo que un cambio dice de sí mismo no se acepta del servicio", async () => {
+  const mark = (type: string) => ({
+    type,
+    attrs: { author: "Agente", reason: "r", topic: "Formato", summary: "s" },
+  });
+  const doc = {
+    ...row("doc", "A"),
+    json: { type: "doc", content: [{ marks: [mark("insertion")] }] },
+    versions: [{ json: { content: [{ marks: [mark("deletion")] }] } }],
+  };
+  const { repo } = server(json(doc), json({ items: [doc], nextCursor: "1" }));
+  for (const got of [await repo.get("A"), (await repo.list()).items[0]!]) {
+    expect(JSON.stringify(got)).not.toMatch(/topic|summary|Formato/);
+    expect(JSON.stringify(got)).toContain('"reason":"r"');
+  }
+});

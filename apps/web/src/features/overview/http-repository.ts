@@ -33,6 +33,17 @@ export async function toError(response: Response) {
   );
 }
 
+// A change mark's title is written by this application; one that arrives with
+// the data could dress up what the change does.
+const untitled = (_: string, value: unknown) => {
+  const mark = value as { type?: unknown; attrs?: Record<string, unknown> };
+  if (mark?.type === "insertion" || mark?.type === "deletion") {
+    delete mark.attrs?.topic;
+    delete mark.attrs?.summary;
+  }
+  return value;
+};
+
 export function httpRepository(
   baseUrl: string,
   request: typeof fetch = (...args) => fetch(...args),
@@ -64,7 +75,10 @@ export function httpRepository(
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   async function read<T>(response: Response, ok: (v: unknown) => v is T) {
-    const body: unknown = await response.json().catch(() => undefined);
+    const body: unknown = await response
+      .text()
+      .then((text) => JSON.parse(text, untitled))
+      .catch(() => undefined);
     if (!ok(body))
       throw new RepositoryError(
         "internal",

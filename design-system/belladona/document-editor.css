@@ -1968,3 +1968,11 @@
 :root .ed .ed-changes > .between {
   margin-block: -1px 0;
 }
+
+/* A collapsed card is the real text, two lines at most; open it for all of it. */
+:root .ed .ed-changes li > button > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}

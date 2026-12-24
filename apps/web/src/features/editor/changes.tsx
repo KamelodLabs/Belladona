@@ -175,8 +175,8 @@ export function Changes({
                       <>
                         <del>{change.removed.trim()}</del>
                         {" → "}
-                        {change.summary || change.added ? (
-                          <ins>{change.summary || change.added.trim()}</ins>
+                        {change.added ? (
+                          <ins>{change.added.trim()}</ins>
                         ) : (
                           "Se elimina"
                         )}
@@ -184,10 +184,7 @@ export function Changes({
                     ) : (
                       <>
                         {"→ "}
-                        <ins>
-                          {"Inserta " +
-                            (change.summary || `«${change.added.trim()}»`)}
-                        </ins>
+                        <ins>{`Inserta «${change.added.trim()}»`}</ins>
                       </>
                     )}
                   </span>
