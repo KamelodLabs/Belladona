@@ -67,6 +67,7 @@ test("un externo sin asuntos compartidos no ve fechas", async ({ page }) => {
   await open(page, "/calendar?recalc=r-notificacion", {
     external: "Sí",
     name: "Persona Ajena",
+    email: "ajena@example.test",
   });
   await expect(page.locator(".ag-list button[data-row]")).toHaveCount(0);
   await expect(page.locator(".ag-recalc")).toHaveCount(0);

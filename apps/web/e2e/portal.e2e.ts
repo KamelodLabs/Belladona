@@ -1,13 +1,19 @@
 import { expect, test, type Page } from "@playwright/test";
 import { canon, prefs, requestDraft } from "../src/features/matters/fixtures";
-import { dataKey } from "../src/features/overview/model";
+import { dataKey, row } from "../src/features/overview/model";
 
 const link = "/p/7Kd2-QmX9";
 
 /** The sample firm; the power of attorney has already been returned. */
 async function seed(page: Page, returned = true) {
+  // Only a member of the firm may send; the design's sample lists none.
+  const owner = row("member", prefs.name!, {
+    id: "ms",
+    tag: "Propietario",
+    email: prefs.email,
+  });
   // Times of the past: the fixture is dated after the clock of the test.
-  const items = canon().map((i) =>
+  const items = [owner, ...canon()].map((i) =>
     !returned
       ? i
       : i.id === "r-poder"
