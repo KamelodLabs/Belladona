@@ -136,6 +136,7 @@ const by = (
   type,
   attrs: {
     author,
+    origin: author === "Agente" ? "agent" : "counterparty",
     at: today(author === "Agente" ? "10:30" : "10:05"),
     reason,
     source,
