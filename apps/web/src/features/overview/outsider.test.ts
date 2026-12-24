@@ -169,6 +169,8 @@ test("a share that is over shares nothing", () => {
     { status: "Completado" },
     { expires: "2000-01-01" },
     { pin: "1234" },
+    { requiresCode: true },
+    { token: "secret" },
     { copies: [] },
     { matter: "other" },
   ])

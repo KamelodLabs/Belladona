@@ -10,12 +10,12 @@ import type { Delivery, Matter, Share } from "../../contracts";
 import { Avatar, Button, IconButton, StatusChip } from "@/shared/ui";
 import { day } from "../overview/model";
 import { getFile } from "../overview/files";
-import { copy, saveTogether, toast, useApp } from "../overview/store";
+import { copy, find, saveTogether, toast, useApp } from "../overview/store";
 import { Header } from "../overview/ui";
 import { dateText, portalView, progress, sizeText, timeText } from "../portal";
 import { Confirm } from "./confirm";
 import { useFirm } from "../firm/use-firm";
-import { canSend } from "./model";
+import { canSend, mayChange } from "./model";
 
 const when = (at: number, year = true) =>
   dateText(at, "es", year) + ", " + timeText(at);
@@ -84,20 +84,26 @@ export function FollowUp({ matter, share }: { matter: Matter; share: Share }) {
     },
   ];
 
-  /** Every change that reaches the client is written here, behind the gate. */
+  /**
+   * Every change that reaches the client is written here, behind the gate, on
+   * the request as it is now and not as the dialog found it.
+   */
   function apply() {
     const what = ask!;
     set(undefined);
     if (!may) return toast("Tu perfil no puede cambiar la solicitud.");
+    const now = find(share.id) as Share | undefined;
+    if (!now || !mayChange(now, what.kind, day()))
+      return toast("La solicitud cambió. Revisa su estado actual.");
     if (what.kind === "revoke")
       saveTogether([
-        { item: { ...share, status: "Revocado" }, event: "Enlace revocado" },
+        { item: { ...now, status: "Revocado" }, event: "Enlace revocado" },
       ]);
     if (what.kind === "extend") {
-      const from = share.expires! > day() ? share.expires! : day();
+      const from = now.expires! > day() ? now.expires! : day();
       saveTogether([
         {
-          item: { ...share, expires: day(30, new Date(from + "T12:00")) },
+          item: { ...now, expires: day(30, new Date(from + "T12:00")) },
           event: "Enlace extendido",
         },
       ]);
@@ -108,7 +114,7 @@ export function FollowUp({ matter, share }: { matter: Matter; share: Share }) {
           item: { ...what.delivery, status: "Corregir" },
           event: "Corrección pedida",
         },
-        { item: { ...share, status: "Activo" }, event: "" },
+        { item: { ...now, status: "Activo" }, event: "" },
       ]);
   }
   const shortName = (i: (typeof files)[number]) =>
@@ -221,6 +227,7 @@ export function FollowUp({ matter, share }: { matter: Matter; share: Share }) {
                                 variant="ghost"
                                 disabled={!may}
                                 onClick={() =>
+                                  may &&
                                   saveTogether([
                                     {
                                       item: { ...found, status: "Aceptado" },
@@ -334,7 +341,7 @@ export function FollowUp({ matter, share }: { matter: Matter; share: Share }) {
           </section>
         </aside>
       </div>
-      {ask && (
+      {ask && mayChange(share, ask.kind, day()) && (
         <Confirm
           title={
             {

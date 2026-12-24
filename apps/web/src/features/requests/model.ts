@@ -1,5 +1,13 @@
-import type { FirmData, FirmMember, RequestItem } from "../../contracts";
+import type {
+  Document,
+  FirmData,
+  FirmMember,
+  RequestItem,
+  Share,
+} from "../../contracts";
 import { authority } from "../firm/model";
+import { pendingFields } from "../overview/legal-fields";
+import { publish, type Item } from "../overview/model";
 import { mail } from "../portal/model";
 
 /**
@@ -86,4 +94,42 @@ export function checks(o: {
         ]
       : []),
   ];
+}
+
+/**
+ * What may be delivered: the current text of each clean document of the matter.
+ * A copy published earlier never stands in for it.
+ */
+export function deliverable(docs: Document[], matter: string): Document[] {
+  const clean = docs.filter((d) => !pendingFields(d as Item));
+  const ids = clean.map((d) => d.id);
+  return publish(clean as Item[], { matter, ids }).map((copy) => {
+    const source = clean.find((d) => d.id === copy.id)!;
+    return {
+      ...(copy as Document),
+      name: source.name.replace(/\.\w+$/, ""),
+      // Only how many there are: that is the version number.
+      versions: (source.versions ?? []).map(() => ({
+        name: "",
+        text: "",
+        at: 0,
+      })),
+      at: source.at,
+    };
+  });
+}
+
+/**
+ * Whether the record, read now, still takes this change. A revoked link stays
+ * revoked and an expired one is not returned to the client. The server enforces
+ * the same transitions.
+ */
+export function mayChange(
+  share: Pick<Share, "status" | "expires"> | undefined,
+  kind: "extend" | "revoke" | "return",
+  today: string,
+) {
+  if (share?.status !== "Activo" && share?.status !== "Completado")
+    return false;
+  return kind !== "return" || (!!share.expires && share.expires >= today);
 }

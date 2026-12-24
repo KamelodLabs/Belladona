@@ -337,6 +337,7 @@ const entities = {
     recipient: "string?",
     expires: "string?",
     pin: "string?",
+    requiresCode: "boolean?",
     ids: "strings?",
     download: "boolean?",
     upload: "boolean?",

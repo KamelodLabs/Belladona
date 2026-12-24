@@ -507,6 +507,8 @@ export type Share = Base<"share"> & {
   /** Last valid local calendar day, `YYYY-MM-DD`. */
   expires?: string;
   pin?: string;
+  /** Opens only after a code the server emails to the recipient. */
+  requiresCode?: boolean;
   ids?: string[];
   download?: boolean;
   upload?: boolean;

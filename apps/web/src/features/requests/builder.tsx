@@ -10,7 +10,7 @@ import {
   X,
 } from "lucide-react";
 import { useState } from "react";
-import type { Document, Matter, RequestItem, Share } from "../../contracts";
+import type { Matter, RequestItem, Share } from "../../contracts";
 import {
   Avatar,
   Button,
@@ -20,15 +20,21 @@ import {
   SelectField,
   TextField,
 } from "@/shared/ui";
-import { day, publish, row } from "../overview/model";
-import { pendingFields } from "../overview/legal-fields";
+import { day, row } from "../overview/model";
 import { useMedia } from "../overview/media";
 import { go, prefs, saveTogether, toast, useApp } from "../overview/store";
 import { Header, Modal } from "../overview/ui";
 import { copyName, dateText, portalView, RequestBody } from "../portal";
 import { Confirm } from "./confirm";
 import { useFirm } from "../firm/use-firm";
-import { canSend, checks, parts, sendable, type Draft } from "./model";
+import {
+  canSend,
+  checks,
+  deliverable,
+  parts,
+  sendable,
+  type Draft,
+} from "./model";
 
 const spans = [7, 15, 30, 60];
 const now = () => Date.now();
@@ -71,26 +77,7 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
   const [layer, show] = useState<"preview" | "send">();
   const [dragged, drag] = useState("");
 
-  // Copies already published for this matter, then clean documents.
-  const stubs = (n = 0) =>
-    Array.from({ length: n }, () => ({ name: "", text: "", at: 0 }));
-  const publishable = [
-    ...list("share")
-      .filter((s) => s.matter === matter.id)
-      .flatMap((s) => s.copies ?? []),
-    ...publish(
-      list("doc").filter((d) => !pendingFields(d)),
-      { matter: matter.id, ids: list("doc").map((d) => d.id) },
-    ).map((copy) => {
-      const source = get(copy.id) as Document;
-      return {
-        ...copy,
-        name: source.name.replace(/\.\w+$/, ""),
-        versions: stubs(source.versions?.length),
-        at: source.at,
-      };
-    }),
-  ].filter((d, i, all) => all.findIndex((o) => o.id === d.id) === i);
+  const publishable = deliverable(list("doc"), matter.id);
   const delivered = publishable.filter((d) => ids.includes(d.id));
   const rest = publishable.filter((d) => !ids.includes(d.id));
   const draft: Draft = {
@@ -126,6 +113,8 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
     return {
       ...row("share", matter.name, { matter: matter.id }),
       token: newToken(),
+      // Only the portal can ask for the code: nothing else opens this share.
+      requiresCode: true,
       recipient: name.trim(),
       email: email.trim(),
       company: client?.name,
@@ -154,6 +143,8 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
     show(undefined);
     if (!canSend(firm.data, firm.me))
       return toast("Tu perfil no puede enviar solicitudes.");
+    if (matter.archived)
+      return toast("El expediente está archivado: no admite solicitudes.");
     const share = request(now());
     const { problem } = sendable(draft, day());
     if (problem) return toast(problem);

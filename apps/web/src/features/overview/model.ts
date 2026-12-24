@@ -277,12 +277,18 @@ export function visible<T extends Item | Entity>(
       .map((m) => m.id),
   );
   // A link guest gets what the share copied. There is no code to enter in here,
-  // so a share with one stays shut: only the portal can satisfy it.
+  // so a share that asks for one stays shut: only the portal can satisfy it. A
+  // share with a link secret asks for one even if it does not say so.
   const today = day();
   const shares = (
     live.filter((d) => d.kind === "share") as EntityOf<"share">[]
   ).filter(
-    (s) => s.matter === p.guest && !s.pin && shareState(s, today) === "open",
+    (s) =>
+      s.matter === p.guest &&
+      !s.pin &&
+      !s.requiresCode &&
+      !s.token &&
+      shareState(s, today) === "open",
   );
   return live.flatMap((d) => {
     if (d.kind === "case")

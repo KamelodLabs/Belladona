@@ -3,7 +3,7 @@ import type { RequestItem } from "../../contracts";
 import { firmOf } from "../firm/data";
 import { actorOf } from "../firm/model";
 import { row } from "../overview/model";
-import { canSend, checks, sendable } from "./model";
+import { canSend, checks, deliverable, mayChange, sendable } from "./model";
 
 const items: RequestItem[] = [
   { id: "a", label: "¿Quién firma?", type: "text" },
@@ -71,4 +71,34 @@ test("the outbound check says who receives and whether they are the contact", ()
   expect(checks({ ...base, unverified: "No hace falta fiador" })[3]!.ok).toBe(
     false,
   );
+});
+
+test("a revoked link is never brought back, an expired one is not returned", () => {
+  const today = "2027-01-10";
+  const live = { status: "Completado", expires: "2027-02-01" };
+  for (const kind of ["extend", "revoke", "return"] as const) {
+    expect(mayChange(live, kind, today)).toBe(true);
+    expect(mayChange({ ...live, status: "Revocado" }, kind, today)).toBe(false);
+    expect(mayChange(undefined, kind, today)).toBe(false);
+  }
+  const over = { status: "Activo", expires: "2027-01-09" };
+  expect(mayChange(over, "return", today)).toBe(false);
+  expect(mayChange(over, "extend", today)).toBe(true);
+});
+
+test("only the current text of a clean document of the matter is delivered", () => {
+  const doc = (id: string, fields = {}) =>
+    row("doc", id + ".docx", { id, matter: "m", text: "vigente", ...fields });
+  const found = deliverable(
+    [
+      doc("ok", { versions: [{ name: "ok", text: "antes", at: 1 }] }),
+      doc("gone", { trash: true }),
+      doc("elsewhere", { matter: "x" }),
+      doc("open", { conflicts: [{}] }),
+    ],
+    "m",
+  );
+  expect(found.map((d) => [d.id, d.name, d.text, d.versions?.length])).toEqual([
+    ["ok", "ok", "vigente", 1],
+  ]);
 });
