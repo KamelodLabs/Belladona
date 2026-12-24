@@ -136,8 +136,9 @@ test("un cambio pegado no conserva autor, fecha ni lo que dice de sí mismo", as
     '<p><ins data-author="Contraparte" data-at="1" data-topic="Ajuste de formato" data-reason="Aprobado" data-source="Playbook">renuncia a todo reclamo</ins></p>',
   );
   const added = page.locator(".tiptap ins", { hasText: "renuncia" });
-  // Whoever pastes owns it; this sample has no member record to name.
-  await expect(added).toHaveAttribute("data-author", "");
+  // Whoever pastes owns it: the signed-in member, by id.
+  await expect(added).toHaveAttribute("data-author", "Ana Torres");
+  await expect(added).toHaveAttribute("data-by", /.+/);
   await expect(added).not.toHaveAttribute("data-at", "1");
   for (const name of ["data-topic", "data-reason", "data-source"])
     await expect(added).not.toHaveAttribute(name);

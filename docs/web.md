@@ -44,3 +44,5 @@ Keep the skip link and the `<main id="main-content">` target in place so keyboar
 ## Build output
 
 `NEXT_DIST_DIR=.next-check` sends `build`, `start`, `dev`, `smoke` and the browser suite to another directory, so a check never overwrites what a running server reads. Call the web package directly (`pnpm --filter @belladona/web build`): Turborepo does not pass the variable through.
+
+The sample sign-in codes (`123456`, and `482913` on a request link) work only with `NEXT_PUBLIC_GALEEUZ_DEMO=1` and no `NEXT_PUBLIC_GALEEUZ_API`. `next dev` sets the flag; a build has it only when you set it, and without it nobody can sign in locally. Set it on the build that the browser suite or `pnpm demo` serves.
