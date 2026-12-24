@@ -25,6 +25,7 @@ import { row } from "../overview/model";
 import { go, save, toast, useApp, visit } from "../overview/store";
 import { importFiles } from "../overview/files";
 import { canEdit } from "../table-review/model";
+import { useFirm } from "../firm/use-firm";
 import {
   compare,
   pages,
@@ -79,11 +80,13 @@ export function redline(
   b: CompareVersion,
   author: string,
   at: number,
+  /** Member who made the redline. */
+  by = "",
 ): RichText {
   const result = compare(a, b)!;
   const mark = (type: "insertion" | "deletion") => ({
     type,
-    attrs: { author, at },
+    attrs: { author, at, ...(by && { by }) },
   });
   const lines: RichText[][] = [[]];
   for (const op of result.ops)
@@ -681,6 +684,7 @@ function ChangeRow({
 }
 
 export function CompareScreen() {
+  const { me } = useFirm();
   const { list, get, id, tab, sub, query, p } = useApp();
   const docs = list("doc");
   const phone = useMedia("(max-width: 768px)");
@@ -740,7 +744,7 @@ export function CompareScreen() {
       onExport={(a, b) => {
         // The one gate of this write; the server repeats it.
         if (!canEdit(p.role, p.external)) return;
-        const json = redline(a, b, p.name, Date.now());
+        const json = redline(a, b, p.name, Date.now(), me?.id);
         const copy = row("doc", "Redline · " + right.name, {
           matter: right.matter,
           json,

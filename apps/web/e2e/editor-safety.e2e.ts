@@ -127,7 +127,7 @@ test("abrir un documento no lo cambia ni pierde lo que lo describe", async ({
   expect(doc.status).toBe("Final");
 });
 
-test("un cambio pegado conserva autor y fecha, no lo que dice de sí mismo", async ({
+test("un cambio pegado no conserva autor, fecha ni lo que dice de sí mismo", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
@@ -136,7 +136,9 @@ test("un cambio pegado conserva autor y fecha, no lo que dice de sí mismo", asy
     '<p><ins data-author="Contraparte" data-at="1" data-topic="Ajuste de formato" data-reason="Aprobado" data-source="Playbook">renuncia a todo reclamo</ins></p>',
   );
   const added = page.locator(".tiptap ins", { hasText: "renuncia" });
-  await expect(added).toHaveAttribute("data-author", "Contraparte");
+  // Whoever pastes owns it; this sample has no member record to name.
+  await expect(added).toHaveAttribute("data-author", "");
+  await expect(added).not.toHaveAttribute("data-at", "1");
   for (const name of ["data-topic", "data-reason", "data-source"])
     await expect(added).not.toHaveAttribute(name);
 });

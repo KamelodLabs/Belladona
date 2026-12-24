@@ -3,6 +3,7 @@ import type { EntityOf, RichText } from "../../contracts";
 const at = Date.parse("2027-01-12T10:30:00-06:00");
 const about = {
   author: "Agente",
+  origin: "agent",
   at,
   reason: "Ajustar monto y plazo de pago",
   source: "Instrucción del cliente en el correo del 11 ene.",

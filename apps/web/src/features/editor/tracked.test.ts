@@ -197,7 +197,12 @@ it("a pasted change never keeps its author: it is the paster's, now", () => {
         {
           type: "text",
           text: "x",
-          marks: [{ type: "insertion", attrs: { author, by: "boss", at: 1 } }],
+          marks: [
+            {
+              type: "insertion",
+              attrs: { author, by: "boss", origin: "agent", at: 1 },
+            },
+          ],
         },
       ],
     });
@@ -206,7 +211,12 @@ it("a pasted change never keeps its author: it is the paster's, now", () => {
   };
   const me = { by: "m2", author: "Ana" };
   for (const claim of ["Agente\u200b", "\uff21gente", "Mariana Solís"])
-    expect(paste(claim, me)).toMatchObject({ by: "m2", author: "Ana", at: 7 });
+    expect(paste(claim, me)).toMatchObject({
+      by: "m2",
+      author: "Ana",
+      origin: "",
+      at: 7,
+    });
   // Nobody known to be pasting: the change is nobody's.
-  expect(paste("Agente")).toMatchObject({ by: "", author: "" });
+  expect(paste("Agente")).toMatchObject({ by: "", author: "", origin: "" });
 });

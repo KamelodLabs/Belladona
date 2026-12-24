@@ -5,7 +5,7 @@ import { Decoration } from "@tiptap/pm/view";
 import { anchors } from "../overview/comment-anchors";
 import { useEffect, useState } from "react";
 import { Button, IconButton, Modal } from "../../shared/ui";
-import { authorMark, changes, stamp, type Change } from "./tracked";
+import { authorKey, authorMark, changes, stamp, type Change } from "./tracked";
 
 const when = new Intl.DateTimeFormat("es-MX", {
   day: "numeric",
@@ -77,7 +77,7 @@ export function Changes({
     if (begin >= end) return null;
     const theirs = list
       .slice(begin, end)
-      .every((c) => c.author === "Contraparte");
+      .every((c) => c.origin === "counterparty");
     return (
       <Button variant="link" className="ed-fold" onClick={() => show(begin)}>
         {span(clauses.slice(begin, end)) +
@@ -156,14 +156,14 @@ export function Changes({
                   <small className="ed-title">
                     <b>{change.topic}</b>
                     <span className="ui-avatar" aria-hidden="true">
-                      {authorMark(change.author)}
+                      {authorMark(change)}
                     </span>
                     {who + (change.at > 0 ? " · " + time(change.at) : "")}
                   </small>
                 ) : (
                   <small>
                     <span className="ui-avatar" aria-hidden="true">
-                      {authorMark(change.author)}
+                      {authorMark(change)}
                     </span>
                     {[who, where, change.topic].filter(Boolean).join(" · ")}
                     {open && change.at > 0 && " · " + time(change.at)}
@@ -300,23 +300,32 @@ function span(clauses: string[]) {
   );
 }
 
+/** How many changes each person or writer has, in reading order. */
+function tally(list: Change[]) {
+  const by = new Map<string, Change & { n: number }>();
+  for (const c of list) {
+    const key = authorKey(c);
+    const seen = by.get(key);
+    if (seen) seen.n++;
+    else by.set(key, { ...c, n: 1 });
+  }
+  return [...by.values()];
+}
+const from = ({ origin, author }: Change) =>
+  origin === "counterparty"
+    ? " de la contraparte"
+    : author
+      ? " de " + author
+      : " sin autor";
+const suggestions = (n: number) =>
+  plural(n, "sugerencia del Agente", "sugerencias del Agente");
+
 /** Outside Sugerir the pending changes are counted, not decided. */
 export function Pending({ list }: { list: Change[] }) {
-  const by = new Map<string, number>();
-  for (const c of list) by.set(c.author, (by.get(c.author) ?? 0) + 1);
-  const parts = [...by]
+  const parts = tally(list)
     // What people propose first, the agent's suggestions last.
-    .sort(([a], [b]) => Number(a === "Agente") - Number(b === "Agente"))
-    .map(([author, n]) =>
-      author === "Agente"
-        ? plural(n, "sugerencia del Agente", "sugerencias del Agente")
-        : n +
-          (author === "Contraparte"
-            ? " de la contraparte"
-            : author
-              ? " de " + author
-              : " sin autor"),
-    );
+    .sort((a, b) => Number(a.origin === "agent") - Number(b.origin === "agent"))
+    .map((c) => (c.origin === "agent" ? suggestions(c.n) : c.n + from(c)));
   return (
     <div className="ed-pending">
       <FileCheck aria-hidden="true" />
@@ -349,17 +358,10 @@ export function AcceptAll({
   accept: () => void;
   close: () => void;
 }) {
-  const by = new Map<string, number>();
-  for (const c of list) by.set(c.author, (by.get(c.author) ?? 0) + 1);
-  const parts = [...by].map(([author, n]) =>
-    author === "Agente"
-      ? plural(n, "sugerencia del Agente", "sugerencias del Agente")
-      : plural(n, "cambio", "cambios") +
-        (author === "Contraparte"
-          ? " de la contraparte"
-          : author
-            ? " de " + author
-            : " sin autor"),
+  const parts = tally(list).map((c) =>
+    c.origin === "agent"
+      ? suggestions(c.n)
+      : plural(c.n, "cambio", "cambios") + from(c),
   );
   const all = parts.join(", ").replace(/, ([^,]*)$/, " y $1");
   return (

@@ -13,6 +13,7 @@ const run = (text: string, type: string, author: string, more = {}) => ({
   ],
 });
 const agent = {
+  origin: "agent",
   reason: "El playbook admite como máximo 60 días.",
   source: "Playbook Arrendamiento · §4.2",
 };
@@ -26,7 +27,9 @@ const doc = getSchema(extensions).nodeFromJSON({
         run("noventa", "deletion", "Agente", agent),
         run("sesenta", "insertion", "Agente", agent),
         { type: "text", text: " días y depósito de " },
-        run("dos meses", "insertion", "Contraparte"),
+        run("dos meses", "insertion", "Contraparte", {
+          origin: "counterparty",
+        }),
       ],
     },
   ],
@@ -48,11 +51,12 @@ test("a change keeps the reason and source of its author, bounded", () => {
 });
 
 test("authors are marked by their initials", () => {
-  expect(["Contraparte", "Agente", "Ana Torres"].map(authorMark)).toEqual([
-    "CP",
-    "Ag",
-    "AT",
-  ]);
+  const marks = [
+    { author: "Contraparte", origin: "counterparty" as const },
+    { author: "Agente", origin: "agent" as const },
+    { author: "Ana Torres", origin: "member" as const },
+  ].map(authorMark);
+  expect(marks).toEqual(["CP", "Ag", "AT"]);
 });
 
 test("each card names author and clause; the open one says why", () => {
@@ -116,6 +120,7 @@ const clauses = getSchema(extensions).nodeFromJSON({
     content: [
       { type: "text", text: `Cláusula ${n}: ` },
       run("antes", "deletion", "Contraparte", {
+        origin: "counterparty",
         topic: "Tema " + n,
       }),
     ],
@@ -174,6 +179,7 @@ test("pasted changes keep nothing they say about themselves", () => {
   const [mark] = slice.content.firstChild!.firstChild!.marks;
   expect(mark!.attrs).toEqual({
     ...who,
+    origin: "",
     at: 7,
     reason: "",
     source: "",
@@ -220,4 +226,32 @@ test("a summary over a deletion still reads as a deletion", () => {
   const out = card("deletion", "Ajuste menor", "con fianza");
   expect(out).toContain("<del>con fianza</del>");
   expect(out).toContain("Se elimina");
+});
+
+test("a member who is called like the agent or the counterparty is a person", () => {
+  const named = getSchema(extensions).nodeFromJSON({
+    type: "doc",
+    content: [
+      {
+        type: "paragraph",
+        content: [
+          run("uno", "insertion", "Agente", { by: "m9" }),
+          run("dos", "insertion", "Agente", agent),
+          { type: "text", text: " " },
+          run("tres", "insertion", "Contraparte", {
+            by: "m8",
+            origin: "counterparty",
+          }),
+        ],
+      },
+    ],
+  });
+  const list = changes(named);
+  expect(list.map((c) => c.origin)).toEqual(["member", "agent", "member"]);
+  expect(authorMark(list[0]!)).not.toBe("Ag");
+  expect(authorMark(list[2]!)).not.toBe("CP");
+  const out = renderToStaticMarkup(<Pending list={list} />);
+  expect(out).toContain(
+    "1 de Agente, 1 de Contraparte y 1 sugerencia del Agente.",
+  );
 });

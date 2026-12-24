@@ -81,6 +81,7 @@ function convenio(countered: boolean): { text: string; json: RichText } {
         type,
         attrs: {
           author: "Contraparte",
+          origin: "counterparty",
           at: at("2027-01-12", "10:05"),
           topic,
         },

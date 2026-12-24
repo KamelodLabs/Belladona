@@ -27,6 +27,21 @@ const author = {
 /** A reason or source for a change: plain text, bounded. */
 export const note = (value: unknown) =>
   typeof value === "string" ? value.slice(0, 300) : "";
+/**
+ * Whose a change is never follows from its name. A person's carries their
+ * member id in `by`; only the code that writes an agent's or a counterparty's
+ * change sets `origin`.
+ */
+export type Origin = "agent" | "counterparty" | "member" | "";
+const originOf = (a: Record<string, unknown>): Origin =>
+  byline(a.by)
+    ? "member"
+    : a.origin === "agent" || a.origin === "counterparty"
+      ? a.origin
+      : "";
+/** One key per person or writer; an unsigned person's goes by the name shown. */
+export const authorKey = (c: { by: string; origin: Origin; author: string }) =>
+  c.by || c.origin || "name:" + c.author;
 const about = (name: "reason" | "source" | "topic") => ({
   default: "",
   parseHTML: (e: HTMLElement) => note(e.dataset[name]),
@@ -84,6 +99,12 @@ const tracked = (name: "insertion" | "deletion", tag: "ins" | "del") =>
         renderHTML: (a: Record<string, unknown>) =>
           byline(a.by) ? { "data-by": byline(a.by) } : {},
       },
+      origin: {
+        default: "",
+        parseHTML: (e: HTMLElement) => byline(e.dataset.origin),
+        renderHTML: (a: Record<string, unknown>) =>
+          byline(a.origin) ? { "data-origin": byline(a.origin) } : {},
+      },
       at,
       reason: about("reason"),
       source: about("source"),
@@ -122,20 +143,20 @@ export const Insertion = tracked("insertion", "ins").extend({
             changes(state.doc).flatMap((c) => {
               const block = state.doc.resolve(c.from).start();
               const authors = seen.get(block) ?? [];
-              if (authors.includes(c.author)) return [];
-              seen.set(block, [...authors, c.author]);
+              if (authors.includes(authorKey(c))) return [];
+              seen.set(block, [...authors, authorKey(c)]);
               return Decoration.widget(
                 c.from,
                 () => {
                   const el = document.createElement("span");
                   el.className = "ed-who";
                   // Drawn by CSS, so it is never part of the text.
-                  el.dataset.who = authorMark(c.author);
+                  el.dataset.who = authorMark(c);
                   el.setAttribute("aria-hidden", "true");
                   el.style.setProperty("--stack", String(authors.length));
                   return el;
                 },
-                { side: -1, key: c.from + ":" + c.author },
+                { side: -1, key: c.from + ":" + authorKey(c) },
               );
             }),
           );
@@ -146,12 +167,12 @@ export const Insertion = tracked("insertion", "ins").extend({
 });
 
 /** The initials a margin or a card shows for an author. */
-export const authorMark = (author: string) =>
-  author === "Contraparte"
+export const authorMark = (c: { author: string; origin: Origin }) =>
+  c.origin === "counterparty"
     ? "CP"
-    : author === "Agente"
+    : c.origin === "agent"
       ? "Ag"
-      : initials(author) || "?";
+      : initials(c.author) || "?";
 export const Deletion = tracked("deletion", "del").extend({
   addProseMirrorPlugins: () => [
     new Plugin({
@@ -286,6 +307,8 @@ export type Change = {
   from: number;
   to: number;
   author: string;
+  by: string;
+  origin: Origin;
   at: number;
   removed: string;
   added: string;
@@ -304,13 +327,17 @@ export function changes(doc: Node) {
       (m) => m.type.name === "insertion" || m.type.name === "deletion",
     );
     if (!mark) return;
-    const who = byline(mark.attrs.author);
+    const who = {
+      author: byline(mark.attrs.author),
+      by: byline(mark.attrs.by),
+      origin: originOf(mark.attrs),
+    };
     let change = out.at(-1);
-    if (change?.to !== from || change.author !== who) {
+    if (change?.to !== from || authorKey(change) !== authorKey(who)) {
       change = {
         from,
         to: from,
-        author: who,
+        ...who,
         at: stamp(mark.attrs.at).getTime(),
         removed: "",
         added: "",
