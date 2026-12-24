@@ -11,6 +11,7 @@ import {
   cleanAnswer,
   linkState,
   maxFiles,
+  onSubmit,
   portalView,
   progress,
   writable,
@@ -97,7 +98,7 @@ export const addFile = (shareId: string, itemId: string, file: File) =>
           file: id,
           size: file.size,
           format: check.format,
-          status: "Por revisar",
+          status: "Borrador",
         }),
         same(latest),
       ]));
@@ -127,17 +128,8 @@ export const submit = (shareId: string) =>
     if (!share) return false;
     const { done, total } = progress(portalView(share, answers(), ""));
     const own = answers().filter((d) => d.parent === share.id);
-    const replaced = new Set(
-      own.filter((d) => d.status !== "Corregir").map((d) => d.item),
-    );
     return deliver([
-      ...own.flatMap((d) =>
-        d.status === "Borrador" && d.text?.trim()
-          ? [put({ ...d, status: "Por revisar" })]
-          : d.status === "Corregir" && replaced.has(d.item)
-            ? [put({ ...d, status: "Sustituido" })]
-            : [],
-      ),
+      ...onSubmit(own).map(put),
       event(share, `Envió ${done} de ${total} puntos`),
       put({
         ...share,

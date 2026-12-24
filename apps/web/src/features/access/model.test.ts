@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { afterEach, describe, expect, test, vi } from "vitest";
 import nextConfig from "../../../next.config";
 import {
   cardOutcome,
@@ -34,7 +34,15 @@ describe("code", () => {
     expect(parseCode("Código: 615-9021")).toBe("615902");
     expect(parseCode("ab")).toBe("");
   });
+  afterEach(() => vi.unstubAllEnvs());
+  test("the sample code works only in a build flagged as a demo", () => {
+    for (const flag of ["", "0", "true"]) {
+      vi.stubEnv("NEXT_PUBLIC_GALEEUZ_DEMO", flag);
+      expect(checkCode("123456", 0, 0)).toBe("wrong");
+    }
+  });
   test("expires after ten minutes, before it is compared", () => {
+    vi.stubEnv("NEXT_PUBLIC_GALEEUZ_DEMO", "1");
     const sent = 1_000;
     expect(checkCode("123456", sent, sent + 599_999)).toBe("ok");
     expect(checkCode("615902", sent, sent)).toBe("wrong");

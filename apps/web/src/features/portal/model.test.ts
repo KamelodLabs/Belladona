@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { Delivery, Share } from "../../contracts";
 import {
   checkUpload,
@@ -9,6 +9,8 @@ import {
   mail,
   maxUpload,
   portalView,
+  portalCode,
+  onSubmit,
   progress,
   tryCode,
   writable,
@@ -173,4 +175,42 @@ test("only a plain address becomes a mail link", () => {
   expect(mail("msolis@ibarrasolis.mx")).toBe("mailto:msolis@ibarrasolis.mx");
   expect(mail("javascript:alert(1)")).toBeUndefined();
   expect(mail("a@b.mx?bcc=x@y.mx")).toBeUndefined();
+});
+
+test("without the demo flag a request link accepts no code at all", () => {
+  expect(portalCode()).toBeUndefined();
+  expect(tryCode({ failed: 0 }, "482913", portalCode(), 0).ok).toBe(false);
+  vi.stubEnv("NEXT_PUBLIC_GALEEUZ_DEMO", "1");
+  expect(portalCode()).toBe("482913");
+  vi.unstubAllEnvs();
+});
+
+test("what a client has not sent stays a draft until the send", () => {
+  const upload = delivery({
+    id: "u",
+    item: "f",
+    file: "u",
+    status: "Borrador",
+  });
+  const cleared = delivery({
+    id: "s1:q",
+    item: "q",
+    text: " ",
+    status: "Borrador",
+  });
+  const returned = delivery({ id: "old", item: "f", status: "Corregir" });
+  const question = delivery({ id: "why", item: "q", status: "Corregir" });
+  expect(
+    onSubmit([upload, cleared, returned, question]).map((d) => [
+      d.id,
+      d.status,
+    ]),
+  ).toEqual([
+    ["u", "Por revisar"],
+    ["old", "Sustituido"],
+  ]);
+  // A file taken back replaces nothing.
+  expect(onSubmit([returned, { ...upload, status: "Sustituido" }])).toEqual([]);
+  expect(portalView(share, [upload], "").unsent).toBe(true);
+  expect(portalView(share, [cleared], "").unsent).toBe(false);
 });

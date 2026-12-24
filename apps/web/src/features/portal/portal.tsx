@@ -13,6 +13,7 @@ import {
   linkState,
   mail,
   maxAttempts,
+  portalCode,
   portalView,
   progress,
   tryCode,
@@ -21,10 +22,6 @@ import {
 } from "./model";
 import { dateText, strings, timeText, type Lang } from "./strings";
 import { addFile, markOpened, removeFile, saveAnswer, submit } from "./writes";
-
-// ponytail: local demo only. The server emails a fresh one-time code, checks
-// it and counts the attempts; the browser never receives it.
-export const demoCode = "482913";
 
 function StateCard({
   firm,
@@ -81,7 +78,7 @@ function CodeScreen({
   const locked = !!attempts.until && now < attempts.until;
   function check(value: string) {
     if (value.length !== 6) return;
-    const result = tryCode(attempts, value, demoCode, Date.now());
+    const result = tryCode(attempts, value, portalCode(), Date.now());
     set(result.attempts);
     localStorage.setItem(
       attemptsKey(share.id),
@@ -313,7 +310,7 @@ export function Portal() {
       set(false);
     }
     page =
-      view.submitted && !completing && !returned && !failed ? (
+      view.submitted && !completing && !returned && !failed && !view.unsent ? (
         <Receipt view={view} lang={lang} complete={() => complete(true)} />
       ) : (
         <div className="pt-column">

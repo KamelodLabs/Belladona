@@ -5,6 +5,7 @@
  */
 import type { Role } from "../../contracts";
 import { emailDomain, verifiableDomain } from "../firm/model";
+import { demoMode } from "../overview/config";
 
 export const isEmail = (email: string) => emailDomain(email.trim()) !== "";
 
@@ -19,12 +20,13 @@ export const parseCode = (value: string) =>
   value.replace(/\D/g, "").slice(0, 6);
 
 export const codeLife = 10 * 60_000;
-// Fixture: there is no server in local mode, so no code is really sent.
-const demoCode = "123456";
+// Fixture: there is no server in local mode, so no code is really sent. The
+// server issues and checks the real one.
+const demoCode = () => (demoMode() ? "123456" : undefined);
 
 export function checkCode(code: string, sentAt: number, now: number) {
   if (now - sentAt >= codeLife) return "expired" as const;
-  return code === demoCode ? ("ok" as const) : ("wrong" as const);
+  return code === demoCode() ? ("ok" as const) : ("wrong" as const);
 }
 
 /** Where to go after signing in: a path of this origin, or the home page. */

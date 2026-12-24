@@ -4,6 +4,7 @@
  * and rate-limits the emailed code, and enforces every one of these.
  */
 import type { Delivery, RequestItem, Share } from "../../contracts";
+import { demoMode } from "../overview/config";
 
 export type LinkState = "open" | "expired" | "revoked" | "invalid";
 
@@ -25,6 +26,10 @@ export function linkState(share: Share | undefined, today: string): LinkState {
   return share.expires < today ? "expired" : "open";
 }
 
+// Local demo only. The server emails a random short-lived code per share, checks
+// it and counts the attempts; the browser never receives it.
+export const portalCode = () => (demoMode() ? "482913" : undefined);
+
 export const maxAttempts = 5;
 export const lockMs = 15 * 60_000;
 export type Attempts = { failed: number; until?: number };
@@ -33,7 +38,7 @@ export type Attempts = { failed: number; until?: number };
 export function tryCode(
   before: Attempts,
   code: string,
-  expected: string,
+  expected: string | undefined,
   now: number,
 ): { ok: boolean; attempts: Attempts } {
   if (before.until && now < before.until)
@@ -97,6 +102,27 @@ const mine = (share: Share, deliveries: Delivery[]) =>
       d.matter === share.matter &&
       d.status !== "Sustituido",
   );
+
+const filled = (d: Delivery) => !!(d.file || d.text?.trim());
+
+/** The answers a send changes: drafts go out, what they replace is retired. */
+export function onSubmit<T extends Delivery>(own: T[]): T[] {
+  const replaced = new Set(
+    own
+      .filter(
+        (d) =>
+          d.status !== "Corregir" && d.status !== "Sustituido" && filled(d),
+      )
+      .map((d) => d.item),
+  );
+  return own.flatMap((d) =>
+    d.status === "Borrador" && filled(d)
+      ? [{ ...d, status: "Por revisar" }]
+      : d.status === "Corregir" && replaced.has(d.item)
+        ? [{ ...d, status: "Sustituido" }]
+        : [],
+  );
+}
 
 /** The item a guest may still fill in: visible, and nothing of it sent. */
 export function writable(
@@ -167,6 +193,8 @@ export type PortalView = {
   expires: string;
   items: PortalItem[];
   delivered: { id: string; name: string; text?: string }[];
+  /** Something is saved that no send has delivered yet. */
+  unsent: boolean;
   sentAt: number;
   submitted?: Share["submitted"];
 };
@@ -224,6 +252,7 @@ export function portalView(
     title: share.name,
     expires: share.expires ?? "",
     items,
+    unsent: own.some((d) => d.status === "Borrador" && filled(d)),
     delivered: (share.copies ?? []).map((c) => ({
       id: c.id,
       name: copyName(c),
