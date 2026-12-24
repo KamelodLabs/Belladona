@@ -1,5 +1,6 @@
 /** The audit log. It is read and exported; nothing here edits or deletes it. */
 import { Download } from "lucide-react";
+import { stamp } from "../editor/tracked";
 import { useState } from "react";
 import type { AuditEntry } from "../../contracts";
 import { Button, Modal, SelectField } from "@/shared/ui";
@@ -64,7 +65,7 @@ export function Audit({ firm }: { firm: Firm }) {
               csv([
                 ["Fecha", "Quién", "Qué hizo", "Sobre", "Expediente"],
                 ...shown.map((e) => [
-                  new Date(e.at).toISOString(),
+                  stamp(e.at).toISOString(),
                   e.who,
                   e.verb,
                   e.object,

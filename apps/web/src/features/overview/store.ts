@@ -436,11 +436,10 @@ function mutations(changes: Change[], timestamp: number): Mutation[] {
 export function saveTogether(changes: Change[], silent = false) {
   const timestamp = Date.now();
   const { db } = state!;
-  if (
-    // An outsider holds a reduced copy: writing it back would destroy history.
-    (db.prefs.role === "Lector" || !seesInternal(db.prefs)) &&
-    !state!.path.startsWith("/p/")
-  ) {
+  // An outsider holds a reduced copy: writing it back would destroy history.
+  // The portal writes through `deliver`, so no address opens this one. The
+  // server enforces the role on every write.
+  if (db.prefs.role === "Lector" || !seesInternal(db.prefs)) {
     toast("Tu perfil es de solo lectura");
     return;
   }

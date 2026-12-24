@@ -14,15 +14,20 @@ import type { Turn } from "../overview/agent-turn";
 import { Avatar, Button, Checkbox, Radio, StatusChip } from "../../shared/ui";
 import { canAct, confirmOnce, isBlocked } from "./rules";
 
-export const shortDate = (day: string) =>
-  new Intl.DateTimeFormat("es-MX", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-    timeZone: "UTC",
-  })
-    .format(new Date(day.slice(0, 10) + "T00:00:00Z"))
-    .replace(/\./g, "");
+/** The date field can be cleared, and a proposal may carry anything. */
+export const shortDate = (day: string) => {
+  const date = new Date(day.slice(0, 10) + "T00:00:00Z");
+  return Number.isNaN(date.getTime())
+    ? "—"
+    : new Intl.DateTimeFormat("es-MX", {
+        day: "numeric",
+        month: "short",
+        year: "numeric",
+        timeZone: "UTC",
+      })
+        .format(date)
+        .replace(/\./g, "");
+};
 
 export function Question({
   ask,

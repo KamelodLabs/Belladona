@@ -1,3 +1,4 @@
+import { shortDate } from "./cards";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { newTurn, reduceTurn } from "../overview/agent-turn";
@@ -82,4 +83,10 @@ test("text from events is drawn as text, never as markup", () => {
     detail: "x",
   });
   expect(renderToStaticMarkup(<TurnView turn={turn} />)).not.toContain("<img");
+});
+
+test("a date a person cleared reads as a dash instead of breaking the card", () => {
+  expect(shortDate("2027-01-12")).toMatch(/12 ene 2027/);
+  for (const bad of ["", "pronto", "2027-13-40"])
+    expect(shortDate(bad)).toBe("—");
 });

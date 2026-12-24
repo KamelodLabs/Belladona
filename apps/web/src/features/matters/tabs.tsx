@@ -6,6 +6,7 @@ import {
   MessageCircle,
   Table2,
 } from "lucide-react";
+import { stamp } from "../editor/tracked";
 import { useState } from "react";
 import type {
   Chat,
@@ -386,7 +387,7 @@ export function Activity({
             <ol>
               {own.map((e) => (
                 <li key={e.id}>
-                  <time dateTime={new Date(e.at).toISOString()}>
+                  <time dateTime={stamp(e.at).toISOString()}>
                     {clock(e.at)}
                   </time>
                   {e.owner === "El agente" ? (
