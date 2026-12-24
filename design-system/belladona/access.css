@@ -382,3 +382,10 @@
     grid-column: 1 / -1;
   }
 }
+
+/* Parity pass: the frames set no tracking. */
+.ac :is(h1, h2),
+[class^="ac-"] :is(h1, h2),
+h1.ac-brand {
+  letter-spacing: 0;
+}
