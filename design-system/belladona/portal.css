@@ -1022,10 +1022,6 @@
   .pt-date span {
     font-size: 15px;
   }
-  .pt-state {
-    /* The frames centre on the whole screen, status bar included. */
-    padding-block-end: 78px;
-  }
   .pt-state small {
     line-height: 16px;
   }
@@ -1103,5 +1099,16 @@
   }
   .pt .pt-date input[type="date"] {
     height: 42px;
+  }
+}
+
+/* The state cards: 440 of content, and on a phone the frames centre on the
+   whole screen, status bar included. */
+.pt-state {
+  inline-size: min(472px, 100%);
+}
+@media (max-width: 480px) {
+  .pt-state {
+    padding-block-end: 78px;
   }
 }
