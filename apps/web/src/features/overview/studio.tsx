@@ -86,6 +86,11 @@ function locate(ed: Editor, quote: string) {
     .run();
   return true;
 }
+/** A document without the ids of its blocks. */
+const unnamed = (doc: Editor["state"]["doc"]) =>
+  JSON.stringify(doc.toJSON(), (key, value) =>
+    key === "id" ? undefined : value,
+  );
 export default function Studio() {
   const { current, editorRevision, p } = useApp();
   const phone = useMedia("(max-width: 768px)");
@@ -196,6 +201,12 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       },
       onUpdate: ({ editor, transaction }) => {
         if (binary) return;
+        // Opening a document only names its blocks: nothing was written.
+        if (
+          transaction.getMeta("addToHistory") === false &&
+          unnamed(transaction.before) === unnamed(transaction.doc)
+        )
+          return update(d.id, { json: editor.getJSON() });
         const current = get(d.id) || d;
         const mapped = current.notes?.map((n) => mapNote(n, transaction));
         const changes = {

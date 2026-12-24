@@ -94,3 +94,31 @@ test("el cambio de rol en otra pestaña desactiva el editor", async ({
     page.getByRole("button", { name: "Nombrar versión" }),
   ).toBeDisabled();
 });
+
+test("abrir un documento no lo cambia ni pierde lo que lo describe", async ({
+  page,
+}) => {
+  await page.goto("/studio/doc0");
+  await expect(page.locator(".tiptap")).toBeVisible();
+  const key = "galeeuz-workspace-v1";
+  await page.evaluate((key) => {
+    const db = JSON.parse(localStorage.getItem(key)!);
+    const doc = db.items.find((i: { id: string }) => i.id === "doc0");
+    delete doc.json;
+    doc.outline = [{ label: "1.ª Objeto", page: 1 }];
+    doc.status = "Final";
+    localStorage.setItem(key, JSON.stringify(db));
+  }, key);
+  await page.reload();
+  await expect(page.locator(".tiptap")).toBeVisible();
+  await page.waitForTimeout(1500);
+  const doc = await page.evaluate(
+    (key) =>
+      JSON.parse(localStorage.getItem(key)!).items.find(
+        (i: { id: string }) => i.id === "doc0",
+      ),
+    key,
+  );
+  expect(doc.outline).toHaveLength(1);
+  expect(doc.status).toBe("Final");
+});
