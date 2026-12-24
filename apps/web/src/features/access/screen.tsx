@@ -1,12 +1,13 @@
 import { useEffect, useState } from "react";
 import { Button, TextField } from "@/shared/ui";
+import { demoMode } from "../overview/config";
 import { go, useApp } from "../overview/store";
 import { InvitationPage } from "./invite";
 import { Heading, Page, Redirect, submit } from "./layout";
 import { checkCode, codeLife, isEmail, parseCode, safeReturn } from "./model";
 import { Onboarding } from "./onboarding";
 import { PlanStep } from "./plan";
-import { flow, sendCode, spendCode } from "./session";
+import { flow, sendCode, signIn, spendCode } from "./session";
 import { FirmStep, TeamStep } from "./signup";
 
 export function Access() {
@@ -64,7 +65,15 @@ function SignIn() {
       {/* The server runs the provider's flow and authenticates. The official
           marks are pending the owner's decision; a letter stands for them. */}
       {["Google", "Microsoft"].map((name) => (
-        <Button key={name} size="large" onClick={() => go(next)}>
+        <Button
+          key={name}
+          size="large"
+          onClick={() => {
+            // No provider runs in local mode: only a demo lets the button in.
+            if (demoMode()) signIn();
+            go(next);
+          }}
+        >
           <b aria-hidden="true" className="ac-mark">
             {name[0]}
           </b>
@@ -124,6 +133,7 @@ function Code() {
           if (result !== "ok") return setState(result);
           const { purpose, next } = pending;
           spendCode();
+          signIn();
           go(purpose === "signup" ? "/signup/plan" : next);
         }}
       >

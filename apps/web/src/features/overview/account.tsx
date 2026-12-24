@@ -1,5 +1,6 @@
 import { ChevronRight, Gauge, LogOut, Settings } from "lucide-react";
 import { Avatar, initials, Menu, MenuItem } from "@/shared/ui";
+import { signOut } from "../access";
 import { planOf, UsageMeter, useUsage } from "../usage";
 import { go, useApp } from "./store";
 
@@ -63,7 +64,13 @@ export function AccountMenu({
           </MenuItem>
         </>
       )}
-      <MenuItem icon={LogOut} onClick={() => go("/login")}>
+      <MenuItem
+        icon={LogOut}
+        onClick={() => {
+          signOut();
+          go("/login");
+        }}
+      >
         Cerrar sesión
       </MenuItem>
     </Menu>

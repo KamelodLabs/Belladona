@@ -22,7 +22,7 @@ import { destination } from "./nav";
 import { Shell } from "./shell";
 import { AgendaScreen } from "../agenda";
 import { useMedia } from "./studio-chrome";
-import { Access } from "../access";
+import { Access, Redirect, signedIn } from "../access";
 const Studio = dynamic(() => import("./studio"), {
   loading: () => <p role="status">Preparando el editor…</p>,
 });
@@ -191,6 +191,16 @@ function Workspace() {
   if (portal) return <Portal key={path} />;
   if (["login", "verify", "signup", "invite", "onboarding"].includes(page))
     return <Access />;
+  // The server is the control; this keeps the screens shut without a session.
+  if (!signedIn())
+    return (
+      <Redirect
+        to={
+          "/login?next=" +
+          encodeURIComponent(location.pathname + location.search)
+        }
+      />
+    );
   return (
     <Shell writing={writing}>
       <Route key={path} />

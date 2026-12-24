@@ -13,6 +13,7 @@ import {
   signupGate,
   workEmailError,
 } from "./model";
+import { signedIn, signIn, signOut } from "./session";
 
 describe("email", () => {
   test("needs an address with a domain", () => {
@@ -151,9 +152,10 @@ describe("payment", () => {
   });
 });
 
-test("the signup pages admit only Stripe's documented origins", async () => {
+test("every page admits only Stripe's documented origins outside the app", async () => {
   const [rule] = await nextConfig("phase-production-build").headers!();
-  expect(rule.source).toBe("/signup/:path*");
+  // Every page: the app moves between screens without loading a new one.
+  expect(rule.source).toBe("/:path*");
   const csp = rule.headers[0].value;
   const outside = csp.split(/[\s;]+/).filter((s) => s.startsWith("https:"));
   expect([...new Set(outside)].sort()).toEqual([
@@ -163,4 +165,24 @@ test("the signup pages admit only Stripe's documented origins", async () => {
     "https://js.stripe.com",
   ]);
   expect(csp).not.toContain("'unsafe-eval'");
+});
+
+test("only a demo build starts signed in, and signing out holds", () => {
+  const stored = new Map<string, string>();
+  vi.stubGlobal("localStorage", {
+    getItem: (k: string) => stored.get(k) ?? null,
+    setItem: (k: string, v: string) => stored.set(k, v),
+  });
+  expect(signedIn()).toBe(false);
+  vi.stubEnv("NEXT_PUBLIC_GALEEUZ_DEMO", "1");
+  expect(signedIn()).toBe(true);
+  signOut();
+  expect(signedIn()).toBe(false);
+  signIn();
+  vi.stubEnv("NEXT_PUBLIC_GALEEUZ_DEMO", "");
+  expect(signedIn()).toBe(true);
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+  // Without storage nobody is signed in.
+  expect(signedIn()).toBe(false);
 });
