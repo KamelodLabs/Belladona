@@ -68,7 +68,8 @@ test("enlace limitado, entrega, aceptación y revocación", async ({
   await expect(p.locator("main")).toContainText("Aceptado");
   await click(p, "Revocar");
   await click(p, "Confirmar");
-  await expect(portal.locator("h1")).toContainText("revocado");
+  // Waits for the other tab to hear of it: the live page has headings too.
+  await expect(portal.getByRole("heading", { name: /revocado/ })).toBeVisible();
 });
 test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   page: p,

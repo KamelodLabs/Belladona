@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { openPanel, setMode, discardTracked } from "./studio";
+import { setMode, discardTracked } from "./studio";
 
 const mode = (page: Page, name: string) =>
   page
