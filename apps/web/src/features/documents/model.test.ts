@@ -16,6 +16,7 @@ import {
   typeCounts,
   uploadProblem,
   versionRows,
+  settledUpload,
 } from "./model";
 
 const items = library(canon());
@@ -171,4 +172,15 @@ test("una extracción incompleta se dice al terminar de subir", () => {
     "Listo · Primeras 120 páginas",
   );
   expect(readyDetail(undefined)).toBe("Listo");
+});
+
+test("at the weekly limit a stored upload says it waits in the queue", () => {
+  const saved = { text: "contenido", format: "PDF" };
+  expect(settledUpload(saved, true)).toEqual({
+    state: "queued",
+    detail: "En cola de procesamiento",
+  });
+  expect(settledUpload(saved, false).state).toBe("ready");
+  // A scan without text is said first: waiting would not fix it.
+  expect(settledUpload({ text: " " }, true).state).toBe("failed");
 });

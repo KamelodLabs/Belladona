@@ -282,3 +282,21 @@ export const readyDetail = (format?: string) =>
   format === "PDF con texto parcial" || format === "Primeras 120 páginas"
     ? "Listo · " + format
     : "Listo";
+
+/**
+ * What the tray says of a file that was stored. At the weekly limit it is kept
+ * and waits to be processed; the server holds the real queue.
+ */
+export function settledUpload(
+  saved: { text?: string; format?: string } | undefined,
+  atLimit: boolean,
+) {
+  if (saved && !saved.text?.trim())
+    return {
+      state: "failed" as const,
+      detail: "Escaneo sin texto: no se podrá buscar ni citar",
+    };
+  if (atLimit)
+    return { state: "queued" as const, detail: "En cola de procesamiento" };
+  return { state: "ready" as const, detail: readyDetail(saved?.format) };
+}

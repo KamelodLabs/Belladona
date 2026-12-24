@@ -3,6 +3,7 @@ import {
   ChevronDown,
   ChevronUp,
   CircleCheck,
+  CircleDashed,
   CircleX,
   Copy,
   RefreshCw,
@@ -15,6 +16,7 @@ import { fileKind } from "./model";
 const states = [
   "uploading",
   "processing",
+  "queued",
   "ready",
   "duplicate",
   "failed",
@@ -72,7 +74,7 @@ export function UploadTray({
 }) {
   const [closed, close] = useState(false);
   if (!items.length) return null;
-  const done = items.every((f) => f.state === "ready");
+  const done = items.every((f) => ["ready", "queued"].includes(f.state));
   return (
     <section className="dc-tray" aria-label="Subidas">
       <header>
@@ -109,6 +111,8 @@ export function UploadTray({
                   <b>{f.name}</b>
                   {f.state === "ready" ? (
                     <CircleCheck aria-label="Listo" />
+                  ) : f.state === "queued" ? (
+                    <CircleDashed aria-label="En cola" />
                   ) : f.state === "duplicate" ? (
                     <Copy aria-label="Duplicado" />
                   ) : f.state === "failed" ? (

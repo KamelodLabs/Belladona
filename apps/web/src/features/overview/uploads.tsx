@@ -3,11 +3,13 @@ import { useSyncExternalStore } from "react";
 import {
   duplicateOf,
   parseUploads,
-  readyDetail,
+  settledUpload,
   uploadProblem,
   UploadTray,
   type Upload,
 } from "../documents";
+import { level } from "../usage/model";
+import { readUsage } from "../usage/read";
 import { addVersion, importFiles } from "./files";
 import { currentWorkspace, update, useApp } from "./store";
 
@@ -26,14 +28,13 @@ const documents = () =>
 /** A scan without text is kept, and said to be unsearchable. */
 function settle(id: string, doc: string) {
   const saved = documents().find((d) => d.id === doc);
-  if (saved && !saved.text?.trim()) {
+  if (saved && !saved.text?.trim())
     update(doc, { review: "no_text" }, "", true);
-    patch(id, {
-      doc,
-      state: "failed",
-      detail: "Escaneo sin texto: no se podrá buscar ni citar",
-    });
-  } else patch(id, { doc, state: "ready", detail: readyDetail(saved?.format) });
+  const usage = readUsage(currentWorkspace().prefs.usage);
+  patch(id, {
+    doc,
+    ...settledUpload(saved, !!usage && level(usage.used) === "reached"),
+  });
 }
 
 async function run(id: string) {
