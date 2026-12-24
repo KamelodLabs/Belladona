@@ -1,5 +1,7 @@
 // The two layers: what the machine checked, and what a person decided. Only a
-// person sets the second one, and never over a statement without a source.
+// person sets the second one, and never over a statement without a source. The
+// server enforces it, sets who and when from the session, and keeps the text of
+// each cited law and judgment.
 import type {
   Citation,
   HumanState,
