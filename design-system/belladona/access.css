@@ -389,3 +389,27 @@
 h1.ac-brand {
   letter-spacing: 0;
 }
+
+/* The step's skip is a quiet line beside its title. */
+:root .ac-step header .ui-btn {
+  block-size: 22px;
+  min-block-size: 22px;
+  padding: 0;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+.ac-prepare .ac-lead {
+  font-size: 15.25px;
+}
+@media (pointer: coarse) {
+  :root .ac-step header .ui-btn {
+    block-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
+/* The design draws round corners here too, not the previous squircle. */
+:root :is([class^="ac"]),
+:root :is([class^="ac"]) * {
+  corner-shape: round;
+}

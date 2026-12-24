@@ -16,7 +16,10 @@ export function AccountMenu({
     : [p.title, p.area].filter(Boolean).join(" · ") || p.role;
   const { data } = useUsage();
   const name = !p.guest && data && planOf(data.planId)?.name;
-  const plan = name ? `Plan ${name} · ${p.firm}` : p.firm;
+  // The narrow menu has no room for the firm's legal form.
+  const plan = name
+    ? `Plan ${name} · ${p.firm.replace(/ Abogados$/, "")}`
+    : p.firm;
   return (
     <Menu
       label="Cuenta"

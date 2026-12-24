@@ -323,7 +323,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  padding: 8px 12px 10px;
+  padding: 5px 12px 8px;
   border-block: 1px solid var(--c-hairline);
   max-inline-size: 280px;
 }
@@ -491,4 +491,56 @@
 }
 .us-plans p + small {
   margin-block: 6px 8px;
+}
+
+/* The design draws round corners here too, not the previous squircle. */
+:root :is([class^="us-"]),
+:root :is([class^="us-"]) * {
+  corner-shape: round;
+}
+
+/* A paused run: the phone words it shorter and docks its actions where the
+   composer was. */
+.us-narrow {
+  display: none;
+}
+@media (max-width: 768px) {
+  .us-wide {
+    display: none;
+  }
+  .us-narrow {
+    display: inline;
+  }
+  :root .agPage:has(.agPaused footer) .agComposer {
+    display: none;
+  }
+  .agStatus:has(+ .agPaused) span {
+    display: none;
+  }
+  .agPage .agPaused:has(footer + small) {
+    padding-block-end: 8px;
+  }
+  .agPage .agPaused footer:has(+ small) {
+    position: fixed;
+    z-index: 5;
+    inset-inline: 16px;
+    inset-block-end: calc(118px + env(safe-area-inset-bottom));
+    margin: 0;
+  }
+  .agPage .agPaused footer + small {
+    position: fixed;
+    z-index: 5;
+    inset-inline: 16px;
+    inset-block-end: calc(94px + env(safe-area-inset-bottom));
+    text-align: center;
+  }
+  .agPage .agPaused footer .ui-btn {
+    min-block-size: 44px;
+  }
+}
+
+/* The dialogs set their figures on a quiet ground. */
+.us-dialog dl.us-box {
+  gap: 8px;
+  background: var(--c-sunken);
 }

@@ -4,7 +4,8 @@
  */
 import { conversations } from "../agent/fixtures";
 import { library } from "../documents/fixtures";
-import { canon, prefs } from "../matters/fixtures";
+import { canon, prefs, requestDraft } from "../matters/fixtures";
+import { arbitrationRequest } from "../portal/fixtures";
 import {
   asEntities,
   laborReview,
@@ -42,7 +43,8 @@ export function sample(): DB {
       ...portfolioDocs(),
       ...conversations(),
       ...members(),
+      ...arbitrationRequest(),
     ],
-    prefs: { ...prefs },
+    prefs: { ...prefs, requestDraft },
   };
 }

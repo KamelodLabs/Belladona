@@ -11,6 +11,8 @@ import {
   atLong,
   atShort,
   clock,
+  dayAt,
+  dayMonth,
   dayText,
   longDay,
   money,
@@ -319,6 +321,7 @@ function Change({ usage, planId }: { usage: Usage; planId: string }) {
   const preview = previewPlan(data, planId, now);
   if (!to || !preview) return null;
   const day = dayText(preview.day);
+  const lastDay = dayMonth(dayAt(preview.day) - 86_400_000);
   return (
     <Frame
       title={"Cambiar a " + to.name}
@@ -370,12 +373,15 @@ function Change({ usage, planId }: { usage: Usage; planId: string }) {
         </>
       ) : (
         <>
-          <b>El cambio se aplica al final del periodo, antes del {day}.</b>
+          <b>El cambio se aplica al final del periodo, el {lastDay}.</b>
           <Rows
             box
             rows={[
               ["Hoy", <b key="now">No se cobra nada</b>],
-              ["Hasta entonces", `${from.name}, límite ${from.multiplier}×`],
+              [
+                "Hasta el " + lastDay,
+                `${from.name}, límite ${from.multiplier}×`,
+              ],
               [
                 "Desde el " + day,
                 `${to.name}, límite ${to.multiplier}× · ${money(to.monthly, true)} al mes`,
@@ -385,7 +391,10 @@ function Change({ usage, planId }: { usage: Usage; planId: string }) {
           {(data.used * from.multiplier) / to.multiplier > pricing.limit && (
             <p>
               Con un uso como el de esta semana ({data.used} % de {from.name}),{" "}
-              {to.name} no alcanzaría.
+              {to.name} no alcanzaría
+              {from.multiplier === 3 * to.multiplier &&
+                ": su límite es la tercera parte"}
+              .
             </p>
           )}
           <p className="us-fine">

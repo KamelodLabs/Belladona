@@ -107,11 +107,13 @@ function Answer({
             {...field}
             onChange={(e) => change(e.target.value)}
           />
+          <span aria-hidden="true">{value && dateText(value, lang)}</span>
           <Calendar aria-hidden="true" />
         </span>
       ) : (
         <textarea
           rows={value.length > 70 ? 3 : 1}
+          data-long={value.length > 70 || undefined}
           {...field}
           onChange={(e) => change(e.target.value)}
         />
