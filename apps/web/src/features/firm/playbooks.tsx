@@ -252,7 +252,12 @@ function Facts({ firm, book }: { firm: Firm; book: Playbook }) {
               [key]: e.target.value,
             })
           }
-          options={[...new Set([book[key], ...options])]}
+          options={[...new Set([book[key], ...options])].map(
+            (o): [string, string] => [
+              o,
+              o === "México · CDMX" ? "México · Ciudad de México" : o,
+            ],
+          )}
         />
       ))}
     </div>
@@ -422,8 +427,8 @@ function ProposalView({ firm, book }: { firm: Firm; book: Playbook }) {
     <>
       <h2>{rule?.topic}</h2>
       <Note>
-        {p.count} desviaciones aceptadas en 12 meses. Nada cambia hasta que lo
-        apruebes.
+        {p.count} desviaciones aceptadas en 12 meses
+        {p.summary ? ": " + p.summary : ""}. Nada cambia hasta que lo apruebes.
       </Note>
       <section className="fm-proposal">
         <header>
@@ -444,6 +449,12 @@ function ProposalView({ firm, book }: { firm: Firm; book: Playbook }) {
           <p>{p.after}</p>
         </div>
         <Note>{p.why}</Note>
+        {p.source && (
+          <p className="fm-source">
+            <span>1</span>
+            {p.source}
+          </p>
+        )}
         <footer>
           <Button disabled={!may} onClick={() => decide(false)}>
             Rechazar

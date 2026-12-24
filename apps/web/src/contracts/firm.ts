@@ -67,6 +67,10 @@ export type Proposal = {
   /** Why it was accepted; it becomes the alternative's "Por qué". */
   why: string;
   count: number;
+  /** What the deviations have in common, after the count. */
+  summary?: string;
+  /** The record the proposal was read from. */
+  source?: string;
   state: "pending" | "approved" | "rejected";
 };
 export type Playbook = {

@@ -169,6 +169,9 @@ const playbooks: Playbook[] = [
         {
           id: "p1",
           rule: "r3",
+          summary:
+            "arrendador con aviso de 75 días a cambio de una pena no mayor a un mes",
+          source: "Registro de desviaciones · 12 ene 2026 a 12 ene 2027",
           before:
             "No existe. Hoy 75 días es una desviación que requiere aprobación.",
           after:

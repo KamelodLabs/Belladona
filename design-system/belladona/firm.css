@@ -1066,3 +1066,121 @@
   color: var(--c-ink-2);
   vertical-align: -2px;
 }
+
+/* Parity pass: the frames set no tracking on headings and no header height. */
+:root :is(.fm, .fm-book) :is(h2, h3, h4) {
+  letter-spacing: 0;
+}
+:root :is(.fm, .fm-book) header {
+  min-block-size: 0;
+}
+.fm-note {
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+.fm-head .fm-note {
+  max-inline-size: 640px;
+}
+.fm-agent legend {
+  padding: 0;
+}
+.fm-agent label {
+  font-weight: 600;
+}
+.fm-table small,
+.fm-list small {
+  font-size: var(--fs-11);
+}
+.fm-table[aria-label="Cobertura"] td {
+  block-size: 56px;
+}
+.fm-table[aria-label="Cobertura"] th:first-child {
+  inline-size: 340px;
+}
+.fm-table[aria-label="Cobertura"] td small {
+  font-size: var(--fs-11);
+}
+.fm-team > .fm-table td:nth-child(2) {
+  color: var(--c-ink);
+}
+.fm-list b {
+  font-weight: 500;
+}
+.fm-book .fm-table td,
+.fm-list + .fm-table td {
+  block-size: 40px;
+}
+.fm-book .fm-table td:first-child {
+  color: var(--c-ink-2);
+  font-weight: 400;
+}
+.fm-facts {
+  padding-block-start: 14px;
+}
+.fm-facts .ui-select {
+  justify-self: start;
+  align-self: flex-start;
+  inline-size: auto;
+}
+:root .fm-facts .ui-select svg {
+  inset-block-start: 3px;
+  inset-inline-end: 0;
+}
+.fm-quote {
+  font-size: var(--fs-13);
+}
+.fm-book .fm-quote,
+.fm-book p.fm-quote {
+  line-height: 20px;
+}
+.fm-book .fm-why {
+  margin-block-end: 4px;
+}
+.fm-book article > .ui-btn-link {
+  padding-inline: 0;
+}
+.fm-book article > .ui-field {
+  max-inline-size: 360px;
+}
+.fm-book article > .ui-field:last-child {
+  padding-block-start: 14px;
+  max-inline-size: none;
+}
+.fm-book article > .ui-field:last-child .ui-select {
+  max-inline-size: 360px;
+}
+.fm-who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.fm-who small {
+  display: block;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 400;
+  line-height: 16px;
+}
+.fm-source {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+.fm-source span {
+  inline-size: 18px;
+  border-radius: 4px;
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  text-align: center;
+}
+.fm-book article > .fm-table + h4 {
+  padding-block-start: 12px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+.fm-book .fm-effects li {
+  padding-block: 4px;
+}
