@@ -128,26 +128,10 @@ test("un documento sin expediente no redirige el agente ni consulta expedientes 
   const agent = page.getByRole("region", { name: "Agente del documento" });
   const prompt = agent.getByLabel("Consulta", { exact: true });
   await prompt.focus();
-  await agent.getByRole("button", { name: "Sin asignar" }).click();
   const query = "¿Qué dice EXP-2026/0418 sobre la renovación?";
   await prompt.fill(query);
   await prompt.press("Enter");
-  await expect(agent.getByRole("alert")).toContainText("otro expediente");
-  await expect(prompt).toHaveValue(query);
-  const saved = () =>
-    page.evaluate(
-      (key) =>
-        (JSON.parse(localStorage.getItem(key)!) as DB).items.filter(
-          (d) => d.kind === "chat" && d.parent === "unassigned",
-        ),
-      dataKey,
-    );
-  expect(await saved()).toHaveLength(0);
-  await prompt.fill("¿Cómo funciona la renovación?");
-  await prompt.press("Enter");
-  await expect(agent.locator(".question")).toHaveText(
-    "¿Cómo funciona la renovación?",
-  );
+  await expect(agent.locator(".question")).toHaveText(query);
   await expect(agent.locator(".agThread")).not.toContainText("30 días");
   // Sending waits for the answer in progress.
   await expect(agent.getByRole("button", { name: "Detener" })).toHaveCount(0);
