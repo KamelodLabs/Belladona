@@ -70,7 +70,44 @@ const outline = (rows: [string, number][]) =>
 type Extra = Partial<Document>;
 /** The convenio as the frames of the editor and the comparison write it. */
 function convenio(countered: boolean): { text: string; json: RichText } {
-  const pick = (ours: string, theirs: string) => (countered ? theirs : ours);
+  // What the counterparty changed stays marked: ⟨ours|theirs|topic⟩.
+  const pick = (ours: string, theirs: string, topic: string) =>
+    countered ? `⟨${ours}|${theirs}|${topic}⟩` : ours;
+  const change = (type: string, text: string, topic: string): RichText => ({
+    type: "text",
+    text,
+    marks: [
+      {
+        type,
+        attrs: {
+          author: "Contraparte",
+          at: at("2027-01-12", "10:05"),
+          topic,
+        },
+      },
+    ],
+  });
+  const runs = (line: string, bold: boolean): RichText[] =>
+    line
+      .split(/(⟨[^⟩]*⟩)/)
+      .filter(Boolean)
+      .flatMap((part) => {
+        if (!part.startsWith("⟨"))
+          return [
+            {
+              type: "text",
+              text: part,
+              ...(bold && { marks: [{ type: "bold" }] }),
+            },
+          ];
+        const [ours, theirs, topic] = part.slice(1, -1).split("|");
+        return [
+          ...(ours ? [change("deletion", ours, topic!)] : []),
+          ...(theirs ? [change("insertion", theirs, topic!)] : []),
+        ];
+      });
+  const accepted = (line: string) =>
+    line.replace(/⟨[^|]*\|([^|]*)\|[^⟩]*⟩/g, "$1");
   const notices =
     "Las notificaciones se harán en el domicilio señalado en las declaraciones.";
   const lines: [string, ("h1" | "h2" | "b" | "sub" | "")?][] = [
@@ -101,53 +138,51 @@ function convenio(countered: boolean): { text: string; json: RichText } {
     ["\f"],
     ["TERCERA. Renta.", "b"],
     [
-      `El Arrendatario pagará una renta mensual de ${pick("$185,000.00", "$196,100.00")} más el impuesto al valor agregado, dentro de los primeros cinco días de cada mes.` +
+      `El Arrendatario pagará una renta mensual de ${pick("$185,000.00", "$196,100.00", "Renta")} más el impuesto al valor agregado, dentro de los primeros cinco días de cada mes.` +
         pick(
           "",
           " La renta se actualizará cada doce meses conforme al Índice Nacional de Precios al Consumidor.",
+          "Actualización",
         ),
     ],
     ["CUARTA. Depósito en garantía y fianza.", "b"],
     [
-      `El Arrendatario entregará como depósito en garantía el equivalente a ${pick("un mes", "dos meses")} de renta.` +
+      `El Arrendatario entregará como depósito en garantía el equivalente a ${pick("un mes", "dos meses", "Depósito")} de renta.` +
         pick(
           "",
           " La póliza de fianza deberá renovarse para cubrir las obligaciones hasta el 14 de junio de 2029.",
+          "Fianza",
         ),
     ],
     ["QUINTA. Terminación anticipada.", "b"],
     [
-      `El Arrendatario podrá dar por terminado el contrato mediante aviso por escrito entregado con ${pick("sesenta", "noventa")} días naturales de anticipación.`,
+      `El Arrendatario podrá dar por terminado el contrato mediante aviso por escrito entregado con ${pick("sesenta", "noventa", "Preaviso")} días naturales de anticipación.`,
     ],
     ["SEXTA. Pena convencional.", "b"],
     [
-      `En caso de terminación sin el aviso previsto, el Arrendatario pagará ${pick("sin necesidad de declaración judicial ", "")}una pena equivalente a ${pick("tres", "dos")} meses de renta vigente.` +
-        pick(" " + notices, ""),
+      `En caso de terminación sin el aviso previsto, el Arrendatario pagará ${pick("sin necesidad de declaración judicial ", "", "Pena")}una pena equivalente a ${pick("tres", "dos", "Pena")} meses de renta vigente.` +
+        pick(" " + notices, "", "Notificaciones"),
     ],
     ["SÉPTIMA. Jurisdicción.", "b"],
     [
       "Las partes se someten a los tribunales competentes de la Ciudad de México y renuncian a cualquier otro fuero." +
-        pick("", " " + notices),
+        pick("", " " + notices, "Notificaciones"),
     ],
     ["\f"],
     ["FIRMAS", "h2"],
-    ["El Arrendador · El Arrendatario" + pick("", " · Dos testigos")],
+    [
+      "El Arrendador · El Arrendatario" +
+        pick("", " · Dos testigos", "Testigos"),
+    ],
   ];
   return {
-    text: lines.map(([line]) => line).join("\n"),
+    text: lines.map(([line]) => accepted(line)).join("\n"),
     json: {
       type: "doc",
       content: lines.map(([line, as], i): RichText => {
         // What the counterparty only reformatted.
         const restyled = countered && [7, 9, 12, 20, 23].includes(i);
-        const text = {
-          type: "text",
-          text: line,
-          ...(as === "b" &&
-            (countered || i !== 7) && {
-              marks: [{ type: "bold" }],
-            }),
-        };
+        const content = runs(line, as === "b" && (countered || i !== 7));
         if (line === "\f") return { type: "pageBreak" };
         if (as === "h1" || as === "h2")
           return {
@@ -156,17 +191,59 @@ function convenio(countered: boolean): { text: string; json: RichText } {
               level: as === "h1" ? 1 : 2,
               textAlign: restyled ? "left" : "center",
             },
-            content: [text],
+            content,
           };
         return {
           type: "paragraph",
           ...((as === "sub" || restyled) && {
             attrs: { textAlign: as === "sub" ? "center" : "justify" },
           }),
-          content: [text],
+          content,
         };
       }),
     },
+  };
+}
+
+/** The comment threads the editor's frame shows, anchored where they read. */
+function commented(doc: { text: string; json: RichText }) {
+  const note = (quote: string, body: string, author: string, hour: string) => {
+    // A block opens and closes around its words; a page break is one step.
+    let from = 0;
+    for (const block of doc.json.content!) {
+      const words = (block.content ?? []).map((n) => n.text).join("");
+      const found = words.indexOf(quote);
+      if (found >= 0) {
+        from += 1 + found;
+        break;
+      }
+      from += block.content ? words.length + 2 : 1;
+    }
+    return {
+      from,
+      to: from + quote.length,
+      quote,
+      body,
+      author,
+      at: at("2027-01-12", hour),
+    };
+  };
+  return {
+    ...doc,
+    notes: [
+      note(
+        "La póliza de fianza deberá renovarse",
+        "¿La fianza actual cubre hasta 2029?",
+        DI,
+        "10:15",
+      ),
+      note(
+        "dos meses de renta vigente",
+        "Confirmar que la pena no exceda la obligación principal (art. [número] CCF).",
+        FR,
+        "10:24",
+      ),
+    ],
   };
 }
 
@@ -275,7 +352,9 @@ const plazaDocs: Record<string, Extra> = {
         ...convenio(false),
       },
     ],
-    ...convenio(true),
+    ...commented(convenio(true)),
+    tag: "Seguimiento",
+    baseline: 2,
     pageCount: 4,
     briefing: [
       {

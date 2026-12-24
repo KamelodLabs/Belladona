@@ -344,8 +344,14 @@ export function CompareView({
   // The ruler spreads the changes from the first to the last one.
   const start = Math.min(...ticks.values()),
     span = Math.max(...ticks.values()) - start || 1;
-  const tick = (id: string) =>
-    ticks.has(id) ? 7 + (86 * (ticks.get(id)! - start)) / span : 96;
+  // Ticks that would land on each other are pushed apart, so all are reachable.
+  const placed = new Map<string, number>();
+  let last = 0;
+  for (const [id, at] of [...ticks].sort((x, y) => x[1] - y[1])) {
+    last = Math.max(last + 3, 7 + (86 * (at - start)) / span);
+    placed.set(id, Math.min(last, 98));
+  }
+  const tick = (id: string) => placed.get(id) ?? 98;
 
   const pane = (side: Side, i: number, anchors: Set<string>) => {
     const sheets = pages(paragraphs(result!, side));
