@@ -207,6 +207,12 @@ export function PausedActions({
       !m.external &&
       (m.id === firm.data.ownerId || (m.role === "admin" && m.billing)),
   );
+  const either = (wide: string, narrow: string) => (
+    <>
+      <span className="us-wide">{wide}</span>
+      <span className="us-narrow">{narrow}</span>
+    </>
+  );
   const asked = (text: string) => (
     <p className="us-asked">
       <Send aria-hidden="true" />
@@ -246,9 +252,10 @@ export function PausedActions({
     return (
       <>
         <p>
-          Nada se pierde. No se reanuda solo. Si restableces el uso desde aquí,
-          este trabajo continúa de inmediato; los demás en pausa esperan
-          «Reanudar». Leer, buscar, editar y exportar siguen funcionando.
+          {either(
+            "Nada se pierde. No se reanuda solo. Si restableces el uso desde aquí, este trabajo continúa de inmediato; los demás en pausa esperan «Reanudar». Leer, buscar, editar y exportar siguen funcionando.",
+            "Nada se pierde. Si restableces el uso aquí, este trabajo continúa de inmediato; los demás esperan «Reanudar».",
+          )}
         </p>
         <footer>
           <Button
@@ -262,8 +269,10 @@ export function PausedActions({
           </Button>
         </footer>
         <small>
-          Restablecer vuelve el uso a 0 % ahora; no sube el límite. Esperar no
-          tiene costo.
+          {either(
+            "Restablecer vuelve el uso a 0 % ahora; no sube el límite. Esperar no tiene costo.",
+            "El uso vuelve a 0 % ahora; no sube el límite.",
+          )}
         </small>
       </>
     );
@@ -274,7 +283,7 @@ export function PausedActions({
     new Date(mine.at).toDateString() === new Date(clockNow()).toDateString();
   return (
     <>
-      <p>{keeps}</p>
+      <p>{either(keeps, "Nada se pierde: lo reanudas tú cuando haya uso.")}</p>
       {mine ? (
         <>
           {asked(
@@ -293,8 +302,13 @@ export function PausedActions({
             </Button>
           </footer>
           <small>
-            Lo compran el propietario o un administrador de facturación:{" "}
-            {buyers.map((m) => m.name).join(" o ")}. Esperar no tiene costo.
+            {either(
+              `Lo compran el propietario o un administrador de facturación: ${buyers.map((m) => m.name).join(" o ")}. Esperar no tiene costo.`,
+              `Lo compran ${owner}, propietario${buyers
+                .filter((m) => m.id !== firm.data.ownerId)
+                .map((m) => ", o " + m.name)
+                .join("")}.`,
+            )}
           </small>
         </>
       )}
