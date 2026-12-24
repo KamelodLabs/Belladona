@@ -80,7 +80,13 @@ test("el despacho vacío crea un asunto con documento y tarea y retoma al volver
   await expect(page.locator("main")).toContainText("Revisar el plazo");
   await page.locator(".appAccount").click();
   await page.getByRole("menuitem", { name: "Cerrar sesión" }).click();
+  // Signed out, the matter asks for a sign-in and then comes back.
   await page.goto(matter);
+  await page.getByLabel("Correo").fill("nadie@ejemplo.test");
+  await press("Continuar");
+  await page.getByLabel("Código de 6 dígitos").fill("123456");
+  await press("Entrar");
+  await expect(page).toHaveURL(matter);
   await expect(page.locator("h1")).toHaveText("Convenio de suministro");
   const items = await page.evaluate(
     (key) => (JSON.parse(localStorage.getItem(key)!) as DB).items,
