@@ -775,44 +775,5 @@ export function failedColumn(review: Review): Review {
   };
 }
 
-/** `PBPDP`: what the agent answered about the lease table. */
-export const leaseAnswer = {
-  question: "¿Cuáles contratos permiten terminar sin pena antes de 2028?",
-  trace: "Consultó 3 columnas de 14 filas · 6 s",
-  intro:
-    "Tres contratos lo permiten según las celdas de «Pena por terminación anticipada» y «Vigencia hasta»:",
-  points: [
-    [
-      "Oficina 801 Torre Reforma",
-      "Sin pena a partir del mes 36, ya cumplido. Vence el 30 jun 2027.",
-      "3",
-    ],
-    [
-      "Bodega Vallejo",
-      "Sin pena con 90 días de aviso después del mes 24. Vence el 31 dic 2027.",
-      "5",
-    ],
-    [
-      "Oficinas Coyoacán",
-      "Sin pena si hay aviso de 60 días. Vence el 31 ene 2027: el aviso ya no alcanza antes del vencimiento.",
-      "14",
-    ],
-  ].map(([title, text, row]) => ({
-    title: title!,
-    text: text!,
-    link: "Pena y Vigencia · fila " + row,
-    cells: ["vigencia", "pena"].map((columnId) => ({
-      docId: "lease-" + row,
-      columnId,
-    })),
-  })),
-  hidden: ["arrendador", "renta", "incremento"],
-  caveats: [
-    "Las 6 celdas citadas: solo 2 están verificadas.",
-    "CEDIS Cuautitlán queda fuera: no hay pena solo después del mes 60.",
-    "Patio de Maniobras y Local 22 Perisur: pena «No encontrado»; no se puede concluir.",
-  ],
-};
-
 export const asEntities = (...list: ReturnType<typeof leaseReview>[]) =>
   list.flatMap(({ review, docs }): Entity[] => [review, ...docs]);

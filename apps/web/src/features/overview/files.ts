@@ -468,11 +468,3 @@ export async function getFile(d: Item, raw = false) {
   if (d.file && (raw || !d.json)) return downloadOriginal(d);
   download(d.name.replace(/\.docx$/i, "") + ".docx", word(d));
 }
-export function csv(name: string, rows: string[][]) {
-  const encode = (s: string) =>
-    '"' + (/^[=+@\-\t\r]/.test(s) ? "'" : "") + s.replaceAll('"', '""') + '"';
-  download(
-    name + ".csv",
-    "\uFEFF" + rows.map((a) => a.map(encode).join(",")).join("\r\n"),
-  );
-}

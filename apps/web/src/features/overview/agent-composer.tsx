@@ -1,5 +1,5 @@
 // Composer helpers: attachment chips and the drop overlay.
-import { Upload, X } from "lucide-react";
+import { X } from "lucide-react";
 import type { Item } from "./model";
 
 export function Attachments({
@@ -28,14 +28,5 @@ export function Attachments({
         </li>
       ))}
     </ul>
-  );
-}
-
-export function DropOverlay() {
-  return (
-    <div className="dropOverlay" aria-hidden="true">
-      <Upload />
-      Suelta los archivos para adjuntarlos
-    </div>
   );
 }

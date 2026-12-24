@@ -117,14 +117,6 @@ export function pagesOf(d: Document): Sheet[] {
   return blocks.length ? [{ page: 1, blocks }] : [];
 }
 
-export type Passage = {
-  page: number;
-  before: string;
-  hit: string;
-  after: string;
-  place: string;
-};
-
 /** The words around a hit, cut at the clause punctuation when it is close. */
 function around(text: string, from: number, length: number) {
   const to = from + length;

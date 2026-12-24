@@ -2,11 +2,9 @@ import {
   Btn,
   Find,
   Field,
-  Tabs,
   Modal as ModalBase,
   Toast as ToastBase,
   EmptyState,
-  useRetained,
   Breadcrumb,
 } from "@/shared/ui";
 import { createPortal } from "react-dom";
@@ -21,7 +19,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ArrowUpRight,
   FileText,
   Folder,
   Scale,
@@ -39,17 +36,8 @@ import {
   UsersRound,
   type LucideIcon,
 } from "lucide-react";
-import {
-  inspect,
-  useStateDB,
-  finishQuestion,
-  go,
-  close,
-  useApp,
-  visit,
-  toast,
-} from "./store";
-import { dateLabel, fold, type Item, type Kind } from "./model";
+import { useStateDB, finishQuestion, go, close, useApp, toast } from "./store";
+import { fold, type Item, type Kind } from "./model";
 import { emptyVariant } from "./list-state";
 export const names: Record<Kind, string> = {
   case: "Expediente",
@@ -70,7 +58,7 @@ export const names: Record<Kind, string> = {
   firm: "Despacho",
   share: "Enlace",
 };
-export { Btn, Find, Field, Tabs, useRetained };
+export { Btn, Field };
 export function A({
   to,
   children,
@@ -168,35 +156,6 @@ export function Modal({
 function optionLabel(d: Item) {
   return d.kind === "case" && d.folio ? d.name + " · " + d.folio : d.name;
 }
-export function Picker({
-  kind,
-  value,
-  onChange,
-  empty = "Todos",
-  data,
-}: {
-  kind: Kind;
-  value: string;
-  onChange: (id: string) => void;
-  empty?: string;
-  data?: Item[];
-}) {
-  const { list } = useApp();
-  return (
-    <select
-      aria-label={names[kind]}
-      value={value}
-      onChange={(e) => onChange(e.target.value)}
-    >
-      {empty && <option value="">{empty}</option>}
-      {(data || list(kind)).map((d) => (
-        <option key={d.id} value={d.id}>
-          {optionLabel(d)}
-        </option>
-      ))}
-    </select>
-  );
-}
 export function DialogActions({ label = "Guardar" }: { label?: string }) {
   return (
     <div className="end">
@@ -264,60 +223,6 @@ export function Empty({
     >
       {hint || (none && "Prueba con otra búsqueda o quita los filtros.")}
     </EmptyState>
-  );
-}
-export function Rows({
-  items,
-  onSelect,
-  limit = 10,
-  filtered = false,
-  empty,
-}: {
-  items: Item[];
-  onSelect?: (d: Item) => void;
-  limit?: number;
-  /** Active search or filters: an empty list then reads as "no results". */
-  filtered?: boolean;
-  empty?: { title: string; hint?: string; action?: ReactNode };
-}) {
-  const { get } = useApp();
-  const [max, set] = useState(limit);
-  return items.length ? (
-    <div>
-      {items.slice(0, max).map((d) => (
-        <div key={d.id} className="between line">
-          <button
-            className="grow start"
-            onClick={() =>
-              onSelect
-                ? onSelect(d)
-                : ["doc", "chat", "case", "client"].includes(d.kind)
-                  ? inspect(d.kind, d.id)
-                  : visit(d)
-            }
-          >
-            <Icon kind={d.kind} tag={d.tag} />
-            <span className="clip">
-              {d.name}
-              <small>
-                {get(d.matter)?.name || get(d.client)?.name || names[d.kind]}
-              </small>
-            </span>
-            <small aria-hidden="true" className="rowDate">
-              {dateLabel(d.kind === "task" ? d.date : d.at)}
-            </small>
-            <ArrowUpRight aria-hidden="true" />
-          </button>
-        </div>
-      ))}
-      {max < items.length && (
-        <Btn className="outline" onClick={() => set(max + limit)}>
-          Mostrar más
-        </Btn>
-      )}
-    </div>
-  ) : (
-    <Empty filtered={filtered} {...empty} />
   );
 }
 export function Multi({

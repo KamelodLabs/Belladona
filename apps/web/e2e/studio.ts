@@ -70,15 +70,6 @@ export async function goToClause(page: Page, title: RegExp | string) {
   await map.locator(".mapList").getByRole("button", { name: title }).click();
 }
 
-// The clause the caret is in, as the outline reports it.
-export async function currentClause(page: Page) {
-  const map = await openOutline(page);
-  const text = await map.locator(".mapList [aria-current]").textContent();
-  if (page.viewportSize()!.width <= 900)
-    await map.getByRole("button", { name: "Ocultar esquema" }).click();
-  return text ?? "";
-}
-
 // Suggesting is the mode that records changes.
 export async function startTracking(page: Page) {
   await setMode(page, "Sugerir");

@@ -845,32 +845,3 @@ export function library(base: Entity[]): Entity[] {
   });
   return items;
 }
-
-/** What a guest of one matter may read, from frame `uCOiC`. */
-export function guestDocuments(): Document[] {
-  const rows: [string, string, number, string, string][] = [
-    ["supply", "Supply Agreement.pdf", 1, "Contrato", "2027-01-04"],
-    ["request", "Request for Arbitration.pdf", 1, "Solicitud", "2026-02-03"],
-    ["terms", "Terms of Reference.pdf", 1, "Acta de misión", "2026-05-14"],
-    ["order", "Procedural Order No. 2.pdf", 1, "Orden procesal", "2026-06-02"],
-    [
-      "chronology",
-      "Cronología de entregas.docx",
-      3,
-      "Cronología",
-      "2027-01-10",
-    ],
-  ];
-  return rows.map(([id, name, version, docType, day], i) => ({
-    id,
-    kind: "doc",
-    name,
-    matter: "nordhaven",
-    docType,
-    stage: "final",
-    versions: blank(version - 1),
-    text: "",
-    // The frame lists them by when they joined the arbitration.
-    at: at(day, "0" + (9 - i) + ":00"),
-  }));
-}

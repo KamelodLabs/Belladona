@@ -1,7 +1,7 @@
 // How one agent turn looks: status, step timeline, answer with citations,
 // sources, tracked-change cards and questions. It renders a `Turn`, so a live
 // stream and a saved message look the same.
-import { Fragment, type ButtonHTMLAttributes, type ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import type { StoredCitation } from "../../contracts";
 import { isGeneral, TurnView, type TurnViewProps } from "../agent";
 import type { Turn, TurnProposal } from "./agent-turn";
@@ -10,25 +10,6 @@ import { StatusChip } from "@/shared/ui";
 import { CitationChip, type Reviewer, type SourceView } from "../verification";
 import { diffWords } from "./edits";
 import { useSmoothedReveal } from "./reveal";
-
-/** A quiet icon button; its name is also its tooltip. */
-export function IconAction({
-  label,
-  children,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return (
-    <button
-      type="button"
-      className="iconAction"
-      aria-label={label}
-      data-tip={label}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-}
 
 const bold = (text: string) =>
   text

@@ -1,7 +1,6 @@
 import type {
   Entity,
   EntityOf,
-  Note,
   RichText,
   StoredCitation,
 } from "../../contracts";
@@ -248,81 +247,6 @@ export const rejected = (node: RichText): RichText => ({
       .map(rejected),
   }),
 });
-
-/** The same clauses as the frame of the comments reads them. */
-export function annotated(doc: RichText): { json: RichText; notes: Note[] } {
-  const content = [...doc.content!];
-  const set = (start: string, parts: (string | RichText)[]) => {
-    const at = startsAt(doc, start);
-    if (at >= 0)
-      content[at] = {
-        type: "paragraph",
-        content: parts.map((x) => (typeof x === "string" ? run(x) : x)),
-      };
-  };
-  const br: RichText = { type: "hardBreak" };
-  set("El Arrendatario entregará", [
-    "El Arrendatario entregará como depósito en garantía el equivalente a dos meses de renta. Adicionalmente exhibirá póliza de fianza que garantice el pago puntual de la renta durante la vigencia del contrato en favor del Arrendador.",
-    br,
-    "La póliza de fianza deberá renovarse para cubrir las obligaciones",
-    br,
-    "hasta el 14 de junio de 2029.",
-  ]);
-  set("El Arrendatario podrá", [
-    "El Arrendatario podrá dar por terminado el contrato sin responsabilidad mediante aviso por escrito entregado con noventa días naturales de anticipación.",
-  ]);
-  set("En caso de terminación", [
-    "En caso de terminación sin el aviso previsto, el Arrendatario pagará como pena convencional el equivalente a dos meses de renta vigente.",
-  ]);
-  set("Las partes se someten", [
-    "Para la interpretación y cumplimiento de este convenio las partes se someten a los tribunales competentes de la Ciudad de México y renuncian a cualquier otro fuero.",
-  ]);
-  const json = { ...doc, content };
-  const note = (quote: string, rest: Omit<Note, "from" | "to" | "quote">) => {
-    // A block opens and closes around its words; a page break is one step.
-    let from = 0;
-    for (const block of content) {
-      const words = (block.content ?? []).map((n) => n.text ?? " ").join("");
-      const found = words.indexOf(quote);
-      if (found >= 0) {
-        from += 1 + found;
-        break;
-      }
-      from += block.content ? words.length + 2 : 1;
-    }
-    return { from, to: from + quote.length, quote, ...rest };
-  };
-  return {
-    json,
-    notes: [
-      note(
-        "póliza de fianza que garantice el pago puntual de la renta durante la vigencia del contrato",
-        {
-          body: "¿Basta con la póliza o pedimos también fiador? El cliente lo preguntó ayer.",
-          author: "Diego Ibarra",
-          at: today("10:15"),
-          replies: [
-            {
-              body: "Basta la fianza si la renovamos hasta 2029. @Agente confirma si la redline lo cubre.",
-              author: "Mariana Solís",
-              at: today("10:24"),
-            },
-            {
-              body: "La póliza actual vence el 14 mar 2027. La contraparte ya exige renovarla en v4.",
-              author: "Agente",
-              at: today("10:30"),
-            },
-          ],
-        },
-      ),
-      note("dos meses de renta vigente", {
-        body: "Confirmar que la pena no exceda la obligación principal (art. [número] CCF).",
-        author: "Fernanda Rueda",
-        at: Date.parse("2027-01-11T17:00:00-06:00"),
-      }),
-    ],
-  };
-}
 
 const answered = (
   number: number,
