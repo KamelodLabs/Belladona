@@ -22,7 +22,7 @@ import {
 } from "@/shared/ui";
 import { fold } from "../overview/model";
 import { NotFound } from "../overview/not-found";
-import { go } from "../overview/store";
+import { go, toast } from "../overview/store";
 import { Header } from "../overview/ui";
 import { authority } from "./model";
 import type { Firm } from "./use-firm";
@@ -37,13 +37,13 @@ export function PlaybookList({ firm }: { firm: Firm }) {
   );
   return (
     <>
-      {firm.admin && (
-        <Header title="Despacho">
+      <Header title="Despacho">
+        {firm.admin && (
           <Button variant="primary" icon={Plus} onClick={() => name("")}>
             Nuevo playbook
           </Button>
-        </Header>
-      )}
+        )}
+      </Header>
       {!firm.admin && (
         <Banner icon={Lock}>
           Solo lectura. Un administrador crea y publica los playbooks.
@@ -563,6 +563,12 @@ export function PlaybookPage({
                   {shortDay(book.updated)} · {firm.who(book.publishedBy)}
                 </span>
                 <span>Probado contra {book.tested} contratos</span>
+                <Button
+                  variant="link"
+                  onClick={() => toast("El historial aún no está disponible.")}
+                >
+                  Ver historial de versiones
+                </Button>
               </>
             )}
           </footer>

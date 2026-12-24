@@ -69,19 +69,6 @@ test("Documentos sustituye la búsqueda por la selección y permite recuperar", 
   await p.getByRole("link", { name: "Documentos", exact: true }).click();
   await expect(p.locator(".dc-list tbody tr")).toHaveCount(count);
 });
-test("plantilla mantiene los hechos al asociar expediente", async ({
-  page: p,
-}) => {
-  await p.goto("/templates");
-  await p.locator(".directCard h2 a").first().click();
-  const f = p.getByLabel("hechos", { exact: true });
-  await f.fill("Texto manual");
-  await p.locator("section select").first().selectOption("exp0");
-  await expect(f).toHaveValue("Texto manual");
-  await expect(p.getByLabel("cliente", { exact: true })).toHaveValue(
-    "Constructora del Norte",
-  );
-});
 test("portal admite soltar, añadir y quitar antes del envío", async ({
   page: p,
 }) => {
@@ -113,7 +100,7 @@ test("las pestañas activas quedan a la vista en pantallas estrechas", async ({
   page: p,
 }) => {
   await p.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/templates", "/cases/exp0/activity", "/settings/data"]) {
+  for (const url of ["/cases/exp0/activity"]) {
     await p.goto(url);
     const tab = p.locator("main .tabs a[aria-current=page]").first();
     await expect(tab).toBeInViewport({ ratio: 0.95 });

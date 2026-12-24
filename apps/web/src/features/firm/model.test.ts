@@ -211,3 +211,19 @@ describe("audit and authority", () => {
     expect(isEntity({ ...record, data: bad })).toBe(false);
   });
 });
+
+test("an own rule keeps how it is counted and who added it", () => {
+  const rule = {
+    type: "rule",
+    jurisdiction: "cdmx",
+    name: "Contestación",
+    how: "9 días hábiles desde la notificación",
+    source: "Acuerdo interno",
+  } as const;
+  expect(run(firm, owner, rule, now).rules.at(-1)).toMatchObject({
+    how: rule.how,
+    by: owner,
+  });
+  expect(() => run(firm, owner, { ...rule, how: " " }, now)).toThrow();
+  expect(() => run(firm, member, rule, now)).toThrow();
+});

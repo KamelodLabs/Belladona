@@ -20,6 +20,27 @@ export function FirmScreen() {
   const profile = section === "settings" && (!id || id === "profile");
   if (firm.outsider && !profile) return <NotFound />;
   if (section === "audit" && !firm.admin) return <NotFound />;
+  // Only addresses that name something real; extra segments are not ignored.
+  const known: Record<string, { id: string }[] | undefined> = {
+    templates: firm.data.templates,
+    scheduled: firm.data.jobs,
+    team: [],
+    audit: [],
+  };
+  const list = known[section];
+  if (list && (sub || (id && !list.some((x) => x.id === id))))
+    return <NotFound />;
+  if (section === "settings" && sub && id !== "jurisdictions")
+    return <NotFound />;
+  const panes = [
+    "firm",
+    "profile",
+    "jurisdictions",
+    "security",
+    "plan",
+    "usage",
+  ];
+  if (section === "settings" && id && !panes.includes(id)) return <NotFound />;
   if (phone && !(section === "settings" && id)) {
     // A phone only reads.
     return <PhoneFirm firm={firm} />;
@@ -45,11 +66,11 @@ export function FirmScreen() {
           Para editar, abre Galeeuz en una computadora
         </Banner>
       )}
-      {section !== "audit" && !(section === "settings" && sub) && (
+      {(section === "team" || (section === "settings" && !sub)) && (
         <Header title="Despacho" />
       )}
       <div className="fm">
-        {!firm.outsider && (
+        {!firm.outsider && !phone && (
           <Tabs at={section === "audit" ? "settings" : section} />
         )}
         {screen()}

@@ -25,8 +25,9 @@ import { NotFound } from "../overview/not-found";
 import { repository } from "../overview/repository";
 import { askText, download, go, prefs, toast } from "../overview/store";
 import { Header } from "../overview/ui";
+import { firmOf, sessionOf } from "./data";
 import { jurisdictions, type Cover } from "./jurisdictions";
-import type { Settings as Values } from "./model";
+import { actorOf, isAdmin, type Settings as Values } from "./model";
 import type { Firm } from "./use-firm";
 import { Grid, Note, shortDay } from "./ui";
 
@@ -387,8 +388,7 @@ function RuleForm({
   close: () => void;
 }) {
   const [name, rename] = useState("");
-  const [days, count] = useState("");
-  const [unit, setUnit] = useState<"business" | "natural">("business");
+  const [how, count] = useState("");
   const [forum, pick] = useState(forums.at(-1) ?? "");
   const [source, cite] = useState("");
   const [today] = useState(() => shortDay(Date.now()));
@@ -401,13 +401,18 @@ function RuleForm({
           const rule = {
             jurisdiction: place,
             name: forum ? `${forum} · ${name}` : name,
-            days: Number(days),
-            unit,
+            how,
             source,
           };
           if (firm.act({ type: "rule", ...rule })) close();
         }}
       >
+        <SelectField
+          label="Tipo"
+          value="rule"
+          onChange={() => {}}
+          options={[["rule", "Regla de plazo (o día inhábil del despacho)"]]}
+        />
         {forums.length > 0 && (
           <SelectField
             label="Foro"
@@ -422,24 +427,12 @@ function RuleForm({
           onChange={(e) => rename(e.target.value)}
           required
         />
-        <div className="fm-two">
-          <TextField
-            label="Días"
-            inputMode="numeric"
-            value={days}
-            onChange={(e) => count(e.target.value)}
-            required
-          />
-          <SelectField
-            label="Cómo se cuentan"
-            value={unit}
-            onChange={(e) => setUnit(e.target.value as typeof unit)}
-            options={[
-              ["business", "Días hábiles"],
-              ["natural", "Días naturales"],
-            ]}
-          />
-        </div>
+        <TextField
+          label="Cómo se calcula"
+          value={how}
+          onChange={(e) => count(e.target.value)}
+          required
+        />
         <TextField
           label="Fuente"
           value={source}
@@ -490,6 +483,14 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
             ))}
           </ul>
           {!j.holidays.length && <Note>Calendario no publicado aquí.</Note>}
+          {j.holidays.length > 0 && (
+            <Button
+              variant="link"
+              onClick={() => toast("El calendario completo aún no está aquí.")}
+            >
+              Ver el calendario 2027 completo
+            </Button>
+          )}
           <Button variant="link" onClick={report}>
             Reportar un error
           </Button>
@@ -500,7 +501,7 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
               ...j.forums,
               ...own.map((r): [string, string, string] => [
                 r.name,
-                `${r.days} ${r.unit === "business" ? "hábiles" : "naturales"}`,
+                "—",
                 "Propia del despacho · " + firm.who(r.by),
               ]),
             ]}
@@ -526,14 +527,18 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
             Sin regla no se calcula ninguna fecha: se captura a mano y queda
             marcada como manual.
           </Note>
-          <Button
-            variant="link"
-            icon={Plus}
-            disabled={!firm.admin}
-            onClick={() => add(true)}
-          >
-            Añadir regla propia
-          </Button>
+          <div className="fm-links">
+            <Button
+              variant="link"
+              disabled={!firm.admin}
+              onClick={() => add(true)}
+            >
+              + Añadir regla propia
+            </Button>
+            <Button variant="link" onClick={report}>
+              Reportar un error
+            </Button>
+          </div>
         </div>
         <div>
           {j.citation.length > 0 && (
@@ -572,7 +577,9 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
             </li>
             <li>
               <span>Zona horaria</span>
-              <span>{j.zone}</span>
+              <span>
+                {j.id === "cdmx" ? `Ciudad de México (${j.zone})` : j.zone}
+              </span>
             </li>
           </ul>
         </div>
@@ -608,10 +615,12 @@ async function exportData() {
     items.push(...page.items);
     cursor = page.nextCursor ?? undefined;
   } while (cursor);
-  download(
-    "galeeuz.json",
-    JSON.stringify({ items, prefs: await repository.preferences() }, null, 2),
-  );
+  const prefs = await repository.preferences();
+  // Asked again after the wait: the role may have changed. The server repeats it.
+  const data = firmOf(items, prefs);
+  if (!isAdmin(data, actorOf(data, sessionOf(data, prefs))))
+    return toast("Tu permiso para exportar cambió.");
+  download("galeeuz.json", JSON.stringify({ items, prefs }, null, 2));
 }
 
 function Security({ firm }: { firm: Firm }) {

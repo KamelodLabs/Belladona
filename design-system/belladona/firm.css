@@ -182,7 +182,8 @@
   padding-block: 0;
 }
 .fm-approvals .fm-table :is(th, td):not(:first-child) {
-  inline-size: 120px;
+  min-inline-size: 120px;
+  white-space: nowrap;
 }
 .fm-may {
   display: inline-flex;
@@ -842,5 +843,183 @@
   }
   .fm-settings > nav {
     display: none;
+  }
+}
+
+/* The older layers style bare elements: these screens start from none. */
+:root :is(.fm, .fm-book) :is(header, footer, article, section, aside, dd) {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+:root .fm-book > aside {
+  padding: 20px 12px 16px;
+  border-inline-end: 1px solid var(--c-hairline);
+}
+:root .fm-book > article {
+  padding: 28px 48px 48px;
+}
+:root .fm-book aside footer {
+  padding: 12px 8px 0;
+  border-block-start: 1px solid var(--c-hairline);
+}
+:root .fm .fm-preview {
+  padding: 20px 24px;
+  border-inline-start: 1px solid var(--c-hairline);
+  background: var(--c-canvas);
+}
+:root .fm-book .fm-stance {
+  padding-block-start: 14px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+:root .fm-book .fm-proposal {
+  padding: 16px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-segment);
+}
+:root .fm-book aside li button {
+  justify-content: flex-start;
+}
+.fm-book article > .ui-btn {
+  align-self: flex-start;
+}
+
+/* Column widths as drawn: the first column takes what is left. */
+.fm-table[aria-label="Playbooks"] th:first-child,
+.fm-team > .fm-table th:first-child,
+.fm-approvals th:first-child {
+  inline-size: 100%;
+}
+.fm-table[aria-label="Playbooks"] td {
+  white-space: nowrap;
+}
+.fm-table[aria-label="Playbooks"] th:nth-child(2) {
+  min-inline-size: 138px;
+  inline-size: 138px;
+}
+.fm-table[aria-label="Playbooks"] th:nth-child(3) {
+  min-inline-size: 118px;
+  inline-size: 118px;
+}
+.fm-table[aria-label="Playbooks"] th:nth-child(4) {
+  min-inline-size: 128px;
+  inline-size: 128px;
+}
+.fm-table[aria-label="Playbooks"] th:nth-child(5) {
+  min-inline-size: 36px;
+  inline-size: 36px;
+}
+.fm-table[aria-label="Playbooks"] th:nth-child(6) {
+  min-inline-size: 80px;
+  inline-size: 80px;
+}
+.fm-table[aria-label="Playbooks"] th:nth-child(7) {
+  min-inline-size: 108px;
+  inline-size: 108px;
+}
+
+/* The person panel is a column of the page. */
+.fm:has(.ui-panel) {
+  padding-inline-end: 452px;
+}
+:root .fm .ui-panel {
+  position: fixed;
+  inset-block: 52px 0;
+  inset-inline-end: 0;
+  overflow: auto;
+  inline-size: 420px;
+  margin: 0;
+  border: 0;
+  border-inline-start: 1px solid var(--c-hairline);
+  border-radius: 0;
+  background: var(--c-surface);
+  box-shadow: none;
+}
+@media (max-width: 1100px) {
+  .fm:has(.ui-panel) {
+    padding-inline-end: 32px;
+  }
+  :root .fm .ui-panel {
+    box-shadow: var(--shadow-overlay, none);
+  }
+}
+
+.fm-links {
+  display: flex;
+  gap: 16px;
+}
+.fm-place .ui-btn-link {
+  align-self: flex-start;
+  padding-inline: 0;
+}
+:root .fm .ui-panel .ui-dialog-head {
+  border: 0;
+  padding-block-end: 0;
+}
+:root .fm .ui-panel .fm-sub {
+  margin-block-start: -8px;
+}
+.fm-team > .fm-table td:nth-child(2) small {
+  display: block;
+  max-inline-size: 110px;
+}
+:root .fm-book > article {
+  gap: 10px;
+  padding-block-start: 14px;
+}
+.fm-book article h2 {
+  margin-block-start: 8px;
+}
+.fm-book p {
+  line-height: 18px;
+}
+.fm-facts {
+  grid-template-columns: repeat(3, 261px);
+}
+:root .fm-book .fm-stance header {
+  min-block-size: 0;
+  block-size: 26px;
+}
+:root .fm-book > aside {
+  gap: 6px;
+}
+:root .fm-book aside footer {
+  margin-block-start: auto;
+}
+.fm-book aside footer .ui-btn {
+  align-self: flex-start;
+  padding-inline: 0;
+  min-block-size: 0;
+}
+
+/* The frames set no tracking and 13px in tables. */
+.fm,
+.fm-book,
+.fm-phone {
+  letter-spacing: 0;
+}
+.fm-table td {
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+/* A wide table scrolls inside itself, never the page. */
+@media (max-width: 768px) {
+  .fm .fm-table {
+    display: block;
+    overflow-x: auto;
+  }
+}
+
+@media (max-width: 768px) {
+  :root .fm .fm-settings {
+    display: block;
+  }
+  .fm-settings > nav {
+    display: flex;
+    flex-wrap: wrap;
   }
 }

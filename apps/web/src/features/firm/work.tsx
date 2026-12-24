@@ -158,13 +158,13 @@ export function Templates({ firm, id }: { firm: Firm; id?: string }) {
   const current = all.find((t) => t.id === picked) ?? all[0];
   return (
     <>
-      {firm.drafter && (
-        <Header title="Despacho">
+      <Header title="Despacho">
+        {firm.drafter && (
           <Button variant="primary" icon={Plus} onClick={() => add(true)}>
             Nueva plantilla
           </Button>
-        </Header>
-      )}
+        )}
+      </Header>
       {current ? (
         <>
           <SearchField label="Buscar plantillas" value={q} set={set} />
@@ -253,13 +253,13 @@ export function Scheduled({ firm }: { firm: Firm }) {
     firm.act({ type: "new-job", name, about });
   return (
     <>
-      {firm.drafter && jobs.length > 0 && (
-        <Header title="Despacho">
+      <Header title="Despacho">
+        {firm.drafter && jobs.length > 0 && (
           <Button variant="primary" icon={Plus} onClick={() => add(["", ""])}>
             Programar tarea
           </Button>
-        </Header>
-      )}
+        )}
+      </Header>
       {jobs.length ? (
         <>
           <Note>

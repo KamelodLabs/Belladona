@@ -555,17 +555,7 @@ export function firmCanon(): FirmData {
       "Familia",
       "Inmobiliario",
     ],
-    rules: [
-      {
-        id: "own1",
-        jurisdiction: "cdmx",
-        name: "Juzgados de arrendamiento",
-        days: 9,
-        unit: "business",
-        source: "Acuerdo interno [texto de ejemplo]",
-        by: "ms",
-      },
-    ],
+    rules: [],
     audit: log.map(([stamp, who, role, verb, object, matter, note], i) => ({
       id: "a" + i,
       by: who === "Agente" ? "agent" : "sample",

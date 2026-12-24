@@ -128,8 +128,8 @@ export type OwnRule = {
   id: string;
   jurisdiction: string;
   name: string;
-  days: number;
-  unit: "business" | "natural";
+  /** How the date is counted, in words. */
+  how: string;
   source: string;
   by: string;
 };
@@ -309,8 +309,7 @@ export const isFirmData: Check = shape({
       id: str,
       jurisdiction: str,
       name: str,
-      days: num,
-      unit: one("business", "natural"),
+      how: str,
       source: str,
       by: str,
     }),

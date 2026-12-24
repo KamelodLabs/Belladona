@@ -159,8 +159,7 @@ export type Command =
       type: "rule";
       jurisdiction: string;
       name: string;
-      days: number;
-      unit: "business" | "natural";
+      how: string;
       source: string;
     };
 
@@ -520,9 +519,8 @@ function change(
       admin(data, actor);
       const name = text(command.name, "el nombre de la regla");
       const source = text(command.source, "el fundamento");
-      if (!(Number.isInteger(command.days) && command.days > 0))
-        deny("El plazo debe ser un número de días.");
-      const { jurisdiction, days, unit } = command;
+      const how = text(command.how, "cómo se calcula");
+      const { jurisdiction } = command;
       return [
         {
           rules: [
@@ -531,8 +529,7 @@ function change(
               id: crypto.randomUUID(),
               jurisdiction,
               name,
-              days,
-              unit,
+              how,
               source,
               by: actor.id,
             },

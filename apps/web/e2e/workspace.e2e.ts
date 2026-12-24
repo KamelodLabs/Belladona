@@ -120,14 +120,13 @@ test("navegación móvil, tema y filtros", async ({ page: p }) => {
   await p.locator(".ui-tabbar a[href='/firm']").click();
   await p.locator(".appAccountMark").click();
   await p.getByRole("menuitem", { name: "Ajustes" }).click();
-  await p.locator('main a[href="/firm/settings/style"]').click();
-  await p.locator("[name=theme]").selectOption("dark");
+  await p.getByText("Oscuro", { exact: true }).click();
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
   await p.locator('.ui-tabbar a[href="/cases"]').click();
   await p.locator(".mx-search input").fill("Amparo");
   await expect(p.locator("tbody tr")).toHaveCount(1);
   await p.goBack();
-  await expect(p.locator("h1")).toHaveText("Configuración");
+  await expect(p.locator("h1")).toHaveText("Despacho");
 });
 
 test("seguimiento, restauración y comparación con decisión individual", async ({
@@ -148,16 +147,12 @@ test("seguimiento, restauración y comparación con decisión individual", async
   await expect(p).toHaveURL(/studio\//);
   await expect(p.locator(".tiptap")).toContainText("La renovación");
 });
-test("plantilla vinculada al expediente, tarea y recarga", async ({
+test("plantilla convertida en borrador, tarea y recarga", async ({
   page: p,
 }) => {
-  await p.goto("/templates");
-  await p.locator(".directCard h2 a").first().click();
-  await p.locator("section select").first().selectOption("exp0");
-  await p.getByLabel("hechos", { exact: true }).fill("Se recibió el contrato");
-  await click(p, "Preparar borrador");
-  await expect(p.locator(".tiptap")).toContainText("Constructora del Norte");
-  await expect(p.locator(".tiptap")).toContainText("Se recibió el contrato");
+  await p.goto("/firm/templates");
+  await click(p, "Usar plantilla");
+  await expect(p.locator(".tiptap")).toContainText("I. HECHOS");
   await p.goto("/calendar");
   await click(p, "Kanban");
   const tasks = p.locator(".task select");

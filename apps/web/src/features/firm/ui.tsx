@@ -18,7 +18,7 @@ export function shortDay(day: string | number) {
 
 export function Tabs({ at }: { at: string }) {
   return (
-    <nav className="ui-tabs fm-tabs" aria-label="Despacho">
+    <nav className="tabs ui-tabs fm-tabs" aria-label="Despacho">
       {[
         ["playbooks", "Playbooks"],
         ["templates", "Plantillas"],
