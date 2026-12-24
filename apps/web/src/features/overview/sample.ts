@@ -2,7 +2,7 @@
  * The workspace the local adapter starts with: the sample firm of the design,
  * composed from each area's own fixture. All of it is example data.
  */
-import { agendaPrefs } from "../agenda/fixtures";
+import { agendaRows, agendaSeedPrefs } from "../agenda/seed";
 import { conversations } from "../agent/fixtures";
 import { library } from "../documents/fixtures";
 import { bilingual, editorSample } from "../editor/fixtures";
@@ -40,8 +40,6 @@ export function sample(): DB {
   const reviews = asEntities(leaseReview(), laborReview());
   const replaced = new Set(reviews.map((i) => i.id));
   const base = editorSample(library(canon()));
-  // The matters own their tasks: the agenda only adds what hangs from no row.
-  const { agendaFeed, forumRules, zone } = agendaPrefs;
   return {
     items: [
       bilingual(),
@@ -52,7 +50,12 @@ export function sample(): DB {
       ...conversations(),
       ...members(),
       ...arbitrationRequest(),
+      ...agendaRows(),
     ],
-    prefs: { ...prefs, agendaFeed, forumRules, zone, requestDraft },
+    prefs: {
+      ...prefs,
+      ...agendaSeedPrefs(prefs.inboxArchived),
+      requestDraft,
+    },
   };
 }
