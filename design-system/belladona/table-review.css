@@ -2145,3 +2145,8 @@
 :root .tr-column > .tr-editor h2 {
   margin-block-end: 4px;
 }
+
+/* No frame draws the browser's resize grip. */
+:root .tr-instruction textarea {
+  resize: none;
+}
