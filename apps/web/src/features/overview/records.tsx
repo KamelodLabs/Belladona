@@ -23,7 +23,7 @@ import { Banner, Button, usePanelLayer } from "@/shared/ui";
 import { useMedia } from "./media";
 import { NewMatter } from "./matter-new";
 import { MatterDocs } from "./matter-docs";
-import { Shared } from "./sharing";
+import { FollowUp, RequestBuilder } from "../requests";
 import { ReviewList } from "../table-review/list";
 import {
   amend,
@@ -250,6 +250,15 @@ function Detail({ matter }: { matter: Matter }) {
     if (target?.kind === "review") return go("/reviews/" + target.id);
     go(base + (s.kind === "review" ? "/work" : "/agenda"));
   }
+  // The request screens have their own header and no matter tabs.
+  if (tab === "requests") {
+    const sent = shares.find((s) => s.id === sub);
+    return sent ? (
+      <FollowUp key={sent.id} matter={matter} share={sent} />
+    ) : (
+      <RequestBuilder key={matter.id} matter={matter} />
+    );
+  }
   return (
     <>
       <Header title={matter.name} back={["/cases", "Expedientes"]} plain />
@@ -272,7 +281,7 @@ function Detail({ matter }: { matter: Matter }) {
           requests={
             shares.filter((s) => shareState(s, today) === "open").length
           }
-          tab={share === "new" ? "" : tab}
+          tab={tab}
           readOnly={readOnly}
           phone={phone}
           onStage={(stage) => void changeStage(matter, stage, p.name)}
@@ -282,9 +291,7 @@ function Detail({ matter }: { matter: Matter }) {
           onArchive={() => go("/cases?archive=" + matter.id)}
         />
         <div className="mx-body" data-tab={tab}>
-          {share === "new" ? (
-            <Shared matter={matter.id} />
-          ) : tab === "summary" && phone ? (
+          {tab === "summary" && phone ? (
             <PhoneSummary
               steps={steps}
               request={request}
@@ -451,7 +458,7 @@ function Detail({ matter }: { matter: Matter }) {
               }
               today={today}
               onAccess={() => open("edit", { id: matter.id })}
-              onNew={() => go(`${base}/summary?share=new`)}
+              onNew={() => go(`${base}/requests/new`)}
             />
           </SharePopover>
         )}

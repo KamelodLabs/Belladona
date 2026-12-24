@@ -113,9 +113,6 @@ img.viewer {
   background: var(--soft);
   overflow-wrap: anywhere;
 }
-.portal:has(.reader) {
-  width: min(960px, 100%);
-}
 @container (max-width:520px) {
   .readerPaper h1 {
     font-size: 1.45em;

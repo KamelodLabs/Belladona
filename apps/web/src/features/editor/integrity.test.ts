@@ -5,7 +5,6 @@ import { applyEdit } from "../overview/edits";
 import { extensions } from "../overview/extensions";
 import { publish, withoutStale } from "../overview/model";
 import { rich } from "../overview/reader";
-import { TrackedNotice } from "../overview/sharing";
 import { clipText, liveText } from "./tracked";
 import type { Document } from "../../contracts";
 
@@ -66,13 +65,5 @@ describe("tracked changes never pass for current text", () => {
     });
     expect(withoutStale(doc, { text: doc.text })).toEqual({ text: doc.text });
     expect(withoutStale(doc, { tag: "x" })).toEqual({ tag: "x" });
-  });
-});
-
-describe("the share picker", () => {
-  it("says why a tracked document cannot be shared", () => {
-    expect(renderToStaticMarkup(TrackedNotice({ docs: [doc] })!)).toContain(
-      "cambios registrados sin resolver",
-    );
   });
 });

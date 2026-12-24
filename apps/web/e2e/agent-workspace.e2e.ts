@@ -39,26 +39,6 @@ test("elegir fecha filtra sin abrir un registro ni arrastrar", async ({
   await page.getByText("Quitar día").click();
   await expect(page.locator("main")).toContainText("Audiencia de herederos");
 });
-test("vista del destinatario previa al enlace, sin código ni contenido privado", async ({
-  page,
-}) => {
-  await page.goto("/cases/exp0/summary?share=new");
-  await page.getByRole("button", { name: "Crear enlace" }).click();
-  const form = page.locator("dialog form");
-  await form.locator(".checklist button").first().click();
-  await form.locator("[name=pin]").fill("7319");
-  await form.locator("[name=upload]").check();
-  await form.locator("[name=request]").fill("Anexo firmado");
-  await form.locator("[name=form]").selectOption({ label: "Datos del asunto" });
-  await form.getByText("Vista del cliente antes de compartir").click();
-  const preview = form.locator(".clientProof");
-  await expect(preview).toContainText("Anexo firmado");
-  await expect(preview).toContainText("¿Qué sucedió?");
-  await expect(preview).not.toContainText("7319");
-  await expect(preview.locator("details")).toHaveCount(1);
-  await form.locator("[name=recipient]").fill("Persona de prueba");
-  await expect(preview).toHaveCount(0);
-});
 test("cuestionario conserva respuestas independientes al alternar asuntos", async ({
   page,
 }) => {

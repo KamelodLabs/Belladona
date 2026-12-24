@@ -39,38 +39,6 @@ test("expediente, plazo y consulta con cita", async ({ page: p }) => {
   await p.reload();
   await expect(p.locator(".agThread")).toContainText("30 días");
 });
-test("enlace limitado, entrega, aceptación y revocación", async ({
-  page: p,
-}) => {
-  await p.goto("/cases/exp0/summary?share=new");
-  await click(p, "Crear enlace");
-  await p.locator(".checklist button").first().click();
-  await p.locator('[name="upload"]').check();
-  await p.locator('[name="request"]').fill("Constancia");
-  await p.locator("dialog .primary").click();
-  const link = await p
-    .getByLabel("Enlace", { exact: true })
-    .first()
-    .inputValue();
-  const portal = await p.context().newPage();
-  await portal.goto(link);
-  await expect(portal.locator("summary")).toHaveCount(1);
-  await expect(portal.locator("body")).not.toContainText("Sucesión");
-  await portal.locator("input[type=file]").setInputFiles({
-    name: "constancia.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("Constancia de prueba"),
-  });
-  await click(portal, "Enviar al despacho");
-  await expect(portal.getByText(/Gracias/)).toBeVisible();
-  await click(p, "Cerrar");
-  await click(p, "Aceptar y archivar");
-  await expect(p.locator("main")).toContainText("Aceptado");
-  await click(p, "Revocar");
-  await click(p, "Confirmar");
-  // Waits for the other tab to hear of it: the live page has headings too.
-  await expect(portal.getByRole("heading", { name: /revocado/ })).toBeVisible();
-});
 test("edición, comentarios, versiones, tabla y descarga DOCX", async ({
   page: p,
 }) => {
@@ -189,27 +157,6 @@ test("PDF local con capa de texto", async ({ page: p }) => {
   await p.getByLabel("Consulta", { exact: true }).fill("Penalización");
   await click(p, "Enviar");
   await expect(p.locator(".agThread")).toContainText("8 %");
-});
-test("configurar cuestionario, completar y convertir en borrador", async ({
-  page: p,
-}) => {
-  await p.goto("/cases/exp0/summary?share=new");
-  await click(p, "Crear enlace");
-  await p.locator("select[name=form]").selectOption({ index: 1 });
-  await p.locator("dialog .primary").click();
-  const url = await p
-    .getByLabel("Enlace", { exact: true })
-    .first()
-    .inputValue();
-  const portal = await p.context().newPage();
-  await portal.goto(url);
-  await portal.locator("textarea").first().waitFor();
-  for (const field of await portal.locator("textarea").all())
-    await field.fill("Datos de prueba");
-  await click(portal, "Enviar al despacho");
-  await click(p, "Cerrar");
-  await click(p, "Preparar borrador");
-  await expect(p.locator(".tiptap")).toContainText("Datos de prueba");
 });
 test("una consulta general devuelve una respuesta con fuente", async ({
   page: p,

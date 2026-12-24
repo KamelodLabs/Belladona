@@ -82,33 +82,6 @@ test("plantilla mantiene los hechos al asociar expediente", async ({
     "Constructora del Norte",
   );
 });
-test("portal admite soltar, añadir y quitar antes del envío", async ({
-  page: p,
-}) => {
-  await p.goto("/cases/exp0/summary?share=new");
-  await press(p, "Crear enlace");
-  await p.locator('[name="upload"]').check();
-  await p.locator('[name="request"]').fill("Constancia");
-  await p.locator("dialog .primary").click();
-  await p.goto(
-    await p.getByLabel("Enlace", { exact: true }).first().inputValue(),
-  );
-  const dataTransfer = await p.evaluateHandle(() => {
-    const dt = new DataTransfer();
-    dt.items.add(new File(["abc"], "primero.txt", { type: "text/plain" }));
-    return dt;
-  });
-  await p.locator(".uploadArea").dispatchEvent("drop", { dataTransfer });
-  await p.locator("input[type=file]").setInputFiles({
-    name: "segundo.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("dos"),
-  });
-  await press(p, "Quitar primero.txt");
-  await press(p, "Enviar al despacho");
-  await expect(p.locator("body")).toContainText("segundo.txt · Por revisar");
-  await expect(p.locator("body")).not.toContainText("primero.txt");
-});
 test("las pestañas activas quedan a la vista en pantallas estrechas", async ({
   page: p,
 }) => {

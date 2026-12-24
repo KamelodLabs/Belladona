@@ -493,6 +493,8 @@ export function isCurrent(item: Item) {
     !state?.error && !repository.stale() && !!state?.db.items.includes(item)
   );
 }
+/** Every record as stored, unreduced: the portal builds its own view of it. */
+export const records = () => state?.db.items ?? [];
 /** The record as it is now, for work that outlives the screen that began it. */
 export const find = (id: string) => state?.db.items.find((d) => d.id === id);
 export function canRestore(doc: Item) {

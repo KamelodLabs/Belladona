@@ -2,7 +2,13 @@
  * The sample firm of the design, marked as example data. The tests and the
  * visual checks load it; only `import type` here so Node can read it directly.
  */
-import type { Entity, Matter, Message, Preferences } from "../../contracts";
+import type {
+  Entity,
+  Matter,
+  Message,
+  Preferences,
+  RequestItem,
+} from "../../contracts";
 
 export const NOW = "2027-01-12T11:00:00";
 const at = (day: string, time = "09:00") =>
@@ -15,6 +21,7 @@ export const prefs: Preferences = {
   title: "Socia",
   area: "Mercantil",
   email: "msolis@ibarrasolis.mx",
+  phone: "55 5207 4419",
   density: "standard",
   plan: "Esencial",
   memory: "Sí",
@@ -793,6 +800,154 @@ const archived: [string, string, string, string, string, string][] = [
   ],
 ];
 
+const requestItems: RequestItem[] = [
+  {
+    id: "q1",
+    label: "¿Quién firmará el addendum y con qué cargo?",
+    type: "text",
+  },
+  {
+    id: "q2",
+    label: "¿Desde qué fecha debe surtir efectos el addendum?",
+    type: "date",
+  },
+  {
+    id: "q3",
+    label: "¿Habrá fiador solidario?",
+    type: "option",
+    options: ["Sí", "No"],
+  },
+  {
+    id: "q4",
+    label: "¿Conservan los mismos cajones de estacionamiento?",
+    type: "option",
+    options: ["Sí, los mismos", "Queremos cambios"],
+  },
+  {
+    id: "q5",
+    label: "¿Hubo obras o adaptaciones en el local desde 2019? Descríbelas.",
+    type: "text",
+  },
+  {
+    id: "acta",
+    label: "Acta constitutiva y sus reformas",
+    short: "Acta constitutiva",
+    type: "file",
+  },
+  {
+    id: "poder",
+    label: "Poder del representante legal, vigente",
+    short: "Poder del representante",
+    type: "file",
+  },
+  {
+    id: "estados",
+    label: "Estados de cuenta de renta 2026",
+    short: "Estados de cuenta 2026",
+    type: "file",
+  },
+];
+
+/** The draft of the agent that the request builder of the design opens. */
+export const requestDraft = JSON.stringify({
+  matter: "plaza",
+  items: requestItems.map((item, i) => ({
+    ...item,
+    ...(i === 3 && { draft: true }),
+    ...(i === 4 && {
+      draft: true,
+      label: "¿Hubo obras o adaptaciones en el local desde 2019?",
+    }),
+  })),
+  ids: ["addendum"],
+  unverified: "El fiador solidario no es necesario",
+});
+
+/** The request already sent, with what the client has answered. */
+function sentRequest(items: Entity[]) {
+  Object.assign(
+    items.find((i) => i.id === "s-ocupacion")!,
+    {
+      token: "7Kd2-QmX9",
+      email: "rmendoza@grupoaltavista.mx",
+      company: "Grupo Altavista",
+      contact: {
+        name: prefs.name,
+        title: "Socia",
+        email: "msolis@ibarrasolis.mx",
+        phone: "55 5207 4419",
+      },
+      items: requestItems,
+      download: true,
+      copies: items.find((i) => i.id === "s-addendum" && i.kind === "share")
+        ? (items.find((i) => i.id === "s-addendum") as { copies?: Entity[] })
+            .copies
+        : [],
+      sentAt: at("2027-01-08", "10:30"),
+      openedAt: at("2027-01-11", "17:04"),
+      submitted: { at: at("2027-01-11", "17:16"), done: 5, total: 8 },
+    },
+  );
+  const sent = { matter: "plaza", parent: "s-ocupacion" };
+  const answers: [string, string, string][] = [
+    ["q1", "Ing. Alejandra Cervantes Ruiz, apoderada legal", "17:08"],
+    ["q2", "2027-03-01", "17:09"],
+    ["q3", "No", "17:16"],
+    ["q4", "Sí, los mismos", "17:16"],
+  ];
+  for (const [item, text, time] of answers)
+    items.push({
+      ...sent,
+      id: "s-ocupacion:" + item,
+      kind: "delivery",
+      name: item,
+      item,
+      text,
+      status: "Por revisar",
+      at: at("2027-01-11", time),
+    });
+  const files: [string, string, string, string, number][] = [
+    ["r-ene", "estados", "EdoCta_renta_ene-jun_2026.pdf", "17:12", 2_100_000],
+    ["r-jul", "estados", "EdoCta_renta_jul-dic_2026.pdf", "17:13", 1_800_000],
+    ["r-poder", "poder", "Poder_AlejandraCervantes_2023.pdf", "17:15", 900_000],
+  ];
+  for (const [id, item, name, time, size] of files)
+    items.push({
+      ...sent,
+      id,
+      kind: "delivery",
+      name,
+      item,
+      file: id,
+      size,
+      format: "PDF",
+      status: "Por revisar",
+      ...(item === "poder" && {
+        issue: "El poder subido no está vigente: venció el 30 nov 2026",
+        cite: "Ver cláusula de vigencia, pág. 4",
+        review:
+          "El archivo anterior venció el 30 nov 2026. Sube un poder vigente.",
+      }),
+      at: at("2027-01-11", time),
+    });
+  const log: [string, string, string][] = [
+    ["2027-01-08", "10:30", "Mariana Solís envió la solicitud"],
+    ["2027-01-11", "17:04", "Abrió el enlace con código"],
+    ["2027-01-11", "17:09", "Respondió 4 preguntas"],
+    ["2027-01-11", "17:12", "Subió 2 estados de cuenta"],
+    ["2027-01-11", "17:15", "Subió el poder del representante"],
+  ];
+  log.forEach(([day, time, name], i) =>
+    items.push({
+      ...sent,
+      id: "s-ocupacion:e" + i,
+      kind: "event",
+      name,
+      at: at(day, time),
+    }),
+  );
+}
+
 export function canon(): Entity[] {
   const items: Entity[] = [];
   for (const [id, name, legal, contact, email, lastContact] of clients)
@@ -936,10 +1091,10 @@ export function canon(): Entity[] {
   const shares: [string, string, string, string, string, string][] = [
     [
       "s-ocupacion",
-      "Solicitud de documentos de ocupación",
+      "Addendum al arrendamiento de Plaza Reforma",
       "plaza",
-      "2 de 4 archivos · enlace vence 19 ene",
-      "2027-01-19",
+      "5 de 8 puntos · enlace vence 7 feb",
+      "2027-02-07",
       "Activo",
     ],
     [
@@ -988,12 +1143,14 @@ export function canon(): Entity[] {
                   { name: "", text: "", at: 1 },
                   { name: "", text: "", at: 2 },
                 ],
-                at: at("2027-01-05"),
+                text: "ADDENDUM al contrato de arrendamiento (ejemplo).",
+                at: at("2027-01-08"),
               },
             ]
           : undefined,
       at: at("2027-01-08") - i,
     }),
   );
+  sentRequest(items);
   return items;
 }

@@ -21,18 +21,11 @@ test("las rutas anidadas no aceptan registros ajenos ni segmentos sobrantes", as
       "La renovación será automática",
     );
   }
-  await page.goto("/cases/exp0/summary?share=new");
-  await page.getByRole("button", { name: "Crear enlace" }).click();
-  await page.locator(".checklist button").first().click();
-  await page.locator("dialog .primary").click();
-  const link = await page
-    .getByLabel("Enlace", { exact: true })
-    .first()
-    .inputValue();
-  await page.goto(link + "/otro");
-  await expect(page.locator("main h1")).toHaveText("Enlace inválido");
-  await page.goto(link);
-  await expect(page.locator("main summary")).toHaveCount(1);
+  await page.goto("/p/no-existe");
+  await expect(page.locator("main h1")).toHaveText(
+    "Este enlace ya no está activo",
+  );
+  await expect(page.locator("main")).not.toContainText("Sucesión");
 });
 
 test("el fragmento de comparación conserva destino al recargar y avisa si falta", async ({

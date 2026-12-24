@@ -509,7 +509,15 @@ export function ShareContent({
             return (
               <li key={s.id}>
                 <span>
-                  <b>{s.name}</b>
+                  <b>
+                    {s.sentAt ? (
+                      <a href={`/cases/${matter.id}/requests/${s.id}`}>
+                        {s.name}
+                      </a>
+                    ) : (
+                      s.name
+                    )}
+                  </b>
                   <small>{s.text}</small>
                 </span>
                 <StatusChip status={status} label={label} />

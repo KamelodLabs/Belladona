@@ -50,7 +50,6 @@ async function run(id: string) {
         [item.file],
         item.matter,
         undefined,
-        undefined,
         (message) => fail(message.slice(item.file.name.length + 3)),
       );
       if (doc) settle(id, doc);

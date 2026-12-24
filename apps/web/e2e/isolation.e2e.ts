@@ -2,44 +2,6 @@ import { expect, test } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
 import { openPanel, versionRow } from "./studio";
 
-test("revocar durante una carga no reactiva el enlace", async ({ page }) => {
-  await page.goto("/cases/exp0/summary?share=new");
-  await page.getByRole("button", { name: "Crear enlace" }).click();
-  await page.locator('[name="upload"]').check();
-  await page.locator('[name="request"]').fill("Constancia");
-  await page.getByRole("button", { name: "Publicar enlace local" }).click();
-  const portal = await page.context().newPage();
-  await portal.goto(
-    await page.getByLabel("Enlace", { exact: true }).first().inputValue(),
-  );
-  await portal.evaluate(() => {
-    File.prototype.text = () =>
-      new Promise((resolve) => {
-        window.addEventListener("finishRead", () => resolve("Constancia"), {
-          once: true,
-        });
-      });
-  });
-  await portal.locator("input[type=file]").setInputFiles({
-    name: "constancia.txt",
-    mimeType: "text/plain",
-    buffer: Buffer.from("Constancia"),
-  });
-  await portal.getByText("Enviar al despacho").click();
-  await expect(portal.getByText("Enviando…")).toBeVisible();
-  await page
-    .getByRole("button", { name: "Cerrar", exact: true })
-    .first()
-    .click();
-  await page.getByRole("button", { name: "Revocar" }).click();
-  await page.getByRole("button", { name: "Confirmar" }).click();
-  await expect(portal.locator("h1")).toContainText("revocado");
-  await portal.evaluate(() => window.dispatchEvent(new Event("finishRead")));
-  await portal.reload();
-  await expect(portal.locator("h1")).toContainText("revocado");
-  await expect(page.getByText(/constancia\.txt/)).toHaveCount(0);
-});
-
 test("cancelar restauración mantiene el borrador del editor", async ({
   page,
 }) => {

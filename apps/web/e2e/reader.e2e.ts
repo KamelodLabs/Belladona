@@ -147,43 +147,6 @@ test("la cita usa la captura exacta, no el texto actual ni una versión posterio
   await expect(capture).not.toContainText("confidencial");
 });
 
-test("el portal no consulta el documento activo al leer una copia publicada", async ({
-  page,
-}) => {
-  await page.goto("/cases/exp0/summary?share=new");
-  await click(page, "Crear enlace");
-  await page.locator(".checklist button").first().click();
-  await page.locator("dialog .primary").click();
-  const link = await page
-    .getByLabel("Enlace", { exact: true })
-    .first()
-    .inputValue();
-  const published = await page.evaluate((key) => {
-    const db = JSON.parse(localStorage.getItem(key)!) as DB;
-    const copy = db.items.find((d) => d.kind === "share")!.copies![0];
-    const live = db.items.find((d) => d.id === copy.id)!;
-    live.text = "Cuerpo reservado";
-    live.json = {
-      type: "doc",
-      content: [
-        {
-          type: "paragraph",
-          content: [{ type: "text", text: "Nota privada" }],
-        },
-      ],
-    };
-    localStorage.setItem(key, JSON.stringify(db));
-    return copy.text!;
-  }, dataKey);
-  await page.goto(link);
-  await page.locator("summary").click();
-  const reader = page.locator(".readerPaper");
-  await expect(reader).toContainText(published.split("\n")[0]);
-  await expect(reader).not.toContainText(/Cuerpo reservado|Nota privada/);
-  await expect(
-    page.getByRole("button", { name: /Editar en Estudio/ }),
-  ).toHaveCount(0);
-});
 test("la vista PDF conserva el archivo local original", async ({ page }) => {
   const printer = await page.context().newPage();
   await printer.setContent("<p>Convenio confirmatorio</p>");

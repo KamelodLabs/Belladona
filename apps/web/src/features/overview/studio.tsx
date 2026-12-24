@@ -37,7 +37,7 @@ import { EditorContent, useEditor, type Editor } from "@tiptap/react";
 import { Selection } from "@tiptap/pm/state";
 import { BubbleMenu } from "@tiptap/react/menus";
 import { MessageCircle, MessageSquare, PenLine } from "lucide-react";
-import { useApp, go, open, update, toast, retry, amend } from "./store";
+import { useApp, go, update, toast, retry, amend } from "./store";
 import { Versions } from "../editor/versions";
 import { seesInternal, snapshot, type EntityOf } from "./model";
 import { plain, documentJson } from "./files";
@@ -578,7 +578,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
             matter && {
               disabled:
                 historyMode || !!pending || !!conflict || p.role === "Lector",
-              run: () => open("share", { matter: d.matter, parent: d.id }),
+              run: () => go("/cases/" + d.matter + "/requests/new"),
             }
           }
           exportDocument={!binary && ed ? () => setExporting(true) : undefined}

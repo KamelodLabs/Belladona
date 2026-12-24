@@ -97,68 +97,6 @@ for (const width of [820, 1440]) {
       await expect(editor).toContainText("La renovación será");
     },
   );
-
-  test(
-    "del contenido previsto al borrador y la revocación " + width,
-    async ({ page, context }) => {
-      test.setTimeout(60000);
-      await page.setViewportSize({ width, height: 900 });
-      await page.goto("/cases");
-      await page.locator(".mx-search input").fill("0418");
-      await page.locator('main a[href="/cases/exp0"]').first().click();
-      // A narrow matter page has no Compartir: the panel has its address.
-      if (width > 1280) await button(page, "Compartir").click();
-      else await page.goto("/cases/exp0/summary?share=1");
-      await button(page, "Nueva solicitud").click();
-      await button(page, "Crear enlace").click();
-      const form = page.locator("dialog form");
-      await form.locator(".checklist button").first().click();
-      await form.locator("[name=upload]").check();
-      await form.locator("[name=request]").fill("Anexo firmado");
-      await form
-        .locator("[name=form]")
-        .selectOption({ label: "Datos del asunto" });
-      await form.getByText("Vista del cliente antes de compartir").click();
-      const preview = form.locator(".clientProof");
-      await preview.locator("summary").click();
-      const text = await preview.locator("details p").innerText();
-      expect(text).toContain("30 días");
-      await page.locator("dialog .primary").click();
-      const link = await page
-        .getByLabel("Enlace", { exact: true })
-        .first()
-        .inputValue();
-      const client = await context.newPage();
-      await client.setViewportSize({ width, height: 900 });
-      await client.goto(link);
-      await expect(client.locator("details")).toHaveCount(1);
-      await client.locator("summary").click();
-      await expect(client.locator("details")).toContainText(text, {
-        useInnerText: true,
-      });
-      await expect(client.locator("body")).not.toContainText("Sucesión");
-      await client.locator("input[type=file]").setInputFiles({
-        name: "entrega.txt",
-        mimeType: "text/plain",
-        buffer: Buffer.from("Entrega ficticia"),
-      });
-      for (const t of await client.locator("textarea").all())
-        await t.fill("Convenio de prueba identificado");
-      await button(client, "Enviar al despacho").click();
-      await expect(client.getByText(/Gracias/)).toBeVisible();
-      await button(page, "Cerrar").click();
-      await button(page, "Aceptar y archivar").click();
-      await button(page, "Preparar borrador").click();
-      await expect(page.locator(".sheet .tiptap")).toContainText(
-        "Convenio de prueba identificado",
-      );
-      await page.goBack();
-      await button(page, "Revocar").click();
-      await button(page, "Confirmar").click();
-      await expect(client.locator("h1")).toContainText("revocado");
-      await expect(client.locator("details")).toHaveCount(0);
-    },
-  );
 }
 
 test("una instrucción escrita en el anexo no autoriza una acción del despacho", async ({

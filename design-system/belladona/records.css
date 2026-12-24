@@ -1,11 +1,9 @@
-.portalGuide,
 .scopeRow {
   display: flex;
   align-items: center;
   gap: var(--space-3);
   flex-wrap: wrap;
 }
-.portalGuide button,
 .scopeRow a {
   font-size: var(--text-sm);
   color: var(--wine);
@@ -122,7 +120,6 @@
 .dateRail button:first-child[aria-pressed="true"] {
   box-shadow: inset 0 0 0 2px var(--ink);
 }
-.clientProof,
 .formProof,
 .settingsContext {
   background: var(--soft);
@@ -130,7 +127,6 @@
   padding: 18px;
   overflow-wrap: anywhere;
 }
-.clientProof details,
 .formProof div {
   border-top: 1px solid var(--rule);
   padding-top: 10px;

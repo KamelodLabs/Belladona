@@ -576,8 +576,7 @@ main > section {
   text-align: left;
   white-space: normal;
 }
-.quickTask,
-.uploadArea {
+.quickTask {
   display: flex;
   align-items: center;
   gap: var(--space-2);
@@ -592,13 +591,6 @@ main > section {
 }
 .quickTask input:first-child {
   flex: 1 1 210px;
-}
-.uploadArea {
-  flex-direction: column;
-  align-items: stretch;
-  border-style: dashed;
-  padding: 18px;
-  cursor: pointer;
 }
 .week .lane {
   min-height: 205px;
@@ -616,8 +608,7 @@ main > section {
   white-space: normal;
   overflow-wrap: anywhere;
 }
-.week .lane.over,
-.uploadArea.over {
+.week .lane.over {
   background: var(--blush);
   outline: 1px dashed var(--accent);
 }

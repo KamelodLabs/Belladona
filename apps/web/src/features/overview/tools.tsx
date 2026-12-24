@@ -502,7 +502,7 @@ function Tool({ d }: { d: Item }) {
               <Btn
                 onClick={() =>
                   matter
-                    ? open("share", { matter, id: undefined, text: d.id })
+                    ? go("/cases/" + matter + "/requests/new")
                     : toast("Selecciona un expediente")
                 }
               >

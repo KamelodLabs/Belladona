@@ -8,13 +8,7 @@ import type { JSONContent } from "@tiptap/core";
 import { row, snapshot, type Item, derived } from "./model";
 import { pendingFields } from "./legal-fields";
 import { repository } from "./repository";
-import {
-  acceptsDelivery,
-  currentWorkspace,
-  download,
-  save,
-  toast,
-} from "./store";
+import { currentWorkspace, download, save, toast } from "./store";
 
 export const original = (id: string) => repository.files.get(id);
 export function plain(text: string): JSONContent {
@@ -369,7 +363,6 @@ export async function importFiles(
   files: File[],
   matter?: string,
   parent?: string,
-  delivery?: { share: Item; staged: Item[] },
   /** Takes the errors instead of the toast. */
   report?: (message: string) => void,
 ) {
@@ -377,36 +370,32 @@ export async function importFiles(
   const errors: string[] = [];
   for (const f of files) {
     try {
-      if (!delivery) targetName(f.name, matter, parent);
+      targetName(f.name, matter, parent);
       const data = await extractFile(f);
       if (data.text.length > 300000)
         throw Error("El texto supera los 300 000 caracteres de la demo");
-      const d = row(delivery ? "delivery" : "doc", f.name, {
+      const d = row("doc", f.name, {
         ...data,
         matter,
         parent,
         size: f.size,
-        status: delivery ? "Por revisar" : "Original",
+        status: "Original",
       });
       d.file = d.id;
-      if (delivery && !acceptsDelivery(delivery.share)) break;
       await repository.files.put(d.id, f);
-      if (delivery) delivery.staged.push(d);
-      else {
-        // The folder, role or sibling names can change while IndexedDB writes.
-        try {
-          d.name = targetName(f.name, matter, parent);
-        } catch (error) {
-          await discardUploads([d]);
-          throw error;
-        }
-        save(
-          d,
-          d.name === f.name
-            ? "Archivo incorporado"
-            : "Se conservó el original. Nueva copia: " + d.name,
-        );
+      // The folder, role or sibling names can change while IndexedDB writes.
+      try {
+        d.name = targetName(f.name, matter, parent);
+      } catch (error) {
+        await discardUploads([d]);
+        throw error;
       }
+      save(
+        d,
+        d.name === f.name
+          ? "Archivo incorporado"
+          : "Se conservó el original. Nueva copia: " + d.name,
+      );
       ids.push(d.id);
     } catch (e) {
       errors.push(

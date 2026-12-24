@@ -15,7 +15,7 @@ import { LibraryScreen } from "./library";
 import { ReaderScreen } from "./reader-page";
 import { Uploads } from "./uploads";
 import { Tools } from "./tools";
-import { Portal } from "./sharing";
+import { Portal } from "../portal";
 import { Dialog } from "./forms";
 import { NotFound } from "./not-found";
 import { destination } from "./nav";
@@ -43,6 +43,15 @@ function Route() {
     tab &&
     (() => {
       if (page === "cases") {
+        if (tab === "requests") {
+          const sent = get(sub);
+          return !(
+            seesInternal(p) &&
+            (sub === "new"
+              ? p.role !== "Lector"
+              : sent?.kind === "share" && sent.matter === id && sent.sentAt)
+          );
+        }
         if (!["summary", "docs", "work", "agenda", "activity"].includes(tab))
           return true;
         return (
@@ -184,15 +193,7 @@ function Workspace() {
     system.addEventListener("change", apply);
     return () => system.removeEventListener("change", apply);
   }, [p.theme]);
-  if (portal)
-    return /^\/p\/[^/]+$/.test(path) ? (
-      <Portal key={path} />
-    ) : (
-      <main id="main-content" className="portal stack">
-        <h1>Enlace inválido</h1>
-        <p>Solicita un enlace nuevo al despacho.</p>
-      </main>
-    );
+  if (portal) return <Portal key={path} />;
   if (
     [
       "login",
