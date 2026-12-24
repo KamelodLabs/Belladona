@@ -500,10 +500,10 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
   const tabNames = binary
     ? ["Comentarios"]
     : [...(fields ? ["Campos"] : []), "Cambios", "Comentarios", "Agente"];
-  const openComments = d.notes?.filter((n) => !n.done).length;
   const shown = right;
   const entries = outlineEntries(
     blocks.filter((b, i) => i > 0 || b.level !== 1),
+    d.outline,
   );
   const caret = ed?.state.selection.from ?? 0;
   const current = entries.findLastIndex((e) => e.at <= caret + 1);
@@ -848,10 +848,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
             )
           ) : (
             <Panel
-              tabs={tabNames.map((name) => ({
-                name,
-                count: name === "Comentarios" ? openComments : undefined,
-              }))}
+              tabs={tabNames}
               active={shown}
               choose={panel}
               close={closeInspector}

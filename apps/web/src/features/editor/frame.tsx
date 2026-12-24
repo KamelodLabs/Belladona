@@ -332,13 +332,13 @@ export function Panel({
   close,
   children,
 }: {
-  tabs: { name: string; count?: number }[];
+  tabs: string[];
   active: string;
   choose: (name: string) => void;
   close: () => void;
   children: ReactNode;
 }) {
-  const tabbed = tabs.some((t) => t.name === active);
+  const tabbed = tabs.includes(active);
   return (
     <>
       <div className="ed-panel-head">
@@ -351,9 +351,9 @@ export function Panel({
               const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
               if (!step) return;
               e.preventDefault();
-              const at = tabs.findIndex((t) => t.name === active);
+              const at = tabs.indexOf(active);
               const next = tabs[(at + step + tabs.length) % tabs.length]!;
-              choose(next.name);
+              choose(next);
               const list = e.currentTarget;
               requestAnimationFrame(() =>
                 list
@@ -362,17 +362,16 @@ export function Panel({
               );
             }}
           >
-            {tabs.map((t) => (
+            {tabs.map((name) => (
               <button
-                key={t.name}
+                key={name}
                 type="button"
                 role="tab"
-                aria-selected={t.name === active}
-                tabIndex={t.name === active ? 0 : -1}
-                data-count={t.count || undefined}
-                onClick={() => choose(t.name)}
+                aria-selected={name === active}
+                tabIndex={name === active ? 0 : -1}
+                onClick={() => choose(name)}
               >
-                {t.name}
+                {name}
               </button>
             ))}
           </div>

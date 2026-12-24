@@ -236,6 +236,15 @@ const plazaDocs: Record<string, Extra> = {
     at: at("2027-01-12", "10:05"),
     title: "Addendum 2026",
     detail: "v4 · de la contraparte · hoy, 10:30",
+    outline: outline([
+      ["1.ª Objeto", 1],
+      ["2.ª Vigencia", 1],
+      ["3.ª Renta", 2],
+      ["4.ª Garantías", 2],
+      ["5.ª Terminación anticipada", 2],
+      ["6.ª Pena convencional", 2],
+      ["7.ª Jurisdicción", 2],
+    ]),
     origin: "Recibida de Inmobiliaria Reforma 222 · subida por Mariana Solís",
     summary:
       "Subida por Mariana Solís a las 10:05. Redline sin firmar: cambia renta, garantías, preaviso y pena.",

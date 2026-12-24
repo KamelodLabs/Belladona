@@ -22,6 +22,14 @@ describe("the clause outline", () => {
       ["", "Firmas", 30],
     ]);
   });
+  it("uses the short name the document's index gives a clause", () => {
+    expect(
+      outlineEntries(
+        [block("CUARTA. Depósito en garantía y fianza.", 3)],
+        [{ label: "4.ª Garantías" }],
+      )[0]!.label,
+    ).toBe("Garantías");
+  });
   it("keeps other headings as written", () => {
     expect(outlineEntries([block("Antecedentes", 3, 2)])).toEqual([
       { number: "", label: "Antecedentes", at: 3 },

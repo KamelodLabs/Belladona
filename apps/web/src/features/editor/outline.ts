@@ -8,6 +8,8 @@ export type OutlineEntry = { number: string; label: string; at: number };
 /** The parts of a document as the clause list names them. */
 export function outlineEntries(
   blocks: { text: string; at: number; level: number }[],
+  /** The index of the document, whose "4.ª Garantías" names clause 4 short. */
+  index: { label: string }[] = [],
 ): OutlineEntry[] {
   const out: OutlineEntry[] = [];
   if (blocks.some((b) => b.text === "DECLARACIONES"))
@@ -19,7 +21,11 @@ export function outlineEntries(
     const known = { DECLARACIONES: "Declaraciones", FIRMAS: "Firmas" }[b.text];
     out.push({
       number: m ? String(n) : "",
-      label: m ? m[1]! : (known ?? b.text),
+      label: m
+        ? (index
+            .find((i) => i.label.startsWith(n + ".ª "))
+            ?.label.slice((n + ".ª ").length) ?? m[1]!)
+        : (known ?? b.text),
       at: b.at,
     });
   }
