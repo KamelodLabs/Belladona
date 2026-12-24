@@ -530,3 +530,16 @@
     block-size: 80dvh;
   }
 }
+
+/* The empty states: a narrow note, with its actions set well apart. */
+:root .cmp-state .ui-empty > p {
+  max-inline-size: 320px;
+}
+
+:root .cmp-state .ui-empty > :is(button, a, select) {
+  margin-block-start: 86px;
+}
+
+:root .cmp-state .ui-empty > select + label {
+  margin-block-start: 2px;
+}

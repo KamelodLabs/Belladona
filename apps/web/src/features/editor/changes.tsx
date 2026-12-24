@@ -358,7 +358,11 @@ export function AcceptAll({
   accept: () => void;
   close: () => void;
 }) {
-  const parts = tally(list).map((c) =>
+  // The Agent's proposals are named first.
+  const counted = tally(list).sort(
+    (a, b) => Number(b.origin === "agent") - Number(a.origin === "agent"),
+  );
+  const parts = counted.map((c) =>
     c.origin === "agent"
       ? suggestions(c.n)
       : plural(c.n, "cambio", "cambios") + from(c),

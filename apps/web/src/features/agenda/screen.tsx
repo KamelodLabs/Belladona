@@ -132,7 +132,7 @@ export function AgendaScreen() {
     if (!phone) return;
     const start = root.current?.querySelector<HTMLElement>("[data-today]");
     const main = root.current?.closest("main");
-    if (start && main) main.scrollTop = start.offsetTop - 52;
+    if (start && main) main.scrollTop = start.offsetTop - 60;
   }, [phone]);
 
   function options(k: keyof typeof values) {
