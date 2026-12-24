@@ -442,3 +442,44 @@
     align-items: stretch;
   }
 }
+
+/* Parity pass: the plan cards as drawn. */
+:root .us h2,
+:root .us h3,
+:root .us h4 {
+  letter-spacing: 0;
+}
+:root .us[data-view="plans"] {
+  gap: 24px;
+}
+.us-plans header {
+  min-block-size: 0;
+  margin-block-end: 4px;
+}
+.us-plans strong {
+  display: block;
+  line-height: 40px;
+}
+.us-plans {
+  align-items: start;
+}
+.us-plans li {
+  padding-block-start: 22px;
+}
+.us-plans strong {
+  margin-block-start: 2px;
+}
+.us-plans li > span + small {
+  margin-block-start: -4px;
+  line-height: 16px;
+}
+.us-plans hr {
+  margin-block: 7px 8px;
+}
+.us-plans p {
+  min-block-size: 54px;
+  margin-block-start: 8px !important;
+}
+.us-plans p + small {
+  margin-block: 6px 8px;
+}
