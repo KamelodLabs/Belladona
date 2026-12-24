@@ -41,9 +41,13 @@ const at = {
   }),
 };
 
+/** Only the product writes as the agent; a clipboard cannot claim to be it. */
+const pastedAuthor = (author: unknown) =>
+  /^\s*agente\s*$/i.test(byline(author)) ? "" : byline(author);
+
 /**
- * Pasted and dropped content keeps who changed it and when, never what it says
- * about itself. Not in parseHTML: the editor re-reads its own DOM through it.
+ * Pasted and dropped content keeps who changed it and when (except the agent's
+ * name), never what it says about itself. Not in parseHTML: the editor re-reads its own DOM through it.
  */
 export function foreign(slice: Slice): Slice {
   const clean = (fragment: Fragment): Fragment =>
@@ -52,7 +56,10 @@ export function foreign(slice: Slice): Slice {
         (node.isText ? node : node.copy(clean(node.content))).mark(
           node.marks.map((m) =>
             m.type.name === "insertion" || m.type.name === "deletion"
-              ? m.type.create({ author: m.attrs.author, at: m.attrs.at })
+              ? m.type.create({
+                  author: pastedAuthor(m.attrs.author),
+                  at: m.attrs.at,
+                })
               : m,
           ),
         ),

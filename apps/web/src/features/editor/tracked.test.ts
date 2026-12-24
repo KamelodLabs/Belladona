@@ -2,7 +2,8 @@ import { getSchema } from "@tiptap/core";
 import { EditorState } from "@tiptap/pm/state";
 import { acceptInto, changes, decideChange } from "./tracked";
 import { extensions } from "../overview/extensions";
-import { blockedReason, unrecorded } from "./tracked";
+import { blockedReason, foreign, unrecorded } from "./tracked";
+import { Fragment, Slice } from "@tiptap/pm/model";
 import { strFromU8, unzipSync } from "fflate";
 import { describe, expect, it } from "vitest";
 import { word } from "../overview/files";
@@ -185,4 +186,25 @@ describe("why tracked text cannot leave yet", () => {
     expect(blockedReason(schema, mixed, base)).toContain("sin marca");
     expect(blockedReason(schema, mixed, base)).toContain("Aceptar todos");
   });
+});
+
+it("a pasted change cannot say the agent wrote it", () => {
+  const schema = getSchema(extensions);
+  const paste = (author: string) => {
+    const node = schema.nodeFromJSON({
+      type: "paragraph",
+      content: [
+        {
+          type: "text",
+          text: "x",
+          marks: [{ type: "insertion", attrs: { author, at: 1 } }],
+        },
+      ],
+    });
+    const out = foreign(new Slice(Fragment.from(node), 1, 1));
+    return out.content.firstChild!.firstChild!.marks[0]!.attrs.author;
+  };
+  for (const claim of ["Agente", " agente ", "AGENTE"])
+    expect(paste(claim)).toBe("");
+  expect(paste("Ana")).toBe("Ana");
 });
