@@ -140,6 +140,8 @@ export type Command =
   | { type: "role"; id: string; role: Role }
   | { type: "ceiling"; id: string; ceiling: number }
   | { type: "billing"; id: string; on: boolean }
+  /** A purchase or plan change: nothing changes here but the audit log. */
+  | { type: "billed"; verb: string; object: string }
   | { type: "remove"; id: string }
   | { type: "transfer"; to: string; typedName: string }
   | { type: "unbar"; id: string; matter: string }
@@ -267,6 +269,9 @@ function change(
         { verb: `cambió el tope a ${c} % de`, object: names(m) },
       ];
     }
+    case "billed":
+      if (!canBuy(data, actor)) deny();
+      return [{}, { verb: command.verb, object: command.object }];
     case "billing": {
       // Only someone who holds the permission hands it out or takes it.
       if (!canBuy(data, actor)) deny();

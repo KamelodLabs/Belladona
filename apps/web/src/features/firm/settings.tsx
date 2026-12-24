@@ -1,3 +1,4 @@
+import { PlanPage } from "../usage";
 import {
   ArrowRight,
   BadgeCheck,
@@ -740,7 +741,6 @@ export function Settings({
 }) {
   if (id === "jurisdictions" && sub)
     return <Jurisdiction firm={firm} id={sub} />;
-  // Plan and usage belong to their own unit.
   const key = id === "usage" ? "plan" : id;
   const found = sections.find(([k]) => k === key);
   if (!found) return <NotFound />;
@@ -760,7 +760,7 @@ export function Settings({
           ))}
       </nav>
       <div>
-        {key !== "jurisdictions" && (
+        {key !== "jurisdictions" && key !== "plan" && (
           <header className="fm-head">
             <h2>{found[1]}</h2>
             <Saved />
@@ -770,9 +770,7 @@ export function Settings({
         {key === "firm" && <FirmSection firm={firm} />}
         {key === "jurisdictions" && <Coverage firm={firm} />}
         {key === "security" && <Security firm={firm} />}
-        {key === "plan" && (
-          <Note>El plan y el uso del despacho aún no están disponibles.</Note>
-        )}
+        {key === "plan" && <PlanPage />}
       </div>
     </div>
   );

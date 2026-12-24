@@ -125,7 +125,9 @@ export const clock = (at: number, zone?: string) =>
     minute: "2-digit",
     hourCycle: "h23",
     timeZone: zone,
-  }).format(at);
+  })
+    .format(at)
+    .replace(/^0/, "");
 export const weekday = (at: number, zone?: string) =>
   part(at, { weekday: "long" }, zone);
 /** `13 ene`. */
