@@ -2,6 +2,8 @@ import { pausedRuns } from "../agent/model";
 /** What waits for this person: only things that need an action. */
 import { active } from "../matters";
 import { day, type DB } from "./model";
+import { firmOf, sessionOf } from "../firm/data";
+import { usageInbox } from "../usage/inbox";
 
 export type InboxType =
   | "confirmation"
@@ -171,8 +173,9 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
   // local adapter reads fixtures from the `inbox` preference.
   const served: InboxItem[] = JSON.parse(p.inbox || "[]");
   const archived: string[] = JSON.parse(p.inboxArchived || "[]");
-  // ponytail: the local adapter has no usage meter; the reset is a preference.
-  const reset = Number(p.usageResetAt || 0);
+  const firm = firmOf(db.items, p);
+  const usage = usageInbox(sessionOf(firm, p), firm, now.getTime());
+  const reset = Math.max(Number(p.usageResetAt || 0), usage.resetAt);
   const paused = pausedRuns(
     live.filter((d) => d.kind === "chat"),
     reset,
@@ -195,6 +198,7 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
     : [];
   return [
     ...resumable,
+    ...usage.items,
     ...served,
     ...deadlines,
     ...deliveries,

@@ -1,4 +1,5 @@
 /** `Plantillas` and `Programado`. */
+import { SkippedNotice } from "../usage";
 import {
   Calendar,
   ChevronRight,
@@ -262,6 +263,7 @@ export function Scheduled({ firm }: { firm: Firm }) {
       </Header>
       {jobs.length ? (
         <>
+          <SkippedNotice />
           <Note>
             Trabajo que el agente repite por su cuenta. Solo lee y avisa; enviar
             o compartir siempre te pide confirmación.

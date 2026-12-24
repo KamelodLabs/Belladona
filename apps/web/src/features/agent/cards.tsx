@@ -322,18 +322,21 @@ const pauseTitles = {
 export function Paused({
   pause,
   onResume,
-  usage,
+  blocked,
+  title,
 }: {
   pause: NonNullable<Turn["pause"]>;
   onResume?: () => void;
-  /** Where usage is managed; buying a reset belongs to that screen. */
-  usage?: ReactNode;
+  /** While the limit holds: what can be done instead of resuming. */
+  blocked?: ReactNode;
+  /** The limit with the date it resets. */
+  title?: string;
 }) {
   return (
     <>
       <p className="agStatus" role="alert">
         <CirclePause data-tone="review" aria-hidden="true" />
-        <b>{pauseTitles[pause.reason]}</b>
+        <b>{title ?? pauseTitles[pause.reason]}</b>
         <span>· trabajo guardado</span>
       </p>
       <section className="agCard agPaused" aria-label="Trabajo en pausa">
@@ -352,16 +355,19 @@ export function Paused({
             </ul>
           </div>
         ))}
-        <p>
-          Nada se pierde. No se reanuda solo. Leer, buscar, editar y exportar
-          siguen funcionando.
-        </p>
-        <footer>
-          {usage}
-          <Button variant="primary" onClick={onResume}>
-            Reanudar
-          </Button>
-        </footer>
+        {blocked ?? (
+          <>
+            <p>
+              Nada se pierde. No se reanuda solo. Leer, buscar, editar y
+              exportar siguen funcionando.
+            </p>
+            <footer>
+              <Button variant="primary" onClick={onResume}>
+                Reanudar
+              </Button>
+            </footer>
+          </>
+        )}
       </section>
     </>
   );
