@@ -2,7 +2,7 @@ import { getSchema } from "@tiptap/core";
 import { renderToStaticMarkup } from "react-dom/server";
 import { expect, test } from "vitest";
 import { extensions } from "../overview/extensions";
-import { AcceptAll, Changes } from "./changes";
+import { AcceptAll, Changes, Pending } from "./changes";
 import { authorMark, changes } from "./tracked";
 
 const run = (text: string, type: string, author: string, more = {}) => ({
@@ -107,4 +107,50 @@ test("edits without a mark can still be turned down, all together", () => {
   // No frame draws a bulk reject: unmarked edits are undone from Versiones.
   expect(marked).not.toContain("Rechazar todos");
   expect(marked).toContain("en Versiones para descartarlas");
+});
+
+const clauses = getSchema(extensions).nodeFromJSON({
+  type: "doc",
+  content: [3, 4, 5, 6, 7].map((n) => ({
+    type: "paragraph",
+    content: [
+      { type: "text", text: `Cláusula ${n}: ` },
+      run("antes", "deletion", "Contraparte", {
+        topic: "Tema " + n,
+        summary: "resumen " + n,
+      }),
+    ],
+  })),
+});
+
+test("a card names what it is about; far clauses fold into one line", () => {
+  const starts: number[] = [];
+  clauses.forEach((_, at) => starts.push(at));
+  const out = renderToStaticMarkup(
+    <Changes
+      ed={{ state: { doc: clauses }, isEditable: true } as never}
+      start={2}
+      oneByOne
+      decide={() => {}}
+      acceptAll={() => {}}
+      clause={(at) => "Cláusula " + (3 + starts.findLastIndex((s) => s <= at))}
+      name="Addendum"
+      version={4}
+    />,
+  );
+  // The open card is headed by its topic; its neighbour adds it to the clause.
+  expect(out).toContain("<b>Tema 5</b>");
+  expect(out).toContain("Contraparte · Cláusula 4 · Tema 4");
+  expect(out).toContain("resumen 4");
+  expect(out).toContain("Cláusula 3 · 1 cambio de la contraparte");
+  expect(out).toContain("Cláusulas 6 y 7 · 2 cambios de la contraparte");
+  expect(out).not.toContain("Tema 6");
+});
+
+test("outside Sugerir the pending changes are only counted, by author", () => {
+  const out = renderToStaticMarkup(<Pending list={changes(doc)} />);
+  expect(out).toContain("2 cambios pendientes");
+  expect(out).toContain(
+    "1 de la contraparte y 1 sugerencia del Agente. Revísalos en Sugerir.",
+  );
 });

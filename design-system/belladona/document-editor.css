@@ -1796,3 +1796,175 @@
   block-size: 32px;
   min-block-size: 32px;
 }
+
+/* Changes rail, as frame ACVWI draws it. */
+:root .ed .ed-view:has(.ed-changes, .ed-pending) {
+  padding: 15px 15px 16px;
+}
+:root .ed .ed-changes {
+  gap: 8px;
+}
+:root .ed .ed-changes-head b {
+  font-size: 16px;
+  line-height: 20px;
+}
+:root .ed .ed-changes-head span {
+  color: var(--c-ink-3);
+  font-size: 12px;
+}
+:root .ed .ed-changes > .between {
+  margin-block-start: 4px;
+}
+:root .ed .ed-changes > .between label {
+  font: 400 13px/16px var(--font-ui);
+}
+:root .ed .ed-changes > small {
+  margin: 0 -15px 0;
+  padding: 0 15px 12px;
+  border-block-end: 1px solid var(--c-hairline);
+  color: var(--c-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+:root .ed .ed-changes .ed-fold {
+  justify-self: start;
+  min-block-size: 16px;
+  block-size: auto;
+  padding: 0;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 16px;
+}
+:root .ed .ed-changes li {
+  gap: 8px;
+  padding: 11px;
+  border-radius: 12px;
+  font-size: 13px;
+  line-height: 18px;
+}
+:root .ed .ed-changes li[aria-current] {
+  padding: 10px;
+}
+:root .ed .ed-changes li > button {
+  gap: 8px;
+}
+:root .ed .ed-changes li small {
+  gap: 8px;
+  color: var(--c-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+:root .ed .ed-changes li small .ui-avatar {
+  flex: none;
+  inline-size: 24px;
+  block-size: 24px;
+}
+:root .ed .ed-changes li .ed-title b {
+  margin-inline-end: auto;
+  color: var(--c-ink);
+  font-size: 13px;
+}
+:root .ed .ed-changes li del {
+  color: var(--c-ink-3);
+}
+:root .ed .ed-changes li ins {
+  background: none;
+  color: var(--c-accent);
+  text-decoration: none;
+}
+:root .ed .ed-changes li p b {
+  margin-block-end: 2px;
+  color: var(--c-ink-3);
+  font-weight: 600;
+  line-height: 14px;
+}
+:root .ed .ed-changes .ed-now b {
+  color: var(--c-accent);
+}
+:root .ed .ed-changes .ed-source::before {
+  display: inline-block;
+  min-inline-size: 18px;
+  margin-inline-end: 8px;
+  border-radius: 4px;
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-size: 11px;
+  font-weight: 600;
+  text-align: center;
+  content: "1";
+}
+:root .ed .ed-changes li .end {
+  margin-block-start: 4px;
+}
+:root .ed .ed-pending {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  text-align: center;
+}
+:root .ed .ed-pending svg {
+  inline-size: 24px;
+  block-size: 24px;
+  color: var(--c-ink-2);
+}
+:root .ed .ed-pending b {
+  font-size: 15px;
+  line-height: 20px;
+}
+:root .ed .ed-pending p {
+  max-inline-size: 300px;
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: 13px;
+  line-height: 18px;
+}
+
+/* Margin marks: one per author and paragraph, stacked. */
+:root .ed .sheet {
+  position: relative;
+}
+:root .ed .sheet .tiptap :is(p, li) {
+  position: static;
+}
+:root .ed .sheet .tiptap .ed-who {
+  translate: 0 calc(var(--stack, 0) * 26px);
+}
+:root .ed .sheet .tiptap ins {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+:root .ed .sheet .tiptap .ed-current {
+  background: var(--c-highlight);
+}
+:root .ed .ed-changes li > button {
+  grid-template-columns: 100%;
+  justify-content: stretch;
+  justify-items: start;
+  gap: 5px;
+  inline-size: 100%;
+  line-height: 16px;
+}
+:root .ed .ed-changes li > button small {
+  inline-size: 100%;
+}
+:root .ed .ed-view:has(.ed-changes) {
+  padding-block-start: 12px;
+}
+:root .ed .sheet .tiptap .ed-who {
+  inset-inline-start: -46px;
+}
+:root .ed .ed-changes li[aria-current] {
+  gap: 4px;
+}
+:root .ed .ed-changes li[aria-current] :is(.ed-why, .ed-source, .end) {
+  margin-block-start: 4px;
+}
+:root .ed .ed-changes > small {
+  padding-block-end: 12px;
+}
+:root .ed .ed-changes > .between {
+  margin-block: -1px 0;
+}

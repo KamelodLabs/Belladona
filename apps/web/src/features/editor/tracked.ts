@@ -27,7 +27,7 @@ const author = {
 /** A reason or source for a change: plain text, bounded. */
 export const note = (value: unknown) =>
   typeof value === "string" ? value.slice(0, 300) : "";
-const about = (name: "reason" | "source") => ({
+const about = (name: "reason" | "source" | "topic" | "summary") => ({
   default: "",
   parseHTML: (e: HTMLElement) => note(e.dataset[name]),
   renderHTML: (a: Record<string, unknown>) =>
@@ -49,6 +49,8 @@ const tracked = (name: "insertion" | "deletion", tag: "ins" | "del") =>
       at,
       reason: about("reason"),
       source: about("source"),
+      topic: about("topic"),
+      summary: about("summary"),
     }),
     parseHTML: () => [{ tag: tag + "[data-author]" }],
     renderHTML: ({ HTMLAttributes }) => [tag, HTMLAttributes, 0],
@@ -74,11 +76,17 @@ export const Insertion = tracked("insertion", "ins").extend({
   addProseMirrorPlugins: () => [
     new Plugin({
       props: {
-        decorations: (state) =>
-          DecorationSet.create(
+        decorations: (state) => {
+          // One mark per author in a paragraph, stacked when there are two.
+          const seen = new Map<number, string[]>();
+          return DecorationSet.create(
             state.doc,
-            changes(state.doc).map((c) =>
-              Decoration.widget(
+            changes(state.doc).flatMap((c) => {
+              const block = state.doc.resolve(c.from).start();
+              const authors = seen.get(block) ?? [];
+              if (authors.includes(c.author)) return [];
+              seen.set(block, [...authors, c.author]);
+              return Decoration.widget(
                 c.from,
                 () => {
                   const el = document.createElement("span");
@@ -86,12 +94,14 @@ export const Insertion = tracked("insertion", "ins").extend({
                   // Drawn by CSS, so it is never part of the text.
                   el.dataset.who = authorMark(c.author);
                   el.setAttribute("aria-hidden", "true");
+                  el.style.setProperty("--stack", String(authors.length));
                   return el;
                 },
                 { side: -1, key: c.from + ":" + c.author },
-              ),
-            ),
-          ),
+              );
+            }),
+          );
+        },
       },
     }),
   ],
@@ -244,6 +254,9 @@ export type Change = {
   /** Why the author proposes it and what supports it, when they said. */
   reason: string;
   source: string;
+  /** What it is about, and what it leaves in a few words, when written. */
+  topic: string;
+  summary: string;
 };
 
 /** Each run of one author's struck and inserted text, in reading order. */
@@ -266,6 +279,8 @@ export function changes(doc: Node) {
         added: "",
         reason: note(mark.attrs.reason),
         source: note(mark.attrs.source),
+        topic: note(mark.attrs.topic),
+        summary: note(mark.attrs.summary),
       };
       out.push(change);
     }

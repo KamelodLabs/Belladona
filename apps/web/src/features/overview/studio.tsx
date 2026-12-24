@@ -44,7 +44,7 @@ import { plain, documentJson } from "./files";
 import { A, Btn } from "./ui";
 import { extensions } from "./extensions";
 import type { Matter, Parallel, RichText } from "../../contracts";
-import { Changes } from "../editor/changes";
+import { Changes, Pending } from "../editor/changes";
 import {
   baselineOf,
   acceptInto,
@@ -57,6 +57,7 @@ import {
   blockedReason,
   type Change,
   clipText,
+  changes as pendingChanges,
 } from "../editor/tracked";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
 import {
@@ -270,15 +271,17 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       showPanel("Cambios");
       return;
     }
+    const before = snapshot(d, p.name, "Inicio del seguimiento");
+    if (ed && tracks(ed.getJSON())) {
+      before.json = resolve(ed.getJSON(), "reject");
+      before.text = liveText(ed.schema, before.json);
+    }
     update(
       d.id,
       {
         tag: "Seguimiento",
         baseline: d.versions?.length ?? 0,
-        versions: [
-          ...(d.versions || []),
-          snapshot(d, p.name, "Inicio del seguimiento"),
-        ],
+        versions: [...(d.versions || []), before],
       },
       "Seguimiento activado",
     );
@@ -889,7 +892,10 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
                 )}
                 {shown === "Cambios" && (
                   <>
-                    {ed && marked && (
+                    {ed && marked && !historyMode && (
+                      <Pending list={pendingChanges(ed.state.doc)} />
+                    )}
+                    {ed && marked && historyMode && (
                       <Changes
                         ed={ed}
                         oneByOne={oneByOne}

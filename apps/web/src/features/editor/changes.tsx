@@ -1,6 +1,8 @@
 "use client";
 import type { Editor } from "@tiptap/core";
-import { Check, ChevronDown, ChevronUp, X } from "lucide-react";
+import { Check, ChevronDown, ChevronUp, FileCheck, X } from "lucide-react";
+import { Decoration } from "@tiptap/pm/view";
+import { anchors } from "../overview/comment-anchors";
 import { useEffect, useState } from "react";
 import { Button, IconButton, Modal } from "../../shared/ui";
 import { authorMark, changes, stamp, type Change } from "./tracked";
@@ -21,7 +23,10 @@ export function Changes({
   clause,
   name,
   version,
+  start = 0,
 }: {
+  /** The change open at first. */
+  start?: number;
   ed: Editor;
   /** False while some edit has no mark: then only "all" can be decided. */
   oneByOne: boolean;
@@ -36,7 +41,7 @@ export function Changes({
 }) {
   const list = changes(ed.state.doc);
   const [preview, setPreview] = useState(false);
-  const [picked, pick] = useState(0);
+  const [picked, pick] = useState(start);
   const [confirming, confirm] = useState(false);
   const current = Math.min(picked, list.length - 1);
   useEffect(() => {
@@ -47,6 +52,40 @@ export function Changes({
       dom.removeAttribute("data-clean");
     };
   }, [ed, preview]);
+  const from = list[current]?.from,
+    to = list[current]?.to;
+  // The open change is highlighted where it sits in the text.
+  useEffect(() => {
+    if (from === undefined || to === undefined || ed.isDestroyed) return;
+    const paint = (marks: Decoration[]) =>
+      ed.view.dispatch(ed.state.tr.setMeta(anchors, marks));
+    paint([Decoration.inline(from, to, { class: "ed-current" })]);
+    return () => {
+      if (!ed.isDestroyed) paint([]);
+    };
+  }, [ed, from, to]);
+  const clauses = list.map((c) => clause(c.from));
+  // The clause of the open change and its neighbour are listed; the rest fold.
+  const here = clauses[current] ?? "";
+  const near =
+    clauses.slice(0, current).findLast((c) => c !== here) ??
+    clauses.slice(current).find((c) => c !== here);
+  const listed = (i: number) => clauses[i] === here || clauses[i] === near;
+  const first = list.findIndex((_, i) => listed(i)),
+    last = list.findLastIndex((_, i) => listed(i));
+  function fold(begin: number, end: number) {
+    if (begin >= end) return null;
+    const theirs = list
+      .slice(begin, end)
+      .every((c) => c.author === "Contraparte");
+    return (
+      <Button variant="link" className="ed-fold" onClick={() => show(begin)}>
+        {span(clauses.slice(begin, end)) +
+          plural(end - begin, "cambio", "cambios") +
+          (theirs ? " de la contraparte" : "")}
+      </Button>
+    );
+  }
   function show(index: number) {
     const next = (index + list.length) % list.length;
     pick(next);
@@ -103,31 +142,54 @@ export function Changes({
               (list.length === 1 ? "el cambio." : `los ${list.length} cambios.`)
             : "«Aceptar todos» se activa después de la vista previa."}
       </small>
+      {fold(0, first)}
       <ol>
         {list.map((change, i) => {
+          if (i < first || i > last) return null;
           const open = i === current;
           const who = change.author || "Sin autor";
           const where = clause(change.from);
           return (
             <li key={change.from} aria-current={open || undefined}>
               <button type="button" onClick={() => show(i)}>
-                <small>
-                  <span className="ui-avatar" aria-hidden="true">
-                    {authorMark(change.author)}
-                  </span>
-                  {who}
-                  {where && " · " + where}
-                  {open &&
-                    change.at > 0 &&
-                    " · " + when.format(stamp(change.at))}
-                </small>
+                {open && change.topic ? (
+                  <small className="ed-title">
+                    <b>{change.topic}</b>
+                    <span className="ui-avatar" aria-hidden="true">
+                      {authorMark(change.author)}
+                    </span>
+                    {who + (change.at > 0 ? " · " + time(change.at) : "")}
+                  </small>
+                ) : (
+                  <small>
+                    <span className="ui-avatar" aria-hidden="true">
+                      {authorMark(change.author)}
+                    </span>
+                    {[who, where, change.topic].filter(Boolean).join(" · ")}
+                    {open && change.at > 0 && " · " + time(change.at)}
+                  </small>
+                )}
                 {!open && (
                   <span>
-                    {change.removed && <del>{change.removed}</del>}
-                    {change.removed && change.added && " → "}
-                    {!change.removed && "→ Inserta "}
-                    {change.added && <ins>{change.added}</ins>}
-                    {!change.added && " → Se elimina"}
+                    {change.removed ? (
+                      <>
+                        <del>{change.removed.trim()}</del>
+                        {" → "}
+                        {change.summary || change.added ? (
+                          <ins>{change.summary || change.added.trim()}</ins>
+                        ) : (
+                          "Se elimina"
+                        )}
+                      </>
+                    ) : (
+                      <>
+                        {"→ "}
+                        <ins>
+                          {"Inserta " +
+                            (change.summary || `«${change.added.trim()}»`)}
+                        </ins>
+                      </>
+                    )}
                   </span>
                 )}
               </button>
@@ -170,6 +232,7 @@ export function Changes({
           );
         })}
       </ol>
+      {fold(last + 1, list.length)}
       {confirming && (
         <AcceptAll
           list={list}
@@ -189,23 +252,86 @@ export function Changes({
 /** The sentence around a change, as it was or as it would stay. */
 function reading(ed: Editor, change: Change, side: "removed" | "added") {
   const at = ed.state.doc.resolve(change.from);
-  const gone = side === "removed" ? "insertion" : "deletion";
   const text = (from: number, to: number) => {
     let out = "";
     at.parent.nodesBetween(from, to, (node, pos) => {
-      if (node.isText && !node.marks.some((m) => m.type.name === gone))
+      if (
+        node.isText &&
+        !node.marks.some((m) => /^(insertion|deletion)$/.test(m.type.name))
+      )
         out += node.text!.slice(Math.max(0, from - pos), to - pos);
     });
-    return out;
+    return out.replace(/ {2,}/g, " ");
   };
   const from = change.from - at.start(),
     to = change.to - at.start();
   const before = text(0, from),
     after = text(to, at.parent.content.size);
   return (
-    (before.length > 50 ? "…" + before.slice(-50) : before) +
-    change[side] +
-    (after.length > 50 ? after.slice(0, 50) + "…" : after)
+    (before.length > 35
+      ? "…" + before.slice(-35).replace(/^\S*\s+/, "")
+      : before) +
+    change[side].trim() +
+    (after.length > 50
+      ? after.slice(0, 50).replace(/\s+\S*$/, "") + "…"
+      : after)
+  );
+}
+
+const day = new Intl.DateTimeFormat("es-MX", { dateStyle: "short" });
+const hour = new Intl.DateTimeFormat("es-MX", {
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+/** Today only the hour is said. */
+const time = (at: number) =>
+  day.format(stamp(at)) === day.format(new Date())
+    ? hour.format(stamp(at))
+    : when.format(stamp(at));
+
+/** "Cláusulas 6, 7 y firmas · " for the clauses of a folded run. */
+function span(clauses: string[]) {
+  const names = [...new Set(clauses.filter(Boolean))];
+  if (!names.length) return "";
+  if (names.length === 1) return names[0] + " · ";
+  const short = names.map((n) =>
+    n.startsWith("Cláusula ") ? n.slice(9) : n.toLowerCase(),
+  );
+  return (
+    "Cláusulas " + short.slice(0, -1).join(", ") + " y " + short.at(-1) + " · "
+  );
+}
+
+/** Outside Sugerir the pending changes are counted, not decided. */
+export function Pending({ list }: { list: Change[] }) {
+  const by = new Map<string, number>();
+  for (const c of list) by.set(c.author, (by.get(c.author) ?? 0) + 1);
+  const parts = [...by]
+    // What people propose first, the agent's suggestions last.
+    .sort(([a], [b]) => Number(a === "Agente") - Number(b === "Agente"))
+    .map(([author, n]) =>
+      author === "Agente"
+        ? plural(n, "sugerencia del Agente", "sugerencias del Agente")
+        : n +
+          (author === "Contraparte"
+            ? " de la contraparte"
+            : author
+              ? " de " + author
+              : " sin autor"),
+    );
+  return (
+    <div className="ed-pending">
+      <FileCheck aria-hidden="true" />
+      <b>
+        {list.length === 1
+          ? "1 cambio pendiente"
+          : `${list.length} cambios pendientes`}
+      </b>
+      <p>
+        {parts.join(", ").replace(/, ([^,]*)$/, " y $1")}. Revísalos en Sugerir.
+      </p>
+    </div>
   );
 }
 
