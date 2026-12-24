@@ -231,7 +231,9 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
                   email,
                   contact: knownEmail,
                   items: sendable(draft, day()).items,
-                  delivered: delivered.map(copyName),
+                  delivered: delivered.map(
+                    (d) => copyName(d) + " (PDF limpio)",
+                  ),
                   unverified: agent?.unverified,
                 }).map((c) => (
                   <li key={c.title} data-ok={c.ok}>
@@ -473,7 +475,7 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
             {delivered.map((d) => (
               <li key={d.id}>
                 <span className="pt-ext">PDF</span>
-                <span>{copyName(d)}</span>
+                <span>{copyName(d)} (PDF limpio)</span>
                 <small>Publicada el {dateText(d.at, "es")}</small>
                 <IconButton
                   label={"Quitar " + copyName(d)}
