@@ -427,8 +427,8 @@ function ProposalView({ firm, book }: { firm: Firm; book: Playbook }) {
     <>
       <h2>{rule?.topic}</h2>
       <Note>
-        {p.count} desviaciones aceptadas en 12 meses
-        {p.summary ? ": " + p.summary : ""}. Nada cambia hasta que lo apruebes.
+        {p.count} desviaciones aceptadas en 12 meses. Nada cambia hasta que lo
+        apruebes.
       </Note>
       <section className="fm-proposal">
         <header>
@@ -449,12 +449,6 @@ function ProposalView({ firm, book }: { firm: Firm; book: Playbook }) {
           <p>{p.after}</p>
         </div>
         <Note>{p.why}</Note>
-        {p.source && (
-          <p className="fm-source">
-            <span>1</span>
-            {p.source}
-          </p>
-        )}
         <footer>
           <Button disabled={!may} onClick={() => decide(false)}>
             Rechazar

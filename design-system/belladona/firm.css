@@ -1161,22 +1161,6 @@
   font-weight: 400;
   line-height: 16px;
 }
-.fm-source {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  color: var(--c-ink-2);
-  font-size: var(--fs-12);
-}
-.fm-source span {
-  inline-size: 18px;
-  border-radius: 4px;
-  background: var(--c-accent-tint);
-  color: var(--c-accent);
-  font-size: var(--fs-11);
-  font-weight: 600;
-  text-align: center;
-}
 .fm-book article > .fm-table + h4 {
   padding-block-start: 12px;
   border-block-start: 1px solid var(--c-hairline);
