@@ -41,25 +41,29 @@ const at = {
   }),
 };
 
-/** Only the product writes as the agent; a clipboard cannot claim to be it. */
-const pastedAuthor = (author: unknown) =>
-  /^\s*agente\s*$/i.test(byline(author)) ? "" : byline(author);
+/** Who is pasting. The editor sets it; unset, a pasted change is nobody's. */
+export const paster = {
+  current: (): { by: string; author: string } => ({ by: "", author: "" }),
+};
 
 /**
- * Pasted and dropped content keeps who changed it and when (except the agent's
- * name), never what it says about itself. Not in parseHTML: the editor re-reads its own DOM through it.
+ * A pasted or dropped change never keeps what it says about itself, its author
+ * least of all: it belongs to whoever pastes it, from now. Only marks the
+ * application writes are the agent's. Not in parseHTML: the editor re-reads its
+ * own DOM through it.
  */
-export function foreign(slice: Slice): Slice {
+export function foreign(
+  slice: Slice,
+  who = paster.current(),
+  at = Date.now(),
+): Slice {
   const clean = (fragment: Fragment): Fragment =>
     Fragment.fromArray(
       fragment.content.map((node) =>
         (node.isText ? node : node.copy(clean(node.content))).mark(
           node.marks.map((m) =>
             m.type.name === "insertion" || m.type.name === "deletion"
-              ? m.type.create({
-                  author: pastedAuthor(m.attrs.author),
-                  at: m.attrs.at,
-                })
+              ? m.type.create({ ...who, at })
               : m,
           ),
         ),
@@ -73,6 +77,13 @@ const tracked = (name: "insertion" | "deletion", tag: "ins" | "del") =>
     inclusive: false,
     addAttributes: () => ({
       author,
+      // The member behind a change a person brought in.
+      by: {
+        default: "",
+        parseHTML: (e: HTMLElement) => byline(e.dataset.by),
+        renderHTML: (a: Record<string, unknown>) =>
+          byline(a.by) ? { "data-by": byline(a.by) } : {},
+      },
       at,
       reason: about("reason"),
       source: about("source"),
@@ -102,7 +113,7 @@ export const Insertion = tracked("insertion", "ins").extend({
   addProseMirrorPlugins: () => [
     new Plugin({
       props: {
-        transformPasted: foreign,
+        transformPasted: (slice) => foreign(slice),
         decorations: (state) => {
           // One mark per author in a paragraph, stacked when there are two.
           const seen = new Map<number, string[]>();

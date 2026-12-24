@@ -1,4 +1,6 @@
 import { FieldSteps, FieldsPanel, suggestion } from "../editor/fields";
+import { firmOf, sessionOf } from "../firm/data";
+import { actorOf } from "../firm/model";
 import { defaultPaper, printStyle } from "./paper";
 import { conventionOf, FormatDialog } from "../editor/format";
 import { applyRenumber, renumber } from "../editor/numbering";
@@ -30,7 +32,7 @@ import { Avatar, Button } from "../../shared/ui";
 import { outlineEntries, structure } from "../editor/outline";
 import { ExportDialog } from "../editor/export";
 import { changeCount, emptyFields, hasFields } from "../editor/counts";
-import { useStateDB } from "./store";
+import { useStateDB, currentWorkspace } from "./store";
 import { diffWordsWithSpace } from "diff";
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from "react";
 import { EditorContent, useEditor, type Editor } from "@tiptap/react";
@@ -58,6 +60,7 @@ import {
   type Change,
   clipText,
   changes as pendingChanges,
+  paster,
 } from "../editor/tracked";
 import { FieldPicker, mentionAtCaret, type FieldTarget } from "./field-picker";
 import {
@@ -87,6 +90,14 @@ function locate(ed: Editor, quote: string) {
     .run();
   return true;
 }
+// A pasted change is the signed-in member's, found by id and never by a name
+// the clipboard or a preference brings.
+paster.current = () => {
+  const { items, prefs } = currentWorkspace();
+  const firm = firmOf(items, prefs);
+  const me = actorOf(firm, sessionOf(firm, prefs));
+  return { by: me?.id ?? "", author: me?.name ?? "" };
+};
 /** A document without the ids of its blocks. */
 const unnamed = (doc: Editor["state"]["doc"]) =>
   JSON.stringify(doc.toJSON(), (key, value) =>

@@ -154,7 +154,7 @@ test("outside Sugerir the pending changes are only counted, by author", () => {
 });
 
 // What a pasted or dropped page says about a change is never believed.
-test("pasted changes keep their author and date, nothing they say about themselves", () => {
+test("pasted changes keep nothing they say about themselves", () => {
   const pasted = getSchema(extensions).nodeFromJSON({
     type: "doc",
     content: [
@@ -169,11 +169,12 @@ test("pasted changes keep their author and date, nothing they say about themselv
       },
     ],
   });
-  const slice = foreign(pasted.slice(0, pasted.content.size));
+  const who = { by: "ms", author: "Mariana Solís" };
+  const slice = foreign(pasted.slice(0, pasted.content.size), who, 7);
   const [mark] = slice.content.firstChild!.firstChild!.marks;
   expect(mark!.attrs).toEqual({
-    author: "Contraparte",
-    at: Date.UTC(2027, 0, 12, 16, 30),
+    ...who,
+    at: 7,
     reason: "",
     source: "",
     topic: "",

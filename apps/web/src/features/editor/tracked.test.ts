@@ -188,23 +188,25 @@ describe("why tracked text cannot leave yet", () => {
   });
 });
 
-it("a pasted change cannot say the agent wrote it", () => {
+it("a pasted change never keeps its author: it is the paster's, now", () => {
   const schema = getSchema(extensions);
-  const paste = (author: string) => {
+  const paste = (author: string, who?: { by: string; author: string }) => {
     const node = schema.nodeFromJSON({
       type: "paragraph",
       content: [
         {
           type: "text",
           text: "x",
-          marks: [{ type: "insertion", attrs: { author, at: 1 } }],
+          marks: [{ type: "insertion", attrs: { author, by: "boss", at: 1 } }],
         },
       ],
     });
-    const out = foreign(new Slice(Fragment.from(node), 1, 1));
-    return out.content.firstChild!.firstChild!.marks[0]!.attrs.author;
+    const out = foreign(new Slice(Fragment.from(node), 1, 1), who, 7);
+    return out.content.firstChild!.firstChild!.marks[0]!.attrs;
   };
-  for (const claim of ["Agente", " agente ", "AGENTE"])
-    expect(paste(claim)).toBe("");
-  expect(paste("Ana")).toBe("Ana");
+  const me = { by: "m2", author: "Ana" };
+  for (const claim of ["Agente\u200b", "\uff21gente", "Mariana Solís"])
+    expect(paste(claim, me)).toMatchObject({ by: "m2", author: "Ana", at: 7 });
+  // Nobody known to be pasting: the change is nobody's.
+  expect(paste("Agente")).toMatchObject({ by: "", author: "" });
 });
