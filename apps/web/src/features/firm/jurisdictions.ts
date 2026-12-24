@@ -16,6 +16,8 @@ export type Jurisdiction = {
   forums: [forum: string, version: string, origin: string][];
   citation: string[];
   secrecy: string;
+  /** What is missing, when the coverage is partial. */
+  gap?: string;
 };
 
 const cover = (spec: string, dates: string[]): [Cover, string][] =>
@@ -108,21 +110,56 @@ export const jurisdictions: Jurisdiction[] = [
     on("20 sep 2026"),
     on("20 sep 2026"),
   ]),
-  place("ew", "Inglaterra y Gales", "Inglés", "GBP", "UTC+0", "fpfn", [
-    on("5 ene 2027"),
-    on("5 ene 2027"),
-    on("5 ene 2027"),
-    none[1]!,
-  ]),
-  place(
-    "eu",
-    "Unión Europea · EUIPO",
-    "Inglés, español",
-    "EUR",
-    "UTC+1",
-    "fnpn",
-    [on("12 nov 2026"), none[0]!, on("12 nov 2026"), none[0]!],
-  ),
+  {
+    ...place("ew", "Inglaterra y Gales", "Inglés", "GBP", "UTC+0", "fpfn", [
+      on("5 ene 2027"),
+      on("5 ene 2027"),
+      on("5 ene 2027"),
+      none[1]!,
+    ]),
+    gap: "Cobertura parcial: hay calendario y estilo de cita. Faltan reglas de plazos para tres foros y secreto profesional.",
+    holidays: [
+      ["26 mar 2027", "Viernes Santo"],
+      ["29 mar 2027", "Lunes de Pascua"],
+      ["3 may 2027", "Festivo de inicios de mayo"],
+      ["31 may 2027", "Festivo de primavera"],
+    ],
+    forums: [
+      [
+        "Arbitraje CCI · plazos del reglamento",
+        "v1",
+        "Galeeuz · verificado 5 ene 2027",
+      ],
+      ["High Court · Commercial Court", "—", ""],
+      ["County Court", "—", ""],
+      ["Employment Tribunal", "—", ""],
+    ],
+    citation: [
+      "[Nombre de la ley] [año], s [número].",
+      "[Parte] v [Parte] [año] [tribunal] [número].",
+    ],
+  },
+  {
+    ...place(
+      "eu",
+      "Unión Europea · EUIPO",
+      "Inglés, español",
+      "EUR",
+      "UTC+1",
+      "fnpn",
+      [on("12 nov 2026"), none[0]!, on("12 nov 2026"), none[0]!],
+    ),
+    holidays: [
+      ["1 ene 2027", "Oficina cerrada"],
+      ["26 mar 2027", "Oficina cerrada"],
+      ["29 mar 2027", "Oficina cerrada"],
+      ["6 may 2027", "Oficina cerrada"],
+    ],
+    citation: [
+      "Reglamento (UE) [número], artículo [número], apartado [número].",
+      "Resolución de la Sala de Recurso de [fecha], asunto R [número].",
+    ],
+  },
   place(
     "fr",
     "Francia · sede arbitral",

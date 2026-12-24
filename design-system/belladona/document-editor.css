@@ -2021,3 +2021,12 @@
 :root .ed-main:has(> .ed-notice[data-state="failed"]) .ed-format {
   inset-block-start: 64px;
 }
+
+:root .ed .ed-main:has(> .ed-notice) .canvas > .sheet {
+  margin-block-start: 4px;
+}
+
+:root dialog.ui-dialog:has(.ed-conflict) {
+  inline-size: min(560px, calc(100vw - 32px));
+  margin-block: 255px auto;
+}

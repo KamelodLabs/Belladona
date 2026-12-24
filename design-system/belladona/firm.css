@@ -1193,7 +1193,7 @@
 
 :root dialog:has(.fm-run) .ui-dialog-head {
   block-size: auto;
-  padding: 32px 31px 0;
+  padding: 24px 31px 0;
   border: 0;
 }
 
@@ -1215,4 +1215,8 @@
 
 :root dialog:has(.fm-run) .ui-dialog-body > :first-child::first-letter {
   text-transform: uppercase;
+}
+
+.fm-place .fm-warn {
+  align-self: stretch;
 }

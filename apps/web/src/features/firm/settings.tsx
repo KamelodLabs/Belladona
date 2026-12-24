@@ -471,6 +471,13 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
       />
       <div className="fm-place">
         <div>
+          {j.gap && (
+            <div className="fm-warn">
+              <CircleAlert aria-hidden="true" />
+              <p>{j.gap}</p>
+              <Button onClick={report}>Solicitar cobertura</Button>
+            </div>
+          )}
           <h2>Calendario de días inhábiles</h2>
           <Note>
             Mantenido por Galeeuz · {j.cover[0]![1]}. Dato de ejemplo.
@@ -557,13 +564,26 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
               </blockquote>
             </>
           )}
-          {j.secrecy && (
+          <h2>Secreto profesional</h2>
+          {j.secrecy ? (
             <>
-              <h2>Secreto profesional</h2>
               <Note>
                 Leyenda que se agrega al marcar un documento como confidencial.
               </Note>
               <p className="fm-quote">{j.secrecy}</p>
+            </>
+          ) : (
+            <>
+              <Note>
+                No hay leyenda verificada para esta jurisdicción. El agente no
+                agrega ninguna ni usa la de otro país.
+              </Note>
+              <span className="fm-cover" data-cover="none">
+                <span>
+                  <CircleDashed aria-hidden="true" />
+                  Sin cobertura
+                </span>
+              </span>
             </>
           )}
           <h2>Valores por defecto de un expediente nuevo</h2>

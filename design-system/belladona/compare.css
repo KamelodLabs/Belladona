@@ -543,3 +543,7 @@
 :root .cmp-state .ui-empty > select + label {
   margin-block-start: 2px;
 }
+
+:root .cmp-state .ui-empty {
+  padding-block-start: 64px;
+}
