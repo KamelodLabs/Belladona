@@ -92,3 +92,22 @@ test("una preferencia inexistente no expone el formulario de perfil", async ({
   await expect(page.locator("main h1")).toHaveText("No encontrado");
   await expect(page.getByLabel("Nombre", { exact: true })).toHaveCount(0);
 });
+
+test("sin sesión el espacio lleva a entrar y vuelve a la misma dirección", async ({
+  page,
+}) => {
+  const response = await page.goto("/cases");
+  expect(response!.headers()["content-security-policy"]).toContain(
+    "object-src 'none'",
+  );
+  await page.locator(".appAccount").click();
+  await page.getByRole("menuitem", { name: "Cerrar sesión" }).click();
+  await expect(page).toHaveURL("/login");
+  await page.goto("/cases?view=clients");
+  await expect(page).toHaveURL("/login?next=%2Fcases%3Fview%3Dclients");
+  await page.getByLabel("Correo").fill("nadie@ejemplo.test");
+  await button(page, "Continuar").click();
+  await code(page).fill("123456");
+  await button(page, "Entrar").click();
+  await expect(page).toHaveURL("/cases?view=clients");
+});

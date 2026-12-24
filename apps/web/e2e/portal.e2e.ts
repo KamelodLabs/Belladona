@@ -101,6 +101,12 @@ test("el cliente responde, sube, envía una parte y pierde el acceso al revocar"
   await expect(page.locator(".pt-file")).toContainText(["acta.pdf"]);
   await page.getByLabel(/obras o adaptaciones/).fill("<b>Aire</b> en 2022");
   await expect(page.locator(".pt-section b")).toHaveText("7 de 8");
+  // Uploaded and not sent: still the client's, so the firm does not see it.
+  const before = await page.context().newPage();
+  await before.goto("/cases/plaza/requests/s-ocupacion");
+  await expect(before.locator(".rq-answers").first()).toBeVisible();
+  await expect(before.locator("main")).not.toContainText("acta.pdf");
+  await before.close();
   await page
     .getByRole("button", { name: "Enviar lo que tengo · 7 de 8" })
     .click();
@@ -111,6 +117,7 @@ test("el cliente responde, sube, envía una parte y pierde el acceso al revocar"
   await expect(firm.locator(".rq-answers")).toContainText([
     "<b>Aire</b> en 2022",
   ]);
+  await expect(firm.locator("main")).toContainText("acta.pdf");
   await firm.getByRole("button", { name: "Revocar" }).click();
   await firm
     .getByRole("dialog")
