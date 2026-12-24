@@ -66,7 +66,10 @@ export function FilterChip({
   state,
   empty = "",
   counts,
+  upWhenOpen,
 }: {
+  /** The chevron turns up while open even with counted options. */
+  upWhenOpen?: boolean;
   /** Shown beside each option, which then draws its box. */
   counts?: number[];
   label: string;
@@ -83,7 +86,8 @@ export function FilterChip({
     <Menu
       label={label}
       trigger={(props, open) => {
-        const Chevron = !counts && (open || state) ? ChevronUp : ChevronDown;
+        const Chevron =
+          (!counts || upWhenOpen) && (open || state) ? ChevronUp : ChevronDown;
         return (
           <button
             type="button"

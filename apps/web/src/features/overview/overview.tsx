@@ -19,7 +19,7 @@ import { Dialog } from "./forms";
 import { NotFound } from "./not-found";
 import { destination } from "./nav";
 import { Shell } from "./shell";
-import { Calendar } from "./tasks";
+import { AgendaScreen } from "../agenda";
 import { Access, Settings } from "./settings";
 const Studio = dynamic(() => import("./studio"), {
   loading: () => <p role="status">Preparando el editor…</p>,
@@ -121,7 +121,7 @@ function Route() {
     case "read":
       return <ReaderScreen />;
     case "calendar":
-      return <Calendar />;
+      return <AgendaScreen />;
     case "reviews":
       return current?.kind === "review" && current.table ? (
         <ReviewScreen key={current.id} review={current} />
