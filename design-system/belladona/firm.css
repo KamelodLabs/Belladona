@@ -1168,3 +1168,55 @@
 .fm-book .fm-effects li {
   padding-block: 4px;
 }
+
+/* The own-rule form sits higher and wider than a plain dialog. */
+:root dialog.ui-dialog:has(.fm-foot):has(select) {
+  inline-size: min(560px, calc(100vw - 32px));
+  margin-block: 120px auto;
+}
+
+:root dialog:has(select) .ui-dialog-body .fm-foot {
+  margin: 8px -19px -20px;
+  padding: 11px 19px 12px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+/* 12px between its fields. */
+:root dialog:has(select) .ui-dialog-body form {
+  gap: 12px;
+}
+
+/* Run detail: the title is part of the sheet, without a bar or a cross. */
+:root dialog:has(.fm-run) {
+  inline-size: min(560px, calc(100vw - 32px));
+}
+
+:root dialog:has(.fm-run) .ui-dialog-head {
+  block-size: auto;
+  padding: 24px 31px 0;
+  border: 0;
+}
+
+:root dialog:has(.fm-run) .ui-dialog-body {
+  gap: 0;
+  padding: 4px 31px 32px;
+}
+
+:root dialog:has(.fm-run) .fm-run > div {
+  padding-block: 6.5px;
+}
+
+:root dialog:has(.fm-run) .ui-dialog-body h3 {
+  margin-block-start: 16px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root dialog:has(.fm-run) .ui-dialog-body > :first-child::first-letter {
+  text-transform: uppercase;
+}
+
+.fm-place .fm-warn {
+  align-self: stretch;
+}

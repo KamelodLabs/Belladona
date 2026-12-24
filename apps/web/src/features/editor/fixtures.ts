@@ -5,6 +5,7 @@ import type {
   RichText,
   StoredCitation,
 } from "../../contracts";
+import { withClauseHeadings } from "../overview/clauses";
 import type { LegalField } from "../overview/legal-fields";
 
 const at = Date.parse("2027-01-12T10:30:00-06:00");
@@ -455,13 +456,29 @@ export function lease(): EntityOf<"doc"> {
   };
 }
 
+/**
+ * The text as the editor writes it back: clause titles are headings and each
+ * block is named. A baseline stored any other way reads as unrecorded edits.
+ */
+export function settled(doc: RichText): RichText {
+  const headed = withClauseHeadings(doc) as RichText;
+  return {
+    ...headed,
+    content: headed.content?.map((block, i) =>
+      block.type === "paragraph" || block.type === "heading"
+        ? { ...block, attrs: { ...block.attrs, id: "b" + i } }
+        : block,
+    ),
+  };
+}
+
 /** The documents of the matters as the editor's frames find them. */
 export function editorSample(items: Entity[]): Entity[] {
   return [
     ...items.map((item): Entity => {
       if (item.id !== "addendum" || item.kind !== "doc" || !item.json)
         return item;
-      const json = suggested(item.json);
+      const json = settled(suggested(item.json));
       const before = rejected(json);
       return {
         ...item,

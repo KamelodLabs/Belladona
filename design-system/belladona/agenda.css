@@ -1944,3 +1944,10 @@
     padding-block-start: 8px;
   }
 }
+
+/* The list keeps 16px of air under the phone header. */
+@media (max-width: 768px) {
+  :root .ag .ag-phone {
+    padding-block-start: 16px;
+  }
+}
