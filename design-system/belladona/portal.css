@@ -453,7 +453,7 @@
     font-size: 13px !important;
   }
   :root .pt-lang button {
-    padding-inline: 10px;
+    padding-inline: 14px;
   }
   :root .pt-lang button,
   :root .pt-who button {
@@ -946,12 +946,88 @@
 .pt-code p {
   line-height: 20px;
 }
+.pt .pt-card textarea {
+  resize: none;
+}
+.pt .pt-card textarea[data-long] {
+  min-block-size: 72px;
+}
+.pt-options label {
+  font-weight: 400;
+}
+/* The frames' radio: a ring with a small dot. */
+:root .pt .pt-options input {
+  appearance: none;
+  flex: none;
+  inline-size: 13px;
+  block-size: 13px;
+  min-inline-size: 0;
+  min-block-size: 0;
+  padding: 0;
+  border: 1.5px solid var(--c-ink-2);
+  border-radius: 50%;
+}
+:root .pt .pt-options input:checked {
+  border-color: var(--c-accent);
+  background: radial-gradient(circle, var(--c-accent) 0 1.5px, transparent 2px);
+}
+/* The date reads as written in the page's language; the native field keeps
+   the picker and takes over while it has the focus. */
+.pt-date {
+  position: relative;
+}
+.pt-date span {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 12px;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+  font-size: 13px;
+}
+.pt-date svg {
+  display: block;
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 12px;
+  margin-block: auto;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+  pointer-events: none;
+}
+.pt .pt-date input::-webkit-calendar-picker-indicator {
+  opacity: 0;
+}
+.pt .pt-date input:not(:focus) {
+  color: transparent;
+}
+.pt-date input:focus ~ span {
+  display: none;
+}
 @media (max-width: 768px) {
   .pt-column {
-    padding-block-start: max(9px, env(safe-area-inset-top));
+    padding-block-start: max(22px, env(safe-area-inset-top));
   }
   .pt .pt-head {
-    margin-block-end: 24px;
+    margin-block-end: 21px;
+  }
+  .pt .pt-card textarea {
+    padding-block: 11px;
+    line-height: 20px;
+  }
+  .pt .pt-card textarea[data-long] {
+    min-block-size: 96px;
+  }
+  .pt-date span {
+    font-size: 15px;
+  }
+  .pt-state {
+    /* The frames centre on the whole screen, status bar included. */
+    padding-block-end: 78px;
+  }
+  .pt-state small {
+    line-height: 16px;
   }
   .pt .pt-lead {
     line-height: 18px;
@@ -962,5 +1038,70 @@
   .pt .pt-code h1 {
     font-size: 28px;
     line-height: 36px;
+  }
+}
+
+/* The design draws round corners here too, not the previous squircle. */
+:root :is(.pt, [class^="pt-"], [class^="rq-"]),
+:root :is(.pt, [class^="pt-"], [class^="rq-"]) * {
+  corner-shape: round;
+}
+
+@media (max-width: 768px) {
+  .pt-section {
+    margin-block-start: 28px;
+  }
+  .pt .pt-card textarea {
+    padding-block: 10px;
+  }
+  .pt .pt-date input[type="date"] {
+    min-block-size: 42px;
+  }
+  .pt .pt-saved {
+    line-height: 16px;
+  }
+  .pt-options label {
+    min-block-size: 44px;
+  }
+  .pt-file {
+    min-block-size: 52px;
+  }
+}
+@media (max-width: 768px) {
+  .pt .pt-section {
+    margin-block-start: 25px;
+  }
+  .pt .pt-card > li {
+    padding-block: 16px 15px;
+  }
+  .pt .pt-note {
+    line-height: 18px;
+  }
+}
+/* Line boxes of the frames: without these each item grows and the page drifts. */
+.pt .pt-saved,
+.pt .pt-note {
+  line-height: 16px;
+}
+.pt .pt-date input[type="date"] {
+  height: 36px;
+}
+@media (min-width: 769px) {
+  .pt-column {
+    padding-block-start: max(28px, env(safe-area-inset-top));
+  }
+  .pt .pt-section {
+    margin-block-start: 30px;
+  }
+  .pt .pt-card > li {
+    padding-block: 18px 17px;
+  }
+}
+@media (max-width: 768px) {
+  .pt .pt-note {
+    line-height: 18px;
+  }
+  .pt .pt-date input[type="date"] {
+    height: 42px;
   }
 }

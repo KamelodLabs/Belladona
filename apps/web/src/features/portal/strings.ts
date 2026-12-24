@@ -97,7 +97,7 @@ const es = {
 
 const en: typeof es = {
   signOut: "Sign out",
-  leave: "Exit",
+  leave: "Sign out",
   needs: (who, company, date) =>
     `${who} needs this information and these documents${company ? " from " + company : ""} by ${date}.`,
   ask: "What we need from you",

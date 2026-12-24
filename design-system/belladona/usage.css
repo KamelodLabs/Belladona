@@ -492,3 +492,9 @@
 .us-plans p + small {
   margin-block: 6px 8px;
 }
+
+/* The design draws round corners here too, not the previous squircle. */
+:root :is([class^="us-"]),
+:root :is([class^="us-"]) * {
+  corner-shape: round;
+}

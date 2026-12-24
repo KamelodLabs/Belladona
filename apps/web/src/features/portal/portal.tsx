@@ -315,7 +315,13 @@ export function Portal() {
       ) : (
         <div className="pt-column">
           <header className="pt-head">
-            <b>{firm}</b>
+            <b>
+              <span className="pt-wide">{firm}</span>
+              {/* A phone has no room for the firm's legal form. */}
+              <span className="pt-narrow">
+                {firm.replace(/ Abogados$/, "")}
+              </span>
+            </b>
             <span className="pt-lang" role="group" aria-label="Idioma">
               {(
                 [
