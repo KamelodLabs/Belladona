@@ -585,6 +585,28 @@ function build(
   return { docs, cells, citations, groups };
 }
 
+/** The files of the portfolio that are not lease contracts (`yUzkG`). */
+export const portfolioDocs = (): Document[] =>
+  [
+    "Convenio modificatorio Local 22 Perisur",
+    "Plano anexo Nave 4 Parque Vallejo",
+    "Póliza de seguro Bodega Vallejo",
+    "Acta de entrega Local 14 Plaza Reforma",
+    "Carta de intención Torre Reforma",
+    "Constancia de uso de suelo Azcapotzalco",
+    "Poder notarial del arrendador",
+    "Reglamento interno Plaza Satélite",
+  ].map((name, i) => ({
+    id: "portfolio-" + (i + 1),
+    kind: "doc",
+    name: name + ".pdf",
+    matter: "portafolio",
+    // Only the amendment has a text layer; the rest are scans.
+    text: i ? "" : "Documento de ejemplo del portafolio.",
+    owner: MS,
+    at: at("2027-01-11", "09:00"),
+  }));
+
 /** The finished lease review of `EH5fR`. */
 export function leaseReview() {
   const stamp = { at: at("2027-01-12", "09:12"), by: MS };

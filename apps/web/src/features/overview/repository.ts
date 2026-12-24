@@ -9,7 +9,8 @@ import { migrateChecks } from "../verification";
 import { migrateReview } from "../table-review/migrate";
 import { apiBase } from "./config";
 import { httpRepository } from "./http-repository";
-import { dataKey, seed, type DB } from "./model";
+import { dataKey, type DB } from "./model";
+import { sample as workspace } from "./sample";
 import { workspaceData } from "./workspaces";
 
 const fail = (code: ErrorCode, message: string) =>
@@ -68,7 +69,7 @@ async function files<T>(
  */
 export function localRepository(
   storage: () => Storage = () => localStorage,
-  sample: () => DB = seed,
+  sample: () => DB = workspace,
   key = dataKey,
 ): Repository {
   // The payload this tab last read or wrote. `undefined` until a read succeeds.

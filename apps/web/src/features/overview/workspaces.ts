@@ -2,7 +2,8 @@
  * The firms of this person. Matters, plan and limit never cross from one to
  * another: each keeps its own payload and switching reloads the app.
  */
-import { dataKey, seed, type DB } from "./model";
+import { dataKey, type DB } from "./model";
+import { sample } from "./sample";
 
 export type Membership = {
   id: string;
@@ -30,11 +31,11 @@ export function workspaceData(
   local: Storage = localStorage,
 ): { key: string; sample: () => DB } {
   const id = currentWorkspace(session);
-  if (!id) return { key: dataKey, sample: seed };
+  if (!id) return { key: dataKey, sample };
   const name = memberships(local).find((m) => m.id === id)?.name ?? id;
   return {
     key: dataKey + ":" + id,
-    sample: () => ({ items: [], prefs: { ...seed().prefs, firm: name } }),
+    sample: () => ({ items: [], prefs: { ...sample().prefs, firm: name } }),
   };
 }
 

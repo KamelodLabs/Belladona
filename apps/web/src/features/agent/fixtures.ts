@@ -1,0 +1,130 @@
+/** Example conversations of the frames of the agent (`01-*`), not real data. */
+import type { AgentEvent, Entity, StoredCitation } from "../../contracts";
+import { demos } from "./demo";
+
+type Demo = keyof typeof demos;
+
+const at = (s: string) => new Date(s).getTime();
+
+const captures: Record<string, string> = {
+  c5: "Artículo [número].-\n[texto de ejemplo] sobre la modificación proporcional de la pena.",
+  c2a: "[texto de ejemplo] sample wording about a disproportionate detriment on the contract-breaker.",
+};
+
+const turn = (name: Demo) => {
+  const d = demos[name];
+  return {
+    q: d.question,
+    a: "",
+    events: d.events as AgentEvent[],
+    citations: (d.events as AgentEvent[]).flatMap((e) =>
+      e.type !== "cited"
+        ? []
+        : [
+            (e.citation.source.type === "authority"
+              ? {
+                  ...e.citation,
+                  text: captures[e.citation.id] ?? captures.c2a,
+                }
+              : e.citation) as StoredCitation,
+          ],
+    ),
+  };
+};
+
+export function conversations(): Entity[] {
+  const chat = (
+    id: string,
+    name: string,
+    matter: string,
+    when: string,
+    demo?: Demo,
+    counts?: { unverified: number },
+  ): Entity => ({
+    id,
+    kind: "chat",
+    name,
+    matter,
+    at: at(when),
+    messages: demo ? [turn(demo)] : [{ q: name, a: "Listo." }],
+    counts,
+  });
+  const unverified = { unverified: 1 };
+  return [
+    chat(
+      "h-plazos",
+      demos.confirmacion.title,
+      "plaza",
+      "2027-01-12T10:48:00",
+      "confirmacion",
+    ),
+    chat(
+      "h-riesgo",
+      "Riesgo de terminación anticipada antes de 2028",
+      "plaza",
+      "2027-01-12T10:30:00",
+      "fuentes",
+    ),
+    chat(
+      "h-limite",
+      demos.autoridad.title,
+      "nordhaven",
+      "2027-01-12T10:05:00",
+      undefined,
+      unverified,
+    ),
+    chat(
+      "h-crono",
+      "Cronología de hechos del juicio 1184/2026",
+      "nebula",
+      "2027-01-12T09:52:00",
+      "trabajando",
+    ),
+    chat(
+      "h-lumbre",
+      "Respuesta a la oposición contra LUMBRE",
+      "lumbre-m",
+      "2027-01-11T16:00:00",
+      "cobertura",
+    ),
+    chat(
+      "h-contesta",
+      "Contestación de demanda: excepciones procesales",
+      "nebula",
+      "2027-01-11T15:00:00",
+    ),
+    chat(
+      "h-susp",
+      "Suspensión definitiva: requisitos y garantía",
+      "amparo",
+      "2027-01-11T14:00:00",
+      undefined,
+      unverified,
+    ),
+    chat(
+      "h-liq",
+      "Cálculo de liquidación e indemnización",
+      "ortega-m",
+      "2027-01-11T13:00:00",
+      "interrumpida",
+    ),
+    chat(
+      "h-clausula",
+      "Cláusula de confidencialidad y no solicitación",
+      "lumbre-m",
+      "2027-01-08T12:00:00",
+    ),
+    chat(
+      "h-poliza",
+      "Requisitos de la póliza de fianza en arrendamiento",
+      "plaza",
+      "2026-12-17T12:00:00",
+    ),
+    chat(
+      "h-amparo",
+      "Plazo para promover amparo indirecto",
+      "",
+      "2026-12-09T12:00:00",
+    ),
+  ];
+}

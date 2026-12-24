@@ -5,10 +5,10 @@ import { getSchema } from "@tiptap/core";
 import { extensions } from "./extensions";
 import { outbox, queue as hold, reconcile, type Unsent } from "./outbox";
 import { apply, repository } from "./repository";
+import { sample } from "./sample";
 import { legacy, redirect } from "./routes";
 import { active } from "../matters";
 import {
-  seed,
   row,
   linkStatus,
   type DB,
@@ -130,7 +130,7 @@ async function load() {
     if (waiting.length && !offline()) queue = queue.then(sync);
   } catch {
     emit({
-      db: state?.db || seed(),
+      db: state?.db || sample(),
       ...at(),
       // With data already on screen the unsaved changes stay; otherwise nothing to show.
       loadFailed: !state || state.loadFailed,
