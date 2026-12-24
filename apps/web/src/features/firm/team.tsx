@@ -133,10 +133,20 @@ function Person({
   const locked =
     !firm.admin || m.id === firm.me?.id || m.id === firm.data.ownerId;
   return (
-    <SidePanel title={m.name || m.email} onClose={close}>
-      <p className="fm-sub">
-        {[m.title, roleLabel(firm.data, m)].filter(Boolean).join(" · ")}
-      </p>
+    <SidePanel
+      title={
+        <span className="fm-who">
+          <Avatar name={m.name || m.email} decorative />
+          <span>
+            {m.name || m.email}
+            <small>
+              {[m.title, roleLabel(firm.data, m)].filter(Boolean).join(" · ")}
+            </small>
+          </span>
+        </span>
+      }
+      onClose={close}
+    >
       <SelectField
         label="Rol"
         value={m.role}

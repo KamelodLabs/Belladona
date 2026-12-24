@@ -252,7 +252,12 @@ function Facts({ firm, book }: { firm: Firm; book: Playbook }) {
               [key]: e.target.value,
             })
           }
-          options={[...new Set([book[key], ...options])]}
+          options={[...new Set([book[key], ...options])].map(
+            (o): [string, string] => [
+              o,
+              o === "México · CDMX" ? "México · Ciudad de México" : o,
+            ],
+          )}
         />
       ))}
     </div>

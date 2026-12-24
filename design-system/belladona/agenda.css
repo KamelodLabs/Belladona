@@ -1938,3 +1938,9 @@
   font-size: var(--fs-12);
   line-height: 18px;
 }
+
+@media (max-width: 768px) {
+  :root .ag-phone {
+    padding-block-start: 8px;
+  }
+}

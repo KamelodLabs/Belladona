@@ -894,3 +894,73 @@
 .rq-phone :is(.ui-field-box, .ui-btn, .ui-icon-btn) {
   min-block-size: 44px;
 }
+
+/* Parity pass: greedy wrapping, no tracking, the frames' radio. */
+.pt :is(h1, h2, h3),
+.rq-page :is(h1, h2, h3),
+.rq-confirm :is(h2, h3),
+.rq-checks h2 {
+  letter-spacing: 0;
+  text-wrap: wrap;
+}
+.pt-column {
+  padding-block-start: max(30px, env(safe-area-inset-top));
+}
+.pt .pt-head {
+  margin-block-end: 31px;
+}
+.rq-confirm {
+  line-height: 17px;
+}
+.rq-confirm .rq-checks b,
+.rq-confirm li b {
+  font-weight: 500;
+}
+.rq-confirm-card h2 {
+  line-height: 20px;
+}
+:root :is(.pt, .fm) .ui-radio:checked {
+  border: 1px solid var(--c-accent);
+  background: radial-gradient(
+    circle,
+    var(--c-accent) 0 2px,
+    var(--c-surface) 2.5px
+  );
+}
+.pt .ui-choice:has(:disabled),
+.pt .ui-radio:disabled {
+  opacity: 1;
+}
+.pt-state h1 {
+  font-size: 22px;
+  line-height: 28px;
+}
+.pt-state p {
+  font-size: 13px;
+  line-height: 18px;
+}
+.pt-state .ui-btn {
+  block-size: 32px;
+  min-block-size: 32px;
+}
+.pt-code p {
+  line-height: 20px;
+}
+@media (max-width: 768px) {
+  .pt-column {
+    padding-block-start: max(9px, env(safe-area-inset-top));
+  }
+  .pt .pt-head {
+    margin-block-end: 24px;
+  }
+  .pt .pt-lead {
+    line-height: 18px;
+  }
+  .pt-code {
+    padding-block: 12px 31px;
+  }
+  .pt .pt-code h1 {
+    font-size: 28px;
+    line-height: 36px;
+  }
+}

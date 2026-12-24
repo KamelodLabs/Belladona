@@ -48,7 +48,7 @@ export function DialogFrame({
   footer,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   titleId?: string;
   titleProps?: ComponentProps<"h2">;
   closeLabel?: string;
@@ -288,7 +288,7 @@ export function SidePanel({
   footer,
   children,
 }: {
-  title: string;
+  title: ReactNode;
   onClose: () => void;
   actions?: ReactNode;
   footer?: ReactNode;
