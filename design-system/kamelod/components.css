@@ -392,7 +392,6 @@ article p {
   border-bottom: var(--hairline-width) solid var(--hairline);
 }
 
-.directRow,
 .file {
   cursor: pointer;
 }
@@ -413,8 +412,7 @@ article p {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .file:hover,
-  .directRow:hover {
+  .file:hover {
     background: var(--soft);
   }
 
@@ -829,7 +827,6 @@ progress::-moz-progress-bar {
   .find:has(> input:focus-visible),
   .composer:has(> textarea:focus-visible),
   .find > button:focus-visible,
-  .quickTask > :focus-visible,
   :is(textarea, input, select):focus-visible {
     outline-color: Highlight;
   }
@@ -887,25 +884,6 @@ progress::-moz-progress-bar {
   [data-tip]::after {
     display: none;
   }
-}
-
-/* One disclosure convention: a trailing chevron that turns down when open. */
-.disclosure {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-}
-
-.disclosure > .chevron {
-  inline-size: 14px;
-  block-size: 14px;
-  flex: none;
-  color: var(--subtle);
-  transition: rotate var(--dur-base) var(--ease-out);
-}
-
-.disclosure[aria-expanded="true"] > .chevron {
-  rotate: 90deg;
 }
 
 /* Content that folds without a height jump; pair it with `.disclosure`. */
@@ -968,8 +946,7 @@ progress::-moz-progress-bar {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .collapse,
-  .disclosure > .chevron {
+  .collapse {
     transition: none;
   }
 }
@@ -1127,10 +1104,6 @@ progress::-moz-progress-bar {
   }
 }
 
-.dockGrip {
-  display: none;
-}
-
 @media (max-width: 900px) {
   .dock {
     position: fixed;
@@ -1156,16 +1129,6 @@ progress::-moz-progress-bar {
     @starting-style {
       transform: translateY(100%);
     }
-  }
-
-  .dockGrip {
-    display: block;
-    flex: none;
-    inline-size: 36px;
-    block-size: 5px;
-    margin: var(--space-2) auto 0;
-    border-radius: var(--radius-pill);
-    background: var(--rule);
   }
 
   .scrim {
@@ -1243,94 +1206,6 @@ progress::-moz-progress-bar {
 
   .selectionBar button {
     min-inline-size: var(--target-min);
-    min-block-size: var(--target-min);
-  }
-}
-
-/* Command palette · a searchable list of every action ---------------------- */
-dialog.commandPalette {
-  inline-size: min(560px, calc(100vw - var(--space-4)));
-  max-block-size: min(70dvh, 520px);
-  margin-block: 12dvh auto;
-  overflow: hidden;
-}
-
-dialog.commandPalette[open] {
-  display: flex;
-  flex-direction: column;
-}
-
-.commandInput {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  padding: var(--space-3) var(--space-4);
-  border-block-end: var(--hairline-width) solid var(--hairline);
-  color: var(--muted);
-}
-
-.commandInput svg {
-  flex: none;
-  inline-size: 18px;
-  block-size: 18px;
-}
-
-.commandInput input {
-  flex: 1;
-  min-inline-size: 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  font-size: var(--text-lg);
-  color: var(--ink);
-}
-
-.commandPalette [role="listbox"] {
-  overflow: auto;
-  padding: var(--space-2);
-  overscroll-behavior: contain;
-}
-
-.commandPalette [role="listbox"] > p {
-  padding: var(--space-4);
-  color: var(--muted);
-}
-
-.commandPalette [role="listbox"] small {
-  display: block;
-  padding: var(--space-3) var(--space-3) var(--space-1);
-  color: var(--muted);
-  font-size: var(--text-2xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
-.commandPalette [role="option"] {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-3);
-  min-block-size: 36px;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  font-size: var(--text-base);
-}
-
-.commandPalette [role="option"][aria-selected="true"] {
-  background: var(--blush);
-  color: var(--wine);
-}
-
-.commandPalette kbd {
-  flex: none;
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-@media (pointer: coarse) {
-  .commandPalette [role="option"] {
     min-block-size: var(--target-min);
   }
 }

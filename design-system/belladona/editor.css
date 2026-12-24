@@ -7,18 +7,6 @@
   --outline: clamp(224px, 19vw, 280px);
   --inspector: clamp(340px, 28vw, 420px);
 }
-.advancedDelivery {
-  border-top: 1px solid var(--rule);
-  padding-top: 6px;
-}
-.advancedDelivery summary {
-  color: var(--muted);
-  padding: 10px;
-}
-.advancedDelivery button {
-  width: 100%;
-  justify-content: flex-start;
-}
 .inspector {
   width: var(--inspector);
   border-left: 1px solid var(--rule);
@@ -80,23 +68,7 @@
   --canvas: color-mix(in srgb, var(--soft) 94%, var(--muted));
   container-type: inline-size;
 }
-.writingBar {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  container-type: inline-size;
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-sm);
-}
-.writingBar .toolbar {
-  padding: 0;
-  border: none;
-  font-size: inherit;
-  justify-content: center;
-}
-.fieldPanel,
-.editorMenu {
+.fieldPanel {
   position: fixed;
   inset: auto;
   margin: 0;
@@ -113,118 +85,12 @@
     0 8px 24px var(--shadow-ink);
   font-size: var(--text-base);
 }
-.editorMenu:popover-open {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px;
-  align-items: center;
-}
-.editorMenu > * {
-  width: 100%;
-  justify-content: flex-start;
-  text-align: left;
-}
-.editorMenu :is(.textTools, .insertTools) strong {
-  grid-column: 1/-1;
-  padding: var(--space-2) 7px 3px;
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-.editorMenu :is(.textTools, .insertTools) strong:not(:first-child) {
-  border-top: 1px solid var(--rule);
-  margin-top: var(--space-1);
-}
-.sizeGrid {
-  display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 3px;
-  padding: 5px;
-}
-.sizeGrid button {
-  box-shadow: inset 0 0 0 1px var(--rule);
-  border-radius: var(--radius-xs);
-}
-.sizeGrid button[data-highlight="true"] {
-  color: var(--wine);
-  background: var(--blush);
-  box-shadow: inset 0 0 0 1px currentColor;
-}
-.sizeGrid button:focus-visible {
-  outline-offset: 0;
-}
-.editorMenu a {
-  padding: var(--space-2) 10px;
-}
-.editorMenu select {
-  flex: auto;
-}
-.editorMenu .upload {
-  padding: 7px;
-}
-.editorMenu button {
-  min-height: 38px;
-}
 @media (prefers-reduced-motion: no-preference) {
-  .editorMenu:popover-open {
-    animation: editorReveal 120ms ease-out;
-    transform-origin: top center;
-  }
   @keyframes editorReveal {
     from {
       opacity: 0;
       transform: translateY(-3px) scale(0.99);
     }
-  }
-}
-
-.studioHeader {
-  padding: var(--space-2) var(--space-3);
-  min-height: 56px;
-  font-size: var(--text-sm);
-  gap: var(--space-2);
-  justify-content: space-between;
-}
-.documentStart {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-width: 0;
-  width: clamp(170px, 20vw, 310px);
-}
-.documentTitle {
-  min-width: 0;
-}
-.documentTitle :is(a, h1) {
-  display: block;
-  text-overflow: ellipsis;
-  overflow: hidden;
-  white-space: nowrap;
-}
-.documentTitle a {
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-.documentTitle h1 {
-  font-size: var(--text-base);
-}
-.studioHeader > .flex {
-  gap: 2px;
-}
-.studioHeader > :is(.flex, .documentStart) > button {
-  padding: 6px;
-  min-width: 34px;
-}
-@media (min-width: 901px) and (max-width: 1080px) {
-  .writingBar .toolbar {
-    gap: 0;
-  }
-  .studioHeader {
-    padding-inline: var(--space-1);
-    gap: 2px;
-  }
-  .studioHeader > :is(.flex, .documentStart) > button {
-    padding: var(--space-1);
-    min-width: 28px;
   }
 }
 .status {
@@ -416,11 +282,6 @@
   min-height: 36px;
   padding: 6px;
 }
-.bubble .selectionAgent {
-  color: var(--wine);
-  background: var(--blush);
-  padding-inline: 10px;
-}
 .status > button {
   padding: var(--space-1);
   min-width: 32px;
@@ -437,13 +298,6 @@
 }
 .status input[type="range"] {
   width: 92px;
-}
-.shortcutList kbd {
-  font: inherit;
-  color: var(--muted);
-  padding: 2px 6px;
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-xs);
 }
 .shell:has(.desk[data-concentration="true"]) {
   grid-template-columns: minmax(0, 1fr);
@@ -589,39 +443,6 @@ blockquote {
   main:has(.studioHeader) {
     position: relative;
   }
-  .studioHeader {
-    padding: var(--space-1);
-    gap: 0;
-  }
-  .documentStart {
-    flex: 1;
-    padding-left: 38px;
-    gap: 0;
-  }
-  .studioHeader > .flex {
-    flex: none;
-    gap: 0;
-  }
-  .studioHeader > :is(.flex, .documentStart) > button {
-    min-width: clamp(28px, 8.5vw, 40px);
-    padding-inline: 3px;
-    min-height: 40px;
-  }
-  .writingBar {
-    order: 3;
-    flex: 0 0 100%;
-    font-size: var(--text-xs);
-    border-top: 1px solid var(--rule);
-    margin-top: var(--space-1);
-    padding-top: var(--space-1);
-  }
-  .writingBar .toolbar {
-    gap: 0;
-  }
-
-  .editorMenu button {
-    min-height: var(--target-min);
-  }
   .status label {
     font-size: var(--text-2xs);
   }
@@ -668,9 +489,7 @@ blockquote {
   .skip-link,
   dialog,
   [popover]:popover-open,
-  .fieldPanel,
-  .writingBar,
-  .editorMenu:popover-open {
+  .fieldPanel {
     display: none !important;
   }
   .canvas[data-incomplete="true"] .sheet {
@@ -927,196 +746,13 @@ dialog:has(.confirmationDetails) button {
     padding-inline: 6px;
   }
 }
-.editorMenu button[aria-pressed="mixed"] {
-  border-bottom: 2px dashed var(--wine);
-}
-
-.ribbonNav,
-.ribbonTabs,
-.ribbonFrame,
-.ribbonPanel,
-.ribbonActions {
-  display: flex;
-  align-items: center;
-  min-width: 0;
-}
-.ribbonNav {
-  margin-inline-start: 6px;
-}
-.ribbonTabs {
-  gap: 2px;
-  overflow: auto;
-  scrollbar-width: none;
-  padding: 3px;
-}
-.ribbonTabs button[aria-selected="true"] {
-  color: var(--wine);
-  background: var(--blush);
-  box-shadow: inset 0 -2px var(--wine);
-}
-.ribbonFrame {
-  container-type: inline-size;
-  border-bottom: 1px solid var(--rule);
-  background: var(--paper);
-  font-size: var(--text-sm);
-  flex: none;
-}
-.ribbonFrame > button:disabled {
-  visibility: hidden;
-}
-.ribbonFrame > button:has(svg) {
-  padding: var(--space-1);
-  min-height: 50px;
-}
-.ribbonPanel {
-  flex: 1;
-  overflow: auto;
-  scrollbar-width: thin;
-  height: 110px;
-  gap: 6px;
-  white-space: nowrap;
-  justify-content: safe center;
-  padding: var(--space-1);
-}
-.ribbonPanel > * {
-  flex: none;
-}
-.ribbonPanel :focus-visible,
-.ribbonTabs button:focus-visible {
-  outline-offset: 0;
-}
-.ribbonGroup {
-  display: grid;
-  gap: 5px;
-  font-size: var(--text-xs);
-  color: var(--muted);
-}
-.ribbonGroup b {
-  color: var(--ink);
-  font-size: var(--text-base);
-}
-.ribbonGroup .flex {
-  gap: 2px;
-  flex-wrap: nowrap;
-  color: var(--ink);
-}
-.ribbonGroup .flex > button:has(svg) {
-  padding: 5px;
-  min-width: 32px;
-}
-.ribbonGroup :is(.fontProperties, .paragraphProperties) {
-  display: grid;
-  grid-template-columns: 150px 80px;
-  gap: 6px;
-}
-.ribbonGroup select {
-  padding: 3px 6px;
-  font-size: var(--text-sm);
-  min-height: 30px;
-  color: var(--ink);
-}
-.ribbonPanel > * + :is(.ribbonGroup, .styleGallery, .ribbonActions) {
-  padding-left: 6px;
-  border-left: 1px solid var(--rule);
-}
-.ribbonGroup.pageSummary {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-}
-.configButton {
-  color: var(--wine);
-  background: var(--soft);
-}
-.ribbonActions {
-  gap: 5px;
-}
-.ribbonActions > :is(button, .upload),
-.ribbonPanel .configButton {
-  flex-direction: column;
-  gap: var(--space-2);
-  min-height: 72px;
-  justify-content: center;
-  padding: var(--space-2);
-}
-.ribbonActions > button svg:nth-child(2) {
-  display: none;
-}
-.ribbonActions > .upload:hover {
-  background: var(--material-fill);
-  border-radius: var(--radius-md);
-}
 .status [data-error="true"] {
   font-weight: 650;
   color: var(--wine);
 }
 @container (max-width:460px) {
-  .ribbonNav {
-    margin-inline-start: 0;
-  }
-  .ribbonNav button {
-    padding-inline: 5px;
-    min-height: 38px;
-  }
-  .ribbonTabs {
-    gap: 0;
-  }
-  .ribbonTabs button {
-    padding-inline: var(--space-1);
-  }
   .status small:not([role]) {
     display: none;
-  }
-}
-@media (max-width: 900px) {
-  .ribbonPanel {
-    height: 116px;
-    gap: 10px;
-  }
-  .ribbonGroup .flex > button:has(svg) {
-    min-width: 34px;
-    min-height: 38px;
-  }
-  .ribbonGroup select {
-    font-size: var(--text-lg);
-    min-height: 36px;
-  }
-}
-@media print {
-  .ribbonFrame {
-    display: none !important;
-  }
-}
-
-@container (max-width:600px) {
-  .ribbonPanel {
-    scroll-snap-type: x mandatory;
-    scrollbar-width: none;
-    gap: var(--space-2);
-    height: 118px;
-  }
-  .ribbonPanel
-    > :is(.ribbonGroup, .ribbonActions, .styleGallery, .configButton) {
-    flex: 0 0 100%;
-    justify-content: center;
-    scroll-snap-align: center;
-    padding-inline: 0;
-    border: 0;
-  }
-  .ribbonGroup :is(.fontProperties, .paragraphProperties) {
-    grid-template-columns: minmax(0, 1fr) 85px;
-  }
-  .ribbonActions {
-    display: grid;
-    grid-template-columns: repeat(2, auto);
-    gap: 0;
-  }
-  .ribbonActions > :is(button, .upload) {
-    min-height: 34px;
-    flex-direction: row;
-    gap: 6px;
-    padding: var(--space-1);
-    justify-content: start;
   }
 }
 
@@ -1126,16 +762,6 @@ dialog:has(.confirmationDetails) button {
   }
   .canvas[data-continuous="true"] .sheet h1 {
     margin-bottom: 0.5em;
-  }
-}
-@media screen and (min-width: 1200px) {
-  .studioHeader .documentTitle h1 {
-    font-weight: 600;
-  }
-  .studioHeader .writingBar {
-    background: var(--soft);
-    padding: 3px var(--space-2);
-    border-radius: var(--radius-md);
   }
 }
 .mapList {
@@ -1182,16 +808,6 @@ dialog:has(.confirmationDetails) button {
   color: var(--muted);
   line-height: 1.6;
 }
-@media screen and (min-width: 1300px) {
-  .studioHeader > .flex > button[aria-label="Compartir"] {
-    background: var(--wine);
-    color: var(--paper);
-    padding-inline: var(--space-3);
-  }
-  .studioHeader > .flex > button[aria-label="Compartir"]::after {
-    content: "Compartir";
-  }
-}
 @media screen {
   .shell:has(.studioHeader) {
     padding: 0;
@@ -1199,9 +815,6 @@ dialog:has(.confirmationDetails) button {
   .shell:has(.studioHeader) main {
     border: 0;
     border-radius: 0;
-  }
-  .studioHeader .documentTitle h1 {
-    font-size: var(--text-md);
   }
   .desk .editing {
     --canvas: color-mix(in srgb, var(--soft) 82%, var(--muted));
@@ -1232,32 +845,9 @@ dialog:has(.confirmationDetails) button {
     box-shadow: none;
   }
 }
-@media screen and (min-width: 901px) {
-  .shell:has(.studioHeader) .studioHeader .writingBar {
-    padding: 3px 5px;
-  }
-}
 @media screen and (min-width: 1360px) {
   .desk:not(:has(.inspector))[data-concentration="false"]
     .editing:has(.studioAgent[data-side="true"]) {
     padding-right: 350px;
-  }
-}
-@media screen and (max-width: 900px) {
-  .shell:has(.studioHeader) .studioHeader {
-    padding: 0;
-    gap: 0;
-  }
-  .studioHeader .documentTitle h1 {
-    font-size: var(--text-sm);
-  }
-  .studioHeader .writingBar {
-    border-radius: 0;
-    margin-top: 0;
-    padding: 3px 0;
-    border-bottom: 1px solid var(--rule);
-  }
-  .studioHeader .documentStart {
-    min-height: 49px;
   }
 }

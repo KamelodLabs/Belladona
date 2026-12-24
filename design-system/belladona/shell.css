@@ -27,8 +27,7 @@ header,
 .file {
   justify-content: space-between;
 }
-.start,
-.wordmark {
+.start {
   display: inline-flex;
   align-items: center;
   gap: var(--space-2);
@@ -57,7 +56,6 @@ header,
 .pad {
   padding: 22px;
 }
-.clip,
 .crumb h1,
 .crumb a {
   min-width: 0;
@@ -106,8 +104,7 @@ header,
 .start b {
   font-weight: 590;
 }
-.start small,
-.clip small {
+.start small {
   margin-top: 3px;
 }
 .pre {
@@ -145,11 +142,6 @@ header,
   background: var(--soft);
   padding: 9px 9px 9px 0;
 }
-.wordmark {
-  color: var(--wine);
-  font: 650 22px var(--kdl-identity-font-display);
-  letter-spacing: -1px;
-}
 .emblem {
   width: 32px;
   height: 32px;
@@ -161,17 +153,6 @@ header,
   color: var(--wine);
   padding: 1px 7px;
   border-radius: var(--radius-md);
-}
-.avatar {
-  display: grid;
-  place-items: center;
-  color: var(--wine);
-  background: var(--blush);
-  width: 34px;
-  height: 34px;
-  border-radius: 50%;
-  font-size: var(--text-xs);
-  flex: none;
 }
 .shell main {
   display: flex;
@@ -320,35 +301,6 @@ main > section {
     }
   }
 }
-.directCard {
-  position: relative;
-  cursor: pointer;
-}
-.directCard h2 a {
-  display: block;
-  text-align: left;
-  padding: 0;
-  color: var(--ink);
-}
-.directCard h2 a::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.directCard button {
-  position: relative;
-  z-index: 1;
-}
-.directCard:hover,
-.directCard:focus-within {
-  border-color: var(--accent);
-  box-shadow: var(--shadow);
-}
-.fileGhost {
-  padding: var(--space-4);
-  box-shadow: var(--shadow);
-  max-width: 360px;
-}
 .file.picked {
   opacity: 0.5;
 }
@@ -488,35 +440,8 @@ main > section {
     min-width: 0;
   }
 }
-
-.rowDate {
-  margin-left: auto;
-  flex-shrink: 0;
-}
 .line > .start {
   white-space: normal;
-}
-.inlineLink {
-  color: var(--wine);
-  text-align: left;
-  white-space: normal;
-}
-@media (max-width: 600px) {
-  .line .rowDate {
-    display: none;
-  }
-}
-.stageControl {
-  color: var(--wine);
-  background: var(--blush);
-  border-color: transparent;
-  border-radius: var(--radius-pill);
-  padding: var(--space-1) var(--space-2);
-  cursor: pointer;
-  font-size: var(--text-sm);
-}
-.stageControl:hover {
-  border-color: var(--wine);
 }
 .paper [data-accepted="true"] {
   outline: 1px solid currentColor;

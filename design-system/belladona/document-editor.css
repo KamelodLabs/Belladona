@@ -1145,13 +1145,6 @@
   inline-size: 100%;
   padding-block-end: 0;
 }
-:root .ed-sizes {
-  display: flex;
-  gap: 16px;
-  margin-block: 0 16px;
-  border: 0;
-  padding: 0;
-}
 /* Narrower windows: the panel lies over the sheet; the bar sheds labels. */
 @media (max-width: 1279px) {
   :root .ed-bar .ed-panel-toggle[aria-pressed="true"] {

@@ -198,9 +198,6 @@
 .fm-may[data-may="none"] {
   color: var(--c-ink-2);
 }
-.fm-sub {
-  color: var(--c-ink-2);
-}
 .fm-list h3 {
   display: flex;
   justify-content: space-between;
@@ -958,9 +955,6 @@
 :root .fm .ui-panel .ui-dialog-head {
   border: 0;
   padding-block-end: 0;
-}
-:root .fm .ui-panel .fm-sub {
-  margin-block-start: -8px;
 }
 .fm-team > .fm-table td:nth-child(2) small {
   display: block;

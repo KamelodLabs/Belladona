@@ -128,66 +128,6 @@
   height: 17px;
 }
 
-/* Scope and sources read as quiet pills inside the composer. */
-.shell .agentContext {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-1) 6px;
-  margin: 0 0 6px;
-  padding: 0 0 6px;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.shell .agentContext .scopeRow select,
-.shell .agentContext .scopeRow a,
-.shell .agentContext summary {
-  min-height: 36px;
-  padding: 6px 11px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--soft);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.shell .agentContext .scopeRow select {
-  width: auto;
-  max-width: min(320px, 100%);
-  field-sizing: content;
-}
-
-.shell .agentContext :is(summary, select):hover {
-  background: var(--material-fill);
-  color: var(--ink);
-}
-
-.shell .agentContext summary::after {
-  content: "⌄";
-  padding-left: var(--space-1);
-  font-size: var(--text-2xs);
-}
-
-.sourceChoice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  border-top: 1px solid var(--hairline);
-}
-
-.sourceChoice label {
-  min-width: 0;
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-
-.sourceChoice button {
-  color: var(--wine);
-  min-height: 36px;
-}
-
 /* Conversation ---------------------------------------------------------- */
 .conversation:not(.fresh) {
   align-items: stretch;
@@ -240,20 +180,6 @@
   gap: var(--space-2);
   min-width: 0;
   max-width: 100%;
-}
-
-.messages .answerWho {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.messages .answerWho .emblem {
-  width: 20px;
-  height: 20px;
 }
 
 .messages .response {
@@ -345,142 +271,10 @@
     max-width: 88%;
   }
 }
-
-@media (pointer: coarse) {
-  .shell .agentContext :is(summary, select, a) {
-    min-height: var(--target-min);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .composer {
     transition: none;
   }
-}
-
-.agentIntents {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-.agentIntents button {
-  border-radius: var(--radius-pill);
-  background: var(--soft);
-  padding: var(--space-2) 15px;
-  color: var(--ink);
-}
-.agentIntents button:hover {
-  background: var(--material-fill);
-}
-.agentSheet {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 48%;
-  min-width: 0;
-  padding: var(--space-6);
-  background: var(--paper);
-  border-left: 1px solid var(--rule);
-  overflow: auto;
-}
-.agentSheet small {
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.agentSheet input:not([type="range"]),
-.agentSheet textarea {
-  color: var(--ink);
-  background: var(--paper);
-  border: 0;
-  border-radius: 0;
-  width: 100%;
-  padding: var(--space-3) var(--space-1);
-}
-.agentSheet input:not([type="range"]) {
-  font: 600 21px/1.4 var(--font-display);
-  border-bottom: 1px solid var(--hairline);
-}
-.agentSheet textarea {
-  flex: 1;
-  resize: none;
-  min-height: 140px;
-  font: 17px/1.7 var(--font-display);
-}
-@media (max-width: 1000px) {
-  .agentSheet .sheetWidth {
-    display: none;
-  }
-  .agentSheet {
-    flex-grow: 1;
-    width: 100%;
-    padding: var(--space-4);
-    border: 0;
-  }
-}
-
-.agentSheet .sheetWidth {
-  width: 90px;
-  accent-color: var(--accent);
-  cursor: ew-resize;
-}
-.sheetQuotes {
-  font-size: var(--text-sm);
-  color: var(--accent);
-  max-height: 26%;
-  overflow: auto;
-  flex: none;
-}
-.sheetQuotes summary {
-  cursor: pointer;
-  padding: 6px 0;
-}
-.sheetQuotes button {
-  display: block;
-  height: auto;
-  white-space: normal;
-  text-align: left;
-  overflow-wrap: anywhere;
-  line-height: 1.55;
-  background: var(--soft);
-  color: var(--ink);
-  margin-block: 6px;
-  padding: 10px;
-}
-.sessionFilters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  gap: var(--space-3);
-}
-.sessionFilters select,
-.memoryEntry textarea {
-  width: 100%;
-}
-.memoryEntry {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.memoryEntry summary {
-  cursor: pointer;
-  padding-block: var(--space-2);
-}
-.operationReview {
-  padding: var(--space-4);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: var(--soft);
-  overflow-wrap: anywhere;
-}
-.operationReview dl {
-  margin: 0;
-}
-.operationReview dt {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.operationReview dd {
-  margin: var(--space-1) 0 10px;
-  white-space: pre-wrap;
 }
 
 /* ==========================================================================
@@ -490,14 +284,6 @@
 
 .composer {
   position: relative;
-}
-
-.agentTurn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-width: 100%;
 }
 
 /* Status line and timeline ---------------------------------------------- */
@@ -570,12 +356,6 @@
   color: var(--muted);
   font-size: var(--text-sm);
   font-weight: var(--weight-medium);
-}
-
-.stoppedNote {
-  margin: 0;
-  color: var(--subtle);
-  font-size: var(--text-sm);
 }
 
 .badge svg {
@@ -671,38 +451,6 @@
   color: var(--wine);
 }
 
-/* A question the agent asks before going on ----------------------------------- */
-
-/* Actions: one quiet icon style --------------------------------------------- */
-.turnActions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-block-size: 36px;
-  margin-inline-start: -7px;
-}
-
-.turnActions .iconAction {
-  display: grid;
-  place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
-  min-block-size: 0;
-  padding: 0;
-  border-radius: var(--radius-md);
-  color: var(--subtle);
-}
-
-.turnActions .iconAction:hover:not(:disabled) {
-  background: var(--material-fill);
-  color: var(--ink);
-}
-
-.turnActions .iconAction svg {
-  inline-size: 17px;
-  block-size: 17px;
-}
-
 /* Jump to the end ------------------------------------------------------------------ */
 
 .jumpEnd {
@@ -775,86 +523,10 @@
   block-size: 22px;
 }
 
-.slashMenu {
-  position: absolute;
-  z-index: var(--z-overlay);
-  inset-inline: var(--space-2);
-  inset-block-end: calc(100% + 6px);
-  max-block-size: 264px;
-  overflow: auto;
-}
-
-.slashMenu > button {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.slashMenu > button small {
-  margin-inline-start: auto;
-  color: var(--subtle);
-}
-
-.slashMenu > button[aria-selected="true"] {
-  background: var(--material-fill-strong);
-}
-
-.shell .agentContext .scopeRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) 6px;
-}
-
-.scopeRow label {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.scopeRow label > svg {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: 50%;
-  inset-inline-start: 11px;
-  translate: 0 -50%;
-  inline-size: 12px;
-  block-size: 12px;
-  color: var(--subtle);
-  pointer-events: none;
-}
-
-.scopeRow[data-locked] select,
-.shell .agentContext .scopeRow[data-locked] select {
-  padding-inline-start: 28px;
-  opacity: 1;
-  color: var(--ink);
-}
-
-.scopeRow .scopeChange {
-  min-block-size: 32px;
-  padding: 4px var(--space-2);
-  color: var(--wine);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
 @media (pointer: coarse) {
-  .turnActions .iconAction {
-    inline-size: var(--target-min);
-    block-size: var(--target-min);
-  }
-
   .editCard footer button,
-  .bulkBar button,
-  .scopeRow .scopeChange {
+  .bulkBar button {
     min-block-size: var(--target-min);
-  }
-}
-
-@media (max-width: 900px) {
-  .turnActions {
-    flex-wrap: wrap;
   }
 }
 

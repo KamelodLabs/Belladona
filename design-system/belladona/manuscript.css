@@ -22,32 +22,6 @@
     top: 9px;
     z-index: 3;
   }
-
-  .shell.writingShell:has(.studioHeader) .studioHeader {
-    background: var(--paper);
-    color: var(--ink);
-    padding-left: 50px;
-    min-height: 54px;
-    border-bottom: 1px solid var(--rule);
-  }
-  .writingShell .studioHeader :is(.documentStart, .flex) > button:not(:hover),
-  .writingShell .studioHeader .documentTitle h1 {
-    color: var(--ink);
-  }
-  .writingShell .studioHeader .documentTitle a {
-    color: var(--wine);
-  }
-  .writingShell .studioHeader .writingBar {
-    background: var(--soft);
-    border-radius: var(--radius-md);
-  }
-  .writingShell
-    .studioHeader
-    > .flex
-    > button[aria-label="Compartir"]:not(:hover) {
-    background: var(--wine);
-    color: var(--paper);
-  }
 }
 @media screen and (min-width: 1200px) {
   .desk[data-workspace="true"] .mapList button {
@@ -71,22 +45,6 @@
       0 0 0 1px var(--rule);
   }
 }
-@media screen and (max-width: 900px) {
-  .shell.writingShell .studioHeader {
-    color: var(--ink);
-    background: var(--paper);
-  }
-  .writingShell .studioHeader .documentTitle h1,
-  .writingShell .studioHeader :is(.documentStart, .flex) > button:not(:hover) {
-    color: var(--ink);
-  }
-  .writingShell .studioHeader .documentTitle a {
-    color: var(--wine);
-  }
-  .writingShell .studioHeader .writingBar {
-    background: var(--soft);
-  }
-}
 @media screen {
   .writingShell .desk .canvas[data-continuous="false"] {
     background: var(--soft);
@@ -100,48 +58,4 @@
 
 .writingShell main:has(.desk[data-concentration="true"]) .deskMenu {
   display: none;
-}
-.sourcePassages summary {
-  font-size: var(--text-sm);
-  color: var(--wine);
-  cursor: pointer;
-  overflow-wrap: anywhere;
-}
-.sourcePassages[open] {
-  display: grid;
-  gap: 6px;
-  padding: 10px;
-  background: var(--soft);
-  border-radius: var(--radius-md);
-  min-width: 0;
-}
-.sourcePassages :is(select, input) {
-  display: block;
-  font-size: var(--text-sm);
-  width: 100%;
-  min-width: 0;
-  margin-block: 6px;
-}
-.sourcePassages > div {
-  max-height: 20dvh;
-  overflow: auto;
-}
-.sourcePassages > div button {
-  display: block;
-  width: 100%;
-  text-align: left;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  font:
-    15px/1.4 Georgia,
-    serif;
-  border-bottom: 1px solid var(--rule);
-}
-.sourcePassages > div button small {
-  display: inline;
-  margin-right: 6px;
-  color: var(--wine);
-}
-.sourcePassages > div button:is(:hover, :focus-visible) {
-  background: var(--blush);
 }
