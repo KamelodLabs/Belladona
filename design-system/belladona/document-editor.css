@@ -1412,7 +1412,7 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   min-block-size: 34px;
   padding: 0 12px;
   border-radius: 8px;
@@ -1485,7 +1485,7 @@
 }
 
 :root .ed .ed-pairs > h2 {
-  margin: 0 0 12px;
+  margin: 0 0 14px;
   font-size: 15px;
   font-weight: 600;
   line-height: 20px;
@@ -1975,4 +1975,9 @@
   overflow: hidden;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
+}
+
+/* The frames wrap greedily. */
+:root .ed .sheet .tiptap :is(p, li) {
+  text-wrap: wrap;
 }
