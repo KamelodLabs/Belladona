@@ -139,3 +139,12 @@ test("a task without a date raises no deadline", () => {
   );
   expect(inboxItems(data, now).map((i) => i.id)).not.toContain("deadline:t3");
 });
+
+test("one request gives one notice, however many items it brought", () => {
+  const items = ["q1", "q2"].map((id) =>
+    row("delivery", id, { id, parent: "req", status: "Por revisar" }),
+  );
+  expect(
+    inboxItems({ items, prefs: {} as DB["prefs"] }, now).map((i) => i.id),
+  ).toEqual(["delivery:q1"]);
+});

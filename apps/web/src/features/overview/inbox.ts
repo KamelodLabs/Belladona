@@ -139,13 +139,17 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
         at: t.at,
       };
     });
+  // One notice per request, however many answers and files it brought.
+  const answered = new Set<string>();
   const deliveries = live
-    .filter(
-      (d) =>
-        d.kind === "delivery" &&
-        p.delivery !== "No" &&
-        d.status === "Por revisar",
-    )
+    .filter((d) => {
+      if (d.kind !== "delivery" || p.delivery === "No") return false;
+      if (d.status !== "Por revisar") return false;
+      const request = d.parent ?? d.id;
+      if (answered.has(request)) return false;
+      answered.add(request);
+      return true;
+    })
     .map((d): InboxItem => ({
       id: "delivery:" + d.id,
       type: "client_response",
