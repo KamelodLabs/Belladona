@@ -325,6 +325,64 @@ export type Task = Base<"task"> & {
   /** Origin marker such as `agent-reminder`. */
   type?: string;
   ids?: string[];
+  /** What a date with a legal weight adds to a task; `tag` is its kind. */
+  deadline?: DeadlineFacts;
+};
+
+/**
+ * Calculated by the server, never by the client. `date` without a time means
+ * the whole day; `zone` is the zone of the matter.
+ */
+export type DeadlineFacts = {
+  source: "calculated" | "manual" | "no_rule";
+  /** What follows `Calculado ·` or `Manual ·` in a list. */
+  label?: string;
+  /** Jurisdiction, as `México · CDMX`. */
+  place?: string;
+  trace?: CalculationTrace;
+  /** Why there is no calculated date. */
+  coverage?: {
+    authority: string;
+    trigger: { label: string; day: string };
+    source?: string;
+    calendarVerifiedAt?: string;
+    requestedAt?: number;
+  };
+  proposed?: { by: string; at: number };
+  confirmedBy?: { by: string; at: number };
+  /** Days before. None is sent while `confirmed` is false. */
+  reminders?: number[];
+  remaining?: { businessDays: number; calendarDays: number };
+  /** Names for narrow places, when they differ from the record's. */
+  display?: {
+    matter?: string;
+    week?: string;
+    weekNote?: string;
+    phone?: string;
+    context?: string;
+    /** Length in the week; a short one shows its title alone. */
+    minutes?: number;
+    /** Time it sorts by in a list, when not its own. */
+    rank?: string;
+  };
+};
+
+export type CalculationTrace = {
+  trigger: { label: string; day: string };
+  effective?: { day: string; from: string };
+  rule: { label: string; source: string; url?: string };
+  calendar: { label: string; verifiedAt: string; url?: string };
+  counting: "business_days" | "calendar_days" | "months" | "years";
+  countingNote?: string;
+  lastDay?: { rule: string; note: string };
+  excluded: { days: string[]; reason: string }[];
+  quote?: {
+    text: string;
+    docId: string;
+    document: string;
+    page: number;
+    number: number;
+  };
 };
 export type Tool = Base<"tool"> & {
   tag?: string;

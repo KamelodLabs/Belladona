@@ -30,17 +30,6 @@ for (const width of [1440, 390]) {
       await expect(search).toBeFocused();
       await expect(search).toHaveValue("");
       expect((await shell.boundingBox())?.height).toEqual(size?.height);
-      await page.goto("/calendar");
-      const quick = page.locator(".quickTask");
-      for (const name of ["task", "due"]) {
-        const input = quick.locator('[name="' + name + '"]');
-        await input.focus();
-        expect(await ring(input)).toBe(true);
-        expect(await ring(quick)).toBe(false);
-      }
-      expect(
-        await quick.evaluate((el) => el.scrollWidth <= el.clientWidth),
-      ).toBe(true);
     },
   );
 }

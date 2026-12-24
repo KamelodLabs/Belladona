@@ -256,7 +256,7 @@ function Agenda({ ids }: { ids: string[] }) {
                   {t.name}
                   <small
                     className={
-                      t.status !== "Hecha" && t.date!.slice(0, 10) < day()
+                      t.status !== "Hecha" && !!t.date && t.date < day()
                         ? "danger"
                         : ""
                     }

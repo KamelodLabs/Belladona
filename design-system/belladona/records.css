@@ -50,40 +50,6 @@
   text-align: left;
   white-space: normal;
 }
-.dateRail {
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  gap: var(--space-1);
-  background: var(--soft);
-  padding: 6px;
-  border-radius: var(--radius-container);
-}
-.dateRail button {
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
-  padding: 6px 0;
-  min-width: 0;
-}
-.dateRail button:not(:disabled) {
-  background: var(--paper);
-  box-shadow: 0 0 0 1px var(--rule);
-}
-.dateRail button:first-child:not(:disabled) {
-  background: var(--ink);
-  color: var(--paper);
-}
-.dateRail button:first-child:not(:disabled) small {
-  color: inherit;
-}
-.dateRail b {
-  font:
-    21px Georgia,
-    serif;
-}
-.dateRail small {
-  font-size: var(--text-2xs);
-}
 .flowPath {
   padding: 0;
   list-style-position: inside;
@@ -109,18 +75,6 @@
     grid-template-columns: 1fr 1fr;
     padding: var(--space-3);
   }
-}
-.dateRail button[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--wine);
-  background: var(--blush);
-  color: var(--ink);
-}
-.dateRail button:first-child:not(:disabled):not([aria-pressed="true"]) {
-  background: var(--paper);
-  color: var(--wine);
-}
-.dateRail button:first-child[aria-pressed="true"] {
-  box-shadow: inset 0 0 0 2px var(--ink);
 }
 .clientProof,
 .formProof,

@@ -524,8 +524,7 @@ blockquote {
     width: 100%;
   }
   .columns,
-  .settings,
-  .board {
+  .settings {
     grid-template-columns: 1fr;
   }
   .settings nav {
@@ -778,9 +777,6 @@ blockquote {
   }
   .records .start {
     overflow-wrap: anywhere;
-  }
-  .task select {
-    width: 100%;
   }
 }
 .confirmationDetails {

@@ -113,7 +113,8 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
         p.alerts !== "Desactivar" &&
         t.status !== "Hecha" &&
         t.confirmed !== false &&
-        t.date!.slice(0, 10) <= until,
+        !!t.date &&
+        t.date.slice(0, 10) <= until,
     )
     .map((t): InboxItem => {
       const date = t.date!.slice(0, 10);

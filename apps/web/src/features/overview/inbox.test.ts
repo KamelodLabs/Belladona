@@ -131,3 +131,11 @@ test("the reset is dated as the frame writes it", () => {
   const notice = inboxItems(data, now).find((i) => i.type === "runs_ready")!;
   expect(notice.values.detalle).toContain("hoy, mar 12 ene, a las 12:00");
 });
+
+test("a task without a date raises no deadline", () => {
+  const data = db();
+  data.items.push(
+    row("task", "Sin fecha", { id: "t3", matter: "m1", status: "Pendiente" }),
+  );
+  expect(inboxItems(data, now).map((i) => i.id)).not.toContain("deadline:t3");
+});

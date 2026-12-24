@@ -246,7 +246,7 @@ function Detail({ matter }: { matter: Matter }) {
     const target = get(s.target);
     if (s.kind === "request") return go(base + "/summary?share=1");
     if (target?.kind === "doc") return inspect("doc", target.id);
-    if (target?.kind === "task") return open("edit", { id: target.id });
+    if (target?.kind === "task") return visit(target);
     if (target?.kind === "review") return go("/reviews/" + target.id);
     go(base + (s.kind === "review" ? "/work" : "/agenda"));
   }
@@ -386,7 +386,10 @@ function Detail({ matter }: { matter: Matter }) {
                   <Button
                     icon={Plus}
                     onClick={() =>
-                      open("edit", { kind: "task", matter: matter.id })
+                      go(
+                        "/calendar?new=1&matter=" +
+                          encodeURIComponent(matter.id),
+                      )
                     }
                   >
                     Nuevo plazo o tarea

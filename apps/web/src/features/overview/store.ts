@@ -389,7 +389,7 @@ export const routes: Partial<Record<Kind, string>> = {
   folder: "library",
 };
 export function visit(d: Item) {
-  if (d.kind === "task") open("edit", { id: d.id });
+  if (d.kind === "task") go("/calendar?deadline=" + encodeURIComponent(d.id));
   else if (d.kind === "share") go("/cases/" + d.matter + "/shared");
   else if (routes[d.kind]) go("/" + routes[d.kind] + "/" + d.id);
 }
