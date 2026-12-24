@@ -5,6 +5,7 @@ import { errorCodes, type ApiError, type Page } from "./api";
 import type { Entity, EntityOf, Kind } from "./entities";
 import type { Citation } from "./verification";
 import { isTableReview } from "./review-guard";
+import { isDeadline } from "./deadline-guard";
 
 const is = {
   string: (v: unknown) => typeof v === "string",
@@ -17,6 +18,7 @@ const is = {
   entities: (v: unknown) => Array.isArray(v) && v.every(isEntity),
   error: isApiError,
   table: isTableReview,
+  deadline: isDeadline,
   step: (v: unknown) => stepKinds.includes(v as never),
   reason: (v: unknown) =>
     [
@@ -215,6 +217,7 @@ const entities = {
     confirmed: "boolean?",
     type: "string?",
     ids: "strings?",
+    deadline: "deadline?",
   },
   tool: {
     tag: "string?",

@@ -4,7 +4,7 @@ type Task = EntityOf<"task">;
 
 export const localZone = () => Intl.DateTimeFormat().resolvedOptions().timeZone;
 const formatters = new Map<string, Intl.DateTimeFormat>();
-function wall(ms: number, zone: string) {
+export function wall(ms: number, zone: string) {
   let fmt = formatters.get(zone);
   if (!fmt) {
     fmt = new Intl.DateTimeFormat("sv-SE", {
