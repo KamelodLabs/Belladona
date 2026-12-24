@@ -60,7 +60,7 @@ export function arbitrationRequest(): Entity[] {
   const invoice = (file: string, month: string, time: string, size: number) =>
     answer("facturas", {
       file,
-      name: `Invoices_replacement_${month}_2026.pdf`,
+      name: `Invoices_${month}_2026.pdf`,
       size,
       format: "PDF",
       at: at("11", time),
