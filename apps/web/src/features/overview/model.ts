@@ -177,6 +177,11 @@ const outsiderFields = {
     ...["id", "kind", "name", "at", "matter", "docType", "type", "size"],
     ...["owner", "status", "stage", "language", "convention", "paper"],
   ],
+  // No notes, linked documents or how a deadline was calculated.
+  task: [
+    ...["id", "kind", "name", "at", "matter", "date", "zone", "instant"],
+    ...["series", "frequency", "owner", "tag", "status"],
+  ],
 } as const;
 /** Read from the current text, so only theirs while nothing is pending. */
 const currentText = [
@@ -192,7 +197,9 @@ const pick = (from: object, keys: readonly string[]) =>
   );
 
 /*
- * The one rule for people outside the firm: they see a document only when it
+ * The one rule for people outside the firm. A link guest sees no task; an
+ * external sees the confirmed tasks and deadlines of their matters. They see a
+ * document only when it
  * was shared with them, and never anything pending in it (the agreed baseline,
  * or no text at all). Shared means, for a link guest, the copy inside an open
  * share (never the live document), and for an external, the matters their
@@ -236,7 +243,7 @@ export function shown<T extends Item | Entity>(
 
 /**
  * What an outsider's screens are given: what was shared with them and its
- * matter. Every other kind, known or not, is not there.
+ * matter, and for an external its dates. Every other kind, known or not, is not there.
  */
 export function visible<T extends Item | Entity>(
   p: { guest?: string; external?: string; name?: string; email?: string },
@@ -280,6 +287,16 @@ export function visible<T extends Item | Entity>(
   return live.flatMap((d) => {
     if (d.kind === "case")
       return matters.has(d.id) ? [pick(d, outsiderFields.case) as T] : [];
+    if (d.kind === "task") {
+      const task = d as EntityOf<"task">;
+      // A date nobody confirmed is pending, so it is not theirs yet.
+      return !p.guest &&
+        task.confirmed !== false &&
+        task.matter &&
+        matters.has(task.matter)
+        ? [pick(task, outsiderFields.task) as T]
+        : [];
+    }
     if (d.kind !== "doc") return [];
     const doc = d as EntityOf<"doc">;
     if (doc.type === "agent-report" || doc.tag === "Seguimiento") return [];

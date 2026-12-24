@@ -1,4 +1,4 @@
-import { go, open } from "./store";
+import { go } from "./store";
 
 /** The three actions of the palette, also bound to Alt N, Alt U and Alt P. */
 export function newConversation(text?: string) {
@@ -22,8 +22,7 @@ export function uploadDocuments() {
 }
 
 export function newDeadline() {
-  go("/calendar");
-  open("edit", { kind: "task" });
+  go("/calendar?new=1");
 }
 
 /** The scope `askAbout` left; anything else in storage is ignored. */

@@ -26,6 +26,25 @@ export const prefs: Preferences = {
   plan: "Esencial",
   memory: "Sí",
   theme: "light",
+  // Server notices: with the two derived from the records, the bell reads 4.
+  inbox: JSON.stringify([
+    {
+      id: "n-approval",
+      type: "approval",
+      group: "decision",
+      values: { persona: "Fernanda Rueda", que: "enviar el addendum" },
+      targetId: "",
+      at: 2,
+    },
+    {
+      id: "n-review",
+      type: "review_finished",
+      group: "review",
+      values: { n: "3" },
+      targetId: "",
+      at: 1,
+    },
+  ]),
 };
 
 const MS = "Mariana Solís",

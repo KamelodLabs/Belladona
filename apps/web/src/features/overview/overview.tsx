@@ -14,15 +14,15 @@ import { Records } from "./records";
 import { LibraryScreen } from "./library";
 import { ReaderScreen } from "./reader-page";
 import { Uploads } from "./uploads";
-import { Tools } from "./tools";
+import { FirmScreen } from "../firm";
 import { Portal } from "../portal";
 import { Dialog } from "./forms";
 import { NotFound } from "./not-found";
 import { destination } from "./nav";
 import { Shell } from "./shell";
-import { Calendar } from "./tasks";
+import { AgendaScreen } from "../agenda";
 import { useMedia } from "./studio-chrome";
-import { Access, Settings } from "./settings";
+import { Access } from "../access";
 const Studio = dynamic(() => import("./studio"), {
   loading: () => <p role="status">Preparando el editor…</p>,
 });
@@ -85,7 +85,7 @@ function Route() {
             ? !/^[a-f0-9-]{36}$/i.test(tab)
             : nested?.kind !== "tool" || nested.trash)
         );
-      return page !== "settings";
+      return true;
     })();
   const kinds: Record<string, string[]> = {
     studio: ["doc", "case"],
@@ -107,6 +107,8 @@ function Route() {
     (!["library", "read"].includes(page) || query.get("view") === "trash")
   )
     return <NotFound />;
+  // `Despacho` routes itself and refuses what this person may not see.
+  if (path.startsWith("/firm/") && !p.guest) return <FirmScreen />;
   if (
     (page === "compare" && !seesInternal(p)) ||
     invalidNested ||
@@ -133,7 +135,7 @@ function Route() {
     case "read":
       return <ReaderScreen />;
     case "calendar":
-      return <Calendar />;
+      return <AgendaScreen />;
     case "reviews":
       return current?.kind === "review" && current.table ? (
         <ReviewScreen key={current.id} review={current} />
@@ -145,13 +147,6 @@ function Route() {
       );
     case "compare":
       return <Compare />;
-    case "guides":
-    case "templates":
-    case "forms":
-    case "flows":
-      return <Tools />;
-    case "settings":
-      return <Settings />;
     case "history":
       return <AllConversations />;
     default:
@@ -194,18 +189,7 @@ function Workspace() {
     return () => system.removeEventListener("change", apply);
   }, [p.theme]);
   if (portal) return <Portal key={path} />;
-  if (
-    [
-      "login",
-      "signup",
-      "onboarding",
-      "verify",
-      "forgot",
-      "reset",
-      "sso",
-      "confirm",
-    ].includes(page)
-  )
+  if (["login", "verify", "signup", "invite", "onboarding"].includes(page))
     return <Access />;
   return (
     <Shell writing={writing}>

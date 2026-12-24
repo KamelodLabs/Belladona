@@ -1,5 +1,8 @@
 import { expect, test } from "vitest";
 import type { RequestItem } from "../../contracts";
+import { firmOf } from "../firm/data";
+import { actorOf } from "../firm/model";
+import { row } from "../overview/model";
 import { canSend, checks, sendable } from "./model";
 
 const items: RequestItem[] = [
@@ -9,11 +12,24 @@ const items: RequestItem[] = [
   { id: "d", label: "Acta", type: "file" },
 ];
 
-test("readers, externals and guests never send", () => {
-  expect(canSend({ role: "Propietario" })).toBe(true);
-  expect(canSend({ role: "Lector" })).toBe(false);
-  expect(canSend({ role: "Propietario", external: "Sí" })).toBe(false);
-  expect(canSend({ guest: "m" })).toBe(false);
+test("only who may write to the client sends; an external never", () => {
+  const firm = firmOf(
+    [
+      row("member", "Ana", { id: "a", tag: "Propietario" }),
+      row("member", "Ext", { id: "e", tag: "Editor" }),
+    ],
+    {},
+  );
+  const may = (session: Record<string, string>) =>
+    canSend(firm, actorOf(firm, session));
+  expect(may({ memberId: "a" })).toBe(true);
+  expect(may({ memberId: "e" })).toBe(true);
+  expect(may({ memberId: "e", external: "Sí" })).toBe(false);
+  expect(may({ memberId: "a", role: "Lector" })).toBe(false);
+  expect(may({ memberId: "a", guest: "m" })).toBe(false);
+  expect(may({})).toBe(false);
+  const outside = { ...firm.members[1]!, external: true };
+  expect(canSend(firm, outside)).toBe(false);
 });
 
 test("only accepted items with a question are sent, to a real address", () => {

@@ -81,9 +81,13 @@ test("el cambio de rol en otra pestaña desactiva el editor", async ({
   // The editor must be listening before the other tab saves.
   await page.locator(".tiptap").waitFor();
   const other = await page.context().newPage();
-  await other.goto("/settings/firm");
-  await other.getByLabel("Simular rol").selectOption("Lector");
-  await other.getByText("Guardar preferencias").click();
+  await other.goto("/firm/settings/profile");
+  await other.evaluate(() => {
+    const key = "galeeuz-workspace-v1";
+    const db = JSON.parse(localStorage.getItem(key)!);
+    db.prefs.role = "Lector";
+    localStorage.setItem(key, JSON.stringify(db));
+  });
   await expect(page.locator(".tiptap")).toHaveAttribute(
     "contenteditable",
     "false",

@@ -220,5 +220,30 @@
     "parent": "share0",
     "owner": "Ana Torres",
     "trash": false
+  },
+  {
+    "id": "firm",
+    "kind": "firm",
+    "name": "Despacho",
+    "at": 1767261600000,
+    "data": {
+      "name": "Torres Legal",
+      "taxId": "",
+      "phone": "",
+      "address": "",
+      "zone": "",
+      "retention": "",
+      "language": "es-MX",
+      "autonomy": "ask",
+      "ownerId": "ana",
+      "members": [],
+      "invitations": [],
+      "playbooks": [],
+      "templates": [],
+      "jobs": [],
+      "areas": [],
+      "rules": [],
+      "audit": []
+    }
   }
 ]

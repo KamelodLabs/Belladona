@@ -1,5 +1,6 @@
 import { ChevronRight, Gauge, LogOut, Settings } from "lucide-react";
 import { Avatar, initials, Menu, MenuItem } from "@/shared/ui";
+import { planOf, UsageMeter, useUsage } from "../usage";
 import { go, useApp } from "./store";
 
 export function AccountMenu({
@@ -12,7 +13,9 @@ export function AccountMenu({
   const job = p.guest
     ? "Invitado · solo lectura"
     : [p.title, p.area].filter(Boolean).join(" · ") || p.role;
-  const plan = p.plan ? `Plan ${p.plan} · ${p.firm}` : p.firm;
+  const { data } = useUsage();
+  const name = !p.guest && data && planOf(data.planId)?.name;
+  const plan = name ? `Plan ${name} · ${p.firm}` : p.firm;
   return (
     <Menu
       label="Cuenta"
@@ -47,7 +50,8 @@ export function AccountMenu({
       </div>
       {!p.guest && (
         <>
-          <MenuItem icon={Gauge} onClick={() => go("/firm/settings/usage")}>
+          <UsageMeter />
+          <MenuItem icon={Gauge} onClick={() => go("/firm/settings/plan")}>
             Plan y uso
             <ChevronRight className="appSheetOnly" aria-hidden="true" />
           </MenuItem>

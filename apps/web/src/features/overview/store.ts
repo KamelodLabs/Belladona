@@ -369,25 +369,6 @@ function commit(mutations: Mutation[]) {
   return (queue = queue.then(flush));
 }
 export const retry = () => (queue = queue.then(flush));
-export async function reset() {
-  if (state?.db.prefs.role === "Lector") return false;
-  try {
-    await repository.reset();
-  } catch {
-    toast(
-      "No se restableció la demo. Revisa el almacenamiento y vuelve a intentarlo.",
-    );
-    return false;
-  }
-  pending = [];
-  unsent().clear();
-  clearViews();
-  state?.running?.forEach((r) => r.controller.abort());
-  emit({ running: [] });
-  await load();
-  go("/");
-  return true;
-}
 /** Who is signed in. The server derives these from the session. */
 const identity = ["name", "email", "role", "external", "guest"];
 export function prefs(values: Record<string, string>) {
@@ -547,7 +528,7 @@ export const routes: Partial<Record<Kind, string>> = {
   folder: "library",
 };
 export function visit(d: Item) {
-  if (d.kind === "task") open("edit", { id: d.id });
+  if (d.kind === "task") go("/calendar?deadline=" + encodeURIComponent(d.id));
   else if (d.kind === "share") go("/cases/" + d.matter + "/shared");
   else if (routes[d.kind]) go("/" + routes[d.kind] + "/" + d.id);
 }

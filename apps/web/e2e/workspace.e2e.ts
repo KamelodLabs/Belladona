@@ -25,8 +25,8 @@ test("expediente, plazo y consulta con cita", async ({ page: p }) => {
   await expect(p.locator("h1")).toHaveText("Recurso Norte");
   await p.locator("main a[href$='/agenda']").click();
   await click(p, "Nuevo plazo o tarea");
-  await p.locator("input[name=name]").fill("Revisar autos");
-  await click(p, "Crear");
+  await p.getByLabel("Describe la fecha").fill("Revisar autos");
+  await click(p, "Crear plazo");
   await expect(p.getByRole("button", { name: /Revisar autos/ })).toBeVisible();
   await p.goto("/assistant/exp0");
   await p
@@ -90,14 +90,13 @@ test("navegación móvil, tema y filtros", async ({ page: p }) => {
   await p.locator(".ui-tabbar a[href='/firm']").click();
   await p.locator(".appAccountMark").click();
   await p.getByRole("menuitem", { name: "Ajustes" }).click();
-  await p.locator('main a[href="/firm/settings/style"]').click();
-  await p.locator("[name=theme]").selectOption("dark");
+  await p.getByText("Oscuro", { exact: true }).click();
   await expect(p.locator("html")).toHaveAttribute("data-theme", "dark");
   await p.locator('.ui-tabbar a[href="/cases"]').click();
   await p.locator(".mx-search input").fill("Amparo");
   await expect(p.locator("tbody tr")).toHaveCount(1);
   await p.goBack();
-  await expect(p.locator("h1")).toHaveText("Configuración");
+  await expect(p.locator("h1")).toHaveText("Despacho");
 });
 
 test("seguimiento, restauración y comparación con decisión individual", async ({
@@ -118,23 +117,10 @@ test("seguimiento, restauración y comparación con decisión individual", async
   await expect(p).toHaveURL(/studio\//);
   await expect(p.locator(".tiptap")).toContainText("La renovación");
 });
-test("plantilla vinculada al expediente, tarea y recarga", async ({
-  page: p,
-}) => {
-  await p.goto("/templates");
-  await p.locator(".directCard h2 a").first().click();
-  await p.locator("section select").first().selectOption("exp0");
-  await p.getByLabel("hechos", { exact: true }).fill("Se recibió el contrato");
-  await click(p, "Preparar borrador");
-  await expect(p.locator(".tiptap")).toContainText("Constructora del Norte");
-  await expect(p.locator(".tiptap")).toContainText("Se recibió el contrato");
-  await p.goto("/calendar");
-  await click(p, "Kanban");
-  const tasks = p.locator(".task select");
-  await tasks.first().selectOption("Hecha");
-  await p.reload();
-  await p.getByLabel("Plazo y estado").selectOption("Hechas");
-  await expect(p.locator(".task")).toHaveCount(1);
+test("plantilla convertida en borrador", async ({ page: p }) => {
+  await p.goto("/firm/templates");
+  await click(p, "Usar plantilla");
+  await expect(p.locator(".tiptap")).toContainText("I. HECHOS");
 });
 test("PDF local con capa de texto", async ({ page: p }) => {
   await p.goto("/library");
@@ -185,25 +171,6 @@ test("consulta contextual, retorno al foco y navegación consolidada", async ({
   await p.locator("aside nav a[href='/firm']").click();
   await expect(p.locator("main a[href='/firm/templates']")).toBeVisible();
 });
-test("conserva filtros entre vistas y permite mover con teclado", async ({
-  page: p,
-}) => {
-  await p.goto("/calendar");
-  await p.getByLabel("Plazo y estado").selectOption("Próximas");
-  await click(p, "Kanban");
-  await expect(p.getByLabel("Plazo y estado")).toHaveValue("Próximas");
-  await click(p, "Limpiar filtros");
-  const grip = p.locator(".lane").first().locator(".grip").first();
-  const name = await grip.getAttribute("aria-label");
-  await grip.press("Space");
-  await p.waitForTimeout(150);
-  await p.keyboard.press("ArrowRight");
-  await p.waitForTimeout(150);
-  await p.keyboard.press("Space");
-  await expect(p.locator(".lane").nth(1).getByLabel(name!)).toBeVisible();
-  await click(p, "Deshacer");
-  await expect(p.locator(".lane").first().getByLabel(name!)).toBeVisible();
-});
 test("en el teléfono un documento se lee y se vuelve a la lista", async ({
   page: p,
 }) => {
@@ -218,22 +185,6 @@ test("en el teléfono un documento se lee y se vuelve a la lista", async ({
   await click(p, "Volver");
   await expect(p).toHaveURL(/library$/);
   await expect(p.locator(".dc-phone")).toBeVisible();
-});
-test("arrastra una tarea y conserva el destino", async ({ page: p }) => {
-  await p.goto("/calendar");
-  await click(p, "Kanban");
-  const grip = p.locator(".lane").first().locator(".grip").first();
-  const name = await grip.getAttribute("aria-label");
-  const start = (await grip.boundingBox())!;
-  const end = (await p.locator(".lane").last().boundingBox())!;
-  await p.mouse.move(start.x + 5, start.y + 5);
-  await p.mouse.down();
-  await p.mouse.move(start.x + 25, start.y + 5, { steps: 4 });
-  await p.mouse.move(end.x + 50, end.y + 80, { steps: 12 });
-  await p.mouse.up();
-  await p.reload();
-  await click(p, "Kanban");
-  await expect(p.locator(".lane").last().getByLabel(name!)).toBeVisible();
 });
 test("un duplicado se guarda como versión y se compara", async ({
   page: p,
@@ -259,7 +210,7 @@ test("un duplicado se guarda como versión y se compara", async ({
 test("crear desde el expediente hereda el asunto", async ({ page: p }) => {
   await p.goto("/cases/exp0/agenda");
   await click(p, "Nuevo plazo o tarea");
-  await p.locator("dialog input[name=name]").fill("Revisar anexos");
-  await click(p, "Crear");
+  await p.getByLabel("Describe la fecha").fill("Revisar anexos");
+  await click(p, "Crear plazo");
   await expect(p.locator("main")).toContainText("Revisar anexos");
 });

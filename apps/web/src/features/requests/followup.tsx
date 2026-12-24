@@ -14,6 +14,7 @@ import { copy, saveTogether, toast, useApp } from "../overview/store";
 import { Header } from "../overview/ui";
 import { dateText, portalView, progress, sizeText, timeText } from "../portal";
 import { Confirm } from "./confirm";
+import { useFirm } from "../firm/use-firm";
 import { canSend } from "./model";
 
 const when = (at: number, year = true) =>
@@ -53,7 +54,8 @@ export function FollowUp({ matter, share }: { matter: Matter; share: Share }) {
     .toSorted((a, b) => rank(a) - rank(b));
   const revoked = share.status === "Revocado";
   const expired = !!share.expires && share.expires < day();
-  const may = canSend(p);
+  const firm = useFirm();
+  const may = canSend(firm.data, firm.me);
   const activity = list("event")
     .filter((e) => e.parent === share.id)
     .toSorted((a, b) => b.at - a.at);

@@ -26,16 +26,8 @@ import {
   type InboxType,
 } from "./inbox";
 import { resumeRun } from "../agent/rules";
-import {
-  go,
-  inspect,
-  open,
-  prefs,
-  toast,
-  update,
-  useApp,
-  useStateDB,
-} from "./store";
+import { openUsage } from "../usage";
+import { go, inspect, prefs, toast, update, useApp, useStateDB } from "./store";
 
 export function useInbox() {
   const { db } = useApp();
@@ -69,7 +61,7 @@ const icons: Record<InboxType, LucideIcon> = {
 /** The buttons of each type. The first one opens the notice. */
 function actions(item: InboxItem, done: () => void): Action[] {
   const to = (href: string) => () => go(href);
-  const usage = to("/firm/settings/usage");
+  const usage = to("/firm/settings/plan");
   const resolve = (label: string) => () => {
     done();
     toast(label);
@@ -96,10 +88,7 @@ function actions(item: InboxItem, done: () => void): Action[] {
       return [
         [
           "Ver plazo",
-          () => {
-            go("/calendar");
-            open("edit", { id: item.targetId });
-          },
+          () => go("/calendar?deadline=" + encodeURIComponent(item.targetId!)),
         ],
         [
           "Marcar cumplido",
@@ -113,10 +102,10 @@ function actions(item: InboxItem, done: () => void): Action[] {
     case "limit_reached":
       return [["Ver uso", usage]];
     case "ceiling_reached":
-      return [["Cambiar tope", to("/firm/team")]];
+      return [["Cambiar tope", usage]];
     case "reset_request":
       return [
-        ["Aprobar y comprar", usage],
+        ["Aprobar y comprar", () => openUsage({ kind: "reset" })],
         ["Rechazar", resolve("Rechazado")],
       ];
     case "runs_ready":

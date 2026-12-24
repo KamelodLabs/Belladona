@@ -119,7 +119,7 @@ test("un espacio sin expedientes invita a crear el primero", async ({
   page,
 }) => {
   await page.goto("/onboarding");
-  await page.getByText("Configurar después").click();
+  await page.getByText("Omitir y entrar").click();
   await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
     db.items = db.items.filter((d) => d.kind === "member");

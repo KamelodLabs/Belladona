@@ -1,4 +1,4 @@
-import { Lock, Plus, Table2, ChevronRight } from "lucide-react";
+import { Lock, Plus, Table2 } from "lucide-react";
 import { useRef } from "react";
 import type { Chat, Matter, NextStep, Review } from "../../contracts";
 import {
@@ -38,8 +38,8 @@ import {
   visit,
 } from "./store";
 import { useView } from "./view";
-import { day, fold, row, seesInternal } from "./model";
-import { A, Btn, Empty, Find, Header } from "./ui";
+import { day, row, seesInternal } from "./model";
+import { Btn, Empty, Header } from "./ui";
 
 const filterKeys = ["area", "place", "stage", "owner"] as const;
 
@@ -246,7 +246,7 @@ function Detail({ matter }: { matter: Matter }) {
     const target = get(s.target);
     if (s.kind === "request") return go(base + "/summary?share=1");
     if (target?.kind === "doc") return inspect("doc", target.id);
-    if (target?.kind === "task") return open("edit", { id: target.id });
+    if (target?.kind === "task") return visit(target);
     if (target?.kind === "review") return go("/reviews/" + target.id);
     go(base + (s.kind === "review" ? "/work" : "/agenda"));
   }
@@ -393,7 +393,10 @@ function Detail({ matter }: { matter: Matter }) {
                   <Button
                     icon={Plus}
                     onClick={() =>
-                      open("edit", { kind: "task", matter: matter.id })
+                      go(
+                        "/calendar?new=1&matter=" +
+                          encodeURIComponent(matter.id),
+                      )
                     }
                   >
                     Nuevo plazo o tarea
@@ -464,74 +467,5 @@ function Detail({ matter }: { matter: Matter }) {
         )}
       </div>
     </>
-  );
-}
-export function Activity({ id }: { id?: string }) {
-  const { list, get, tab, page } = useApp();
-  const [q, set] = useView<string>("activity", "");
-  const preview = page === "cases" && (!tab || tab === "summary");
-  const linked = new Set<string>();
-  const events = list("event").filter(
-    (d) =>
-      (!id || d.matter === id) &&
-      fold([d.name, d.owner, get(d.matter)?.name].join(" ")).includes(
-        fold(q.trim()),
-      ),
-  );
-  return (
-    <div className="stack">
-      {!preview && <Find hint="Buscar en actividad" value={q} set={set} />}
-      {events.slice(0, preview ? 4 : events.length).map((d) => {
-        const target = get(d.parent);
-        const content = (
-          <span>
-            {d.name}
-            <small>
-              {d.owner} · {new Date(d.at).toLocaleString("es-MX")}
-            </small>
-          </span>
-        );
-        if (
-          !preview &&
-          target &&
-          !linked.has(target.id) &&
-          target.id !== id &&
-          (!id || target.matter === id) &&
-          !target.trash &&
-          ["doc", "case", "client", "chat", "task", "review", "share"].includes(
-            target.kind,
-          )
-        ) {
-          linked.add(target.id);
-          return (
-            <Btn
-              key={d.id}
-              className="start line"
-              onClick={() =>
-                ["doc", "case", "client", "chat"].includes(target.kind)
-                  ? inspect(target.kind, target.id)
-                  : visit(target)
-              }
-            >
-              {content}
-              <ChevronRight />
-            </Btn>
-          );
-        }
-        return (
-          <div key={d.id} className="line">
-            {content}
-          </div>
-        );
-      })}
-      {!events.length && (
-        <Empty>
-          {q ? "Sin coincidencias" : "La actividad se registrará aquí."}
-        </Empty>
-      )}
-      {preview && events.length > 0 && (
-        <A to={"/cases/" + id + "/activity"}>Ver toda la actividad</A>
-      )}
-    </div>
   );
 }

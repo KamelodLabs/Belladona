@@ -27,6 +27,7 @@ import { go, prefs, saveTogether, toast, useApp } from "../overview/store";
 import { Header, Modal } from "../overview/ui";
 import { copyName, dateText, portalView, RequestBody } from "../portal";
 import { Confirm } from "./confirm";
+import { useFirm } from "../firm/use-firm";
 import { canSend, checks, parts, sendable, type Draft } from "./model";
 
 const spans = [7, 15, 30, 60];
@@ -39,6 +40,7 @@ const newToken = () =>
 
 export function RequestBuilder({ matter }: { matter: Matter }) {
   const { p, get, list } = useApp();
+  const firm = useFirm();
   const phone = useMedia("(max-width: 768px)");
   const client = get(matter.client);
   const base = "/cases/" + matter.id;
@@ -150,7 +152,8 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
   // The gate is here, where the request is written, not on the button.
   function send() {
     show(undefined);
-    if (!canSend(p)) return toast("Tu perfil no puede enviar solicitudes.");
+    if (!canSend(firm.data, firm.me))
+      return toast("Tu perfil no puede enviar solicitudes.");
     const share = request(now());
     const { problem } = sendable(draft, day());
     if (problem) return toast(problem);
@@ -196,7 +199,7 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
       ])}
     />
   );
-  const blocked = !canSend(p) || !!matter.archived;
+  const blocked = !canSend(firm.data, firm.me) || !!matter.archived;
   const dialogs = (
     <>
       {layer === "preview" && (

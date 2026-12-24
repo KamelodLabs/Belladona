@@ -1,12 +1,13 @@
-import type { RequestItem } from "../../contracts";
+import type { FirmData, FirmMember, RequestItem } from "../../contracts";
+import { authority } from "../firm/model";
 import { mail } from "../portal/model";
 
-/** Sending, reminding, extending, revoking: never a reader or an outsider. */
-export const canSend = (p: {
-  role?: string;
-  external?: string;
-  guest?: string;
-}) => p.role !== "Lector" && p.external !== "Sí" && !p.guest;
+/**
+ * Sending, reminding, extending, revoking: all reach the client, so the firm's
+ * one permission model decides. An external never confirms.
+ */
+export const canSend = (data: FirmData, me?: FirmMember) =>
+  !!me && authority(data, me, "client") === "confirm";
 
 export type Draft = {
   name: string;

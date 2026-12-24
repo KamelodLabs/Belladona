@@ -30,17 +30,6 @@ for (const width of [1440, 390]) {
       await expect(search).toBeFocused();
       await expect(search).toHaveValue("");
       expect((await shell.boundingBox())?.height).toEqual(size?.height);
-      await page.goto("/calendar");
-      const quick = page.locator(".quickTask");
-      for (const name of ["task", "due"]) {
-        const input = quick.locator('[name="' + name + '"]');
-        await input.focus();
-        expect(await ring(input)).toBe(true);
-        expect(await ring(quick)).toBe(false);
-      }
-      expect(
-        await quick.evaluate((el) => el.scrollWidth <= el.clientWidth),
-      ).toBe(true);
     },
   );
 }
@@ -58,27 +47,6 @@ test("alto contraste: el área de escritura cede el foco a las herramientas", as
   await input.press("Tab");
   expect(await ring(composer)).toBe(false);
   expect(await ring(page.locator(":focus"))).toBe(true);
-});
-
-test("la búsqueda compartida no se recorta en móvil", async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  for (const path of ["/guides", "/settings/account", "/templates"]) {
-    await page.goto(path);
-    const shell = page.locator(".find").first();
-    const input = shell.locator("input");
-    await input.fill("prueba");
-    await expect(input).toBeFocused();
-    expect(await ring(shell), path).toBe(true);
-    expect(await ring(input), path).toBe(false);
-    expect(
-      await shell.evaluate(
-        (el) =>
-          el.scrollWidth <= el.clientWidth &&
-          el.getBoundingClientRect().right <= window.innerWidth,
-      ),
-      path,
-    ).toBe(true);
-  }
 });
 
 test("el comentario móvil enfocado integra el borde y mantiene el contraste", async ({

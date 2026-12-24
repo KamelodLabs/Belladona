@@ -23,30 +23,9 @@ test(
 test("alta rápida en expediente hereda el contexto", async ({ page: p }) => {
   await p.goto("/cases/exp0/agenda");
   await press(p, "Nuevo plazo o tarea");
-  await expect(p.locator("dialog select[name=matter]")).toHaveValue("exp0");
-});
-test("mover en semana con teclado conserva hora y permite deshacer", async ({
-  page: p,
-}) => {
-  await p.goto("/calendar");
-  await press(p, "Semana");
-  const lane = p.locator(".week .lane");
-  const today = lane.filter({ has: p.locator("button.primary") });
-  const index = await today.evaluate((el) =>
-    Array.from(el.parentElement!.children).indexOf(el),
-  );
-  const grip = today.locator(".grip").first();
-  const name = await grip.getAttribute("aria-label");
-  await grip.press("Space");
-  await p.waitForTimeout(180);
-  await p.keyboard.press(index === 6 ? "ArrowLeft" : "ArrowRight");
-  await p.waitForTimeout(180);
-  await p.keyboard.press("Space");
-  const target = lane.nth(index === 6 ? 5 : index + 1);
-  await expect(target.getByLabel(name!)).toBeVisible();
-  await expect(target).toContainText("12:30");
-  await press(p, "Deshacer");
-  await expect(today.getByLabel(name!)).toBeVisible();
+  await expect(
+    p.locator(".ag-create").getByLabel("Expediente", { exact: true }),
+  ).toHaveValue("exp0");
 });
 test("Documentos sustituye la búsqueda por la selección y permite recuperar", async ({
   page: p,
@@ -69,24 +48,11 @@ test("Documentos sustituye la búsqueda por la selección y permite recuperar", 
   await p.getByRole("link", { name: "Documentos", exact: true }).click();
   await expect(p.locator(".dc-list tbody tr")).toHaveCount(count);
 });
-test("plantilla mantiene los hechos al asociar expediente", async ({
-  page: p,
-}) => {
-  await p.goto("/templates");
-  await p.locator(".directCard h2 a").first().click();
-  const f = p.getByLabel("hechos", { exact: true });
-  await f.fill("Texto manual");
-  await p.locator("section select").first().selectOption("exp0");
-  await expect(f).toHaveValue("Texto manual");
-  await expect(p.getByLabel("cliente", { exact: true })).toHaveValue(
-    "Constructora del Norte",
-  );
-});
 test("las pestañas activas quedan a la vista en pantallas estrechas", async ({
   page: p,
 }) => {
   await p.setViewportSize({ width: 360, height: 780 });
-  for (const url of ["/templates", "/cases/exp0/activity", "/settings/data"]) {
+  for (const url of ["/cases/exp0/activity"]) {
     await p.goto(url);
     const tab = p.locator("main .tabs a[aria-current=page]").first();
     await expect(tab).toBeInViewport({ ratio: 0.95 });

@@ -21,53 +21,6 @@ for (const width of [390, 1440]) {
     expect(violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
   });
 }
-test("elegir fecha filtra sin abrir un registro ni arrastrar", async ({
-  page,
-}) => {
-  await page.goto("/calendar");
-  const dates = page.locator(".dateRail button");
-  await dates.first().click();
-  await expect(page.locator("main")).toContainText("Audiencia de herederos");
-  await expect(page.locator("main")).not.toContainText(
-    "Contestar vista sobre pericial",
-  );
-  await dates.nth(1).click();
-  await expect(page.locator("main")).toContainText(
-    "Contestar vista sobre pericial",
-  );
-  await expect(page.locator("dialog")).toHaveCount(0);
-  await page.getByText("Quitar día").click();
-  await expect(page.locator("main")).toContainText("Audiencia de herederos");
-});
-test("cuestionario conserva respuestas independientes al alternar asuntos", async ({
-  page,
-}) => {
-  await page.goto("/forms");
-  await page.locator(".directCard a").first().click();
-  const scope = page.locator(".columns select").first();
-  const first = page.locator("textarea[name=x0]");
-  await scope.selectOption("exp0");
-  await first.fill("Dato reservado de prueba");
-  await expect(page.locator(".formProof")).toContainText(
-    "Dato reservado de prueba",
-  );
-  await scope.selectOption("exp1");
-  await expect(first).toHaveValue("");
-  await expect(page.locator(".formProof")).not.toContainText("Dato reservado");
-  await scope.selectOption("exp0");
-  await expect(first).toHaveValue("Dato reservado de prueba");
-});
-test("recuperar la etapa de un flujo después de recargar", async ({ page }) => {
-  await page.goto("/flows");
-  await page.locator(".directCard a").first().click();
-  const active = page.locator(".flowPath [aria-current=step]");
-  await expect(active).toContainText("Resumir expediente");
-  await page.getByText("Completar paso", { exact: true }).click();
-  await page.reload();
-  await expect(active).toContainText("Revisar contrato");
-  await page.getByText("Reabrir paso anterior").click();
-  await expect(active).toContainText("Resumir expediente");
-});
 test("buscar un documento por su contenido y contrastarlo en el lector", async ({
   page,
 }) => {

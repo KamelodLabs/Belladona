@@ -64,7 +64,7 @@ export function report(
   });
   const agenda = tasks
     .filter((t) => t.status !== "Hecha")
-    .sort((a, b) => a.date!.localeCompare(b.date!))
+    .sort((a, b) => (a.date ?? "9").localeCompare(b.date ?? "9"))
     .map((t) => t.date?.replace("T", " ") + " · " + t.name);
   const onlyTasks =
     /agenda|pendientes|vencimientos/.test(key) &&

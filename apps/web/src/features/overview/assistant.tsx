@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { useAgentService } from "./service";
 import {
   context,
@@ -9,6 +8,14 @@ import {
 } from "./planner";
 import { jobs, persist, Response } from "./actions";
 import { notes } from "./agent";
+import {
+  atShort,
+  GraceCard,
+  PausedActions,
+  ReadOnlyActions,
+  UsageWarning,
+  useUsage,
+} from "../usage";
 import { AgentPage, useConfirmations, type DraftView } from "./agent-page";
 import { Composer, turnFrom, withStored } from "../agent";
 import { Button } from "@/shared/ui";
@@ -107,7 +114,7 @@ export function answer(
   const key = fold(q);
   const task = tasks
     .filter((t) => t.matter === matter?.id && t.status !== "Hecha")
-    .sort((a, b) => a.date!.localeCompare(b.date!))[0];
+    .sort((a, b) => (a.date ?? "9").localeCompare(b.date ?? "9"))[0];
   if (/vence|vencimiento|termino|plazo procesal/.test(key) && matter)
     return {
       q,
@@ -432,7 +439,8 @@ export function Chat({
     retry = false,
     replace?: Message,
   ) {
-    if (!question.trim() || pending || invalidScope) return;
+    // A limit holds new work back; reading what exists never does.
+    if (!question.trim() || pending || invalidScope || usage.paused) return;
     if (rememberScope && missingMatter) {
       fail("El expediente ya no está disponible. Elige otro alcance.");
       return;
@@ -1258,6 +1266,7 @@ export function Chat({
   const scopeLocked = !!chatId || !!initial || (!!ids.length && !missingMatter);
   const paged = !embedded && !studio;
   const confirmations = useConfirmations(current);
+  const usage = useUsage();
   /** A stored turn keeps what a person decided on its citations. */
   function turnAt(m: Message): Turn {
     if (!m.events) return turnOf(m, legacyCitation(m, get(m.source)));
@@ -1335,7 +1344,17 @@ export function Chat({
                 void ask(matterId ? turn.question : choice, matterId);
               }}
               onRetry={msg ? () => ask(msg.q, msg.scope, true, msg) : undefined}
-              usage={<Link href="/firm/settings/plan">Ver el uso</Link>}
+              blocked={
+                usage.paused &&
+                i === messages.length - 1 && (
+                  <PausedActions reason={usage.paused} runId={current?.id} />
+                )
+              }
+              pausedTitle={
+                usage.paused === "weekly_limit" && usage.data
+                  ? `Alcanzaron el límite semanal. Se restablece ${atShort(usage.data.week.resetsAt)}.`
+                  : undefined
+              }
               actions={
                 !studio &&
                 msg &&
@@ -1486,6 +1505,7 @@ export function Chat({
           <Btn onClick={() => confirmScope(false)}>Confirmar alcance</Btn>
         </div>
       )}
+      <GraceCard />
       <Composer
         value={q}
         onChange={edit}
@@ -1494,8 +1514,14 @@ export function Chat({
         running={running}
         locked={!studio && scopeLocked}
         sourceLabel={onlyThis ? "Este documento" : undefined}
-        disabled={invalidScope || p.role === "Lector"}
-        placeholder={placeholder}
+        disabled={invalidScope || p.role === "Lector" || !!usage.paused}
+        placeholder={
+          usage.paused === "agent_read_only"
+            ? "Puedes leer conversaciones anteriores; las peticiones nuevas esperan el pago"
+            : usage.paused
+              ? "Escribe tu indicación; podrás enviarla cuando haya uso"
+              : placeholder
+        }
         matters={list("case")
           .filter((m) =>
             studio ? m.id === matter : !m.archived || m.id === matter,
@@ -1532,6 +1558,8 @@ export function Chat({
           />
         )}
       </Composer>
+      <UsageWarning />
+      <ReadOnlyActions />
     </>
   );
   if (paged)
