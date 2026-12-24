@@ -58,3 +58,9 @@ export function usageInbox(prefs: Preferences, firm: FirmData, now: number) {
     ],
   };
 }
+
+/** The reset a request asks for, bought for the run it was asked from alone. */
+export const resetAsk = (item: { targetId: string }) => ({
+  kind: "reset" as const,
+  runId: item.targetId || undefined,
+});

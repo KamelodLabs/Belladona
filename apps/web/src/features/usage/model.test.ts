@@ -16,6 +16,7 @@ import {
   resetOffer,
   usageNotices,
 } from "./model";
+import { resetAsk } from "./inbox";
 
 const mx = "America/Mexico_City";
 const at = (iso: string) => Date.parse(iso + "-06:00");
@@ -190,5 +191,16 @@ describe("stored data", () => {
     ])
       expect(parseUsage(JSON.stringify(bad))).toBeUndefined();
     expect(parseUsage("{")).toBeUndefined();
+  });
+});
+
+test("approving a request buys the reset for the run it was asked from", () => {
+  expect(resetAsk({ targetId: "chat-7" })).toEqual({
+    kind: "reset",
+    runId: "chat-7",
+  });
+  expect(resetAsk({ targetId: "" })).toEqual({
+    kind: "reset",
+    runId: undefined,
   });
 });

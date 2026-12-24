@@ -1,4 +1,5 @@
 /** The usage on screen and the only ways the screens change it. */
+import { pausedRuns } from "../agent/model";
 import { resumeRun } from "../agent/rules";
 import { useFirm } from "../firm/use-firm";
 import { find, prefs, update } from "../overview/store";
@@ -29,7 +30,8 @@ export function useUsage() {
     !!firm.act({ type: "billed", verb, object });
   function resume(runId: string) {
     const chat = find(runId);
-    if (chat?.kind === "chat")
+    // A run that is no longer waiting is left alone.
+    if (chat?.kind === "chat" && pausedRuns([chat], Infinity).length)
       void update(runId, { messages: resumeRun(chat.messages ?? []) }, "");
   }
   return {

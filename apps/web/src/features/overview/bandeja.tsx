@@ -26,7 +26,7 @@ import {
   type InboxType,
 } from "./inbox";
 import { resumeRun } from "../agent/rules";
-import { openUsage } from "../usage";
+import { openUsage, resetAsk } from "../usage";
 import { go, inspect, prefs, toast, update, useApp, useStateDB } from "./store";
 
 export function useInbox() {
@@ -105,7 +105,7 @@ function actions(item: InboxItem, done: () => void): Action[] {
       return [["Cambiar tope", usage]];
     case "reset_request":
       return [
-        ["Aprobar y comprar", () => openUsage({ kind: "reset" })],
+        ["Aprobar y comprar", () => openUsage(resetAsk(item))],
         ["Rechazar", resolve("Rechazado")],
       ];
     case "runs_ready":
