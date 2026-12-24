@@ -5,6 +5,8 @@ import {
   acceptInvite,
   actorOf,
   authority,
+  changes,
+  filterAudit,
   emailDomain,
   run,
   verifiableDomain,
@@ -226,4 +228,106 @@ test("an own rule keeps how it is counted and who added it", () => {
   });
   expect(() => run(firm, owner, { ...rule, how: " " }, now)).toThrow();
   expect(() => run(firm, member, rule, now)).toThrow();
+});
+
+describe("proposals", () => {
+  const book = firm.playbooks[0]!;
+  const proposal = book.proposals[0]!;
+  const decide = (approve: boolean): Command => ({
+    type: "proposal",
+    id: book.id,
+    proposal: proposal.id,
+    approve,
+  });
+  const at = (rules: FirmData["playbooks"][number]["rules"]) =>
+    rules.find((r) => r.id === proposal.rule)!;
+  const before = at(book.rules);
+
+  test("approving adds an alternative and publishes it; the standard stays", () => {
+    const next = act(owner, decide(true)).playbooks[0]!;
+    expect(at(next.rules).standard).toEqual(before.standard);
+    expect(at(next.rules).fallbacks).toEqual([
+      ...before.fallbacks,
+      { text: proposal.after, why: proposal.why },
+    ]);
+    expect(next.version).toBe(book.version + 1);
+    expect(next.publishedBy).toBe(owner);
+    expect(next.draft).toBeUndefined();
+  });
+  test("a pending draft stays pending and gains the alternative too", () => {
+    const rules = book.rules.map((r) => ({ ...r, about: "en borrador" }));
+    const drafted = act(member, { type: "draft", id: book.id, rules });
+    const next = act(owner, decide(true), drafted).playbooks[0]!;
+    expect(at(next.rules).about).toBe(before.about);
+    expect(at(next.draft!.rules).about).toBe("en borrador");
+    expect(at(next.draft!.rules).fallbacks).toHaveLength(
+      before.fallbacks.length + 1,
+    );
+  });
+  test("rejecting changes no rule and externals decide nothing", () => {
+    expect(act(owner, decide(false)).playbooks[0]!.rules).toEqual(book.rules);
+    refused(outsider, decide(true));
+    refused(member, decide(true));
+  });
+});
+
+describe("playbook facts", () => {
+  const book = firm.playbooks[0]!;
+  const facts: Command = {
+    type: "facts",
+    id: book.id,
+    area: "Civil",
+    party: "Arrendador",
+    law: "España",
+  };
+  test("only who may publish changes area, party and law", () => {
+    expect(act(owner, facts).playbooks[0]).toMatchObject({
+      area: "Civil",
+      party: "Arrendador",
+      law: "España",
+    });
+    refused(member, facts);
+    refused(owner, { ...facts, area: " " });
+  });
+});
+
+test("the publish summary lists what the draft changes", () => {
+  const book = firm.playbooks[0]!;
+  const rules = book.rules.map((r, i) =>
+    i
+      ? r
+      : {
+          ...r,
+          standard: { ...r.standard, text: "Nuevo estándar" },
+          fallbacks: [...r.fallbacks, { text: "Otra salida", why: "" }],
+        },
+  );
+  expect(changes(book)).toEqual([]);
+  expect(changes({ ...book, draft: { rules, by: "fr", at: now } })).toEqual([
+    [book.rules[0]!.topic, "Postura preferida: Nuevo estándar"],
+    ["Alternativa", "Se agrega: Otra salida"],
+  ]);
+});
+
+test("the audit filters by person, matter, type and date", () => {
+  const all = firm.audit;
+  expect(filterAudit(all, {}, now)).toEqual(all);
+  expect(filterAudit(all, { kind: "Agente" }, now).map((e) => e.who)).toEqual(
+    all.filter((e) => e.kind === "Agente").map((e) => e.who),
+  );
+  expect(filterAudit(all, { kind: "Agente" }, now).length).toBeGreaterThan(0);
+  const later = now + 432e5;
+  const recent = filterAudit(all, { days: 1 }, later);
+  expect(recent.every((e) => e.at > later - 864e5)).toBe(true);
+  expect(recent.length).toBeLessThan(all.length);
+});
+
+test("a run detail is validated like the rest of the record", () => {
+  const entry = firm.audit.find((e) => e.run)!;
+  const bad = {
+    ...firm,
+    audit: [{ ...entry, run: [{ title: "x", rows: [], extra: 1 }] }],
+  };
+  expect(isFirmData(firm)).toBe(true);
+  expect(isFirmData(bad)).toBe(false);
 });

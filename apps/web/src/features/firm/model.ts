@@ -149,6 +149,7 @@ export type Command =
   | { type: "draft"; id: string; rules: Rule[] }
   | { type: "publish"; id: string; draftAt: number }
   | { type: "proposal"; id: string; proposal: string; approve: boolean }
+  | { type: "facts"; id: string; area: string; party: string; law: string }
   | { type: "new-template"; name: string; body: string }
   | { type: "used-template"; id: string }
   | { type: "job"; id: string; paused: boolean }
@@ -402,32 +403,47 @@ function change(
       const book = found(data.playbooks, command.id);
       const p = found(book.proposals, command.proposal);
       if (p.state !== "pending") deny("La propuesta ya se decidió.");
-      const rules = book.draft?.rules ?? book.rules;
+      // A new fallback, never a new standard. The draft keeps its other edits.
+      const add = (rules: Rule[]) =>
+        patch(rules, p.rule, {
+          fallbacks: [
+            ...found(rules, p.rule).fallbacks,
+            { text: p.after, why: p.why } satisfies Position,
+          ],
+        });
       return [
         books(book.id, {
           proposals: patch(book.proposals, p.id, {
             state: command.approve ? "approved" : "rejected",
           }),
-          // Approving only writes the draft: publishing stays a separate act.
           ...(command.approve && {
-            draft: {
-              rules: patch(rules, p.rule, {
-                standard: {
-                  ...found(rules, p.rule).standard,
-                  text: p.after,
-                } satisfies Position,
-              }),
-              by: actor.id,
-              at: now,
-            },
+            rules: add(book.rules),
+            ...(book.draft && {
+              draft: { ...book.draft, rules: add(book.draft.rules) },
+            }),
+            version: book.version + 1,
+            updated: localDay(now),
+            publishedBy: actor.id,
           }),
         }),
         {
           verb: command.approve
-            ? "aprobó un cambio propuesto en"
+            ? `publicó la versión ${book.version + 1} de`
             : "rechazó un cambio propuesto en",
           object: book.name,
         },
+      ];
+    }
+    case "facts": {
+      if (authority(data, actor, "playbook") !== "confirm") deny();
+      const book = found(data.playbooks, command.id);
+      return [
+        books(book.id, {
+          area: text(command.area, "el área"),
+          party: text(command.party, "la parte representada"),
+          law: text(command.law, "la ley aplicable"),
+        }),
+        { verb: "cambió el área, la parte o la ley de", object: book.name },
       ];
     }
     case "new-template": {
@@ -562,7 +578,14 @@ function entry(
 ): FirmData["audit"] {
   return [
     ...data.audit,
-    { id: crypto.randomUUID(), by: who.id, who: names(who), at: now, ...e },
+    {
+      id: crypto.randomUUID(),
+      by: who.id,
+      who: names(who),
+      at: now,
+      kind: "Despacho",
+      ...e,
+    },
   ];
 }
 
@@ -616,3 +639,40 @@ export function acceptInvite(
     }),
   };
 }
+
+/** What publishing the draft would change, as rows of the confirmation. */
+export function changes(book: Playbook): [label: string, value: string][] {
+  return (book.draft?.rules ?? []).flatMap((r) => {
+    const old = book.rules.find((o) => o.id === r.id);
+    if (!old) return [["Regla nueva", r.topic] as [string, string]];
+    const rows: [string, string][] = [];
+    if (r.standard.text !== old.standard.text)
+      rows.push([r.topic, "Postura preferida: " + r.standard.text]);
+    for (const f of r.fallbacks)
+      if (!old.fallbacks.some((o) => o.text === f.text))
+        rows.push(["Alternativa", "Se agrega: " + f.text]);
+    for (const f of old.fallbacks)
+      if (!r.fallbacks.some((o) => o.text === f.text))
+        rows.push(["Alternativa", "Se quita: " + f.text]);
+    if (r.unacceptable.text !== old.unacceptable.text)
+      rows.push(["Inaceptable", r.unacceptable.text]);
+    // Reasons, approver or description: named, not spelled out.
+    if (!rows.length && JSON.stringify(r) !== JSON.stringify(old))
+      rows.push([r.topic, "Cambios en la regla"]);
+    return rows;
+  });
+}
+
+/** `days` counts back from `now`; an empty value filters nothing. */
+export const filterAudit = (
+  log: FirmData["audit"],
+  by: { who?: string; matter?: string; kind?: string; days?: number },
+  now: number,
+) =>
+  log.filter(
+    (e) =>
+      (!by.who || e.who === by.who) &&
+      (!by.matter || e.matter === by.matter) &&
+      (!by.kind || e.kind === by.kind) &&
+      (!by.days || e.at > now - by.days * 864e5),
+  );

@@ -2,10 +2,11 @@
 import { Download } from "lucide-react";
 import { useState } from "react";
 import type { AuditEntry } from "../../contracts";
-import { Button, SelectField } from "@/shared/ui";
+import { Button, Modal, SelectField } from "@/shared/ui";
 import { download } from "../overview/store";
 import { Header } from "../overview/ui";
 import { csv } from "./csv";
+import { filterAudit } from "./model";
 import type { Firm } from "./use-firm";
 import { Note, shortDay } from "./ui";
 
@@ -19,16 +20,28 @@ const time = (at: number) =>
 export function Audit({ firm }: { firm: Firm }) {
   const [who, setWho] = useState("");
   const [matter, setMatter] = useState("");
+  const [kind, setKind] = useState("");
+  const [range, setRange] = useState("7");
+  const [now] = useState(() => Date.now());
+  const [open, show] = useState<AuditEntry>();
   const all = firm.data.audit;
-  const shown = all
-    .filter((e) => (!who || e.who === who) && (!matter || e.matter === matter))
-    .toReversed();
+  const shown = filterAudit(
+    all,
+    { who, matter, kind, days: Number(range) },
+    now,
+  ).toReversed();
+  // "5 – 12 ene 2027": the start drops what the end already says.
+  const span = (n: number) => {
+    const [from, to] = [shortDay(now - n * 864e5), shortDay(now)];
+    const same = from.slice(from.indexOf(" ")) === to.slice(to.indexOf(" "));
+    return `${same ? from.slice(0, from.indexOf(" ")) : from} – ${to}`;
+  };
   const days = new Map<string, AuditEntry[]>();
   for (const e of shown) {
     const day = shortDay(e.at);
     days.set(day, [...(days.get(day) ?? []), e]);
   }
-  const values = (key: "who" | "matter", every: string) => [
+  const values = (key: "who" | "matter" | "kind", every: string) => [
     ["", every] as [string, string],
     ...[...new Set(all.flatMap((e) => e[key] ?? []))].map(
       (v): [string, string] => [v, v],
@@ -77,6 +90,22 @@ export function Audit({ firm }: { firm: Firm }) {
           onChange={(e) => setMatter(e.target.value)}
           options={values("matter", "Expediente: todos")}
         />
+        <SelectField
+          label="Tipo"
+          value={kind}
+          onChange={(e) => setKind(e.target.value)}
+          options={values("kind", "Tipo: todos")}
+        />
+        <SelectField
+          label="Fechas"
+          value={range}
+          onChange={(e) => setRange(e.target.value)}
+          options={[
+            ["7", span(7)],
+            ["30", span(30)],
+            ["0", "Todas las fechas"],
+          ]}
+        />
       </div>
       <table className="fm-table fm-log" aria-label="Registro de auditoría">
         <thead>
@@ -99,7 +128,17 @@ export function Audit({ firm }: { firm: Firm }) {
               <tr key={e.id}>
                 <td>{time(e.at)}</td>
                 <td>
-                  <b>{e.who}</b>
+                  {e.run && firm.admin ? (
+                    <button
+                      type="button"
+                      aria-label={"Detalle de ejecución: " + e.verb}
+                      onClick={() => show(e)}
+                    >
+                      <b>{e.who}</b>
+                    </button>
+                  ) : (
+                    <b>{e.who}</b>
+                  )}
                   {e.role && <small>{e.role}</small>}
                 </td>
                 <td>
@@ -114,8 +153,30 @@ export function Audit({ firm }: { firm: Firm }) {
       </table>
       <Note>
         El registro no se puede editar ni borrar. Muestra {shown.length} de{" "}
-        {all.length} eventos.
+        {all.length} eventos. Los administradores pueden abrir el detalle
+        técnico de cada ejecución del agente.
       </Note>
+      {open?.run && (
+        <Modal title="Detalle de ejecución" exit={() => show(undefined)}>
+          <Note>
+            {open.verb} {open.object}
+            {open.role && " · " + open.role}. Visible solo para administradores.
+          </Note>
+          {open.run.map((part) => (
+            <section key={part.title}>
+              <h3>{part.title}</h3>
+              <dl className="fm-run">
+                {part.rows.map((r) => (
+                  <div key={r.label}>
+                    <dt>{r.label}</dt>
+                    <dd>{r.value}</dd>
+                  </div>
+                ))}
+              </dl>
+            </section>
+          ))}
+        </Modal>
+      )}
     </>
   );
 }

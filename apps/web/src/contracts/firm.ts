@@ -62,6 +62,10 @@ export type Proposal = {
   rule: string;
   before: string;
   after: string;
+  /** What the alternative is called: "aviso de 75 días". */
+  label: string;
+  /** Why it was accepted; it becomes the alternative's "Por qué". */
+  why: string;
   count: number;
   state: "pending" | "approved" | "rejected";
 };
@@ -122,6 +126,10 @@ export type AuditEntry = {
   object: string;
   note?: string;
   matter?: string;
+  /** What the log filters by: "Agente", "Plazos". */
+  kind?: string;
+  /** Technical detail of one agent run; only administrators open it. */
+  run?: { title: string; rows: { label: string; value: string }[] }[];
 };
 
 export type OwnRule = {
@@ -271,6 +279,8 @@ export const isFirmData: Check = shape({
           rule: str,
           before: str,
           after: str,
+          label: str,
+          why: str,
           count: num,
           state: one("pending", "approved", "rejected"),
         }),
@@ -325,6 +335,13 @@ export const isFirmData: Check = shape({
       object: str,
       "note?": str,
       "matter?": str,
+      "kind?": str,
+      "run?": list(
+        shape({
+          title: str,
+          rows: list(shape({ label: str, value: str })),
+        }),
+      ),
     }),
   ),
 });

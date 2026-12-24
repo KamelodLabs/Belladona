@@ -1,5 +1,6 @@
 // `Despacho`: tabs, permissions, publishing and the read-only phone.
 import { expect, test, type Page } from "@playwright/test";
+import { firmCanon } from "../src/features/firm/fixtures";
 
 /** Demotes the session from a second tab, as an administrator would. */
 async function readOnly(other: Page) {
@@ -120,4 +121,53 @@ test("perder el permiso mientras se confirma cancela la exportación", async ({
   await page.getByRole("button", { name: "Confirmar" }).click();
   await expect(page.locator(".toast")).toContainText("permiso");
   expect(downloads).toBe(0);
+});
+
+/** Puts the design sample firm in place of the derived one. */
+async function sample(page: Page) {
+  await page.goto("/firm/settings/profile");
+  await page.getByLabel("Nombre", { exact: true }).waitFor();
+  await page.evaluate((data) => {
+    const key = "galeeuz-workspace-v1";
+    const db = JSON.parse(localStorage.getItem(key)!);
+    db.items = db.items.filter((d: { id: string }) => d.id !== "firm");
+    db.items.push({
+      id: "firm",
+      kind: "firm",
+      name: "Despacho",
+      at: 1,
+      data,
+    });
+    db.prefs.memberId = data.ownerId;
+    localStorage.setItem(key, JSON.stringify(db));
+  }, firmCanon());
+}
+
+test("aprobar la propuesta agrega una alternativa y publica la versión", async ({
+  page,
+}) => {
+  await sample(page);
+  await page.goto("/firm/playbooks/pb-arrendamiento/proposal");
+  await expect(
+    page.getByRole("heading", { name: /Agregar alternativa 2/ }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Aprobar cambio" }).click();
+  await expect(page.getByText("Versión 7 · publicada")).toBeVisible();
+  await expect(page.getByText("Alternativa 2", { exact: true })).toBeVisible();
+  await page
+    .getByRole("button", { name: "Ver historial de versiones" })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("publicó la versión 7");
+});
+
+test("la auditoría filtra por tipo y abre el detalle de una ejecución", async ({
+  page,
+}) => {
+  await page.clock.setFixedTime(new Date("2027-01-12T12:00:00"));
+  await sample(page);
+  await page.goto("/firm/audit");
+  await page.getByLabel("Tipo").selectOption("Agente");
+  await expect(page.getByRole("table")).not.toContainText("barrera de acceso");
+  await page.getByRole("button", { name: /Detalle de ejecución/ }).click();
+  await expect(page.getByRole("dialog")).toContainText("run-2027-0112");
 });

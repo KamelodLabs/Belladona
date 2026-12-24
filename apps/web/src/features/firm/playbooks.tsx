@@ -1,5 +1,6 @@
 import {
   BookOpen,
+  Check,
   CircleAlert,
   CircleCheck,
   CircleX,
@@ -7,6 +8,7 @@ import {
   Lock,
   Pencil,
   Plus,
+  X,
 } from "lucide-react";
 import { useState } from "react";
 import type { Playbook, Position, Rule } from "../../contracts";
@@ -22,9 +24,9 @@ import {
 } from "@/shared/ui";
 import { fold } from "../overview/model";
 import { NotFound } from "../overview/not-found";
-import { go, toast } from "../overview/store";
+import { go } from "../overview/store";
 import { Header } from "../overview/ui";
-import { authority } from "./model";
+import { authority, changes } from "./model";
 import type { Firm } from "./use-firm";
 import { Grid, Note, shortDay } from "./ui";
 
@@ -212,11 +214,58 @@ function Stance({
   );
 }
 
+function Facts({ firm, book }: { firm: Firm; book: Playbook }) {
+  // Controls only: `run` refuses the same, and the server repeats it.
+  const may =
+    !!firm.me && authority(firm.data, firm.me, "playbook") === "confirm";
+  const all = firm.data.playbooks;
+  return (
+    <div className="fm-facts">
+      {(
+        [
+          ["area", "Área", firm.data.areas],
+          [
+            "party",
+            "Parte representada",
+            [
+              "Arrendatario",
+              "Arrendador",
+              "Cualquiera",
+              ...all.map((b) => b.party),
+            ],
+          ],
+          ["law", "Ley aplicable", all.map((b) => b.law)],
+        ] as const
+      ).map(([key, label, options]) => (
+        <SelectField
+          key={key}
+          label={label}
+          value={book[key]}
+          disabled={!may}
+          onChange={(e) =>
+            firm.act({
+              type: "facts",
+              id: book.id,
+              area: book.area,
+              party: book.party,
+              law: book.law,
+              [key]: e.target.value,
+            })
+          }
+          options={[...new Set([book[key], ...options])]}
+        />
+      ))}
+    </div>
+  );
+}
+
 function RuleView({
+  firm,
   book,
   rule,
   edit,
 }: {
+  firm: Firm;
   book: Playbook;
   rule: Rule;
   edit?: (rule: Rule) => void;
@@ -224,18 +273,7 @@ function RuleView({
   const put = (values: Partial<Rule>) => edit!({ ...rule, ...values });
   return (
     <>
-      <dl className="fm-facts">
-        {[
-          ["Área", book.area],
-          ["Parte representada", book.party],
-          ["Ley aplicable", book.law],
-        ].map(([k, v]) => (
-          <div key={k}>
-            <dt>{k}</dt>
-            <dd>{v}</dd>
-          </div>
-        ))}
-      </dl>
+      <Facts firm={firm} book={book} />
       {book.nonNegotiable && (
         <div className="fm-never">
           <b>
@@ -379,16 +417,19 @@ function ProposalView({ firm, book }: { firm: Firm; book: Playbook }) {
       go("/firm/playbooks/" + book.id);
   };
   const from = book.deviations.filter((d) => d.rule === p.rule);
+  const rule = book.rules.find((r) => r.id === p.rule);
   return (
     <>
-      <h2>{book.rules.find((r) => r.id === p.rule)?.topic}</h2>
+      <h2>{rule?.topic}</h2>
       <Note>
         {p.count} desviaciones aceptadas en 12 meses. Nada cambia hasta que lo
         apruebes.
       </Note>
       <section className="fm-proposal">
         <header>
-          <h3>Cambio propuesto</h3>
+          <h3>
+            Agregar alternativa {(rule?.fallbacks.length ?? 0) + 1}: {p.label}
+          </h3>
           <span className="fm-chip" data-kind="fallback">
             <CircleAlert aria-hidden="true" />
             Por revisar
@@ -402,6 +443,7 @@ function ProposalView({ firm, book }: { firm: Firm; book: Playbook }) {
           <small>Ahora</small>
           <p>{p.after}</p>
         </div>
+        <Note>{p.why}</Note>
         <footer>
           <Button disabled={!may} onClick={() => decide(false)}>
             Rechazar
@@ -430,10 +472,19 @@ function ProposalView({ firm, book }: { firm: Firm; book: Playbook }) {
       <h4>Si apruebas</h4>
       <ul className="fm-effects">
         <li>
-          El cambio queda en el borrador de la versión {book.version + 1}.
+          <Check aria-hidden="true" />
+          Se publica la versión {book.version + 1} del playbook con tu nombre y
+          la fecha.
         </li>
-        <li>Las revisiones usan la versión {book.version} hasta publicarlo.</li>
-        <li>No se modifica ningún contrato ni documento del expediente.</li>
+        <li>
+          <Check aria-hidden="true" />
+          Las próximas revisiones usan la versión {book.version + 1}; las{" "}
+          {book.tested} anteriores conservan la {book.version}.
+        </li>
+        <li>
+          <X aria-hidden="true" />
+          No se modifica ningún contrato ni documento del expediente.
+        </li>
       </ul>
     </>
   );
@@ -452,6 +503,7 @@ export function PlaybookPage({
   const [picked, pick] = useState<string>();
   // The draft seen when the dialog opened: publishing refers to that one.
   const [publishing, publish] = useState<number>();
+  const [past, history] = useState(false);
   if (!book) return <NotFound />;
   const rules = book.draft?.rules ?? book.rules;
   const rule =
@@ -467,11 +519,6 @@ export function PlaybookPage({
     !!firm.me && authority(firm.data, firm.me, "playbook") === "confirm";
   const view = sub === "deviations" || sub === "proposal" ? sub : "rules";
   const next = book.version + 1;
-  const changed = rules.filter(
-    (r) =>
-      JSON.stringify(r) !==
-      JSON.stringify(book.rules.find((old) => old.id === r.id)),
-  );
   return (
     <>
       <Header
@@ -498,7 +545,7 @@ export function PlaybookPage({
           <nav className="fm-switch" aria-label="Vista del playbook">
             <a
               href={"/firm/playbooks/" + book.id}
-              aria-current={view === "rules" ? "page" : undefined}
+              aria-current={view !== "deviations" ? "page" : undefined}
             >
               Reglas
             </a>
@@ -547,6 +594,9 @@ export function PlaybookPage({
                   }}
                 >
                   {r.topic}
+                  {book.proposals.some(
+                    (p) => p.rule === r.id && p.state === "pending",
+                  ) && <span className="fm-tag-proposal">Propuesta</span>}
                 </button>
               </li>
             ))}
@@ -563,10 +613,7 @@ export function PlaybookPage({
                   {shortDay(book.updated)} · {firm.who(book.publishedBy)}
                 </span>
                 <span>Probado contra {book.tested} contratos</span>
-                <Button
-                  variant="link"
-                  onClick={() => toast("El historial aún no está disponible.")}
-                >
+                <Button variant="link" onClick={() => history(true)}>
                   Ver historial de versiones
                 </Button>
               </>
@@ -579,12 +626,41 @@ export function PlaybookPage({
           ) : view === "proposal" ? (
             <ProposalView firm={firm} book={book} />
           ) : rule ? (
-            <RuleView key={rule.id} book={book} rule={rule} edit={edit} />
+            <RuleView
+              key={rule.id}
+              firm={firm}
+              book={book}
+              rule={rule}
+              edit={edit}
+            />
           ) : (
             <Note>Agrega la primera regla.</Note>
           )}
         </article>
       </div>
+      {past && (
+        <Modal title="Historial de versiones" exit={() => history(false)}>
+          {/* Read from the audit log: nothing else is kept of old versions. */}
+          <ul className="fm-history">
+            {firm.data.audit
+              .filter(
+                (e) =>
+                  e.object === book.name &&
+                  e.verb.startsWith("publicó la versión"),
+              )
+              .toReversed()
+              .map((e) => (
+                <li key={e.id}>
+                  {e.who} {e.verb} {e.object} · {shortDay(e.at)}
+                </li>
+              ))}
+          </ul>
+          <Note>
+            Versión {book.version} · {shortDay(book.updated)} ·{" "}
+            {firm.who(book.publishedBy)}
+          </Note>
+        </Modal>
+      )}
       {publishing !== undefined && (
         <Modal
           title={"Publicar versión " + next}
@@ -595,10 +671,10 @@ export function PlaybookPage({
             versión {book.version} hasta que se publique.
           </b>
           <dl className="fm-changes">
-            {changed.map((r) => (
-              <div key={r.id}>
-                <dt>{r.topic}</dt>
-                <dd>{r.standard.text}</dd>
+            {changes(book).map(([label, value]) => (
+              <div key={label + value}>
+                <dt>{label}</dt>
+                <dd>{value}</dd>
               </div>
             ))}
             <div>

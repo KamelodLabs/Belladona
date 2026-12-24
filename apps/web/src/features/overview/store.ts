@@ -245,24 +245,6 @@ function commit(mutations: Mutation[]) {
   return (queue = queue.then(flush));
 }
 export const retry = () => (queue = queue.then(flush));
-export async function reset() {
-  if (state?.db.prefs.role === "Lector") return false;
-  try {
-    await repository.reset();
-  } catch {
-    toast(
-      "No se restableció la demo. Revisa el almacenamiento y vuelve a intentarlo.",
-    );
-    return false;
-  }
-  pending = [];
-  clearViews();
-  state?.running?.forEach((r) => r.controller.abort());
-  emit({ running: [] });
-  await load();
-  go("/");
-  return true;
-}
 export function prefs(values: Record<string, string>) {
   void commit([{ op: "prefs", values }]);
 }

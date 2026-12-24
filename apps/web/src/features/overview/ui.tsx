@@ -47,7 +47,6 @@ import {
   close,
   useApp,
   visit,
-  open,
   toast,
 } from "./store";
 import { dateLabel, fold, type Item, type Kind } from "./model";
@@ -387,19 +386,6 @@ export function Multi({
     </>
   );
 }
-export function Edit({ d }: { d: Item }) {
-  const { p } = useApp();
-  return (
-    <Btn
-      className="outline"
-      disabled={p.role === "Lector"}
-      onClick={() => open("edit", { id: d.id })}
-    >
-      Editar
-    </Btn>
-  );
-}
-
 export function Question() {
   const q = useStateDB()?.question;
   if (!q) return null;

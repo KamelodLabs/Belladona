@@ -1023,3 +1023,46 @@
     flex-wrap: wrap;
   }
 }
+
+/* Area, party and law: text with a chevron, as drawn. */
+:root .fm-facts select {
+  inline-size: auto;
+  max-inline-size: 100%;
+  min-block-size: 0;
+  field-sizing: content;
+  padding-block: 0;
+  padding-inline: 0 22px;
+  border: 0;
+  background-color: transparent;
+  font-weight: 500;
+}
+.fm-run > div {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 7px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+.fm-run dt {
+  color: var(--c-ink-2);
+}
+.fm-run dd {
+  margin: 0;
+  text-align: end;
+}
+.fm-history {
+  padding: 0;
+  list-style: none;
+}
+.fm-tag-proposal {
+  margin-inline-start: auto;
+  color: var(--c-review);
+  font-size: var(--fs-11);
+}
+.fm-effects svg {
+  inline-size: 14px;
+  block-size: 14px;
+  margin-inline-end: 8px;
+  color: var(--c-ink-2);
+  vertical-align: -2px;
+}

@@ -1,21 +1,13 @@
 import { schedule, localZone } from "./schedule";
 import { useRef, useState } from "react";
 import { caseCopy, row, day, stages, type Item, type Kind } from "./model";
-import {
-  open,
-  useApp,
-  saveTogether,
-  close,
-  visit,
-  reset,
-  toast,
-} from "./store";
+import { open, useApp, saveTogether, close, visit, toast } from "./store";
 import { Btn, Modal, Field, DialogActions, opts, names, Multi } from "./ui";
 import { importFiles } from "./files";
 import { ShareForm } from "./sharing";
 import { NewMatter } from "./matter-new";
 export function Dialog() {
-  const { modal, p } = useApp();
+  const { modal } = useApp();
   if (!modal) return null;
   if (modal.action === "create")
     return (
@@ -44,22 +36,6 @@ export function Dialog() {
   if (modal.action === "share") return <ShareForm />;
   if (modal.action === "edit" && !modal.id && modal.kind === "case")
     return <NewMatter client={modal.parent} close={close} />;
-  if (modal.action === "reset")
-    return (
-      <Modal title="Restablecer demostración">
-        <p>
-          Se borrarán los cambios y enlaces locales. Esta acción no se puede
-          deshacer.
-        </p>
-        <Btn
-          className="primary"
-          disabled={p.role === "Lector"}
-          onClick={() => void reset()}
-        >
-          Restablecer datos
-        </Btn>
-      </Modal>
-    );
   return <RecordForm />;
 }
 function RecordForm() {
@@ -88,7 +64,6 @@ function RecordForm() {
     !!clientId &&
     !newClient &&
     !clients.some((client) => client.id === clientId);
-  const rich = ["guide", "tool", "flow", "form", "template"].includes(kind);
   return (
     <Modal title={(d ? "Editar " : "Crear ") + names[kind].toLowerCase()}>
       <form
@@ -147,8 +122,7 @@ function RecordForm() {
             ids,
           } as Item;
           if (result.kind === "case") delete result.parent;
-          if (result.kind === "case" || result.kind === "tool")
-            result.memory = fd.has("memory");
+          if (result.kind === "case") result.memory = fd.has("memory");
           if (result.kind === "task" && !result.status)
             result.status = "Pendiente";
           if (result.kind === "case" && !result.folio)
@@ -186,9 +160,7 @@ function RecordForm() {
             event: d
               ? "Cambios guardados"
               : names[kind] +
-                (["task", "folder", "guide", "tool", "template"].includes(kind)
-                  ? " creada"
-                  : " creado"),
+                (["task", "folder"].includes(kind) ? " creada" : " creado"),
           });
           if (result.kind === "case" && !d) {
             result.ids = [];
@@ -459,99 +431,6 @@ function RecordForm() {
                 area
                 value={d?.text}
               />
-              <Multi items={list("doc")} selected={ids} set={select} />
-            </>
-          )}
-          {rich && (
-            <>
-              {kind === "tool" && (
-                <>
-                  <div className="pair">
-                    <Field
-                      name="tag"
-                      title="Salida"
-                      options={["Asistente", "Tabular", "Redacción"]}
-                      value={d?.tag}
-                    />
-                    <Field
-                      name="format"
-                      title="Idioma"
-                      value={d?.format || "Español"}
-                    />
-                  </div>
-                  <Field name="type" title="Área de práctica" value={d?.type} />
-                  <label>
-                    <input
-                      type="checkbox"
-                      name="memory"
-                      defaultChecked={d?.memory}
-                    />{" "}
-                    Mostrar en acciones rápidas
-                  </label>
-                </>
-              )}
-              {["guide", "tool"].includes(kind) && (
-                <Field
-                  name="place"
-                  title="Jurisdicción"
-                  value={d?.place || "México"}
-                />
-              )}
-              {kind === "guide" && (
-                <>
-                  <Field
-                    name="owner"
-                    title="Parte representada"
-                    value={d?.owner || p.name}
-                  />
-                  <Field name="tag" title="Materia" value={d?.tag} />
-                </>
-              )}
-              {kind === "flow" && (
-                <small>
-                  Herramientas disponibles ·{" "}
-                  {list("tool")
-                    .map((d) => d.name)
-                    .join(", ")}
-                </small>
-              )}
-              <Field
-                area
-                required
-                name="text"
-                title={
-                  (
-                    {
-                      guide:
-                        "Una regla por línea · concepto | preferida | alternativa | límite o escalamiento",
-                      tool: "Instrucciones o una columna por línea",
-                      template:
-                        "Texto y campos entre dobles llaves {{cliente}}",
-                      flow: "Nombres de herramientas en orden, uno por línea",
-                      form: "Una pregunta por línea",
-                    } as Record<string, string>
-                  )[kind]
-                }
-                value={d?.text || m.text}
-              />
-              <label>
-                Importar texto o Markdown
-                <input
-                  type="file"
-                  accept=".md,.txt"
-                  onChange={async (e) => {
-                    const input = e.currentTarget,
-                      file = input.files?.[0];
-                    if (file && input.form)
-                      (
-                        input.form.elements.namedItem(
-                          "text",
-                        ) as HTMLTextAreaElement
-                      ).value = await file.text();
-                  }}
-                />
-              </label>
-              <small>Documentos de referencia</small>
               <Multi items={list("doc")} selected={ids} set={select} />
             </>
           )}

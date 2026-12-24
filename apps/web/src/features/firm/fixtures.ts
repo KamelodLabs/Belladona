@@ -173,6 +173,8 @@ const playbooks: Playbook[] = [
             "No existe. Hoy 75 días es una desviación que requiere aprobación.",
           after:
             "El arrendador podrá dar por terminado el contrato con aviso escrito de al menos setenta y cinco días naturales, siempre que la pena convencional a cargo del arrendatario no exceda un mes de renta.",
+          label: "aviso de 75 días",
+          why: "Se aceptó cinco veces entre febrero y diciembre de 2026, siempre con la misma contraprestación.",
           count: 5,
           state: "pending",
         },
@@ -397,6 +399,41 @@ type Line = [
 const plaza = "Arrendamiento Plaza Reforma";
 const nebula = "Altavista vs. Comercial Nébula";
 const kept = "No salió del expediente";
+const kinds: Record<string, string> = {
+  Agente: "Agente",
+  "Vigilancia programada": "Agente",
+};
+const section = (title: string, ...rows: [string, string][]) => ({
+  title,
+  rows: rows.map(([label, value]) => ({ label, value })),
+});
+// Example detail of the one agent run the frame opens.
+const sample = [
+  section(
+    "Ejecución",
+    ["Identificador", "run-2027-0112-10-40-7F3A"],
+    ["Inicio y duración", "12 ene 2027, 10:40 · 41 s"],
+    ["Derecho aplicado", "México · Ciudad de México"],
+    ["Alcance", "Solo exp. 2026-0148"],
+  ),
+  section(
+    "Datos",
+    ["Región de procesamiento", "América del Norte"],
+    ["Retención del registro", "10 años"],
+    ["Retención por el proveedor", "No conserva el contenido"],
+  ),
+  section(
+    "Herramientas usadas",
+    ["Buscar en el expediente", "3 consultas"],
+    ["Leer documento", "2 lecturas"],
+    ["Redactar correo", "1 borrador, sin enviar"],
+  ),
+  section(
+    "Documentos leídos",
+    ["Addendum 2026.docx (v4)", "6 págs."],
+    ["Contrato de arrendamiento Plaza Reforma.pdf", "18 págs."],
+  ),
+];
 // Oldest first: the log only grows.
 const log: Line[] = [
   [
@@ -566,6 +603,14 @@ export function firmCanon(): FirmData {
       object,
       matter,
       ...(note && { note }),
+      kind:
+        kinds[who] ??
+        (verb.includes("barrera")
+          ? "Acceso"
+          : verb.includes("plazo")
+            ? "Plazos"
+            : "Documentos"),
+      ...(who === "Agente" && { run: sample }),
     })),
   };
 }
