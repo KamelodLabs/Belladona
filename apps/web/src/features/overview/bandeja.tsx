@@ -96,10 +96,7 @@ function actions(item: InboxItem, done: () => void): Action[] {
       return [
         [
           "Ver plazo",
-          () => {
-            go("/calendar");
-            open("edit", { id: item.targetId });
-          },
+          () => go("/calendar?deadline=" + encodeURIComponent(item.targetId!)),
         ],
         [
           "Marcar cumplido",

@@ -22,8 +22,7 @@ export function uploadDocuments() {
 }
 
 export function newDeadline() {
-  go("/calendar");
-  open("edit", { kind: "task" });
+  go("/calendar?new=1");
 }
 
 /** The scope `askAbout` left; anything else in storage is ignored. */

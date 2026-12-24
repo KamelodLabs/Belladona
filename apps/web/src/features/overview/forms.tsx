@@ -1,4 +1,3 @@
-import { schedule, localZone } from "./schedule";
 import { useRef, useState } from "react";
 import { caseCopy, row, day, stages, type Item, type Kind } from "./model";
 import {
@@ -21,16 +20,14 @@ export function Dialog() {
     return (
       <Modal title="Crear">
         <div className="stack">
-          {(["task", "doc", "case", "client"] as const).map((kind) => (
+          {(["doc", "case", "client"] as const).map((kind) => (
             <Btn
               key={kind}
               className="outline"
               onClick={() =>
                 open("edit", {
                   kind,
-                  matter: ["doc", "task"].includes(kind)
-                    ? modal.matter
-                    : undefined,
+                  matter: kind === "doc" ? modal.matter : undefined,
                   parent: kind === "case" ? modal.parent : undefined,
                 })
               }
@@ -78,8 +75,6 @@ function RecordForm() {
       ),
     ),
   );
-  const [repeat, setRepeat] = useState("");
-  const [warning, warn] = useState("");
   const submitting = useRef(false);
   const clients = list("client");
   const [clientId, setClientId] = useState(d?.client || m.parent || "");
@@ -120,14 +115,6 @@ function RecordForm() {
             )
               return toast("Elige una carpeta del mismo expediente");
           }
-          const options = {
-            repeat,
-            count: Number(fd.get("count")),
-            scope: values.scope,
-            fold: values.fold,
-            allow: fd.has("allow"),
-          };
-          for (const k of ["count", "fold", "allow", "scope"]) delete values[k];
           const changes = [];
           if (kind === "case" && newClient) {
             const client = row("client", values.newClient.trim(), {
@@ -149,36 +136,12 @@ function RecordForm() {
           if (result.kind === "case") delete result.parent;
           if (result.kind === "case" || result.kind === "tool")
             result.memory = fd.has("memory");
-          if (result.kind === "task" && !result.status)
-            result.status = "Pendiente";
           if (result.kind === "case" && !result.folio)
             result.folio =
               "EXP-" +
               new Date().getFullYear() +
               "/" +
               String(list("case").length + 1).padStart(4, "0");
-          if (result.kind === "task") {
-            try {
-              const occurrences = schedule(
-                result,
-                d?.kind === "task" ? d : undefined,
-                list("task"),
-                options,
-              );
-              saveTogether(
-                occurrences.map((item) => ({
-                  item,
-                  event: d ? "Tarea actualizada" : "Tarea creada",
-                })),
-              );
-              submitting.current = true;
-              close();
-              return;
-            } catch (error) {
-              warn(error instanceof Error ? error.message : "Revisa la fecha");
-              return;
-            }
-          }
           submitting.current = true;
           setBusy(true);
           changes.push({
@@ -186,7 +149,7 @@ function RecordForm() {
             event: d
               ? "Cambios guardados"
               : names[kind] +
-                (["task", "folder", "guide", "tool", "template"].includes(kind)
+                (["folder", "guide", "tool", "template"].includes(kind)
                   ? " creada"
                   : " creado"),
           });
@@ -330,7 +293,7 @@ function RecordForm() {
               value={d?.tag}
             />
           )}
-          {["doc", "task", "folder"].includes(kind) && (
+          {["doc", "folder"].includes(kind) && (
             <Field
               name="matter"
               title="Expediente"
@@ -345,122 +308,6 @@ function RecordForm() {
               value={d?.parent || m.parent}
               options={opts(list("folder"))}
             />
-          )}
-          {kind === "task" && (
-            <>
-              <Field
-                name="date"
-                title="Fecha y hora local"
-                type="datetime-local"
-                value={d?.date || m.text || day(1) + "T09:00"}
-                required
-              />
-              <Field
-                name="zone"
-                title="Zona horaria"
-                value={d?.zone || localZone()}
-                options={[
-                  ...new Set([
-                    d?.zone || localZone(),
-                    localZone(),
-                    "America/Mexico_City",
-                    "America/Tijuana",
-                    "America/Cancun",
-                    "America/Hermosillo",
-                    "UTC",
-                    ...Intl.supportedValuesOf("timeZone"),
-                  ]),
-                ]}
-              />
-              <small>
-                Cambiar la zona conserva la hora escrita y cambia el instante.
-                Verifica los plazos jurídicos manualmente.
-              </small>
-              {!d && (
-                <>
-                  <label>
-                    Repetir
-                    <select
-                      value={repeat}
-                      onChange={(e) => setRepeat(e.target.value)}
-                    >
-                      <option value="">Una vez</option>
-                      {["Diaria", "Semanal", "Mensual"].map((v) => (
-                        <option key={v}>{v}</option>
-                      ))}
-                    </select>
-                  </label>
-                  {repeat && (
-                    <label>
-                      Total de fechas
-                      <input
-                        required
-                        type="number"
-                        min={2}
-                        max={52}
-                        name="count"
-                        defaultValue={4}
-                      />
-                    </label>
-                  )}
-                </>
-              )}
-              {d?.series && (
-                <>
-                  <Field
-                    name="scope"
-                    title="Aplicar a"
-                    options={[
-                      ["one", "Solo esta fecha"],
-                      ["series", "Esta fecha y las demás pendientes"],
-                    ]}
-                  />
-                  <small>
-                    Serie {d.frequency}. Se desplazan las fechas por el mismo
-                    intervalo. Expediente y adjuntos solo cambian en esta fecha.
-                  </small>
-                </>
-              )}
-              {warning && <p role="alert">{warning}</p>}
-              <div hidden={!warning.includes("ambigua")}>
-                <Field
-                  title="Hora repetida"
-                  name="fold"
-                  options={[
-                    ["", "Elegir"],
-                    ["0", "Primera aparición"],
-                    ["1", "Segunda aparición"],
-                  ]}
-                />
-              </div>
-              {warning.includes("Conflicto") && (
-                <label>
-                  <input name="allow" type="checkbox" />
-                  Permitir coincidencias de este responsable
-                </label>
-              )}
-              <div className="pair">
-                <Field
-                  name="tag"
-                  title="Tipo"
-                  options={["Tarea", "Término", "Audiencia"]}
-                  value={d?.tag}
-                />
-                <Field
-                  name="owner"
-                  title="Responsable"
-                  options={members}
-                  value={d?.owner || p.name}
-                />
-              </div>
-              <Field
-                name="text"
-                title="Notas y recordatorio"
-                area
-                value={d?.text}
-              />
-              <Multi items={list("doc")} selected={ids} set={select} />
-            </>
           )}
           {rich && (
             <>
