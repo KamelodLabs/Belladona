@@ -26,25 +26,44 @@ export const prefs: Preferences = {
   plan: "Esencial",
   memory: "Sí",
   theme: "light",
-  // Server notices: with the two derived from the records, the bell reads 4.
+  // Server notices: with the delivery derived from the records, the bell reads
+  // the four rows of the inbox frame.
   inbox: JSON.stringify([
+    {
+      id: "n-confirm",
+      type: "confirmation",
+      group: "decision",
+      values: { accion: "enviar el addendum", boton: "Revisar envío" },
+      matterId: "plaza",
+      from: { type: "agent" },
+      targetId: "",
+      at: at("2027-01-12", "10:40"),
+    },
     {
       id: "n-approval",
       type: "approval",
       group: "decision",
-      values: { persona: "Fernanda Rueda", que: "enviar el addendum" },
+      values: {
+        persona: "Fernanda Rueda",
+        que: "un envío a la contraparte",
+        detalle: "Comentarios al SPA · Altavista c. Nordhaven (CCI 27114/2026)",
+      },
       targetId: "",
-      at: 2,
+      at: at("2027-01-12", "09:58"),
     },
     {
       id: "n-review",
       type: "review_finished",
       group: "review",
-      values: { n: "3" },
+      values: { n: "4" },
+      matterId: "lumbre-m",
+      from: { type: "agent" },
       targetId: "",
-      at: 1,
+      at: at("2027-01-12", "09:35"),
     },
   ]),
+  // Her own dates that are already due: seen and archived.
+  inboxArchived: JSON.stringify(["deadline:due-nebula", "deadline:t-resumen"]),
 };
 
 const MS = "Mariana Solís",
