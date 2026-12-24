@@ -27,6 +27,7 @@ import { Palette, SearchPage } from "./palette";
 import { Slots } from "./slots";
 import { WorkspaceSwitcher } from "./switcher";
 import { go, useApp, toast } from "./store";
+import { BillingBanner, UsageDialogs } from "../usage";
 
 /** Arrows, Home and End move through the destinations. */
 function move(e: KeyboardEvent<HTMLElement>) {
@@ -286,6 +287,7 @@ export function Shell({
               </Banner>
             </div>
           )}
+          {!page && path.startsWith("/assistant") && <BillingBanner />}
           {page === "search" ? (
             <SearchPage close={() => show()} />
           ) : page === "inbox" ? (
@@ -293,6 +295,7 @@ export function Shell({
           ) : null}
           {page ? null : children}
         </main>
+        <UsageDialogs />
         {phone && !writing && (
           <TabBar
             items={destinations}

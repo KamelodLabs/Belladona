@@ -304,7 +304,8 @@ export type TurnViewProps = ConfirmHandlers & {
   onAnswer?: (choice?: string) => void;
   onRetry?: () => void;
   onResume?: () => void;
-  usage?: ReactNode;
+  blocked?: ReactNode;
+  pausedTitle?: string;
   onCoverage?: (action: "request" | "documents") => void;
   onCheckLaw?: () => void;
 };
@@ -316,7 +317,8 @@ export function TurnView({
   onAnswer,
   onRetry,
   onResume,
-  usage,
+  blocked,
+  pausedTitle,
   onCoverage,
   onCheckLaw,
   ...confirm
@@ -409,7 +411,12 @@ export function TurnView({
         <Question ask={turn.ask} onAnswer={onAnswer} />
       )}
       {turn.pause && turn.phase === "paused" && (
-        <Paused pause={turn.pause} onResume={onResume} usage={usage} />
+        <Paused
+          pause={turn.pause}
+          onResume={onResume}
+          blocked={blocked}
+          title={pausedTitle}
+        />
       )}
       {turn.resumed && <p className="agNote">Continuó donde se quedó</p>}
       {(turn.phase === "awaiting_input" ||

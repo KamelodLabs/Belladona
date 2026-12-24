@@ -28,6 +28,7 @@ import { typeNames } from "./columns";
 import { canEdit, cellKey } from "./model";
 import { column, columnsOf, estimate, playbooks } from "./playbooks";
 import { useFirm } from "../firm/use-firm";
+import { useUsage } from "../usage";
 import { answer, startRun } from "./run";
 
 // Read outside render.
@@ -83,7 +84,8 @@ export function NewReviewScreen() {
 
   const selected = readable.filter((d) => picked.includes(d.id));
   const cells = selected.length * columns.length;
-  const cost = estimate(cells, p.usage);
+  const usage = useUsage();
+  const cost = estimate(cells, usage.input);
   const ready = !!matter && !!name.trim() && !!cells;
   const readOnly = !canEdit(p.role, p.external);
 
@@ -196,7 +198,8 @@ export function NewReviewScreen() {
       onSubmit={(e) => {
         e.preventDefault();
         if (ready) {
-          if (cost.percent !== undefined) confirm(true);
+          if (cost.percent !== undefined && cost.percent >= usage.estimateFrom)
+            confirm(true);
           else create();
         }
       }}
