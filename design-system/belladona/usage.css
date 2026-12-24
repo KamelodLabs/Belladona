@@ -319,15 +319,6 @@
   border-radius: 8px;
   padding: 12px;
 }
-.us-card-field {
-  display: grid;
-  grid-template-columns: 1fr auto auto;
-  gap: 16px;
-  border: 1px solid var(--c-hairline);
-  border-radius: 6px;
-  padding: 10px 12px;
-  color: var(--c-ink-2);
-}
 .us-meter {
   display: flex;
   flex-direction: column;

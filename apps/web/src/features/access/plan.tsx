@@ -44,6 +44,60 @@ export function PlanStep() {
   );
 }
 
+/**
+ * The card boxes alone, for Plan y uso. Saving a card from there needs the
+ * server; here the number only ever lives in Stripe's own frames.
+ */
+export function CardFields() {
+  if (payment(key, undefined) === "unconfigured") return <CardBoxes />;
+  stripe ??= loadStripe(key!);
+  return (
+    <Elements stripe={stripe}>
+      <MountedCardBoxes />
+    </Elements>
+  );
+}
+
+function MountedCardBoxes() {
+  const [style] = useState(cardStyle);
+  return <CardBoxes fields={cardElements(style)} />;
+}
+
+function cardElements(style: StripeElementStyle): Record<Card, ReactNode> {
+  const options = { style };
+  return {
+    number: <CardNumberElement options={options} />,
+    expiry: <CardExpiryElement options={options} />,
+    cvc: <CardCvcElement options={options} />,
+  };
+}
+
+/** Stripe's hosted fields. Without them the boxes are inert. */
+function CardBoxes({ fields }: { fields?: Record<Card, ReactNode> }) {
+  const box = (card: Card, label: string) =>
+    fields ? (
+      // Stripe asks for the label to wrap its element.
+      <label className="ac-card">
+        <span>{label}</span>
+        <div>{fields[card]}</div>
+      </label>
+    ) : (
+      <div className="ac-card" data-inert="">
+        <span>{label}</span>
+        <div />
+      </div>
+    );
+  return (
+    <>
+      {box("number", "Número de tarjeta")}
+      <div className="ac-two">
+        {box("expiry", "Vencimiento")}
+        {box("cvc", "CVC")}
+      </div>
+    </>
+  );
+}
+
 /** Stripe's frames cannot read the page's tokens, so their values are copied. */
 function cardStyle(): StripeElementStyle {
   const token = (name: string) =>
@@ -64,7 +118,6 @@ function CardPlan() {
   const [style] = useState(cardStyle);
   const [outcome, setOutcome] = useState<CardOutcome>();
   const [busy, setBusy] = useState(false);
-  const options = { style };
   const confirm = async () => {
     const card = elements?.getElement(CardNumberElement);
     if (!stripe || !card || !offer.secret || busy) return;
@@ -92,11 +145,7 @@ function CardPlan() {
       outcome={outcome}
       onStart={payment(key, offer.secret) === "ready" ? confirm : undefined}
       onChangeCard={change}
-      fields={{
-        number: <CardNumberElement options={options} />,
-        expiry: <CardExpiryElement options={options} />,
-        cvc: <CardCvcElement options={options} />,
-      }}
+      fields={cardElements(style)}
     />
   );
 }
@@ -119,19 +168,6 @@ export function PlanView({
   onChangeCard?: () => void;
 }) {
   const [plan, setPlan] = useState("essential");
-  const box = (card: Card, label: string) =>
-    fields ? (
-      // Stripe asks for the label to wrap its element.
-      <label className="ac-card">
-        <span>{label}</span>
-        <div>{fields[card]}</div>
-      </label>
-    ) : (
-      <div className="ac-card" data-inert="">
-        <span>{label}</span>
-        <div />
-      </div>
-    );
   return (
     <Page>
       <Heading title="Agrega tu tarjeta">
@@ -146,11 +182,7 @@ export function PlanView({
           value={plan}
           onChange={(e) => setPlan(e.target.value)}
         />
-        {box("number", "Número de tarjeta")}
-        <div className="ac-two">
-          {box("expiry", "Vencimiento")}
-          {box("cvc", "CVC")}
-        </div>
+        <CardBoxes fields={fields} />
         {!onStart && (
           <p className="ac-help" role="status">
             El pago todavía no está configurado: aquí no se pueden capturar

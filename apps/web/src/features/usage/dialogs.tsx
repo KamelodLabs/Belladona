@@ -4,6 +4,7 @@
  */
 import { useRef, useState, type ReactNode } from "react";
 import { Button, Modal, Toast } from "@/shared/ui";
+import { CardFields } from "../access/plan";
 import { go } from "../overview/store";
 import { pricing } from "./config";
 import {
@@ -82,12 +83,7 @@ function Card() {
         </Button>
       }
     >
-      {/* Unit 13 mounts Stripe's element here */}
-      <div className="us-card-field" aria-label="Datos de la tarjeta">
-        <span>Número de tarjeta</span>
-        <span>MM / AA</span>
-        <span>CVC</span>
-      </div>
+      <CardFields />
       <p className="us-fine">Pagos procesados por Stripe.</p>
     </Frame>
   );
