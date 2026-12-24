@@ -214,31 +214,6 @@ main > section {
   border-radius: var(--radius-md);
 }
 
-/* Sign-in and onboarding: one calm card, centered in the viewport. */
-.access {
-  align-content: center;
-  min-block-size: 100dvh;
-  padding-block: max(7vh, var(--safe-top)) max(7vh, var(--safe-bottom));
-}
-.access > article {
-  padding: var(--space-6);
-  border-radius: var(--radius-2xl);
-  box-shadow: var(--shadow-sm);
-}
-.access > article > .between {
-  flex-wrap: wrap;
-  gap: var(--space-2) var(--space-4);
-}
-.access > article > .between a {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-@media (max-width: 480px) {
-  .access > article {
-    padding: var(--space-5);
-  }
-}
-
 /* Agenda: one row anatomy for the list, week and board views. ---------------
    Title and matter lead, the date aligns in its own column, actions sit last. */
 .agenda .task summary {

@@ -103,7 +103,7 @@ test("el despacho vacío crea un asunto con documento y tarea y retoma al volver
   page,
 }) => {
   await page.goto("/onboarding");
-  await page.getByText("Configurar después").click();
+  await page.getByText("Omitir y entrar").click();
   await expect(page).toHaveURL("/");
   await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
@@ -142,7 +142,6 @@ test("el despacho vacío crea un asunto con documento y tarea y retoma al volver
   await expect(page.locator("main")).toContainText("Revisar el plazo");
   await page.locator(".appAccount").click();
   await page.getByRole("menuitem", { name: "Cerrar sesión" }).click();
-  await page.getByText("Explorar la demostración").click();
   await page.goto(matter);
   await expect(page.locator("h1")).toHaveText("Convenio de suministro");
   const items = await page.evaluate(

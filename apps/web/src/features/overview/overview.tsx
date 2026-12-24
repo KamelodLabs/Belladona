@@ -20,7 +20,7 @@ import { NotFound } from "./not-found";
 import { destination } from "./nav";
 import { Shell } from "./shell";
 import { Calendar } from "./tasks";
-import { Access } from "./settings";
+import { Access } from "../access";
 const Studio = dynamic(() => import("./studio"), {
   loading: () => <p role="status">Preparando el editor…</p>,
 });
@@ -182,18 +182,7 @@ function Workspace() {
         <p>Solicita un enlace nuevo al despacho.</p>
       </main>
     );
-  if (
-    [
-      "login",
-      "signup",
-      "onboarding",
-      "verify",
-      "forgot",
-      "reset",
-      "sso",
-      "confirm",
-    ].includes(page)
-  )
+  if (["login", "verify", "signup", "invite", "onboarding"].includes(page))
     return <Access />;
   return (
     <Shell writing={writing}>
