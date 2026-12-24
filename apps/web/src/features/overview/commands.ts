@@ -1,4 +1,4 @@
-import { go, open } from "./store";
+import { go } from "./store";
 
 /** The three actions of the palette, also bound to Alt N, Alt U and Alt P. */
 export function newConversation(text?: string) {

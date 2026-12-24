@@ -26,16 +26,7 @@ import {
   type InboxType,
 } from "./inbox";
 import { resumeRun } from "../agent/rules";
-import {
-  go,
-  inspect,
-  open,
-  prefs,
-  toast,
-  update,
-  useApp,
-  useStateDB,
-} from "./store";
+import { go, inspect, prefs, toast, update, useApp, useStateDB } from "./store";
 
 export function useInbox() {
   const { db } = useApp();

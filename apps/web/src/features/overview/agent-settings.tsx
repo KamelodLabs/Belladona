@@ -523,7 +523,7 @@ export function Controls({
                 className="outline"
                 onClick={() => {
                   const tasks = list("task").filter(
-                    (t) => !matter || t.matter === matter,
+                    (t) => !!t.date && (!matter || t.matter === matter),
                   );
                   download(
                     "agenda-" + day() + ".ics",

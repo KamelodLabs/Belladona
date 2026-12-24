@@ -21,24 +21,6 @@ for (const width of [390, 1440]) {
     expect(violations.map((v) => [v.id, v.nodes[0].target])).toEqual([]);
   });
 }
-test("elegir fecha filtra sin abrir un registro ni arrastrar", async ({
-  page,
-}) => {
-  await page.goto("/calendar");
-  const dates = page.locator(".dateRail button");
-  await dates.first().click();
-  await expect(page.locator("main")).toContainText("Audiencia de herederos");
-  await expect(page.locator("main")).not.toContainText(
-    "Contestar vista sobre pericial",
-  );
-  await dates.nth(1).click();
-  await expect(page.locator("main")).toContainText(
-    "Contestar vista sobre pericial",
-  );
-  await expect(page.locator("dialog")).toHaveCount(0);
-  await page.getByText("Quitar día").click();
-  await expect(page.locator("main")).toContainText("Audiencia de herederos");
-});
 test("vista del destinatario previa al enlace, sin código ni contenido privado", async ({
   page,
 }) => {

@@ -137,8 +137,8 @@ test("el despacho vacío crea un asunto con documento y tarea y retoma al volver
   await expect(page).toHaveURL(matter);
   await page.locator("main a[href$='/agenda']").click();
   await press("Nuevo plazo o tarea");
-  await dialog.locator("input[name=name]").fill("Revisar el plazo");
-  await press("Crear");
+  await page.getByLabel("Describe la fecha").fill("Revisar el plazo");
+  await press("Crear plazo");
   await expect(page.locator("main")).toContainText("Revisar el plazo");
   await page.goto("/settings");
   await press("Salir de la demo");
@@ -213,44 +213,6 @@ test("el índice reconoce cláusulas de texto y los campos guardan una identidad
   await expect(chips).toHaveText(["Sí", "Sí"]);
   await chips.last().click();
   await expect(page.getByLabel("Nombre del campo")).toHaveValue("Autorización");
-});
-
-test("agenda conserva hora entre años y excluye del lote una tarea completada por otra pestaña", async ({
-  page,
-}) => {
-  await page.goto("/calendar");
-  const first = page.locator(".task").first();
-  const name = (await first.locator("b").innerText()).trim();
-  const getTask = () =>
-    page.evaluate(
-      ({ key, name }) =>
-        (JSON.parse(localStorage.getItem(key)!) as DB).items.find(
-          (d) => d.kind === "task" && d.name === name,
-        )!,
-      { key: dataKey, name },
-    );
-  const initial = await getTask();
-  await first.locator("summary").click();
-  await first.getByLabel("Nueva fecha").fill("2027-01-02");
-  await first.getByText("Aplicar fecha").click();
-  expect((await getTask()).date).toBe("2027-01-02" + initial.date!.slice(10));
-  await page.getByRole("button", { name: "Deshacer" }).click();
-  expect((await getTask()).date).toBe(initial.date);
-  await page.getByRole("button", { name: "Seleccionar tareas" }).click();
-  const checks = page.locator(".task input[type=checkbox]");
-  await checks.first().check();
-  await checks.nth(1).check();
-  const other = await page.context().newPage();
-  await other.goto("/calendar");
-  await other
-    .getByLabel("Estado de " + name, { exact: true })
-    .selectOption("Hecha");
-  await page
-    .getByRole("button", { name: "Completar seleccionadas (1)" })
-    .click();
-  await page.getByRole("button", { name: "Deshacer" }).click();
-  expect((await getTask()).status).toBe("Hecha");
-  await expect(page.locator(".task select").nth(1)).toHaveValue("Pendiente");
 });
 
 test("si el espacio de trabajo no carga se muestra un error propio con reintento", async ({

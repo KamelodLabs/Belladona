@@ -107,7 +107,7 @@ export function answer(
   const key = fold(q);
   const task = tasks
     .filter((t) => t.matter === matter?.id && t.status !== "Hecha")
-    .sort((a, b) => a.date!.localeCompare(b.date!))[0];
+    .sort((a, b) => (a.date ?? "9").localeCompare(b.date ?? "9"))[0];
   if (/vence|vencimiento|termino|plazo procesal/.test(key) && matter)
     return {
       q,

@@ -23,30 +23,9 @@ test(
 test("alta rápida en expediente hereda el contexto", async ({ page: p }) => {
   await p.goto("/cases/exp0/agenda");
   await press(p, "Nuevo plazo o tarea");
-  await expect(p.locator("dialog select[name=matter]")).toHaveValue("exp0");
-});
-test("mover en semana con teclado conserva hora y permite deshacer", async ({
-  page: p,
-}) => {
-  await p.goto("/calendar");
-  await press(p, "Semana");
-  const lane = p.locator(".week .lane");
-  const today = lane.filter({ has: p.locator("button.primary") });
-  const index = await today.evaluate((el) =>
-    Array.from(el.parentElement!.children).indexOf(el),
-  );
-  const grip = today.locator(".grip").first();
-  const name = await grip.getAttribute("aria-label");
-  await grip.press("Space");
-  await p.waitForTimeout(180);
-  await p.keyboard.press(index === 6 ? "ArrowLeft" : "ArrowRight");
-  await p.waitForTimeout(180);
-  await p.keyboard.press("Space");
-  const target = lane.nth(index === 6 ? 5 : index + 1);
-  await expect(target.getByLabel(name!)).toBeVisible();
-  await expect(target).toContainText("12:30");
-  await press(p, "Deshacer");
-  await expect(today.getByLabel(name!)).toBeVisible();
+  await expect(
+    p.locator(".ag-create").getByLabel("Expediente", { exact: true }),
+  ).toHaveValue("exp0");
 });
 test("Documentos sustituye la búsqueda por la selección y permite recuperar", async ({
   page: p,

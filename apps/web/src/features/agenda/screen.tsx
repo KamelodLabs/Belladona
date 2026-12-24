@@ -233,7 +233,13 @@ export function AgendaScreen() {
           today={today}
           zone={zone}
           matter={query.get("matter") ?? undefined}
-          onClose={close}
+          // Asked from a matter, it closes back onto that matter.
+          onClose={() => {
+            const from = query.get("matter");
+            if (from && matters.some((m) => m.id === from))
+              amend("/cases/" + encodeURIComponent(from) + "/agenda");
+            else close();
+          }}
         />
       )}
       {change && p.external !== "Sí" && (

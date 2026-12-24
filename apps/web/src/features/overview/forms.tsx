@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { caseCopy, row, day, stages, type Item, type Kind } from "./model";
+import { caseCopy, row, stages, type Item, type Kind } from "./model";
 import {
   open,
   useApp,
