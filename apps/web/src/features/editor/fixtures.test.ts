@@ -1,6 +1,10 @@
+import { getSchema } from "@tiptap/core";
 import { expect, it } from "vitest";
 import type { RichText } from "../../contracts";
-import { suggested } from "./fixtures";
+import { extensions } from "../overview/extensions";
+import { sample } from "../overview/sample";
+import { settled, suggested } from "./fixtures";
+import { unrecorded } from "./tracked";
 
 it("gives every seeded machine change its origin", () => {
   const lease = {
@@ -23,4 +27,16 @@ it("gives every seeded machine change its origin", () => {
   expect(new Set(writers.map(String))).toEqual(
     new Set(["Contraparte,counterparty", "Agente,agent"]),
   );
+});
+
+it("seeds a baseline that accounts for every seeded mark", () => {
+  const doc = sample().items.find((i) => i.id === "addendum");
+  if (doc?.kind !== "doc" || !doc.json) throw new Error("no addendum");
+  const schema = getSchema(extensions);
+  // What the editor hands back once it has loaded the document.
+  const live = settled(doc.json);
+  expect(unrecorded(schema, live, doc.versions?.[doc.baseline!]?.json)).toBe(
+    false,
+  );
+  expect(live).toEqual(doc.json);
 });
