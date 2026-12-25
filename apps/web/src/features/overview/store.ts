@@ -1,4 +1,5 @@
 import { clearViews } from "./view";
+import { apiBase } from "./config";
 import { useSyncExternalStore } from "react";
 import {
   RepositoryError,
@@ -187,9 +188,12 @@ async function sync() {
         getSchema(extensions),
       ),
     );
-  } catch {
+  } catch (error) {
     emit({
-      error: "Cambios en este equipo. Vuelve a guardar antes de cerrar.",
+      error: unsaved(
+        error,
+        "Cambios en este equipo. Vuelve a guardar antes de cerrar.",
+      ),
     });
     return false;
   }
@@ -335,8 +339,10 @@ async function flush() {
       pending = [...sent, ...pending];
       emit({
         saving: false,
-        error:
+        error: unsaved(
+          error,
           "Cambios en memoria. Libera espacio y vuelve a guardar antes de cerrar.",
+        ),
       });
       return false;
     }
@@ -354,12 +360,15 @@ async function flush() {
       return sync();
     }
     await load();
-    toast(
-      "No se guardó el cambio porque los datos cambiaron en otra pestaña. Revisa la versión actual.",
-    );
+    const changed =
+      "No se guardó el cambio porque los datos cambiaron en otra pestaña. Revisa la versión actual.";
+    toast(code(error) === "conflict" ? changed : unsaved(error, changed));
     return false;
   }
 }
+/** With a backend its own message is shown, not this computer's storage. */
+const unsaved = (error: unknown, local: string) =>
+  apiBase && error instanceof RepositoryError ? error.message : local;
 /** A batch is atomic: only its first write of a record can name a version. */
 function chained(batch: Mutation[]) {
   const seen = new Set<string>();
@@ -534,9 +543,12 @@ export function saveTogether(changes: Change[], silent = false) {
     toast("Tu perfil es de solo lectura");
     return;
   }
-  void commit(mutations(changes, timestamp));
+  const saved = commit(mutations(changes, timestamp));
   const notice = changes.at(-1)?.event;
-  if (notice && !silent) toast(notice);
+  // With a backend nothing is said to be done until the server answers.
+  if (notice && !silent)
+    if (apiBase) void saved.then((ok) => ok && toast(notice));
+    else toast(notice);
   return timestamp;
 }
 export function isCurrent(item: Item) {

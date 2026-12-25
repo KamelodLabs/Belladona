@@ -58,7 +58,17 @@ export function FirmScreen() {
   const screen = screens[section];
   if (!screen) return <NotFound />;
   // The playbook page has its own two columns instead of the tabs.
-  if (section === "playbooks" && id) return screen();
+  // While a command is in flight the controls wait for the server.
+  const controls = (
+    <fieldset
+      disabled={firm.busy}
+      aria-busy={firm.busy}
+      style={{ display: "contents" }}
+    >
+      {screen()}
+    </fieldset>
+  );
+  if (section === "playbooks" && id) return controls;
   return (
     <>
       {phone && (
@@ -73,7 +83,7 @@ export function FirmScreen() {
         {!firm.outsider && !phone && (
           <Tabs at={section === "audit" ? "settings" : section} />
         )}
-        {screen()}
+        {controls}
       </div>
     </>
   );

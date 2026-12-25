@@ -54,3 +54,41 @@ test("una segunda edición nombra la versión que puso el servidor", async () =>
   expect([undefined, 1001]).toContain(expected[1]);
   expect(expected[2]).toBe(1002);
 });
+
+test("success is said after the server answers, and a failure in its words", async () => {
+  const doc = row("doc", "A", { at: 1 });
+  let answer!: (response: Response) => void;
+  vi.stubEnv("NEXT_PUBLIC_GALEEUZ_API", "https://api.test");
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+  vi.stubGlobal("location", { pathname: "/library", search: "", hash: "" });
+  vi.stubGlobal("fetch", async (url: string) => {
+    if (url.includes("/preferences")) return Response.json({ role: "Editor" });
+    if (url.includes("/auth/session"))
+      return Response.json({ memberId: "m", email: "a@b.mx", name: "Ana" });
+    if (!url.endsWith("/batch"))
+      return Response.json({ items: [doc], nextCursor: null });
+    return new Promise<Response>((resolve) => (answer = resolve));
+  });
+  const store = await import("./store");
+  store.useStateDB();
+  await vi.waitFor(() => expect(store.useStateDB()).toBeDefined());
+
+  store.update(doc.id, { name: "B" }, "Documento guardado");
+  await vi.waitFor(() => expect(answer).toBeDefined());
+  expect(store.useStateDB()!.notice).toBeUndefined();
+  answer(
+    Response.json(
+      {
+        code: "unavailable",
+        message: "Estamos en mantenimiento",
+        requestId: "r",
+      },
+      { status: 503 },
+    ),
+  );
+  await vi.waitFor(() =>
+    expect(store.useStateDB()!.error).toBe("Estamos en mantenimiento"),
+  );
+  expect(store.useStateDB()!.notice).toBeUndefined();
+});
