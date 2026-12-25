@@ -81,17 +81,18 @@ test("las teclas globales, de la paleta y de la Bandeja", async ({ page }) => {
   await page.evaluate(() => {
     const key = "galeeuz-workspace-v1";
     const db = JSON.parse(localStorage.getItem(key)!);
-    const notice = (id: string, accion: string) => ({
+    // A notice with no card behind it is kept: it asks for no decision.
+    const notice = (id: string, n: string) => ({
       id,
-      type: "confirmation",
+      type: "review_finished",
       group: "decision",
-      values: { accion },
+      values: { n },
       targetId: "x",
       at: Date.now(),
     });
     db.items.find((d: { id: string }) => d.id === "inbox").data.notices = [
-      notice("k1", "enviar el acta"),
-      notice("k2", "enviar el anexo"),
+      notice("k1", "2"),
+      notice("k2", "3"),
     ];
     localStorage.setItem(key, JSON.stringify(db));
   });
