@@ -84,7 +84,10 @@ const icons: Record<InboxType, LucideIcon> = {
   report: FileText,
 };
 
-/** The buttons of each type. The first one opens the notice. */
+/**
+ * The buttons of each type. The first one opens the notice, except on an
+ * approval, where the first one decides it.
+ */
 function actions(item: InboxItem, done: () => void, writes: boolean): Action[] {
   const to = (href: string) => () => go(href);
   const usage = to("/firm/settings/plan");
@@ -232,7 +235,7 @@ function keys(e: KeyboardEvent<HTMLElement>) {
     items.at(e.key === "Home" ? 0 : -1)?.focus();
   } else if (e.key === "Enter" && onItem) {
     e.preventDefault();
-    items[at]!.querySelector("button")?.click();
+    items[at]!.querySelector<HTMLElement>("[data-opens]")?.click();
   } else if (e.key.toLowerCase() === "e" && at >= 0) {
     e.preventDefault();
     (items[at + 1] ?? items[at - 1])?.focus();
@@ -309,6 +312,13 @@ function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
                         {actions(item, done, writes).map(([label, run], i) => (
                           <Button
                             key={label}
+                            data-opens={
+                              label ===
+                                (item.type === "approval"
+                                  ? "Ver"
+                                  : actions(item, done, writes)[0]![0]) ||
+                              undefined
+                            }
                             size="compact"
                             variant={
                               i === 0 && item.group === "decision"

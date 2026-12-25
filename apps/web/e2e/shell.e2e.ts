@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 
 const routes = [
   "assistant",
@@ -180,4 +180,59 @@ test("cambiar de despacho no deja datos del anterior", async ({ page }) => {
   expect(
     await page.evaluate(() => sessionStorage.getItem("draft:general")),
   ).toBeNull();
+});
+
+// The notices of the sample firm live in the full workspace.
+test.describe("Bandeja", () => {
+  test.use({ storageState: { cookies: [], origins: [] } });
+  const bell = /^Bandeja, \d+/;
+  const count = (page: Page) => page.locator(".appBell b");
+
+  test("la cuenta son sus filas, y aprobar quita el aviso", async ({
+    page,
+  }) => {
+    await page.goto("/cases");
+    await page.getByRole("button", { name: bell }).click();
+    const inbox = page.getByRole("dialog", { name: "Bandeja" });
+    const rows = inbox.locator("li[data-type]");
+    await expect(rows.first()).toBeVisible();
+    const before = await rows.count();
+    await expect(count(page)).toHaveText(String(before));
+    await inbox.getByRole("button", { name: "Aprobar", exact: true }).click();
+    await expect(count(page)).toHaveText(String(before - 1));
+    await page.reload();
+    await expect(count(page)).toHaveText(String(before - 1));
+  });
+
+  test("Enter abre una solicitud de aprobación, no la aprueba", async ({
+    page,
+  }) => {
+    await page.goto("/cases");
+    await page.getByRole("button", { name: bell }).click();
+    await page.locator('li[data-type="approval"]').focus();
+    await page.keyboard.press("Enter");
+    await expect(page).toHaveURL(/assistant\/h-limite$/);
+    await expect(
+      page.getByRole("region", { name: "Aprobación pendiente" }),
+    ).toBeVisible();
+  });
+
+  test("un Lector no ve decisiones en la Bandeja", async ({ page }) => {
+    await page.goto("/cases");
+    await page.locator("tbody a[data-row]").first().waitFor();
+    await page.evaluate(() => {
+      const db = JSON.parse(localStorage.getItem("galeeuz-workspace-v1")!);
+      db.prefs.role = "Lector";
+      localStorage.setItem("galeeuz-workspace-v1", JSON.stringify(db));
+    });
+    await page.reload();
+    await page.getByRole("button", { name: bell }).click();
+    const inbox = page.getByRole("dialog", { name: "Bandeja" });
+    await expect(inbox.locator("li[data-type]").first()).toBeVisible();
+    await expect(
+      inbox.getByRole("button", {
+        name: /^(Aprobar|Rechazar|Reanudar|Marcar cumplido)/,
+      }),
+    ).toHaveCount(0);
+  });
 });
