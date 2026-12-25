@@ -3,7 +3,15 @@ import type { RequestItem } from "../../contracts";
 import { firmOf } from "../firm/data";
 import { actorOf } from "../firm/model";
 import { row } from "../overview/model";
-import { canSend, checks, deliverable, mayChange, sendable } from "./model";
+import {
+  canSend,
+  checks,
+  deliverable,
+  keepDraft,
+  mayChange,
+  savedDraft,
+  sendable,
+} from "./model";
 
 const items: RequestItem[] = [
   { id: "a", label: "¿Quién firma?", type: "text" },
@@ -101,4 +109,20 @@ test("only the current text of a clean document of the matter is delivered", () 
   expect(found.map((d) => [d.id, d.name, d.text, d.versions?.length])).toEqual([
     ["ok", "ok", "vigente", 1],
   ]);
+});
+
+test("an unsent request is kept per matter and dropped once sent", () => {
+  const form = {
+    name: "Ana",
+    email: "ana@x.mx",
+    span: 15,
+    items: [{ id: "q", label: "¿Quién firma?", type: "text" as const }],
+    ids: ["d1"],
+  };
+  const one = keepDraft("", "m1", form);
+  const two = keepDraft(one, "m2", { ...form, name: "Luis" });
+  expect(savedDraft(two, "m1")).toEqual(form);
+  expect(savedDraft(two, "m2")?.name).toBe("Luis");
+  expect(savedDraft(keepDraft(two, "m1"), "m1")).toBeUndefined();
+  expect(savedDraft("not json", "m1")).toBeUndefined();
 });

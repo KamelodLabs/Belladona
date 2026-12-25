@@ -307,7 +307,7 @@ export function RequestBody({
           <ul className="pt-card pt-given">
             {view.delivered.map((d) => (
               <li key={d.id}>
-                <span className="pt-ext">PDF</span>
+                <span className="pt-ext">TXT</span>
                 <span>
                   <b>{d.name}</b>
                   <small>{t.copy(dateText(view.sentAt, lang))}</small>

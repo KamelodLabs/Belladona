@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Avatar, Button, SegmentedControl } from "@/shared/ui";
 import { csv } from "../firm/csv";
 
-import { download, go, useApp } from "../overview/store";
+import { download, go, toast, useApp } from "../overview/store";
 import { pricing } from "./config";
 import {
   atLong,
@@ -452,7 +452,9 @@ function Plans({ data }: { data: UsageData }) {
           </p>
           <small>Restablecimiento: según contrato</small>
           {/* The server owns the sales address. */}
-          <Button onClick={() => go("/firm/settings/firm")}>
+          <Button
+            onClick={() => toast("El equipo de ventas aún no está conectado.")}
+          >
             Hablar con ventas
           </Button>
         </li>
@@ -641,7 +643,7 @@ function Billing({ usage, data }: { usage: Usage; data: UsageData }) {
                     variant="ghost"
                     size="compact"
                     icon={Download}
-                    aria-label={`Descargar recibo del ${fullDay(r.day)}`}
+                    aria-label={`Descargar recibo del ${fullDay(r.day)} (CSV)`}
                     onClick={() =>
                       download(
                         `recibo-${r.day}.csv`,

@@ -9,7 +9,7 @@ import {
   Plus,
   X,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { Matter, RequestItem, Share } from "../../contracts";
 import {
   Avatar,
@@ -31,7 +31,9 @@ import {
   canSend,
   checks,
   deliverable,
+  keepDraft,
   parts,
+  savedDraft,
   sendable,
   type Draft,
 } from "./model";
@@ -63,17 +65,32 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
   });
   const [contactName, role] = (matter.contact ?? "").split(" · ");
   const knownEmail = client?.kind === "client" ? (client.email ?? "") : "";
-  const [name, setName] = useState(contactName || client?.name || "");
-  const [email, setEmail] = useState(knownEmail);
-  const [span, setSpan] = useState(30);
+  // Read once: what was being written the last time the builder was open.
+  const [saved] = useState(() => savedDraft(p.builderDrafts, matter.id));
+  const [name, setName] = useState(
+    saved?.name ?? (contactName || client?.name || ""),
+  );
+  const [email, setEmail] = useState(saved?.email ?? knownEmail);
+  const [span, setSpan] = useState(saved?.span ?? 30);
   const [items, set] = useState<RequestItem[]>(
     () =>
+      saved?.items ??
       agent?.items ?? [
         { id: "q1", label: "", type: "text" },
         { id: "f1", label: "", type: "file" },
       ],
   );
-  const [ids, choose] = useState<string[]>(agent?.ids ?? []);
+  const [ids, choose] = useState<string[]>(saved?.ids ?? agent?.ids ?? []);
+  // ponytail: one write per change; debounce it when the store is remote.
+  const form = JSON.stringify({ name, email, span, items, ids });
+  const written = useRef(form);
+  useEffect(() => {
+    if (form === written.current) return;
+    written.current = form;
+    prefs({
+      builderDrafts: keepDraft(p.builderDrafts, matter.id, JSON.parse(form)),
+    });
+  }, [form, matter.id, p.builderDrafts]);
   const [layer, show] = useState<"preview" | "send">();
   const [dragged, drag] = useState("");
 
@@ -167,7 +184,10 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
       )
     )
       return;
-    if (agent) prefs({ requestDraft: "" });
+    prefs({
+      builderDrafts: keepDraft(p.builderDrafts, matter.id),
+      ...(agent && { requestDraft: "" }),
+    });
     toast("Solicitud enviada a " + share.recipient);
     go(base + "/requests/" + share.id);
   }
@@ -223,7 +243,7 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
                   contact: knownEmail,
                   items: sendable(draft, day()).items,
                   delivered: delivered.map(
-                    (d) => copyName(d) + " (PDF limpio)",
+                    (d) => copyName(d) + " (copia en texto)",
                   ),
                   unverified: agent?.unverified,
                 }).map((c) => (
@@ -379,7 +399,7 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
         />
       )}
       {i.type === "file" ? (
-        <span className="rq-type">PDF</span>
+        <span className="rq-type">Archivo</span>
       ) : (
         <select
           className="rq-type"
@@ -465,8 +485,8 @@ export function RequestBuilder({ matter }: { matter: Matter }) {
           <ul className="rq-list rq-copies">
             {delivered.map((d) => (
               <li key={d.id}>
-                <span className="pt-ext">PDF</span>
-                <span>{copyName(d)} (PDF limpio)</span>
+                <span className="pt-ext">TXT</span>
+                <span>{copyName(d)} (copia en texto)</span>
                 <small>Publicada el {dateText(d.at, "es")}</small>
                 <IconButton
                   label={"Quitar " + copyName(d)}

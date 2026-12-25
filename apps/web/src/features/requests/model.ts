@@ -133,3 +133,34 @@ export function mayChange(
     return false;
   return kind !== "return" || (!!share.expires && share.expires >= today);
 }
+
+/** The builder's unsent form, one per matter, kept as a workspace preference. */
+export type BuilderDraft = {
+  name: string;
+  email: string;
+  span: number;
+  items: RequestItem[];
+  ids: string[];
+};
+function drafts(raw: string | undefined): Record<string, BuilderDraft> {
+  try {
+    return JSON.parse(raw || "{}") ?? {};
+  } catch {
+    return {};
+  }
+}
+export const savedDraft = (
+  raw: string | undefined,
+  matter: string,
+): BuilderDraft | undefined => drafts(raw)[matter];
+/** Without a draft, forgets the matter's one. */
+export function keepDraft(
+  raw: string | undefined,
+  matter: string,
+  draft?: BuilderDraft,
+) {
+  const all = drafts(raw);
+  if (draft) all[matter] = draft;
+  else delete all[matter];
+  return JSON.stringify(all);
+}
