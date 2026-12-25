@@ -188,6 +188,36 @@ function Receipt({
   const { at, done, total } = view.submitted!;
   const all = done === total;
   const questions = view.items.filter((i) => i.type !== "file");
+  const sent =
+    t.sentOn(dateText(at, lang), timeText(at)) +
+    (all ? t.to(view.contact?.name ?? view.firm) : t.points(done, total));
+  const rows: [string, string, boolean][] = [
+    ...(questions.length > 0
+      ? [
+          [
+            t.answered,
+            t.of(questions.filter((i) => i.done).length, questions.length),
+            false,
+          ] as [string, string, boolean],
+        ]
+      : []),
+    ...view.items
+      .filter((i) => i.type === "file")
+      .map((i): [string, string, boolean] => [
+        i.short ?? i.label,
+        i.done ? t.files(i.files.length) : t.pending,
+        !i.done,
+      ]),
+  ];
+  const keep = () =>
+    download(
+      "acuse.txt",
+      [
+        view.firm,
+        sent,
+        ...rows.map(([name, value]) => name + ": " + value),
+      ].join("\n"),
+    );
   return (
     <StateCard
       firm={view.firm}
@@ -195,38 +225,24 @@ function Receipt({
       tone={all ? "verified" : "accent"}
       title={all ? t.doneTitle : t.partTitle}
     >
-      <p>
-        {t.sentOn(dateText(at, lang), timeText(at))}
-        {all ? t.to(view.contact?.name ?? view.firm) : t.points(done, total)}
-      </p>
+      <p>{sent}</p>
       <dl>
-        {questions.length > 0 && (
-          <div>
-            <dt>{t.answered}</dt>
-            <dd>
-              {t.of(questions.filter((i) => i.done).length, questions.length)}
-            </dd>
+        {rows.map(([name, value, pending]) => (
+          <div key={name}>
+            <dt>{name}</dt>
+            <dd data-pending={pending || undefined}>{value}</dd>
           </div>
-        )}
-        {view.items
-          .filter((i) => i.type === "file")
-          .map((i) => (
-            <div key={i.id}>
-              <dt>{i.short ?? i.label}</dt>
-              <dd data-pending={!i.done || undefined}>
-                {i.done ? t.files(i.files.length) : t.pending}
-              </dd>
-            </div>
-          ))}
+        ))}
       </dl>
-      {all ? (
-        <small>{t.receipt}</small>
-      ) : (
+      {!all && (
         <>
           <Button onClick={complete}>{t.complete}</Button>
           <small>{t.until(dateText(view.expires, lang))}</small>
         </>
       )}
+      <Button variant="ghost" onClick={keep}>
+        {t.receipt}
+      </Button>
     </StateCard>
   );
 }

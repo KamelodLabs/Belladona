@@ -111,6 +111,9 @@ test("el cliente responde, sube, envía una parte y pierde el acceso al revocar"
     .getByRole("button", { name: "Enviar lo que tengo · 7 de 8" })
     .click();
   await expect(page.locator("h1")).toHaveText("Recibimos lo que enviaste");
+  const receipt = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Descargar acuse" }).click();
+  expect((await receipt).suggestedFilename()).toBe("acuse.txt");
 
   const firm = await page.context().newPage();
   await firm.goto("/cases/plaza/requests/s-ocupacion");
