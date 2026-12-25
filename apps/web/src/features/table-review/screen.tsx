@@ -70,6 +70,7 @@ import {
   highlight,
   isStale,
   setHuman,
+  sortedDocuments,
   withInstruction,
   xlsx,
   type Highlight,
@@ -195,15 +196,7 @@ export function ReviewScreen({ review }: { review: Review }) {
       !(agent && table.asked?.hidden?.includes(c.id)),
   );
   const view = { ...table, columns: shown };
-  const order = sort
-    ? table.documentIds.toSorted((a, b) => {
-        const text = (id: string) => {
-          const cell = cellAt(table, id, sort);
-          return cell ? answerText(table, cell) : "";
-        };
-        return text(a).localeCompare(text(b), "es", { numeric: true });
-      })
-    : table.documentIds;
+  const order = sort ? sortedDocuments(table, sort) : table.documentIds;
   const rows = gridRows(view, grouped, order)
     .filter((g) => !closed.includes(g.group))
     .flatMap((g) => g.ids);

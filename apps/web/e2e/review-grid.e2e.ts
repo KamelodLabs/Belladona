@@ -220,3 +220,27 @@ test("Filtrar en el menú de columna resalta solo esa columna y el foco vuelve",
   await p.getByRole("button", { name: "Quitar filtro" }).click();
   await expect(p.locator("td[data-lit]")).toHaveCount(0);
 });
+
+test("Escape mientras se edita deja la edición y no cierra la evidencia", async ({
+  page: p,
+}) => {
+  await review(p);
+  await p.locator(`[data-at="0:1"]`).click();
+  await p.getByRole("button", { name: "Editar respuesta" }).click();
+  await p.getByRole("textbox", { name: "Respuesta" }).press("Escape");
+  await expect(p.getByRole("textbox", { name: "Respuesta" })).toHaveCount(0);
+  await expect(panel(p)).toBeVisible();
+});
+
+test("una columna sin pregunta no deja crear la revisión", async ({
+  page: p,
+}) => {
+  await p.goto("/reviews/new?matter=exp0&docs=doc0");
+  await p.getByLabel("Nombre de la revisión").fill("Riesgos");
+  const create = p.getByRole("button", { name: "Crear revisión" });
+  await expect(create).toBeEnabled();
+  await p.getByRole("button", { name: "Columna propia" }).click();
+  await expect(create).toBeDisabled();
+  await p.getByRole("button", { name: "Descartar" }).click();
+  await expect(create).toBeEnabled();
+});

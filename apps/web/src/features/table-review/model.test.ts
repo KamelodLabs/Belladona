@@ -17,6 +17,7 @@ import {
   highlight,
   isStale,
   setHuman,
+  sortedDocuments,
   withInstruction,
   xlsx,
 } from "./model";
@@ -272,4 +273,23 @@ test("a column filter lights only that column", () => {
   expect(lit).toHaveLength(count);
   expect(lit.every((c) => c.columnId === id)).toBe(true);
   expect(count).toBeLessThan(highlight(t, "not_found").length);
+});
+
+test("A → Z sorts dates and amounts by value and leaves the unanswered last", () => {
+  const t = leaseReview().review.table!;
+  const value = (docId: string, columnId: string) => {
+    const run = t.cells.find(
+      (c) => c.docId === docId && c.columnId === columnId,
+    )!.run;
+    return run.state === "answered" ? run.answer.value : undefined;
+  };
+  for (const column of t.columns.filter((c) => c.type === "date")) {
+    const dates = sortedDocuments(t, column.id)
+      .map((d) => value(d, column.id))
+      .filter(Boolean) as string[];
+    expect(dates).toEqual(dates.toSorted());
+  }
+  const id = t.columns[4]!.id;
+  const last = sortedDocuments(t, id).at(-1)!;
+  expect(value(last, id)).toBeUndefined();
 });

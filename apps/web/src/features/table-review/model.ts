@@ -262,6 +262,26 @@ export type Highlight =
 export const columnFilter = (columnId: string, text: string): Highlight =>
   `column:${JSON.stringify([columnId, text])}`;
 
+/** `Ordenar A → Z`: by the typed value, so `1 feb` comes before `12 ene`. */
+export function sortedDocuments(t: TableReview, columnId: string) {
+  const value = (docId: string) => {
+    const run = cellAt(t, docId, columnId)?.run;
+    if (run?.state !== "answered") return undefined;
+    // A verdict or a yes/no reads as its words; dates are ISO text already.
+    return run.answer.type === "verdict" || run.answer.type === "yes_no"
+      ? run.text
+      : run.answer.value;
+  };
+  return t.documentIds.toSorted((a, b) => {
+    const [x, y] = [value(a), value(b)];
+    if (x === undefined || y === undefined)
+      return Number(x === undefined) - Number(y === undefined);
+    return typeof x === "number" && typeof y === "number"
+      ? x - y
+      : String(x).localeCompare(String(y), "es", { numeric: true });
+  });
+}
+
 /** The distinct answers of one column, with how many rows gave each. */
 export function columnValues(t: TableReview, columnId: string) {
   const counts = new Map<string, number>();

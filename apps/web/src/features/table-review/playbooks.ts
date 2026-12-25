@@ -146,6 +146,11 @@ export const columnsOf = (p: Playbook) =>
  * Time, and the share of the weekly limit when the workspace reports its usage.
  * The server decides both before it runs anything.
  */
+/** Every column needs a name and a question before anything runs. */
+export const complete = (columns: ReviewColumn[]) =>
+  !!columns.length &&
+  columns.every((c) => c.name.trim() && c.instruction.trim());
+
 export function estimate(cells: number, usage?: string) {
   const minutes = Math.max(1, Math.ceil((cells * 2) / 60));
   if (!usage) return { minutes };
