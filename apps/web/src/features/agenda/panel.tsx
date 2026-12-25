@@ -24,6 +24,7 @@ import {
   MenuItem,
   usePanelLayer,
 } from "@/shared/ui";
+import { requestVendor } from "../firm/request-vendor";
 import { extension } from "../matters";
 import type { Item } from "../overview/model";
 import { askText, go, inspect, toast } from "../overview/store";
@@ -515,22 +516,25 @@ export function DeadlinePanel({
                   Fijar fecha manual
                 </Button>
                 <Button
-                  onClick={() => {
-                    if (
-                      patch(
-                        {
-                          deadline: facts({
-                            coverage: {
-                              ...d!.coverage!,
-                              requestedAt: Date.now(),
-                            },
-                          }),
-                        },
-                        "Cobertura solicitada",
-                      )
+                  onClick={() =>
+                    void requestVendor(
+                      "coverage",
+                      `Pedir a Galeeuz reglas de plazos para la ${d!.coverage!.authority}`,
+                      `Reglas de plazos · ${d!.coverage!.authority}`,
+                      () =>
+                        patch(
+                          {
+                            deadline: facts({
+                              coverage: {
+                                ...d!.coverage!,
+                                requestedAt: Date.now(),
+                              },
+                            }),
+                          },
+                          "Cobertura solicitada",
+                        ),
                     )
-                      toast("Solicitud de cobertura registrada.");
-                  }}
+                  }
                 >
                   Pedir cobertura
                 </Button>

@@ -17,6 +17,7 @@ import {
   UsageWarning,
   useUsage,
 } from "../usage";
+import { requestVendor } from "../firm/request-vendor";
 import { AgentPage, useConfirmations, type DraftView } from "./agent-page";
 import { Composer, turnFrom, withStored } from "../agent";
 import { Button } from "@/shared/ui";
@@ -1370,10 +1371,13 @@ export function Chat({
               decideAll={(action) => decide(msg, action)}
               viewProposal={viewProposal}
               {...confirmations.handlers(msg)}
-              // ponytail: the server records the request; here it is said.
-              onCoverage={(action) => {
+              onCoverage={(action, jurisdiction) => {
                 if (action === "request")
-                  toast("Solicitud de cobertura registrada.");
+                  void requestVendor(
+                    "coverage",
+                    "Pedir a Galeeuz cobertura para " + jurisdiction,
+                    jurisdiction,
+                  );
                 else {
                   toast("Sigue solo con los documentos del expediente.");
                   area.current?.focus();

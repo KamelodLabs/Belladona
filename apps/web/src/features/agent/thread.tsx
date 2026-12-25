@@ -308,7 +308,7 @@ export type TurnViewProps = ConfirmHandlers & {
   pausedTitle?: string;
   /** Uploads waiting for processing, for a paused run. */
   queued?: number;
-  onCoverage?: (action: "request" | "documents") => void;
+  onCoverage?: (action: "request" | "documents", jurisdiction: string) => void;
   onCheckLaw?: () => void;
 };
 
@@ -348,10 +348,19 @@ export function TurnView({
           <p>{turn.coverage.detail}</p>
           {!readOnly && (
             <footer>
-              <Button variant="primary" onClick={() => onCoverage?.("request")}>
+              <Button
+                variant="primary"
+                onClick={() =>
+                  onCoverage?.("request", turn.coverage!.jurisdiction)
+                }
+              >
                 Pedir cobertura
               </Button>
-              <Button onClick={() => onCoverage?.("documents")}>
+              <Button
+                onClick={() =>
+                  onCoverage?.("documents", turn.coverage!.jurisdiction)
+                }
+              >
                 Continuar solo con documentos
               </Button>
             </footer>
