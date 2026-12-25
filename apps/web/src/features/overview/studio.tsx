@@ -186,6 +186,14 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
             return true;
           }
           const { selection } = view.state;
+          // Frame P203S: Esc drops the selection, ahead of the node selection
+          // the default keymap would make.
+          if (e.key === "Escape" && !selection.empty) {
+            view.dispatch(
+              view.state.tr.setSelection(Selection.near(selection.$to)),
+            );
+            return true;
+          }
           const node = selection.$from.nodeAfter;
           if (
             !view.editable ||
@@ -531,20 +539,21 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
       ref={ref}
       onKeyDown={(e) => {
         if (
+          e.key !== "Escape" ||
+          e.defaultPrevented ||
           e.nativeEvent.isComposing ||
           document.querySelector("dialog[open],:popover-open")
         )
           return;
         const target = e.target as Element;
+        // Frame P203S: Esc closes the panel, or drops the selection in the text.
         if (
-          e.key === "Escape" &&
-          compact &&
-          target.closest(".ed-side,.ed-panel") &&
+          target.closest(compact ? ".ed-side,.ed-panel" : ".ed-panel") &&
           !target.closest("input,textarea,select")
         ) {
           e.preventDefault();
           panel("");
-          showOutline(false);
+          if (compact) showOutline(false);
           ed?.view.focus();
         }
       }}

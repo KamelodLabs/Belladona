@@ -19,3 +19,17 @@ test("en el editor los atajos Alt no navegan y Esc cierra solo la capa superior"
   await expect(dialog).toHaveCount(0);
   await expect(panel).toBeVisible();
 });
+
+test("Esc cierra el panel o suelta la selección", async ({ page }) => {
+  await page.goto("/studio/doc0");
+  const editor = page.locator(".sheet .tiptap");
+  const bubble = page.getByRole("group", { name: "Formato de selección" });
+  await editor.locator("p").first().click({ clickCount: 3 });
+  await expect(bubble).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(bubble).toBeHidden();
+  const panel = await openPanel(page, "Comentarios");
+  await panel.getByRole("tab", { name: /^Comentarios/ }).focus();
+  await page.keyboard.press("Escape");
+  await expect(panel).toBeHidden();
+});
