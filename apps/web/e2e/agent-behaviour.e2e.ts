@@ -1,5 +1,6 @@
 // Behaviour of the agent that outlived the screens it used to be tested from.
 import { test, expect, type Page } from "@playwright/test";
+import { memberOf } from "../src/features/overview/member";
 import { dataKey, type DB } from "../src/features/overview/model";
 
 const box = (p: Page) => p.getByLabel("Consulta", { exact: true });
@@ -15,8 +16,15 @@ async function send(p: Page, question: string) {
 
 /** Changes the stored workspace and loads it again. */
 async function store(p: Page, change: { trash: boolean; jobs?: object[] }) {
+  // A job belongs to whoever is using the browser.
+  const member = memberOf(
+    await p.evaluate(
+      (key) => JSON.parse(localStorage.getItem(key)!) as DB,
+      dataKey,
+    ),
+  );
   await p.evaluate(
-    ({ key, change }) => {
+    ({ key, change, member }) => {
       const db = JSON.parse(localStorage.getItem(key)!) as DB;
       db.items.find((d) => d.id === "doc0")!.trash = change.trash;
       if (change.jobs)
@@ -26,13 +34,13 @@ async function store(p: Page, change: { trash: boolean; jobs?: object[] }) {
             kind: "job" as const,
             name: job.goal,
             at: 0,
-            member: db.prefs.memberId ?? "",
+            member,
             job: job as never,
           })),
         );
       localStorage.setItem(key, JSON.stringify(db));
     },
-    { key: dataKey, change },
+    { key: dataKey, change, member },
   );
   await p.reload();
 }
