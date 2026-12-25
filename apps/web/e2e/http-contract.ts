@@ -101,6 +101,8 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
   const portalDisk = memory();
   const portal = localPortal(store, () => portalDisk);
   const files = new Map<string, Buffer>();
+  // Node has no IndexedDB: originals a guest uploads stay in memory.
+  store.files.put = async () => {};
   const state = {
     signedIn,
     /** Every request but preflights and the stream, in order. */
@@ -108,6 +110,8 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
     /** Milliseconds before answering a path that matches. */
     slow: undefined as [RegExp, number] | undefined,
     question: "",
+    /** Event streams of turns that never end until the client stops them. */
+    open: [] as Route[],
     factor: { enabled: true, since: "2026-03-03" } as {
       enabled: boolean;
       since?: string;
@@ -146,6 +150,13 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
         ? JSON.parse(raw)
         : undefined;
     const at = request.headers()["if-match"];
+    // A multipart body is binary: only the name and the bytes travel on.
+    const file =
+      path.startsWith("portal/") && path.endsWith("/files") && method === "POST"
+        ? /filename="([^"]+)"\r\nContent-Type: ([^\r]+)\r\n\r\n([\s\S]*?)\r\n--/.exec(
+            request.postDataBuffer()?.toString("latin1") ?? "",
+          )
+        : null;
     if (path !== "events") state.seen.push({ method, path, body, at });
     if (state.slow?.[0].test(path))
       await new Promise((r) => setTimeout(r, state.slow![1]));
@@ -155,7 +166,12 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
       const open = /^(portal\/|auth\/(code|verify))/.test(path);
       if (!open && !state.signedIn)
         throw new RepositoryError("unauthorized", "Inicia sesión.", "req_test");
-      const [status, result] = await answer(method, path, url, body, at);
+      // A question that waits: the stream stays open until it is stopped.
+      if (path.endsWith("/events") && state.question.startsWith("Espera"))
+        return void state.open.push(route);
+      const [status, result] = file
+        ? await upload(path, file)
+        : await answer(method, path, url, body, at);
       if (result instanceof Buffer)
         return route.fulfill({ status, headers: cors, body: result });
       await reply(status, result);
@@ -168,6 +184,20 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
       });
     }
   });
+
+  async function upload(
+    path: string,
+    [, name, type, bytes]: RegExpExecArray,
+  ): Promise<[number, unknown?]> {
+    const [, token, , itemId] = path.split("/").map(decodeURIComponent);
+    const refused = await portal.upload(
+      token!,
+      itemId!,
+      new File([Buffer.from(bytes!, "latin1")], name!, { type }),
+    );
+    if (refused) throw new RepositoryError("invalid", refused, "r");
+    return [204];
+  }
 
   async function answer(
     method: string,
@@ -213,6 +243,8 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
       return done;
     }
     if (route === "GET auth/second-factor") return ok(state.factor);
+    if (route === "POST auth/second-factor")
+      return ok({ url: "https://id.example.test/enroll" });
     if (route === "DELETE auth/second-factor") {
       state.factor = { enabled: false };
       return done;
@@ -284,15 +316,29 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
 
     if (seg[0] === "chats") {
       const [, chatId, , turnId] = seg as string[];
+      if (seg[4] === "stop") return done;
       if (method === "POST" && !turnId) {
         await store.get(chatId!);
         state.question = body.question;
         return ok({ turnId: "t1" });
       }
+      const asks = state.question.startsWith("Elige");
       const events = [
         { type: "turn_start", chatId, question: state.question },
-        { type: "content_delta", text: "Respuesta del servidor." },
-        { type: "turn_done", reason: "complete" },
+        ...(asks
+          ? [
+              {
+                type: "ask_input",
+                inputId: "q1",
+                prompt: "¿Sobre qué contrato?",
+                choices: ["El de 2019", "El addendum"],
+              },
+              { type: "turn_done", reason: "awaiting_input" },
+            ]
+          : [
+              { type: "content_delta", text: "Respuesta del servidor." },
+              { type: "turn_done", reason: "complete" },
+            ]),
       ].map((e, i) => ({ seq: i + 1, turnId, ...e }));
       // The server stores the exchange; the client only reads it.
       const chat = (await store.get(chatId!)) as Entity & { kind: "chat" };

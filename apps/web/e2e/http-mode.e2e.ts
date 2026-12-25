@@ -1,5 +1,5 @@
 // HTTP mode: the app built with NEXT_PUBLIC_GALEEUZ_API against the contract.
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { app, contractServer, serveHttpMode } from "./http-contract";
 
 test.use({ baseURL: app, storageState: { cookies: [], origins: [] } });
@@ -260,4 +260,62 @@ test("a scan is recognized and a flagged delivery accepted by command", async ({
   expect(
     server.state.seen.filter((s) => s.path.endsWith("/accept")),
   ).toHaveLength(1);
+});
+
+const ask = async (page: Page, question: string) => {
+  await page.goto("/assistant");
+  await page.getByLabel("Consulta", { exact: true }).fill(question);
+  await page.keyboard.press("Enter");
+};
+
+test("a turn that asks is answered by the next turn", async ({ page }) => {
+  const server = await contractServer(page);
+  await ask(page, "Elige una");
+  const card = page.getByRole("form", { name: "Pregunta del agente" });
+  await card.getByText("El addendum").click();
+  await card.getByRole("button", { name: "Continuar" }).click();
+  await expect(page.getByText("Respuesta del servidor.")).toBeVisible();
+  const turns = server.state.seen.filter((s) => s.path.endsWith("/turns"));
+  expect(turns.map((s) => s.body.question)).toEqual([
+    "Elige una",
+    "El addendum",
+  ]);
+});
+
+test("stopping a turn tells the server", async ({ page }) => {
+  const server = await contractServer(page);
+  await ask(page, "Espera hasta que lo detenga");
+  await expect.poll(() => server.state.open.length).toBe(1);
+  await page.getByRole("button", { name: "Detener", exact: true }).click();
+  await expect
+    .poll(() => server.state.seen.filter((s) => s.path.endsWith("/stop")))
+    .toHaveLength(1);
+});
+
+test("a guest uploads a file through the portal", async ({ page }) => {
+  const server = await contractServer(page, { signedIn: false });
+  await page.goto("/p/7Kd2-QmX9");
+  await page.getByLabel("Código de 6 dígitos").fill("482913");
+  await page.getByRole("button", { name: "Completar lo pendiente" }).click();
+  await page.getByLabel("Acta constitutiva y sus reformas").setInputFiles({
+    name: "acta.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.from("%PDF-1.4"),
+  });
+  await expect(page.locator(".pt-file")).toContainText(["acta.pdf"]);
+  expect(
+    server.state.seen.filter((s) => s.path.endsWith("/files")),
+  ).toHaveLength(1);
+});
+
+test("enrolling a second factor opens the server's page", async ({ page }) => {
+  const server = await contractServer(page);
+  server.state.factor = { enabled: false };
+  await page.route("https://id.example.test/**", (route) =>
+    route.fulfill({ contentType: "text/html", body: "<h1>Alta</h1>" }),
+  );
+  await page.goto("/firm/settings/security");
+  await page.getByRole("button", { name: "Administrar" }).click();
+  await expect(page).toHaveURL("https://id.example.test/enroll");
+  expect(server.sent("POST auth/second-factor")).toHaveLength(1);
 });
