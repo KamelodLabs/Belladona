@@ -587,9 +587,14 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
           }}
           share={
             matter && {
-              disabled:
-                historyMode || !!pending || !!conflict || p.role === "Lector",
-              run: () => go("/cases/" + d.matter + "/requests/new"),
+              disabled: p.role === "Lector",
+              // Only a finished text can be published to a client.
+              run: () =>
+                historyMode || pending || conflict
+                  ? toast(
+                      "Antes de compartir, resuelve los cambios pendientes y los campos vacíos.",
+                    )
+                  : go("/cases/" + d.matter + "/requests/new"),
             }
           }
           exportDocument={!binary && ed ? () => setExporting(true) : undefined}

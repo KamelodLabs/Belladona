@@ -3,6 +3,7 @@ import { Plugin } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 import { initials } from "../../shared/ui/marks";
 import { Fragment, Node, Schema, Slice } from "@tiptap/pm/model";
+import type { Mark as PmMark } from "@tiptap/pm/model";
 import type { Transaction } from "@tiptap/pm/state";
 import { Transform } from "@tiptap/pm/transform";
 import type { RichText, Version } from "../../contracts";
@@ -319,55 +320,118 @@ export type Change = {
   topic: string;
 };
 
-/** Each run of one author's struck and inserted text, in reading order. */
+const tracking = (m: PmMark) =>
+  m.type.name === "insertion" || m.type.name === "deletion";
+/** Whose a mark is. */
+const keyOf = (m: PmMark) =>
+  authorKey({
+    author: byline(m.attrs.author),
+    by: byline(m.attrs.by),
+    origin: originOf(m.attrs),
+  });
+
+/**
+ * Each run of one author's struck and inserted text, in reading order. Text one
+ * author proposed and another strikes belongs to a change of each.
+ */
 export function changes(doc: Node) {
   const out: Change[] = [];
   doc.descendants((node, from) => {
-    const mark = node.marks.find(
-      (m) => m.type.name === "insertion" || m.type.name === "deletion",
-    );
-    if (!mark) return;
-    const who = {
-      author: byline(mark.attrs.author),
-      by: byline(mark.attrs.by),
-      origin: originOf(mark.attrs),
-    };
-    let change = out.at(-1);
-    if (change?.to !== from || authorKey(change) !== authorKey(who)) {
-      change = {
-        from,
-        to: from,
-        ...who,
-        at: stamp(mark.attrs.at).getTime(),
-        removed: "",
-        added: "",
-        reason: note(mark.attrs.reason),
-        source: note(mark.attrs.source),
-        topic: note(mark.attrs.topic),
-      };
-      out.push(change);
+    const counted = new Set<string>();
+    for (const mark of node.marks.filter(tracking)) {
+      const key = keyOf(mark);
+      const to = from + node.nodeSize;
+      let change = out.findLast((c) => authorKey(c) === key);
+      if (!counted.has(key) && change?.to !== from) {
+        change = {
+          from,
+          to,
+          author: byline(mark.attrs.author),
+          by: byline(mark.attrs.by),
+          origin: originOf(mark.attrs),
+          at: stamp(mark.attrs.at).getTime(),
+          removed: "",
+          added: "",
+          reason: note(mark.attrs.reason),
+          source: note(mark.attrs.source),
+          topic: note(mark.attrs.topic),
+        };
+        out.push(change);
+      }
+      counted.add(key);
+      change!.to = to;
+      change![mark.type.name === "deletion" ? "removed" : "added"] +=
+        node.textContent;
     }
-    change.to = from + node.nodeSize;
-    change[mark.type.name === "deletion" ? "removed" : "added"] +=
-      node.textContent;
   });
   return out;
 }
 
+type Decision = "accept" | "reject";
+
+/**
+ * The changes one decision settles. Accepting an answer to a proposal settles
+ * the proposal too; rejecting a proposal drops the answers to it.
+ */
+function settled(doc: Node, change: Change, decision: Decision) {
+  const me = authorKey(change);
+  const others = new Set<string>();
+  doc.nodesBetween(change.from, change.to, (node) => {
+    const proposed = node.marks.find((m) => m.type.name === "insertion");
+    const struck = node.marks.find((m) => m.type.name === "deletion");
+    if (!proposed || !struck || keyOf(proposed) === keyOf(struck)) return;
+    const [mine, theirs] =
+      decision === "accept" ? [struck, proposed] : [proposed, struck];
+    if (keyOf(mine) === me) others.add(keyOf(theirs));
+  });
+  return [
+    change,
+    ...changes(doc).filter(
+      (c) =>
+        others.has(authorKey(c)) && c.from < change.to && change.from < c.to,
+    ),
+  ];
+}
+
+/** Whether a node goes, and which of its marks the decision removes. */
+function fate(
+  node: Node,
+  at: number,
+  list: Change[],
+  decision: Decision,
+): { cut: boolean; done: PmMark[] } {
+  const done = node.marks.filter(
+    (m) =>
+      tracking(m) &&
+      list.some((c) => authorKey(c) === keyOf(m) && at >= c.from && at < c.to),
+  );
+  const gone = decision === "accept" ? "deletion" : "insertion";
+  return { cut: done.some((m) => m.type.name === gone), done };
+}
+
+const span = (list: Change[]) =>
+  [
+    Math.min(...list.map((c) => c.from)),
+    Math.max(...list.map((c) => c.to)),
+  ] as const;
+
 /** Accepts or rejects one change inside a transaction. */
 export function decideChange(
   tr: Transaction,
-  { from, to }: Change,
-  decision: "accept" | "reject",
+  change: Change,
+  decision: Decision,
 ) {
-  const gone = decision === "accept" ? "deletion" : "insertion";
+  const list = settled(tr.doc, change, decision);
   const cut: [number, number][] = [];
-  tr.doc.nodesBetween(from, to, (node, at) => {
-    if (node.marks.some((m) => m.type.name === gone))
-      cut.push([at, at + node.nodeSize]);
+  const unmark: [number, number, PmMark][] = [];
+  tr.doc.nodesBetween(...span(list), (node, at) => {
+    if (!node.isInline) return;
+    const to = at + node.nodeSize;
+    const found = fate(node, at, list, decision);
+    if (found.cut) cut.push([at, to]);
+    else for (const m of found.done) unmark.push([at, to, m]);
   });
-  const { insertion, deletion } = tr.doc.type.schema.marks;
-  tr.removeMark(from, to, insertion).removeMark(from, to, deletion);
+  for (const [a, b, m] of unmark) tr.removeMark(a, b, m);
   for (const [a, b] of cut.reverse()) tr.delete(a, b);
   return tr;
 }
@@ -385,25 +449,30 @@ export function acceptInto(original: Node, current: Node, change: Change) {
     });
     return out;
   };
+  const list = settled(current, change, "accept");
+  const [begin, end] = span(list);
   const here = blocks(current).findIndex(
-    ([node, at]) => change.from >= at && change.to <= at + node.content.size,
+    ([node, at]) => begin >= at && end <= at + node.content.size,
   );
   const [block, start] = blocks(current)[here]!;
+  const proposed = (marks: readonly PmMark[]) =>
+    marks.some((m) => m.type.name === "insertion");
   let offset = 0,
     removed = 0;
   const added: Node[] = [];
   block.forEach((node, at) => {
     const pos = start + at;
-    const is = (name: string) => node.marks.some((m) => m.type.name === name);
-    if (pos < change.from) {
-      if (!is("insertion")) offset += node.nodeSize;
-    } else if (pos < change.to) {
-      if (is("deletion")) removed += node.nodeSize;
-      else
-        added.push(
-          node.mark(node.marks.filter((m) => m.type.name !== "insertion")),
-        );
+    if (pos >= end) return;
+    // Proposed text was never in the original.
+    if (!proposed(node.marks)) {
+      if (pos < begin) offset += node.nodeSize;
+      else removed += node.nodeSize;
     }
+    if (pos < begin) return;
+    const { cut, done } = fate(node, pos, list, "accept");
+    const left = node.marks.filter((m) => !done.includes(m));
+    if (!cut && !proposed(left))
+      added.push(node.mark(left.filter((m) => !tracking(m))));
   });
   const from = blocks(original)[here]![1] + offset;
   return new Transform(original).replaceWith(from, from + removed, added).doc;
