@@ -131,6 +131,8 @@ const Effects = ({
 
 export type ConfirmHandlers = {
   external?: boolean;
+  /** A Lector reads the card and decides nothing. */
+  readOnly?: boolean;
   members?: string[];
   onConfirm?: (c: Confirmation, send: boolean) => unknown;
   onRequest?: (c: Confirmation, send: boolean) => unknown;
@@ -140,6 +142,7 @@ export type ConfirmHandlers = {
 export function ConfirmationCard({
   confirmation: c,
   external,
+  readOnly,
   members = [],
   onConfirm,
   onRequest,
@@ -191,7 +194,9 @@ export function ConfirmationCard({
             <b>Esperando a {c.approval.approver}</b>
             <small>{c.approval.sent}</small>
           </span>
-          <Button onClick={() => onCancel?.(c)}>Retirar solicitud</Button>
+          {!readOnly && (
+            <Button onClick={() => onCancel?.(c)}>Retirar solicitud</Button>
+          )}
         </header>
         <dl>
           {c.approval.effects?.map(([term, text]) => (
@@ -293,26 +298,28 @@ export function ConfirmationCard({
           No se puede enviar mientras haya un aviso que bloquea.
         </p>
       )}
-      <footer>
-        <Button variant="ghost" onClick={() => onCancel?.(c)}>
-          Cancelar
-        </Button>
-        {authority !== "denied" && (
-          <Button
-            type="submit"
-            variant="primary"
-            loading={c.state === "working"}
-            disabled={blocked}
-            aria-describedby={blocked ? c.id + "-blocked" : undefined}
-          >
-            {authority === "request"
-              ? "Pedir aprobación"
-              : c.option && !send
-                ? "Crear plazos"
-                : c.verb}
+      {!readOnly && (
+        <footer>
+          <Button variant="ghost" onClick={() => onCancel?.(c)}>
+            Cancelar
           </Button>
-        )}
-      </footer>
+          {authority !== "denied" && (
+            <Button
+              type="submit"
+              variant="primary"
+              loading={c.state === "working"}
+              disabled={blocked}
+              aria-describedby={blocked ? c.id + "-blocked" : undefined}
+            >
+              {authority === "request"
+                ? "Pedir aprobación"
+                : c.option && !send
+                  ? "Crear plazos"
+                  : c.verb}
+            </Button>
+          )}
+        </footer>
+      )}
     </form>
   );
 }

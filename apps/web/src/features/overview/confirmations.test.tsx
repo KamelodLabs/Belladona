@@ -71,3 +71,23 @@ test("an option cannot waive the block on an action that itself leaves", () => {
       action,
     ).toBe(true);
 });
+
+test("a read-only person is offered no decision on a card", () => {
+  for (const card of [
+    c,
+    {
+      ...c,
+      approval: {
+        state: "pending" as const,
+        approver: "A",
+        title: "",
+        reason: "",
+      },
+    },
+  ]) {
+    const out = renderToStaticMarkup(
+      <ConfirmationCard confirmation={card} readOnly />,
+    );
+    expect(out).not.toContain("<button");
+  }
+});
