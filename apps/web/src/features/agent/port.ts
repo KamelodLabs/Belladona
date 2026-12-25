@@ -15,7 +15,7 @@ import {
 } from "../../contracts";
 import { apiBase } from "../overview/config";
 import { httpClient } from "../overview/http-repository";
-import { row, seesInternal } from "../overview/model";
+import { mayWrite, row } from "../overview/model";
 import { everything, repository } from "../overview/repository";
 import { turnFrom } from "./model";
 import { canAct, isBlocked, resumeRun, settle } from "./rules";
@@ -58,8 +58,7 @@ export function localConfirmations(store: Repository): ConfirmationPort {
     async send(command) {
       const items = await everything(store);
       const prefs = await store.preferences();
-      if (prefs.role === "Lector" || !seesInternal(prefs))
-        return refuse("Tu perfil es de solo lectura");
+      if (!mayWrite(prefs)) return refuse("Tu perfil es de solo lectura");
       const external = prefs.external === "Sí";
       const chat = items.find(
         (d): d is Entity & Chat =>
@@ -89,12 +88,8 @@ export function localConfirmations(store: Repository): ConfirmationPort {
           );
         });
         if (inbox && external) return refuse();
-        // ponytail: a sample notice may have no card behind it; then only the
-        // answer is taken. The server resolves the notice it issued.
-        if (index < 0) {
-          if (inbox) return { chat, tasks: [] };
-          return gone();
-        }
+        // Nothing is waiting: saying it was answered would be a lie.
+        if (index < 0) return gone();
         const message = messages[index]!;
         const stored = turnFrom(message).confirmation!;
         if (stored.state !== "pending") return gone();
