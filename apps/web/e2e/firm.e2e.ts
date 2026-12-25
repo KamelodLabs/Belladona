@@ -178,6 +178,10 @@ test("un área se renombra y se archiva con sus cuentas reales", async ({
   await page.goto("/firm/settings/jurisdictions");
   await page.getByRole("button", { name: "Editar áreas" }).click();
   const dialog = page.getByRole("dialog", { name: "Áreas de práctica" });
+  for (const area of ["Civil", "Fiscal"]) {
+    await dialog.getByLabel("Nueva área").fill(area);
+    await dialog.getByRole("button", { name: "Agregar" }).click();
+  }
   await dialog.getByLabel("Cambiar nombre de Civil").click();
   await dialog.getByLabel("Nuevo nombre de Civil").fill("Civil y familiar");
   await page.keyboard.press("Enter");
