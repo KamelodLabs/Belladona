@@ -175,6 +175,15 @@ test("comparar: la versión nueva elegida se conserva y una versión vacía no e
 }) => {
   await context.clearCookies();
   await page.goto("/compare/addendum/addendum/0?to=2");
+  // Every sample version has text: empty the first one.
+  await expect(page.getByTitle("Versión nueva")).toBeVisible();
+  await page.evaluate((key) => {
+    const db = JSON.parse(localStorage.getItem(key)!);
+    const doc = db.items.find((i: { id: string }) => i.id === "addendum");
+    doc.versions[0] = { ...doc.versions[0], text: "", json: undefined };
+    localStorage.setItem(key, JSON.stringify(db));
+  }, dataKey);
+  await page.reload();
   await expect(
     page.getByText("Esta versión no tiene texto guardado"),
   ).toBeVisible();
