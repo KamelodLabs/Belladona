@@ -1,3 +1,4 @@
+/* eslint-disable @typescript-eslint/no-explicit-any -- a fake server takes whatever body the client sends */
 // The backend of HTTP mode, for the browser test: the endpoints of
 // src/contracts/README.md answered with `page.route` over the sample workspace.
 // Its rules are the reference functions the README names. Also builds and

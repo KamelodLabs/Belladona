@@ -54,7 +54,6 @@ import { AgentPanel } from "./agent";
 import { ColumnEditor, DocumentPicker, typeNames } from "./columns";
 import { gridRows, ReviewGrid } from "./grid";
 import {
-  answerText,
   bulkPreview,
   bulkVerify,
   cellAt,
