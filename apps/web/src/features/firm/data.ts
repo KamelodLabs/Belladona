@@ -140,7 +140,10 @@ export const chatJobRows = (
       scope: matterName(j.matter) ?? "Todo el despacho",
       next: Number.isNaN(next.getTime())
         ? j.next
-        : at.format(next).replace(/\./g, ""),
+        : at
+            .format(next)
+            .replace(/\./g, "")
+            .replace(/ 0(?=\d:)/, " "),
       paused: !!j.paused,
       result: j.ran ? "Última: " + j.ran : "Sin ejecuciones",
       tone: "quiet",
