@@ -288,6 +288,7 @@ const entities = {
     type: "string?",
     ids: "strings?",
     deadline: "deadline?",
+    unlisted: "boolean?",
   },
   tool: {
     tag: "string?",

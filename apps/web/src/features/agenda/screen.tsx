@@ -78,7 +78,8 @@ export function AgendaScreen() {
   const me = p.name ?? "";
 
   // `useApp` already dropped what an outsider may not see (`visible`).
-  const all = list("task") as Task[];
+  const tasks = list("task") as Task[];
+  const all = tasks.filter((t) => !t.unlisted);
   const matters = list("case") as Matter[];
   const matterOf = (t: Task) => matters.find((m) => m.id === t.matter);
   const mine = (t: Task) => {
@@ -112,7 +113,7 @@ export function AgendaScreen() {
     ...new Set([me, ...list("member").map((m) => m.name)].filter(Boolean)),
   ];
 
-  const selected = all.find((t) => t.id === query.get("deadline"));
+  const selected = tasks.find((t) => t.id === query.get("deadline"));
   const writable = canWrite(p);
   const proposals = parseStored(p.proposals, isProposals);
   const recalcs = parseStored(p.recalculations, isRecalculation);
@@ -281,7 +282,7 @@ export function AgendaScreen() {
           matter={matter?.name}
           allowed={canWrite(p, matter)}
           onBack={close}
-          onPage={() => inspect("doc", set.docId)}
+          onPage={(page) => go(`/read/${set.docId}?page=${page}`)}
           discard={(id) => keep([id])}
           accept={(ids) => {
             const stamp = { by: me, at: Date.now() };

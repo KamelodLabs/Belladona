@@ -2,7 +2,7 @@
  * The sample agenda of the design (page 06), marked as example data. The dates
  * stand in for what the server calculates. Tests and visual checks load it.
  */
-import type { DeadlineFacts, Entity, Task } from "../../contracts";
+import type { DeadlineFacts, Entity, Sheet, Task } from "../../contracts";
 import { canon, prefs as firm } from "../matters/fixtures";
 
 export const NOW = "2027-01-12T11:00:00-06:00";
@@ -625,6 +625,11 @@ export const agendaPrefs = {
   forumRules: JSON.stringify(forumRules),
 };
 
+const page = (n: number, ...texts: string[]): Sheet => ({
+  page: n,
+  blocks: texts.map((text) => ({ text: text.replaceAll("…", "") })),
+});
+
 /** The firm of the design with the agenda of page 06. */
 export function agendaCanon(): Entity[] {
   const base = canon()
@@ -648,18 +653,52 @@ export function agendaCanon(): Entity[] {
     email: i ? "m" + (i + 1) + "@ibarrasolis.mx" : firm.email,
     at: at("2026-12-01T09:00"),
   }));
-  const docs = [
-    ["g-acuerdo", "Acuerdo de admisión 1184-2026.pdf"],
-    ["g-cedula", "Cédula de notificación 5 ene 2027.pdf"],
-    ["g-borrador", "Contestación de demanda (borrador).docx"],
-    ["g-acuerdo-8", "Acuerdo del 8 ene 2027.pdf"],
-  ].map(([id, name]): Entity => ({
-    id: id!,
+  // Dated before what the Documentos frames list, so their first rows hold.
+  const cited: [string, string, Sheet[]][] = [
+    [
+      "g-acuerdo",
+      "Acuerdo de admisión 1184-2026.pdf",
+      [
+        page(1, "Se admite a trámite la demanda ordinaria mercantil."),
+        page(3, contestacion.trace!.quote!.text),
+      ],
+    ],
+    [
+      "g-cedula",
+      "Cédula de notificación 5 ene 2027.pdf",
+      [
+        page(
+          1,
+          "Cédula de notificación del emplazamiento, 5 de enero de 2027.",
+        ),
+      ],
+    ],
+    [
+      "g-borrador",
+      "Contestación de demanda (borrador).docx",
+      [page(1, "Borrador de contestación a la demanda. Documento de ejemplo.")],
+    ],
+    [
+      "g-acuerdo-8",
+      "Acuerdo del 8 ene 2027.pdf",
+      [1, 2, 3, 4].map((n) =>
+        page(
+          n,
+          ...proposals[0]!.items
+            .filter((i) => i.page === n)
+            .map((i) => i.quote),
+        ),
+      ),
+    ],
+  ];
+  const docs = cited.map(([id, name, sheets]): Entity => ({
+    id,
     kind: "doc",
-    name: name!,
+    name,
     matter: "nebula",
-    text: name,
-    at: at("2027-01-05T09:00"),
+    text: sheets.flatMap((s) => s.blocks.map((b) => b.text)).join("\n"),
+    sheets,
+    at: at("2026-11-30T09:00"),
   }));
   return [...base, ...members, ...docs, ...rows.map(task)];
 }
