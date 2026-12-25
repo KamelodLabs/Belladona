@@ -55,3 +55,8 @@ it("holds every document the agenda cites, with the quote on its page", () => {
   for (const set of proposals)
     for (const item of set.items) onPage(set.docId, item.page, item.quote);
 });
+
+it("holds each record once", () => {
+  const ids = sample().items.map((i) => i.id);
+  expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
+});

@@ -25,9 +25,13 @@ export function withAgenda(base: Entity[]): Entity[] {
     const { tribunal = page.tribunal, venue = page.venue } = d;
     return { ...d, team, tribunal, venue };
   });
+  // The canon repeats the firm's own documents; only the cited ones are new.
+  const held = new Set(base.map((d) => d.id));
   return [
     ...extended,
-    ...canon.filter((d) => d.kind === "task" || d.kind === "doc"),
+    ...canon.filter(
+      (d) => d.kind === "task" || (d.kind === "doc" && !held.has(d.id)),
+    ),
   ];
 }
 
