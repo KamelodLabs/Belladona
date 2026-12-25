@@ -22,6 +22,7 @@ import {
   addDays,
   applyRecalc,
   liveRecalc,
+  passageHref,
   canWrite,
   dayMonth,
   groups,
@@ -282,7 +283,7 @@ export function AgendaScreen() {
           matter={matter?.name}
           allowed={canWrite(p, matter)}
           onBack={close}
-          onPage={(page) => go(`/read/${set.docId}?page=${page}`)}
+          onPage={(page, quote) => go(passageHref(set.docId, page, quote))}
           discard={(id) => keep([id])}
           accept={(ids) => {
             const stamp = accepted(me);

@@ -20,7 +20,7 @@ export function ProposalList({
   accept: (ids: string[]) => void;
   discard: (id: string) => void;
   onBack: () => void;
-  onPage: (page: number) => void;
+  onPage: (page: number, quote: string) => void;
 }) {
   const [off, turnOff] = useState(
     () => new Set(set.items.filter((i) => i.unchecked).map((i) => i.id)),
@@ -95,7 +95,10 @@ export function ProposalList({
               <p>
                 <i>{item.page && set.items.indexOf(item) + 1}</i>
                 <q>{item.quote}</q>
-                <button type="button" onClick={() => onPage(item.page)}>
+                <button
+                  type="button"
+                  onClick={() => onPage(item.page, item.quote)}
+                >
                   pág. {item.page}
                 </button>
               </p>

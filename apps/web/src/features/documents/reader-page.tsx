@@ -30,6 +30,8 @@ export type ReaderProps = {
   index?: number;
   /** Page shown when no citation says one. */
   page?: number;
+  /** Words to mark on that page when a link, not a citation, brought here. */
+  passage?: string;
   reviewer?: Reviewer;
   on: {
     back: () => void;
@@ -63,6 +65,7 @@ export function ReaderPage({
   citations,
   index,
   page,
+  passage = "",
   reviewer,
   on,
 }: ReaderProps) {
@@ -73,7 +76,8 @@ export function ReaderPage({
   const wanted = pageOf(citation) ?? page;
   const [turned, turn] = useState<number>();
   const sheet = sheets.find((s) => s.page === (turned ?? wanted)) ?? sheets[0];
-  const quote = found && sheet?.page === wanted ? citation!.quote! : "";
+  const marked = citation ? (found ? citation.quote! : "") : passage;
+  const quote = sheet?.page === wanted ? marked : "";
   const root = useRef<HTMLElement>(null);
   useEffect(() => {
     const mark = root.current?.querySelector("mark");

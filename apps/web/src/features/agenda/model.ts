@@ -275,6 +275,11 @@ export function applyRecalc(tasks: Task[], items: RecalcItem[]): Task[] {
   });
 }
 
+/** The reader at a page, with the quoted words marked. */
+export const passageHref = (docId: string, page: number, quote: string) =>
+  `/read/${encodeURIComponent(docId)}?page=${page}&quote=` +
+  encodeURIComponent(quote.replaceAll("…", ""));
+
 /** A comparison as it reads now: what can no longer move says it stays. */
 export const liveRecalc = <T extends RecalcItem>(
   tasks: Task[],

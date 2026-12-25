@@ -93,3 +93,26 @@ describe("lector", () => {
     expect(out).not.toContain("Marcar verificada");
   });
 });
+
+test("un pasaje enlazado desde la Agenda se marca en su página", () => {
+  const passage = "Cédula de notificación";
+  const view = renderToStaticMarkup(
+    <ReaderPage
+      doc={{
+        ...doc("contrato"),
+        sheets: [{ page: 3, blocks: [{ text: "La " + passage + " consta." }] }],
+      }}
+      citations={[]}
+      page={3}
+      passage={passage}
+      on={{
+        back: nothing,
+        go: nothing,
+        copy: nothing,
+        report: nothing,
+        searchAll: nothing,
+      }}
+    />,
+  );
+  expect(view).toContain(`<mark tabindex="-1">${passage}</mark>`);
+});
