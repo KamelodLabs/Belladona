@@ -30,6 +30,7 @@ import { firmOf, sessionOf } from "./data";
 import { jurisdictions, type Cover } from "./jurisdictions";
 import { actorOf, isAdmin, type Settings as Values } from "./model";
 import type { Firm } from "./use-firm";
+import { Areas } from "./areas";
 import { Grid, Note, shortDay } from "./ui";
 
 const sections = [
@@ -281,7 +282,7 @@ const Mark = ({ cover: [state, when] }: { cover: [Cover, string] }) => {
 };
 
 function Coverage({ firm }: { firm: Firm }) {
-  const [naming, name] = useState<string>();
+  const [editing, edit] = useState(false);
   const { areas } = firm.data;
   return (
     <>
@@ -341,38 +342,12 @@ function Coverage({ firm }: { firm: Firm }) {
           variant="ghost"
           icon={Pencil}
           disabled={!firm.admin}
-          onClick={() => name("")}
+          onClick={() => edit(true)}
         >
           Editar áreas
         </Button>
       </div>
-      {naming !== undefined && (
-        <Modal title="Áreas de práctica" exit={() => name(undefined)}>
-          <form
-            className="stack"
-            onSubmit={(e) => {
-              e.preventDefault();
-              if (firm.act({ type: "area", name: naming })) name(undefined);
-            }}
-          >
-            <Note>{areas.join(", ")}</Note>
-            <TextField
-              label="Nueva área"
-              value={naming}
-              onChange={(e) => name(e.target.value)}
-              required
-            />
-            <div className="fm-foot">
-              <Button variant="ghost" onClick={() => name(undefined)}>
-                Cancelar
-              </Button>
-              <Button type="submit" variant="primary">
-                Agregar
-              </Button>
-            </div>
-          </form>
-        </Modal>
-      )}
+      {editing && <Areas firm={firm} close={() => edit(false)} />}
     </>
   );
 }

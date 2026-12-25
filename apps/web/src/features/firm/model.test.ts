@@ -4,6 +4,10 @@ import { firmCanon } from "./fixtures";
 import {
   acceptInvite,
   actorOf,
+  areaCount,
+  currentArea,
+  offeredArea,
+  splitDeviations,
   authority,
   changes,
   filterAudit,
@@ -330,4 +334,54 @@ test("a run detail is validated like the rest of the record", () => {
   };
   expect(isFirmData(firm)).toBe(true);
   expect(isFirmData(bad)).toBe(false);
+});
+
+describe("practice areas", () => {
+  const rename: Command = {
+    type: "area-rename",
+    name: "Mercantil",
+    to: "Trade",
+  };
+  test("renaming reaches playbooks, templates and what was classified", () => {
+    const next = act(owner, rename);
+    expect(next.areas[0]).toBe("Trade");
+    expect(next.playbooks[0]?.area).toBe("Trade");
+    expect(next.templates.some((t) => t.area === "Mercantil")).toBe(false);
+    expect(currentArea(next, "Mercantil")).toBe("Trade");
+    const again = act(
+      owner,
+      { type: "area-rename", name: "Trade", to: "Comercio" },
+      next,
+    );
+    expect(currentArea(again, "Mercantil")).toBe("Comercio");
+    expect(isFirmData(again)).toBe(true);
+  });
+  test("archiving stops offering an area and changes nothing classified", () => {
+    const next = act(owner, { type: "area-archive", name: "Mercantil" });
+    expect(next.areas).not.toContain("Mercantil");
+    expect(next.archivedAreas).toContain("Mercantil");
+    expect(next.playbooks[0]?.area).toBe("Mercantil");
+    expect(offeredArea(next, "Mercantil")).toBeUndefined();
+    const back = act(owner, { type: "area", name: "Mercantil" }, next);
+    expect(back.archivedAreas).not.toContain("Mercantil");
+    expect(isFirmData(back)).toBe(true);
+  });
+  test("counts follow the current name", () => {
+    const tags = ["Litigio mercantil", "Litigio", "Civil", undefined];
+    expect(areaCount(firm, "Litigio", tags)).toBe(2);
+  });
+  test("only an administrator, and never onto a name in use", () => {
+    refused(member, rename);
+    refused(member, { type: "area-archive", name: "Civil" });
+    refused(owner, { type: "area-rename", name: "Mercantil", to: "Civil" });
+    refused(owner, { type: "area-rename", name: "Nada", to: "Algo" });
+    refused(owner, { type: "area-rename", name: "Mercantil", to: " " });
+  });
+});
+
+test("the chosen rule is listed apart from the other deviations", () => {
+  const book = firm.playbooks[0]!;
+  const [main, rest] = splitDeviations(book, "r4");
+  expect(main.map((d) => d.rule)).toEqual(["r4"]);
+  expect(rest).toHaveLength(book.deviations.length - 1);
 });

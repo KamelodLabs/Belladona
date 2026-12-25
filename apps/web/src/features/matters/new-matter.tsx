@@ -163,6 +163,7 @@ export function NewMatterForm({
   number,
   phone,
   initial,
+  areaName = (area) => area,
   onCancel,
   onSubmit,
 }: {
@@ -173,17 +174,23 @@ export function NewMatterForm({
   number: string;
   phone?: boolean;
   initial?: Partial<NewMatterValues>;
+  /** The firm's name for a case type's area; nothing when archived. */
+  areaName?: (area: string) => string | undefined;
   onCancel: () => void;
   onSubmit: (values: NewMatterValues) => void;
 }) {
+  // The first case type whose area the firm still offers.
+  const [first] = useState(
+    () => Object.keys(types).find((k) => areaName(types[k]!.area)) ?? "lease",
+  );
   const [v, set] = useState<Omit<NewMatterValues, "conflict" | "files">>({
     name: "",
     client: "",
     counterparty: "",
     related: "",
-    typeId: "lease",
-    area: types.lease!.area,
-    representedParty: types.lease!.sides[0]!,
+    typeId: first,
+    area: types[first]!.area,
+    representedParty: types[first]!.sides[0]!,
     folio: number,
     forum: "mx-cdmx",
     language: forums["mx-cdmx"]!.language,
@@ -293,7 +300,11 @@ export function NewMatterForm({
       )}
     </button>
   );
-  const areaSelect = select("area", "Área", areas, (area) => {
+  const offered = areas.flatMap((a): [string, string][] => {
+    const label = areaName(a);
+    return label ? [[a, label]] : [];
+  });
+  const areaSelect = select("area", "Área", offered, (area) => {
     const typeId = Object.keys(types).find((k) => types[k]!.area === area)!;
     patch({ area, typeId, representedParty: types[typeId]!.sides[0]! });
   });

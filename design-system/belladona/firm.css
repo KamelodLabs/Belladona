@@ -1214,3 +1214,46 @@
 .fm-place .fm-warn {
   align-self: stretch;
 }
+.fm-area-add {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  margin-block: 12px;
+}
+.fm-area-add .ui-field {
+  flex: 1;
+}
+.fm-area-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.fm-area-list li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-block-size: 36px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+.fm-area-list li > span {
+  flex: 1;
+}
+.fm-area-list small {
+  color: var(--c-ink-2);
+}
+.fm-area-list form {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 12px;
+}
+.fm-area-list input {
+  flex: 1;
+  min-inline-size: 0;
+  padding: 4px 8px;
+  border: 1px solid var(--c-accent);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}

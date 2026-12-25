@@ -24,7 +24,6 @@ import {
 } from "@/shared/ui";
 import {
   amount,
-  areas,
   country,
   date,
   dayOf,
@@ -123,7 +122,8 @@ export function MatterList({
   const clear = () =>
     onFilters({ q: "", area: [], place: [], stage: [], owner: [] });
   const options = {
-    area: areas.filter((a) => matters.some((m) => m.tag === a)),
+    // What the matters carry: the firm may have renamed an area.
+    area: [...new Set(matters.map((m) => m.tag ?? "").filter(Boolean))],
     place: [...new Set(matters.map((m) => country(m.place)).filter(Boolean))],
     stage: [...new Set(matters.map((m) => m.status ?? "").filter(Boolean))],
     owner: [...new Set(matters.map((m) => m.owner ?? "").filter(Boolean))],
