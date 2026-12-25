@@ -9,6 +9,7 @@ import {
   type Preferences,
   type Repository,
 } from "../../contracts";
+import { sessionEnded } from "./config";
 
 const byStatus: Record<number, ErrorCode> = {
   400: "invalid",
@@ -22,6 +23,7 @@ const byStatus: Record<number, ErrorCode> = {
 
 /** Maps a non-2xx response to the contract error, keeping the server's `requestId`. */
 export async function toError(response: Response) {
+  if (response.status === 401) sessionEnded();
   const body: unknown = await response.json().catch(() => undefined);
   if (isApiError(body))
     return new RepositoryError(body.code, body.message, body.requestId);
@@ -44,12 +46,13 @@ const untitled = (_: string, value: unknown) => {
   return value;
 };
 
-export function httpRepository(
+/** The one way an HTTP adapter reaches the backend: cookie and contract errors. */
+export function httpCall(
   baseUrl: string,
   request: typeof fetch = (...args) => fetch(...args),
-): Repository {
+) {
   const root = baseUrl.replace(/\/$/, "") + "/v1/";
-  async function call(path: string, init: RequestInit = {}) {
+  return async function call(path: string, init: RequestInit = {}) {
     let response: Response;
     try {
       response = await request(root + path, {
@@ -64,7 +67,14 @@ export function httpRepository(
     }
     if (!response.ok) throw await toError(response);
     return response;
-  }
+  };
+}
+
+export function httpRepository(
+  baseUrl: string,
+  request?: typeof fetch,
+): Repository {
+  const call = httpCall(baseUrl, request);
   const send = (method: string, path: string, body?: unknown, at?: number) =>
     call(path, {
       method,

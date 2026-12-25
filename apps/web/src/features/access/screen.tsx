@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import { Button, TextField } from "@/shared/ui";
-import { demoMode } from "../overview/config";
-import { go, useApp } from "../overview/store";
+import { useCall } from "@/shared/use-load";
+import { go, reload, useApp } from "../overview/store";
+import { auth, requestCode } from "./auth";
 import { InvitationPage } from "./invite";
-import { Heading, Page, Redirect, submit } from "./layout";
-import { checkCode, codeLife, isEmail, parseCode, safeReturn } from "./model";
+import { Failed, Heading, Page, Redirect, submit } from "./layout";
+import { codeLife, isEmail, parseCode, safeReturn } from "./model";
 import { Onboarding } from "./onboarding";
 import { PlanStep } from "./plan";
-import { flow, sendCode, signIn, spendCode } from "./session";
+import { flow, spendCode } from "./session";
 import { FirmStep, TeamStep } from "./signup";
 
 export function Access() {
@@ -31,6 +32,7 @@ function SignIn() {
   const next = safeReturn(query.get("next"));
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
+  const { busy, failed, run } = useCall();
   return (
     <Page>
       <h1 className="ac-brand">Galeeuz</h1>
@@ -41,8 +43,10 @@ function SignIn() {
         onSubmit={submit(() => {
           if (!isEmail(email)) return setError("Escribe un correo válido.");
           // Never says whether the address has an account.
-          sendCode(email.trim(), "login", next);
-          go("/verify");
+          void run(async () => {
+            await requestCode(email.trim(), "login", next);
+            go("/verify");
+          });
         })}
       >
         <TextField
@@ -57,22 +61,27 @@ function SignIn() {
             setError("");
           }}
         />
-        <Button type="submit" variant="primary" size="large">
+        <Failed message={failed} />
+        <Button type="submit" variant="primary" size="large" loading={busy}>
           Continuar
         </Button>
       </form>
       <p className="ac-or">o</p>
       {/* The server runs the provider's flow and authenticates. The official
           marks are pending the owner's decision; a letter stands for them. */}
-      {["Google", "Microsoft"].map((name) => (
+      {(["Google", "Microsoft"] as const).map((name) => (
         <Button
           key={name}
           size="large"
-          onClick={() => {
-            // No provider runs in local mode: only a demo lets the button in.
-            if (demoMode()) signIn();
-            go(next);
-          }}
+          disabled={busy}
+          onClick={() =>
+            void run(async () => {
+              const id = name === "Google" ? "google" : "microsoft";
+              if ((await auth.provider(id, next)) === "redirect") return;
+              await reload();
+              go(next);
+            })
+          }
         >
           <b aria-hidden="true" className="ac-mark">
             {name[0]}
@@ -111,14 +120,16 @@ function Code() {
     );
     return () => clearTimeout(timer);
   }, [sentAt]);
+  const { busy, failed, run } = useCall();
   if (!pending) return <Redirect to="/login" />;
   const expired = state === "expired";
-  const resend = () => {
-    sendCode(pending.email, pending.purpose, pending.next);
-    setSentAt(flow.pending!.sentAt);
-    setCode("");
-    setState("ok");
-  };
+  const resend = () =>
+    void run(async () => {
+      await requestCode(pending.email, pending.purpose, pending.next);
+      setSentAt(flow.pending!.sentAt);
+      setCode("");
+      setState("ok");
+    });
   return (
     <Page>
       <b className="ac-wordmark">Galeeuz</b>
@@ -130,12 +141,15 @@ function Code() {
         onSubmit={(event) => {
           event.preventDefault();
           if (expired || code.length < 6) return;
-          const result = checkCode(code, sentAt, Date.now());
-          if (result !== "ok") return setState(result);
-          const { purpose, next } = pending;
-          spendCode();
-          signIn();
-          go(purpose === "signup" ? "/signup/plan" : next);
+          void run(async () => {
+            const { email, purpose, next } = pending;
+            const result = await auth.verifyCode({ email, code, purpose });
+            if (result !== "ok") return setState(result);
+            spendCode();
+            // The workspace could not be read before there was a session.
+            await reload();
+            go(purpose === "signup" ? "/signup/plan" : next);
+          });
         }}
       >
         {/* One field over six boxes: paste and autofill just work. */}
@@ -171,8 +185,14 @@ function Code() {
               : "El código no coincide. Revisa el último correo."}
           </p>
         )}
+        <Failed message={failed} />
         {expired ? (
-          <Button variant="primary" size="large" onClick={resend}>
+          <Button
+            variant="primary"
+            size="large"
+            loading={busy}
+            onClick={resend}
+          >
             Enviar código nuevo
           </Button>
         ) : (
@@ -181,6 +201,7 @@ function Code() {
             variant="primary"
             size="large"
             disabled={code.length < 6 || state === "wrong"}
+            loading={busy}
           >
             {pending.purpose === "signup" ? "Continuar" : "Entrar"}
           </Button>
@@ -189,7 +210,7 @@ function Code() {
       <div className="ac-links">
         {!expired && (
           <>
-            <Button variant="link" onClick={resend}>
+            <Button variant="link" disabled={busy} onClick={resend}>
               Reenviar código
             </Button>
             <span aria-hidden="true">·</span>

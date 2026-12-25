@@ -1,40 +1,14 @@
 import { CalendarX, type LucideIcon, MailCheck, UserX } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { Button, TextField } from "@/shared/ui";
+import { useCall, useLoad } from "@/shared/use-load";
+import type { InvitationLink } from "../../contracts";
 import { emailDomain } from "../firm/model";
 import { day } from "../overview/model";
 import { go } from "../overview/store";
-import { Heading, Page, submit } from "./layout";
-import { invitationState, inviteRoles, type Invited } from "./model";
-import { sendCode } from "./session";
-
-type Invitation = Invited & {
-  firm: string;
-  domain: string;
-  by: string;
-  title: string;
-  role: string;
-  /** Set when the server sees another account signed in. */
-  signedIn?: string;
-};
-
-// Fixtures: the server resolves the link and never sends an unknown one a name.
-const sample: Invitation = {
-  firm: "Ibarra & Solís Abogados",
-  domain: "ibarrasolis.mx",
-  by: "Mariana Solís",
-  title: "Asociada",
-  role: "member",
-  email: "frueda@ibarrasolis.mx",
-  state: "pending",
-  expires: "2027-01-19",
-};
-const fixtures: Record<string, Invitation> = {
-  ejemplo: sample,
-  vencida: { ...sample, expires: "2026-01-19" },
-  usada: { ...sample, state: "accepted" },
-  "otra-cuenta": { ...sample, signedIn: "dibarra@ibarrasolis.mx" },
-};
+import { acceptInvitation, auth } from "./auth";
+import { Failed, Heading, Page, submit, Waiting } from "./layout";
+import { invitationState, inviteRoles } from "./model";
 
 const date = (value: string) =>
   new Date(value + "T12:00").toLocaleDateString("es-MX", {
@@ -44,12 +18,30 @@ const date = (value: string) =>
   });
 
 export function InvitationPage({ token }: { token: string }) {
-  const invitation = Object.hasOwn(fixtures, token)
-    ? fixtures[token]
-    : undefined;
+  const load = useCallback(() => auth.invitation(token), [token]);
+  const { data: invitation, error, retry } = useLoad(load);
+  if (invitation === undefined)
+    return (
+      <Page>
+        <Waiting error={error} retry={retry} />
+      </Page>
+    );
+  return <Invite token={token} invitation={invitation} />;
+}
+
+function Invite({
+  token,
+  invitation,
+}: {
+  token: string;
+  invitation: InvitationLink | null;
+}) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
-  const state = invitationState(invitation, day(), invitation?.signedIn);
+  const { busy, failed, run } = useCall();
+  const signedIn =
+    invitation?.state === "pending" ? invitation.signedIn : undefined;
+  const state = invitationState(invitation ?? undefined, day(), signedIn);
   if (state === "expired")
     return (
       <Closed icon={CalendarX} title="Esta invitación venció">
@@ -72,7 +64,9 @@ export function InvitationPage({ token }: { token: string }) {
         Entra con el correo que la recibió.
       </Closed>
     );
-  const { firm, by, title, role, email, domain, expires } = invitation!;
+  // Open, so it is the pending one.
+  const { firm, by, title, role, email, domain, expires } =
+    invitation as Extract<InvitationLink, { state: "pending" }>;
   return (
     <Page>
       <Heading title={"Únete a " + firm}>
@@ -84,8 +78,10 @@ export function InvitationPage({ token }: { token: string }) {
         noValidate
         onSubmit={submit(() => {
           if (!name.trim()) return setError("Escribe tu nombre.");
-          sendCode(email, "invite");
-          go("/verify");
+          void run(async () => {
+            await acceptInvitation(token, email, name.trim());
+            go("/verify");
+          });
         })}
       >
         <TextField
@@ -105,7 +101,8 @@ export function InvitationPage({ token }: { token: string }) {
             setError("");
           }}
         />
-        <Button type="submit" variant="primary" size="large">
+        <Failed message={failed} />
+        <Button type="submit" variant="primary" size="large" loading={busy}>
           Enviar código y unirme
         </Button>
       </form>

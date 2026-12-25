@@ -11,35 +11,38 @@ import type { Stripe, StripeElementStyle } from "@stripe/stripe-js";
 import { loadStripe } from "@stripe/stripe-js/pure";
 import { useState, type ReactNode } from "react";
 import { Button, SelectField } from "@/shared/ui";
+import { useLoad } from "@/shared/use-load";
+import type { SignupOffer } from "../../contracts";
 import { go } from "../overview/store";
-import { Heading, Page, Redirect, submit } from "./layout";
+import { auth } from "./auth";
+import { Heading, Page, Redirect, submit, Waiting } from "./layout";
 import { cardOutcome, payment, signupGate, type CardOutcome } from "./model";
 import { flow } from "./session";
-
-/*
- * Fixture of what the server returns for this step. It owns the prices, the
- * trial and its dates, creates the SetupIntent and, once the card is saved, the
- * subscription. Local mode has no server, so there is no client secret.
- */
-const offer: { plans: [string, string][]; secret?: string } = {
-  plans: [
-    ["essential", "Esencial · USD 100 al mes"],
-    ["professional", "Profesional · USD 250 al mes"],
-    ["intensive", "Intensivo · USD 600 al mes"],
-  ],
-};
 
 const key = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
 let stripe: Promise<Stripe | null> | undefined;
 
 export function PlanStep() {
   const away = signupGate("plan", flow.draft);
-  if (away) return <Redirect to={away} />;
-  if (payment(key, offer.secret) === "unconfigured") return <PlanView />;
+  return away ? <Redirect to={away} /> : <Offer />;
+}
+
+/** The server owns the prices, the trial and the SetupIntent. */
+function Offer() {
+  const { data: offer, error, retry } = useLoad(auth.offer);
+  if (!offer)
+    return (
+      <Page>
+        <Heading title="Agrega tu tarjeta">Paso 2 de 3</Heading>
+        <Waiting error={error} retry={retry} />
+      </Page>
+    );
+  if (payment(key, offer.secret) === "unconfigured")
+    return <PlanView plans={offer.plans} />;
   stripe ??= loadStripe(key!);
   return (
     <Elements stripe={stripe}>
-      <CardPlan />
+      <CardPlan offer={offer} />
     </Elements>
   );
 }
@@ -112,7 +115,7 @@ function cardStyle(): StripeElementStyle {
   };
 }
 
-function CardPlan() {
+function CardPlan({ offer }: { offer: SignupOffer }) {
   const stripe = useStripe();
   const elements = useElements();
   const [style] = useState(cardStyle);
@@ -141,6 +144,7 @@ function CardPlan() {
   };
   return (
     <PlanView
+      plans={offer.plans}
       busy={busy}
       outcome={outcome}
       onStart={payment(key, offer.secret) === "ready" ? confirm : undefined}
@@ -153,12 +157,14 @@ function CardPlan() {
 type Card = "number" | "expiry" | "cvc";
 
 export function PlanView({
+  plans = [],
   fields,
   outcome,
   busy,
   onStart,
   onChangeCard,
 }: {
+  plans?: SignupOffer["plans"];
   /** Stripe's hosted fields. Without them the boxes are inert. */
   fields?: Record<Card, ReactNode>;
   outcome?: CardOutcome;
@@ -178,7 +184,7 @@ export function PlanView({
         <SelectField
           label="Plan"
           name="plan"
-          options={offer.plans}
+          options={plans.map(({ id, label }): [string, string] => [id, label])}
           value={plan}
           onChange={(e) => setPlan(e.target.value)}
         />

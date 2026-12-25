@@ -33,15 +33,6 @@ export function spendCode() {
   flow.pending = undefined;
 }
 
-/** The server sends the code; it answers the same for any address. */
-export function sendCode(
-  email: string,
-  purpose: Pending["purpose"],
-  next = "/",
-) {
-  flow.pending = { email, purpose, next, sentAt: Date.now() };
-}
-
 // Local mode only remembers whether someone signed in or out: it is not proof
 // of anything. The server holds the real session and refuses every request
 // without one; this guard only keeps the screens from opening.

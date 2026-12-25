@@ -1,6 +1,6 @@
 import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
-import type { Mutation } from "../../contracts";
+import { RepositoryError, type Mutation } from "../../contracts";
 import { getSchema } from "@tiptap/core";
 import { extensions } from "./extensions";
 import { outbox, queue as hold, reconcile, type Unsent } from "./outbox";
@@ -128,17 +128,24 @@ async function load() {
     } else emit({ db, ...at(), error: "", loadFailed: false });
     emit({ offline: offline() });
     if (waiting.length && !offline()) queue = queue.then(sync);
-  } catch {
+  } catch (error) {
     emit({
       db: state?.db || sample(),
       ...at(),
       // With data already on screen the unsaved changes stay; otherwise nothing to show.
       loadFailed: !state || state.loadFailed,
+      // Without a session the sign-in pages show, not an error.
       error:
-        "No se pudo acceder a los datos locales. Revisa el almacenamiento del navegador.",
+        code(error) === "unauthorized"
+          ? ""
+          : error instanceof RepositoryError
+            ? error.message
+            : "No se pudo cargar el espacio de trabajo.",
     });
   }
 }
+/** Reads everything again, such as once a session exists. */
+export const reload = () => load();
 let unwatch = () => {};
 function subscribe(cb: () => void) {
   listeners.add(cb);
