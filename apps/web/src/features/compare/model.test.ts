@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compare, pages, paragraphs } from "./model";
+import { compare, missingText, pages, paragraphs } from "./model";
 
 const v3 = [
   "TERCERA. Renta.",
@@ -87,5 +87,19 @@ describe("compare", () => {
     expect(
       pages(paragraphs(compare(doc, doc)!, "new")).map((p) => p.length),
     ).toEqual([1, 1]);
+  });
+});
+
+describe("why a side cannot be compared", () => {
+  const scan = { name: "Acta.pdf", text: "" };
+  const doc = { name: "Contrato.docx", text: "Renta." };
+  it("names a scan only when the document itself has no text", () => {
+    expect(missingText(scan, { number: "v1", text: " " })?.scan).toBe(true);
+    expect(missingText(doc, { number: "v2", text: "Renta." })).toBeUndefined();
+  });
+  it("says a saved version kept no text instead of calling it a scan", () => {
+    const why = missingText(doc, { number: "v1", text: "" })!;
+    expect(why.scan).toBe(false);
+    expect(why.body).toContain("v1 de «Contrato.docx»");
   });
 });
