@@ -361,6 +361,8 @@ export function decide<T>(id: string, run: () => Promise<T>): Promise<T> {
   deciding.set(id, result);
   return result;
 }
+/** Once the writes made so far are stored, reads the workspace again. */
+export const refreshed = () => decide("refresh", async () => {});
 // Sends every pending write as one atomic batch.
 async function flush() {
   if (unsent().entries().length) await sync();

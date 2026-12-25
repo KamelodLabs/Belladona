@@ -71,6 +71,8 @@ import {
   useApp,
   go,
   save,
+  find,
+  refreshed,
   saveTogether,
   update,
   visit,
@@ -419,17 +421,13 @@ export function Chat({
     question: string,
     holder: { message?: Message },
     work: (emit: (body: Body) => void) => Promise<Outcome | undefined>,
+    /** The chat the backend answers on; without one the turn is local. */
+    thread?: string,
   ) {
     timer.current = controller;
     let turn = newTurn(question);
-    const events = apiBase
-      ? remoteTurn(
-          httpTurns(apiBase),
-          chatId || "",
-          question,
-          ids,
-          controller.signal,
-        )
+    const events = thread
+      ? remoteTurn(httpTurns(apiBase), thread, question, ids, controller.signal)
       : turnEvents({
           turnId: crypto.randomUUID(),
           chatId: chatId || "",
@@ -981,13 +979,29 @@ export function Chat({
       holder.message = message;
       return { message };
     };
-    const turn = await play(replyKey, controller, question, holder, work);
+    // The server answers and keeps the exchange on the chat, so it exists first.
+    if (apiBase) {
+      if (item !== current && save(item, "", true) === undefined) return;
+      await refreshed();
+      if (!find(item.id)) return;
+      identify(item.id);
+      write("");
+    }
+    const turn = await play(
+      replyKey,
+      controller,
+      question,
+      holder,
+      work,
+      apiBase ? item.id : undefined,
+    );
     if (mounted.current && timer.current === controller) {
       if (turn.phase === "error" || (turn.phase === "stopped" && !turn.text))
         setLive(undefined);
     }
     if (turn.phase === "error") {
       // A refusal already told the user why; a failure keeps the question.
+      if (apiBase) write((now) => now || question);
       if (turn.error)
         if (mounted.current)
           fail(
@@ -997,17 +1011,17 @@ export function Chat({
         else toast("Objetivo interrumpido. Inténtalo de nuevo.");
       return;
     }
-    // The backend answers from its own side; the saved message is what the stream built.
-    const produced =
-      holder.message ??
-      (apiBase && turn.text
-        ? {
-            q: question,
-            a: turn.text,
-            key: replyKey,
-            steps: turn.steps.map((x) => x.label),
-          }
-        : undefined);
+    if (apiBase) {
+      // An open question stays on screen until it is answered.
+      if (turn.phase === "awaiting_input") return;
+      await refreshed();
+      if (!mounted.current) return;
+      setLive(undefined);
+      if (studio) setDraftKey("draft:" + item.id);
+      if (!embedded && item !== current) visit(item);
+      return;
+    }
+    const produced = holder.message;
     if (turn.phase === "awaiting_input" || !produced) return;
     if (!turn.text && turn.phase === "stopped") {
       if (mounted.current && !retry) {

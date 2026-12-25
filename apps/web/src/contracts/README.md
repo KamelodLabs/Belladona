@@ -118,14 +118,13 @@ Errors are `ApiError`. `forbidden` (403): the caller may not, or a rule or the b
 
 ### Agent turns
 
-One turn is one question and everything the agent does to answer it. The server delivers it as Server-Sent Events.
+One turn is one question and everything the agent does to answer it. The server delivers it as Server-Sent Events. The chat is a `chat` record the client created first (`POST /v1/batch`): its `matter`, `parent` and `ids` are the scope of the turn.
 
 | Method | Path                                       | Request                                    | Response               |
 | ------ | ------------------------------------------ | ------------------------------------------ | ---------------------- |
 | `POST` | `/v1/chats/{chatId}/turns`                 | `{ "question": string, "ids"?: string[] }` | `{ "turnId": string }` |
 | `GET`  | `/v1/chats/{chatId}/turns/{turnId}/events` | `?from=<seq>`                              | `text/event-stream`    |
 | `POST` | `/v1/chats/{chatId}/turns/{turnId}/stop`   |                                            | `204`                  |
-| `POST` | `/v1/chats/{chatId}/turns/{turnId}/input`  | `{ "inputId": string, "value": string }`   | `204`                  |
 
 Each SSE frame carries one `AgentEvent`:
 
@@ -139,7 +138,7 @@ data: {"seq":12,"turnId":"turn0","type":"cited","citation":{"id":"c1","number":1
 - **Resume.** The server keeps the events of a turn. `?from=<seq>` replays every event with that `seq` or a later one and then continues live. A client that reconnects asks for the last `seq` it rendered plus one. `Last-Event-ID` is honoured the same way. Replaying is idempotent because the client drops any `seq` it already has.
 - **Stop.** `POST …/stop` ends the turn. The stream then emits `turn_done` with `reason: "stopped"`. Text already streamed stays in the chat.
 - A turn always starts with `turn_start` and ends with `turn_done`. `error` is followed by `turn_done` with `reason: "error"`.
-- `ask_input` pauses the turn. The stream emits `turn_done` with `reason: "awaiting_input"`, and the answer to `…/input` starts the continuation as a new turn.
+- `ask_input` pauses the turn. The stream emits `turn_done` with `reason: "awaiting_input"`; the choice or the text the person answers with is the question of the next turn of that chat.
 
 | Event           | Payload                                                           | UI                                  |
 | --------------- | ----------------------------------------------------------------- | ----------------------------------- |
@@ -158,7 +157,7 @@ The server writes `checks` and nothing else about verification. `human` is writt
 
 An accepted `edit_proposal` is applied by the client as an ordinary `PATCH` of the document with `If-Match`, so a document that changed in the meantime is never overwritten.
 
-When the turn completes, the server stores the exchange as a `Message` in the chat. The stream is the live view and the chat entity is the record.
+Before `turn_done` the server stores the exchange as a `Message` in the chat, with its citations, proposals and, when it waits on a confirmation, `events`; a stopped turn keeps the streamed text with `stopped: true`. The client does not write the exchange: it reads the chat again. The stream is the live view and the chat entity is the record.
 
 ### Decisions, links, runs and records
 
@@ -278,7 +277,7 @@ Every rule is enforced by the server. The named frontend function is the referen
 | Inbox            | `/v1/inbox/{noticeId}/archive`                                                                                                                                                    |
 | Reviews, jobs    | `/v1/reviews/sample-run`, `/v1/reviews/{id}/run`, `/v1/agent/jobs/{id}`, `…/run`                                                                                                  |
 | Calendar         | `/v1/calendar/subscription`                                                                                                                                                       |
-| Agent turns      | `/v1/chats/{chatId}/turns`, `…/events`, `…/stop`, `…/input`                                                                                                                       |
+| Agent turns      | `/v1/chats/{chatId}/turns`, `…/events`, `…/stop`                                                                                                                                  |
 
 ### Permissions and outsiders
 
@@ -313,4 +312,4 @@ Nothing here is business data, and the server has no part in it:
 
 - Text a guest has typed in the portal and not sent stays in `localStorage`, so it is not lost (`features/portal/form.tsx`).
 - Theme (`localStorage`), the question being written and its chosen sources, editor scroll position and the tab name (`sessionStorage`), and the queue of writes made without connection (`localStorage`, `features/overview/outbox.ts`).
-- The agent proxy routes of the web server itself (`/api/agent/*`) are not part of this contract; in HTTP mode a turn goes to `/v1/chats/…`.
+- The agent proxy routes of the web server itself (`/api/agent/*`) are not part of this contract; in HTTP mode the web app never calls them: turns go to `/v1/chats/…`.

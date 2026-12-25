@@ -93,7 +93,7 @@ test("un fallo al conectar se informa como evento de error", async () => {
   expect(got.map((e) => e.type)).toEqual(["error", "turn_done"]);
 });
 
-test("iniciar, detener y responder usan los puntos del contrato", async () => {
+test("iniciar y detener usan los puntos del contrato", async () => {
   const calls: [string, string, string | undefined][] = [];
   const fake = (async (input: RequestInfo | URL, init?: RequestInit) => {
     calls.push([String(input), init?.method ?? "GET", init?.body as string]);
@@ -104,7 +104,6 @@ test("iniciar, detener y responder usan los puntos del contrato", async () => {
   const turns = httpTurns("https://api.test/", fake);
   expect(await turns.start("c1", "¿Y?", ["d1"])).toBe("t9");
   await turns.stop("c1", "t9");
-  await turns.answer("c1", "t9", "i1", "Aplicar");
   expect(calls).toEqual([
     [
       "https://api.test/v1/chats/c1/turns",
@@ -112,11 +111,6 @@ test("iniciar, detener y responder usan los puntos del contrato", async () => {
       JSON.stringify({ question: "¿Y?", ids: ["d1"] }),
     ],
     ["https://api.test/v1/chats/c1/turns/t9/stop", "POST", undefined],
-    [
-      "https://api.test/v1/chats/c1/turns/t9/input",
-      "POST",
-      JSON.stringify({ inputId: "i1", value: "Aplicar" }),
-    ],
   ]);
 });
 
