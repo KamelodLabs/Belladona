@@ -242,6 +242,13 @@ it("finds the quote of every sample citation on the page it cites", () => {
         if (!found) expect(c.human.state, id).not.toBe("verified");
       }
   }
-  // ponytail: `talk` belongs to the editor's sample, which another unit owns.
-  expect(unfound.filter((id) => !id.startsWith("talk "))).toEqual([]);
+  expect(unfound).toEqual([]);
+});
+
+it("keeps the text of every saved version of the addendum", () => {
+  const doc = sample().items.find((i) => i.id === "addendum");
+  const versions = doc?.kind === "doc" ? (doc.versions ?? []) : [];
+  expect(versions.map((v) => v.name)).toEqual(["v1", "v2", "v3"]);
+  for (const v of versions)
+    expect(v.text, v.name).toContain("El Arrendatario pagará una renta");
 });

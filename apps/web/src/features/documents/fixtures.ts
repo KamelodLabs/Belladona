@@ -206,6 +206,14 @@ function convenio(countered: boolean): { text: string; json: RichText } {
   };
 }
 
+/** An earlier draft: the sent text before these clauses were written. */
+function without(...clauses: string[]) {
+  const lines = convenio(false).text.split("\n");
+  const added = (line = "") => clauses.some((c) => line.startsWith(c));
+  // A clause is its title and the paragraph under it.
+  return lines.filter((l, i) => !added(l) && !added(lines[i - 1])).join("\n");
+}
+
 /** The comment threads the editor's frame shows, anchored where they read. */
 function commented(doc: { text: string; json: RichText }) {
   const note = (quote: string, body: string, author: string, hour: string) => {
@@ -342,7 +350,7 @@ const plazaDocs: Record<string, Extra> = {
     versions: [
       {
         name: "v1",
-        text: "",
+        text: without("SEGUNDA.", "SÉPTIMA."),
         author: FR,
         label: "Borrador inicial",
         summary: "Creado desde la plantilla «Convenio modificatorio».",
@@ -350,7 +358,7 @@ const plazaDocs: Record<string, Extra> = {
       },
       {
         name: "v2",
-        text: "",
+        text: without("SÉPTIMA."),
         author: DI,
         summary:
           "Observaciones de Inmobiliaria Reforma 222 incorporadas como sugerencias.",
