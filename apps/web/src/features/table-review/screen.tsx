@@ -42,6 +42,7 @@ import {
   copy,
   download,
   go,
+  prefs,
   save,
   toast,
   useApp,
@@ -186,7 +187,10 @@ export function ReviewScreen({ review }: { review: Review }) {
     if (!readOnly) save({ ...review, table: next }, event, !event);
   };
   // Hiding a column is how one person looks at the table, not a change to it.
-  const [hidden, hide] = useView<string>("hidden:" + review.id, "");
+  // Kept with the member's preferences, so it outlives a reload.
+  const hiddenKey = "reviewHidden:" + me + ":" + review.id;
+  const hidden = p[hiddenKey] ?? "";
+  const hide = (ids: string) => prefs({ [hiddenKey]: ids });
 
   const shown = table.columns.filter(
     (c) =>
