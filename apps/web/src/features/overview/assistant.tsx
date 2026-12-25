@@ -76,6 +76,7 @@ import {
   copy,
   download,
 } from "./store";
+import { useQueuedUploads } from "./uploads";
 import {
   day,
   row,
@@ -1267,6 +1268,7 @@ export function Chat({
   const paged = !embedded && !studio;
   const confirmations = useConfirmations(current);
   const usage = useUsage();
+  const queuedUploads = useQueuedUploads();
   /** A stored turn keeps what a person decided on its citations. */
   function turnAt(m: Message): Turn {
     if (!m.events) return turnOf(m, legacyCitation(m, get(m.source)));
@@ -1350,6 +1352,7 @@ export function Chat({
                   <PausedActions reason={usage.paused} runId={current?.id} />
                 )
               }
+              queued={i === messages.length - 1 ? queuedUploads : 0}
               pausedTitle={
                 usage.paused === "weekly_limit" && usage.data
                   ? `Alcanzaron el límite semanal. Se restablece ${atShort(usage.data.week.resetsAt)}.`

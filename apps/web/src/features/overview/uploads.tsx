@@ -79,9 +79,8 @@ export function enqueue(files: File[], matter?: string) {
   added.forEach((f) => f.state === "uploading" && void run(f.id));
 }
 
-export function Uploads() {
-  const { p, get } = useApp();
-  const items = useSyncExternalStore(
+const useQueue = () =>
+  useSyncExternalStore(
     (l) => {
       listeners.add(l);
       return () => listeners.delete(l);
@@ -89,6 +88,18 @@ export function Uploads() {
     () => queue,
     () => queue,
   );
+
+/** How many stored files wait to be processed, here or in another session. */
+export function useQueuedUploads() {
+  const { p } = useApp();
+  return [...parseUploads(p.uploads), ...useQueue()].filter(
+    (f) => f.state === "queued",
+  ).length;
+}
+
+export function Uploads() {
+  const { p, get } = useApp();
+  const items = useQueue();
   // What another session is uploading, as the server reports it.
   const served = parseUploads(p.uploads);
   const matter = get(items[0]?.matter ?? p.uploadMatter);
