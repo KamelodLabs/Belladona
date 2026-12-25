@@ -212,3 +212,21 @@ test("la lista ordena en los dos sentidos y un hecho clave abre su pasaje", asyn
     "tres meses de renta vigente",
   );
 });
+
+test("Registrar pago pregunta y deja el paso en la actividad", async ({
+  page,
+  context,
+}) => {
+  await context.clearCookies();
+  await page.goto("/cases/nordhaven/summary");
+  const pay = page.getByRole("button", { name: "Registrar pago" });
+  await pay.click();
+  await page
+    .getByRole("button", { name: "Confirmar", exact: true })
+    .last()
+    .click();
+  await expect(page.getByText("Pago registrado")).toBeVisible();
+  await expect(pay).toHaveCount(0);
+  await page.goto("/cases/nordhaven/activity");
+  await expect(page.getByText("registró el pago de").first()).toBeVisible();
+});

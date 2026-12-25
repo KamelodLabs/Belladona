@@ -415,7 +415,7 @@ export function DeadlinePanel({
                   {allowed && (
                     <button
                       type="button"
-                      aria-label={`Quitar recordatorio de ${n} días`}
+                      aria-label={`Quitar recordatorio de ${n === 1 ? "1 día" : n + " días"}`}
                       onClick={() =>
                         patch(
                           {
