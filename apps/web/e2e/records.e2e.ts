@@ -192,3 +192,23 @@ test("los menús y el panel del expediente se manejan con el teclado", async ({
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(share).toBeFocused();
 });
+
+test("la lista ordena en los dos sentidos y un hecho clave abre su pasaje", async ({
+  page,
+  context,
+}) => {
+  await context.clearCookies();
+  await page.goto("/cases");
+  const header = page.getByRole("columnheader", { name: "Próximo plazo" });
+  const first = page.locator("tbody a[data-row]").first();
+  await expect(header).toHaveAttribute("aria-sort", "ascending");
+  const name = await first.textContent();
+  await header.getByRole("button").click();
+  await expect(header).toHaveAttribute("aria-sort", "descending");
+  await expect(first).not.toHaveText(name!);
+  await page.goto("/cases/plaza/summary");
+  await page.getByRole("button", { name: "Fuente 4" }).click();
+  await expect(page.locator(".dc-reader mark")).toContainText(
+    "tres meses de renta vigente",
+  );
+});

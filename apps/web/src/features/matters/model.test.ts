@@ -249,3 +249,35 @@ test("a matter without a type can still change stage", () => {
   expect(stagesOf(undefined, "En revisión")).toContain("Sentencia");
   expect(stagesOf(undefined, "Demanda")[0]).toBe("Demanda");
 });
+
+test("a step leaves once the date it points to is settled", async () => {
+  const { nextSteps } = await import("./model");
+  const step = (kind: "deadline" | "confirm", target: string) => ({
+    kind,
+    title: kind + " " + target,
+    detail: "",
+    target,
+  });
+  const matter = {
+    id: "m",
+    kind: "case",
+    name: "M",
+    at: 0,
+    next: [
+      step("deadline", "done"),
+      step("confirm", "confirmed"),
+      step("confirm", "open"),
+      step("deadline", "confirmed"),
+      step("deadline", "a-document"),
+    ],
+  } as never;
+  const task = (id: string, more: object) =>
+    ({ id, kind: "task", name: id, at: 0, matter: "m", ...more }) as never;
+  expect(
+    nextSteps(matter, [
+      task("done", { status: "Hecha" }),
+      task("confirmed", { confirmed: true }),
+      task("open", { confirmed: false }),
+    ]).map((s) => s.title),
+  ).toEqual(["confirm open", "deadline confirmed", "deadline a-document"]);
+});

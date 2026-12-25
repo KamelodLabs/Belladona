@@ -471,6 +471,7 @@ const details: Record<string, Partial<Matter>> = {
         detail: "Calendario procesal · Orden procesal n.º 2",
         due: "2027-01-22",
         action: "Abrir borrador",
+        target: "w-9",
       },
       {
         kind: "confirm",
@@ -480,6 +481,7 @@ const details: Record<string, Partial<Matter>> = {
         due: "2027-01-22",
         time: "18:00 CET",
         action: "Confirmar",
+        target: "a-replica",
       },
       {
         kind: "review",
