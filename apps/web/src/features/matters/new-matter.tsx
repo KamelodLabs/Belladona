@@ -166,6 +166,7 @@ export function NewMatterForm({
   phone,
   initial,
   areaName = (area) => area,
+  firmAreas = [],
   verify = conflictPort.check,
   onCancel,
   onSubmit,
@@ -179,6 +180,8 @@ export function NewMatterForm({
   initial?: Partial<NewMatterValues>;
   /** The firm's name for a case type's area; nothing when archived. */
   areaName?: (area: string) => string | undefined;
+  /** The firm's own areas still offered, with or without a case type. */
+  firmAreas?: string[];
   /** The check that counts, run when the matter is created. */
   verify?: ConflictPort["check"];
   onCancel: () => void;
@@ -344,9 +347,21 @@ export function NewMatterForm({
     const label = areaName(a);
     return label ? [[a, label]] : [];
   });
+  for (const a of firmAreas)
+    if (!offered.some(([, label]) => label === a)) offered.push([a, a]);
+  const typed = Object.entries(types)
+    .filter(([, t]) => t.area === v.area)
+    .map(([k, t]): [string, string] => [k, t.label]);
+  // An area the firm added has no catalogue of types or parties yet.
+  const sides = types[v.typeId]?.sides ?? ["Cliente", "Contraparte"];
   const areaSelect = select("area", "Área", offered, (area) => {
-    const typeId = Object.keys(types).find((k) => types[k]!.area === area)!;
-    patch({ area, typeId, representedParty: types[typeId]!.sides[0]! });
+    const typeId =
+      Object.keys(types).find((k) => types[k]!.area === area) ?? "";
+    patch({
+      area,
+      typeId,
+      representedParty: types[typeId]?.sides[0] ?? "Cliente",
+    });
   });
   const lawSelect = select(
     "forum",
@@ -469,19 +484,13 @@ export function NewMatterForm({
         {select(
           "typeId",
           "Tipo",
-          Object.entries(types)
-            .filter(([, t]) => t.area === v.area)
-            .map(([k, t]): [string, string] => [k, t.label]),
+          typed.length ? typed : [["", "General"]],
           (typeId) =>
-            patch({ typeId, representedParty: types[typeId]!.sides[0]! }),
+            patch({ typeId, representedParty: types[typeId]?.sides[0] ?? "" }),
         )}
       </div>
       <div className="mx-pair">
-        {select(
-          "representedParty",
-          "Parte representada",
-          types[v.typeId]!.sides,
-        )}
+        {select("representedParty", "Parte representada", sides)}
         {text("folio", "Número (opcional)")}
       </div>
       <div className="mx-pair">

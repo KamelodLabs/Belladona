@@ -102,3 +102,20 @@ test("a match says which file it is and who is responsible", () => {
     "la contraparte de X (1184/2026), responsable Diego Ibarra.",
   );
 });
+
+test("an area the firm added is offered even without a case type", () => {
+  const out = html(
+    <NewMatterForm
+      matters={matters}
+      clients={clients}
+      members={["Mariana Solís"]}
+      me="Mariana Solís"
+      number="2026-0181"
+      firmAreas={["Mercantil", "Fiscal"]}
+      onCancel={nothing}
+      onSubmit={nothing}
+    />,
+  );
+  expect(out).toContain('<option value="Fiscal">Fiscal</option>');
+  expect(out.match(/>Mercantil</g)).toHaveLength(1);
+});
