@@ -230,3 +230,20 @@ test("Registrar pago pregunta y deja el paso en la actividad", async ({
   await page.goto("/cases/nordhaven/activity");
   await expect(page.getByText("registró el pago de").first()).toBeVisible();
 });
+
+test("en el teléfono los archivos de un expediente no se enciman", async ({
+  page,
+  context,
+}) => {
+  await context.clearCookies();
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cases/plaza/docs");
+  const row = page
+    .getByRole("row")
+    .filter({ hasText: "Contrato de arrendamiento" });
+  const name = (await row.locator("td.mx-name").boundingBox())!;
+  const state = (await row.getByText("Verificada").boundingBox())!;
+  expect(name.width).toBeGreaterThan(180);
+  expect(name.x + name.width).toBeLessThanOrEqual(state.x);
+  expect(state.x + state.width).toBeLessThanOrEqual(390);
+});

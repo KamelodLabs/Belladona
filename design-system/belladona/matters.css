@@ -1500,8 +1500,39 @@
     min-inline-size: 1000px;
   }
 
-  :root :is(.mx-clients, .mx-archive, .mx-docs, .mx-worklist, .mx-agenda) {
+  :root :is(.mx-clients, .mx-archive, .mx-worklist, .mx-agenda) {
     min-inline-size: 760px;
+  }
+
+  /* The files of a matter keep the name and the review state. */
+  :root .mx-docs thead th:nth-child(2) {
+    padding-inline-start: 8px;
+  }
+
+  :root .mx-docs {
+    inline-size: 100%;
+    table-layout: auto;
+  }
+
+  :root
+    .mx-docs
+    :is(thead th, tbody tr:not(.mx-group) td):is(
+      :nth-child(3),
+      :nth-child(5),
+      :nth-child(6)
+    ) {
+    display: none;
+  }
+
+  :root .mx-docs thead th:nth-child(4) {
+    inline-size: 116px;
+  }
+
+  :root .mx-docs td.mx-name {
+    inline-size: 100%;
+    padding-inline-start: 8px;
+    overflow-wrap: anywhere;
+    white-space: normal;
   }
 
   :root .mx-matter .ui-matter {
