@@ -22,7 +22,17 @@ import {
   SegmentedControl,
 } from "../../shared/ui";
 import { row, type Item } from "../overview/model";
-import { go, save, toast, useApp, useStateDB, visit } from "../overview/store";
+import {
+  go,
+  reload,
+  save,
+  toast,
+  useApp,
+  useStateDB,
+  visit,
+} from "../overview/store";
+import { recognizePort } from "../overview/recognize-port";
+import { errorMessage } from "../../shared/use-load";
 import { memberOf } from "../overview/member";
 import { marksOf, toggled } from "./marks";
 import { importFiles } from "../overview/files";
@@ -479,12 +489,22 @@ export function CompareView({
             title={unreadable.title}
             action={
               unreadable.scan ? (
-                <Button disabled>Reconocer texto y reintentar</Button>
+                <Button
+                  disabled={!recognizePort || !canExport}
+                  onClick={() =>
+                    void recognizePort!
+                      .recognize(unreadable.scan!.id)
+                      .then(reload, (error) => toast(errorMessage(error)))
+                  }
+                >
+                  Reconocer texto y reintentar
+                </Button>
               ) : undefined
             }
           >
             {unreadable.body}
             {unreadable.scan &&
+              !recognizePort &&
               " El reconocimiento de texto aún no está conectado."}
           </EmptyState>
         </div>

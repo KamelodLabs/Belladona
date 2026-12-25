@@ -157,3 +157,67 @@ describe("HTTP adapter", () => {
     });
   });
 });
+
+describe("sessions and second factor", () => {
+  const stored: Record<string, string> = {};
+  const auth = () =>
+    localAuth({
+      profile: async () => stored,
+      save: async (values) => void Object.assign(stored, values),
+    });
+
+  test("a closed session stays closed and the current one cannot be closed", async () => {
+    const [current, phone] = await auth().sessions();
+    expect(current!.current).toBe(true);
+    await auth().closeSession(phone!.id);
+    await auth().closeSession(current!.id);
+    expect((await auth().sessions()).map((s) => s.id)).not.toContain(phone!.id);
+    expect((await auth().sessions())[0]!.id).toBe(current!.id);
+    await auth().closeOtherSessions();
+    expect(await auth().sessions()).toEqual([current]);
+  });
+
+  test("local mode reports the second factor and cannot change it", async () => {
+    expect(await auth().secondFactor()).toMatchObject({
+      enabled: true,
+      manageable: false,
+    });
+    await expect(auth().disableSecondFactor()).rejects.toMatchObject({
+      code: "forbidden",
+    });
+  });
+
+  test("the HTTP adapter names each endpoint", async () => {
+    const request = vi.fn<typeof fetch>(async (url, init) =>
+      init?.method && init.method !== "GET" && !String(url).endsWith("factor")
+        ? new Response(null, { status: 204 })
+        : Response.json(
+            String(url).endsWith("sessions")
+              ? { items: [] }
+              : init?.method === "POST"
+                ? { url: "https://id.test/enroll" }
+                : { enabled: false },
+          ),
+    );
+    const api = httpAuth("https://api.test", request);
+    await api.sessions();
+    await api.closeSession("s/1");
+    await api.closeOtherSessions();
+    expect(await api.secondFactor()).toEqual({
+      enabled: false,
+      manageable: true,
+    });
+    expect(await api.enrollSecondFactor()).toBe("https://id.test/enroll");
+    expect(
+      request.mock.calls.map(
+        ([url, init]) => `${init?.method ?? "GET"} ${url}`,
+      ),
+    ).toEqual([
+      "GET https://api.test/v1/auth/sessions",
+      "DELETE https://api.test/v1/auth/sessions/s%2F1",
+      "DELETE https://api.test/v1/auth/sessions",
+      "GET https://api.test/v1/auth/second-factor",
+      "POST https://api.test/v1/auth/second-factor",
+    ]);
+  });
+});

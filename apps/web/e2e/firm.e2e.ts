@@ -214,3 +214,33 @@ test("una sesión cerrada sigue cerrada al recargar", async ({ page }) => {
   await expect(page.getByText("Chrome en Windows")).toBeVisible();
   await expect(page.getByText("Safari en iPhone")).toHaveCount(0);
 });
+
+test("las solicitudes a Galeeuz se confirman y quedan registradas aquí", async ({
+  page,
+}) => {
+  await page.goto("/firm/settings/jurisdictions/ew");
+  await expect(
+    page.getByRole("button", { name: "Ver el calendario 2027 completo" }),
+  ).toBeDisabled();
+  await page.getByRole("button", { name: "Solicitar cobertura" }).click();
+  await page.getByRole("button", { name: "Cancelar" }).click();
+  await page.getByRole("button", { name: "Solicitar cobertura" }).click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.locator(".toast")).toContainText(
+    "Todavía no se envía a Galeeuz",
+  );
+  await page.goto("/firm/settings/security");
+  await page.getByRole("button", { name: "Hablar con ventas" }).first().click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.locator(".toast")).toContainText("registrada");
+  await expect(
+    page.getByRole("button", { name: "Administrar" }),
+  ).toBeDisabled();
+  const kinds = await page.evaluate(() =>
+    JSON.parse(
+      JSON.parse(localStorage.getItem("galeeuz-workspace-v1")!).prefs
+        .vendorRequests,
+    ).map((r: { kind: string }) => r.kind),
+  );
+  expect(kinds).toEqual(["coverage", "sales"]);
+});

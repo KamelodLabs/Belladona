@@ -209,3 +209,55 @@ test("the portal: verify, answer and submit by link", async ({ page }) => {
     server.state.seen.filter((s) => !s.path.startsWith("portal/")),
   ).toEqual([]);
 });
+
+test("sessions and the second factor go through the access port", async ({
+  page,
+}) => {
+  const server = await contractServer(page);
+  await page.goto("/firm/settings/security");
+  await page.getByRole("button", { name: "Cerrar las demás sesiones" }).click();
+  await expect(
+    page.getByRole("button", { name: "Cerrar", exact: true }),
+  ).toHaveCount(0);
+  expect(server.sent("DELETE auth/sessions")).toHaveLength(1);
+  await page.getByRole("button", { name: "Administrar" }).click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.getByText("Sin activar.")).toBeVisible();
+  expect(server.sent("DELETE auth/second-factor")).toHaveLength(1);
+});
+
+test("requests to Galeeuz and the full calendar reach the server", async ({
+  page,
+}) => {
+  const server = await contractServer(page);
+  await page.goto("/firm/settings/jurisdictions/ew");
+  await page.getByRole("button", { name: "Solicitar cobertura" }).click();
+  expect(server.sent("POST vendor-requests")).toHaveLength(0);
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.locator(".toast")).toContainText("Solicitud enviada");
+  expect(server.sent("POST vendor-requests")[0]!.body).toMatchObject({
+    kind: "coverage",
+  });
+  await page
+    .getByRole("button", { name: "Ver el calendario 2027 completo" })
+    .click();
+  await expect(page.getByRole("dialog")).toContainText("Año Nuevo");
+});
+
+test("a scan is recognized and a flagged delivery accepted by command", async ({
+  page,
+}) => {
+  const server = await contractServer(page);
+  await page.goto("/compare/acta/addendum");
+  await page
+    .getByRole("button", { name: "Reconocer texto y reintentar" })
+    .click();
+  await expect(page.getByText("No se puede leer este escaneo")).toBeHidden();
+  expect(server.sent("POST documents/acta/recognize")).toHaveLength(1);
+  await page.goto("/cases/plaza/requests/s-ocupacion");
+  await page.getByRole("button", { name: "Aceptar así" }).click();
+  await expect(page.locator(".toast")).toContainText("Entrega aceptada");
+  expect(
+    server.state.seen.filter((s) => s.path.endsWith("/accept")),
+  ).toHaveLength(1);
+});

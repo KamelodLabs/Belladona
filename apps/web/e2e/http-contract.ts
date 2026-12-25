@@ -12,8 +12,10 @@ import {
   type ErrorCode,
   type Mutation,
 } from "../src/contracts";
+import { localAuth } from "../src/features/access/auth";
 import { localConfirmations } from "../src/features/agent/port";
 import { localFirm } from "../src/features/firm/port";
+import { localVendor } from "../src/features/firm/vendor";
 import { localInbox } from "../src/features/overview/inbox-port";
 import {
   everything,
@@ -105,6 +107,10 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
     /** Milliseconds before answering a path that matches. */
     slow: undefined as [RegExp, number] | undefined,
     question: "",
+    factor: { enabled: true, since: "2026-03-03" } as {
+      enabled: boolean;
+      since?: string;
+    },
     /** An error instead of the answer for a path that matches. */
     fail: undefined as [RegExp, ErrorCode, string] | undefined,
   };
@@ -193,6 +199,37 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
     }
     if (route === "DELETE auth/session") {
       state.signedIn = false;
+      return done;
+    }
+    if (seg[0] === "auth" && seg[1] === "sessions") {
+      const local = localAuth({
+        profile: () => store.preferences(),
+        save: async (values) =>
+          void (await store.batch([{ op: "prefs", values }])),
+      });
+      if (method === "GET") return ok({ items: await local.sessions() });
+      await (seg[2] ? local.closeSession(seg[2]) : local.closeOtherSessions());
+      return done;
+    }
+    if (route === "GET auth/second-factor") return ok(state.factor);
+    if (route === "DELETE auth/second-factor") {
+      state.factor = { enabled: false };
+      return done;
+    }
+    if (route === "POST vendor-requests") {
+      await localVendor(store).send(body);
+      return done;
+    }
+    if (seg[0] === "jurisdictions")
+      return ok({ items: [{ date: "1 ene 2027", name: "Año Nuevo" }] });
+    if (seg[0] === "documents" && seg[2] === "recognize") {
+      const doc = await store.get(seg[1]!);
+      await store.batch([
+        {
+          op: "put",
+          entity: { ...doc, text: "Texto reconocido.", at: stamp() } as Entity,
+        },
+      ]);
       return done;
     }
     if (route === "GET workspaces")
@@ -299,7 +336,9 @@ export async function contractServer(page: Page, { signedIn = true } = {}) {
           ? await links.revoke(seg[1]!)
           : seg[2] === "extend"
             ? await links.extend(seg[1]!)
-            : await links.giveBack(seg[1]!, seg[3]!),
+            : seg[4] === "accept"
+              ? await links.accept(seg[1]!, seg[3]!)
+              : await links.giveBack(seg[1]!, seg[3]!),
       );
     }
     if (route === "POST reviews/sample-run")

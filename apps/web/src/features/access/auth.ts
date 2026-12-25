@@ -4,9 +4,11 @@
  */
 import {
   RepositoryError,
+  type ActiveSession,
   type CodePurpose,
   type CodeResult,
   type InvitationLink,
+  type SecondFactor,
   type SendCode,
   type Session,
   type SignupOffer,
@@ -46,6 +48,15 @@ export interface Auth {
   workspaces(): Promise<Workspaces>;
   switchWorkspace(id: string): Promise<void>;
   offer(): Promise<SignupOffer>;
+  /** Where this account is signed in, the asking session first. */
+  sessions(): Promise<ActiveSession[]>;
+  closeSession(id: string): Promise<void>;
+  /** Every session but the one asking. */
+  closeOtherSessions(): Promise<void>;
+  secondFactor(): Promise<SecondFactor>;
+  /** The server's page that enrolls an authenticator. */
+  enrollSecondFactor(): Promise<string>;
+  disableSecondFactor(): Promise<void>;
 }
 
 // Fixtures of local mode.
@@ -68,6 +79,32 @@ const invitations: Record<
   usada: { state: "accepted" },
   "otra-cuenta": { ...sample, signedIn: "dibarra@ibarrasolis.mx" },
 };
+const sessions: ActiveSession[] = [
+  {
+    id: "s-windows",
+    name: "Chrome en Windows",
+    where: "Ciudad de México · esta sesión",
+    device: "desktop",
+    current: true,
+  },
+  {
+    id: "s-iphone",
+    name: "Safari en iPhone",
+    where: "Ciudad de México · hoy, 8:14",
+    device: "phone",
+  },
+  {
+    id: "s-mac",
+    name: "Safari en Mac",
+    where: "Querétaro · 8 ene 2027",
+    device: "laptop",
+  },
+];
+const unmanaged = () =>
+  new RepositoryError(
+    "forbidden",
+    "Todavía no se puede administrar desde aquí.",
+  );
 const without = <T extends { signedIn?: string }>(invitation: T) => {
   const copy = { ...invitation };
   delete copy.signedIn;
@@ -84,10 +121,22 @@ const offer: SignupOffer = {
 export function localAuth({
   now = Date.now,
   profile = () => repository.preferences(),
+  save = async (values: Record<string, string>) =>
+    void (await repository.batch([{ op: "prefs", values }])),
 }: {
   now?: () => number;
   profile?: () => Promise<Record<string, string>>;
+  save?: (values: Record<string, string>) => Promise<void>;
 } = {}): Auth {
+  // Kept with the preferences: a closed sample session stays closed.
+  const closed = async (): Promise<string[]> =>
+    JSON.parse((await profile()).closedSessions || "[]");
+  const close = async (ids: string[]) =>
+    save({
+      closedSessions: JSON.stringify([
+        ...new Set([...(await closed()), ...ids]),
+      ]),
+    });
   // When each code was "sent". Nothing is really sent in local mode.
   const sent = new Map<string, number>();
   const find = (token: string): InvitationLink | null => {
@@ -156,6 +205,25 @@ export function localAuth({
     async offer() {
       await localDelay();
       return offer;
+    },
+    async sessions() {
+      const gone = await closed();
+      return sessions.filter((s) => s.current || !gone.includes(s.id));
+    },
+    async closeSession(id) {
+      await close([id]);
+    },
+    async closeOtherSessions() {
+      await close(sessions.filter((s) => !s.current).map((s) => s.id));
+    },
+    async secondFactor() {
+      return { enabled: true, since: "2026-03-03", manageable: false };
+    },
+    async enrollSecondFactor() {
+      throw unmanaged();
+    },
+    async disableSecondFactor() {
+      throw unmanaged();
     },
   };
 }

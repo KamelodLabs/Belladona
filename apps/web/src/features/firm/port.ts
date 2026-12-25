@@ -18,6 +18,11 @@ import { actorOf, currentArea, FirmError, run } from "./model";
 export type FirmPort = {
   /** Resolves with the firm as stored after the change. */
   run(command: FirmCommand): Promise<FirmData>;
+  /** Every non-working day of one year. Only a server keeps them all. */
+  holidays?(
+    jurisdiction: string,
+    year: number,
+  ): Promise<{ date: string; name: string }[]>;
 };
 
 /** The firm, the person asking and the writes one command makes. */
@@ -72,8 +77,17 @@ export function localFirm(store: Repository): FirmPort {
 }
 
 export function httpFirm(baseUrl: string, request?: typeof fetch): FirmPort {
-  const { send, read } = httpClient(baseUrl, request);
+  const { call, send, read, readAs } = httpClient(baseUrl, request);
   return {
+    async holidays(jurisdiction, year) {
+      const body = await readAs<{ items: { date: string; name: string }[] }>(
+        await call(
+          `jurisdictions/${encodeURIComponent(jurisdiction)}/holidays?year=${year}`,
+        ),
+        (b) => Array.isArray(b.items),
+      );
+      return body.items;
+    },
     async run(command) {
       const saved = await read(
         await send("POST", "firm/commands", command),

@@ -24,6 +24,8 @@ export type LinkPort = {
   extend(shareId: string): Promise<Share>;
   /** Asks the client again for a delivered document and reopens the request. */
   giveBack(shareId: string, deliveryId: string): Promise<Share>;
+  /** Takes a flagged document as it is. */
+  accept(shareId: string, deliveryId: string): Promise<Share>;
 };
 
 export function localLinks(store: Repository): LinkPort {
@@ -33,7 +35,7 @@ export function localLinks(store: Repository): LinkPort {
    */
   async function command(
     shareId: string,
-    kind: "extend" | "revoke" | "return",
+    kind: "extend" | "revoke" | "return" | "accept",
     change: (
       share: Entity & Share,
       items: Entity[],
@@ -49,7 +51,9 @@ export function localLinks(store: Repository): LinkPort {
       );
     const share = items.find((d) => d.id === shareId && d.kind === "share") as
       (Entity & Share) | undefined;
-    if (!share || !mayChange(share, kind, day())) throw changed();
+    // Accepting what already arrived does not reach the client.
+    if (!share || (kind !== "accept" && !mayChange(share, kind, day())))
+      throw changed();
     const made = change(share, items);
     const at = Date.now();
     const next = {
@@ -84,7 +88,24 @@ export function localLinks(store: Repository): LinkPort {
       "conflict",
       "La solicitud cambió. Revisa su estado actual.",
     );
+  const delivered = (items: Entity[], shareId: string, deliveryId: string) => {
+    const found = items.find(
+      (d) =>
+        d.id === deliveryId && d.kind === "delivery" && d.parent === shareId,
+    );
+    if (!found) throw changed();
+    return found;
+  };
   return {
+    accept: (shareId, deliveryId) =>
+      command(shareId, "accept", (_, items) => ({
+        share: {},
+        also: {
+          ...delivered(items, shareId, deliveryId),
+          status: "Aceptado",
+        } as Entity,
+        event: "Entrega aceptada",
+      })),
     revoke: (shareId) =>
       command(shareId, "revoke", () => ({
         share: { status: "Revocado" },
@@ -101,13 +122,7 @@ export function localLinks(store: Repository): LinkPort {
       }),
     giveBack: (shareId, deliveryId) =>
       command(shareId, "return", (_, items) => {
-        const delivery = items.find(
-          (d) =>
-            d.id === deliveryId &&
-            d.kind === "delivery" &&
-            d.parent === shareId,
-        );
-        if (!delivery) throw changed();
+        const delivery = delivered(items, shareId, deliveryId);
         return {
           share: { status: "Activo" },
           also: { ...delivery, status: "Corregir" } as Entity,
@@ -130,6 +145,8 @@ export function httpLinks(baseUrl: string, request?: typeof fetch): LinkPort {
     extend: (share) => command(id(share) + "/extend"),
     giveBack: (share, delivery) =>
       command(id(share) + "/deliveries/" + id(delivery) + "/return"),
+    accept: (share, delivery) =>
+      command(id(share) + "/deliveries/" + id(delivery) + "/accept"),
   };
 }
 

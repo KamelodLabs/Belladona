@@ -168,6 +168,7 @@ Same errors as above. `invalid` (400) for a body that does not match.
 | `POST`   | `/v1/confirmations/commands`                     | `ConfirmationCommand`                                    | `ConfirmationResult`                      | `features/agent/port.ts`              |
 | `POST`   | `/v1/shares/{id}/revoke`                         |                                                          | `Entity` of kind `share`                  | `features/requests/port.ts`           |
 | `POST`   | `/v1/shares/{id}/extend`                         |                                                          | `Entity` of kind `share`                  | `features/requests/port.ts`           |
+| `POST`   | `/v1/shares/{id}/deliveries/{deliveryId}/accept` |                                                          | `Entity` of kind `share`                  | `features/requests/port.ts`           |
 | `POST`   | `/v1/shares/{id}/deliveries/{deliveryId}/return` |                                                          | `Entity` of kind `share`                  | `features/requests/port.ts`           |
 | `POST`   | `/v1/conflict-checks`                            | `ConflictQuery`                                          | `ConflictCheck`                           | `features/matters/port.ts`            |
 | `POST`   | `/v1/inbox/{noticeId}/archive`                   |                                                          | `204`                                     | `features/overview/inbox-port.ts`     |
@@ -211,11 +212,31 @@ Types in `auth.ts`. The web app reaches these through the `Auth` port (`features
 | `POST`   | `/v1/invitations`                | `{ "invitations": TeamInvite[] }` | `204`                               | `unauthorized`, `forbidden`, `invalid`                               |
 | `GET`    | `/v1/signup/offer`               |                                   | `SignupOffer`                       | `unauthorized`                                                       |
 
+| `GET` | `/v1/auth/sessions` | | `{ "items": ActiveSession[] }` | `unauthorized` |
+| `DELETE` | `/v1/auth/sessions/{id}` | | `204` | `unauthorized`, `not_found` |
+| `DELETE` | `/v1/auth/sessions` | | `204` | `unauthorized` |
+| `GET` | `/v1/auth/second-factor` | | `{ "enabled": bool, "since"? }` | `unauthorized` |
+| `POST` | `/v1/auth/second-factor` | | `{ "url": string }` | `unauthorized`, `forbidden` |
+| `DELETE` | `/v1/auth/second-factor` | | `204` | `unauthorized`, `forbidden` |
+
+- `GET /v1/auth/sessions` lists only the caller's sessions, the asking one first with `current: true`. `DELETE /v1/auth/sessions` closes all the others and keeps that one.
+- `POST /v1/auth/second-factor` answers the `https` address of the server's enrollment page. Disabling needs a recent sign-in; the server decides.
 - `POST /v1/auth/code` answers the same for any address, so it never tells whether an account exists. A new code replaces the earlier one. Codes are six digits and live 10 minutes. `purpose: "signup"` carries `signup`; `purpose: "invite"` follows `…/accept`, which has already emailed the first code, and is used to resend it.
 - `POST /v1/auth/verify` answers `200` for `wrong` and `expired`. `ok` sets the session cookie and, for `signup`, creates the firm with its verified domain, or, for `invite`, accepts the invitation.
 - `provider` is `google` or `microsoft`. The server accepts only a path of the app's origin in `next`.
 - An invitation that is not `pending` carries its `state` and nothing else.
 - **A `401` from any endpoint outside `/v1/portal` ends the session in the web app**, which loads `/login?next=<path>`. It never does so from the access pages or the portal.
+
+## Requests to Galeeuz, holidays and text recognition
+
+| Method | Path                              | Request         | Response                        | Port                                  |
+| ------ | --------------------------------- | --------------- | ------------------------------- | ------------------------------------- |
+| `POST` | `/v1/vendor-requests`             | `VendorRequest` | `204`                           | `features/firm/vendor.ts`             |
+| `GET`  | `/v1/jurisdictions/{id}/holidays` | `?year=`        | `{ "items": { date, name }[] }` | `features/firm/port.ts`               |
+| `POST` | `/v1/documents/{id}/recognize`    |                 | `204`                           | `features/overview/recognize-port.ts` |
+
+- A vendor request is sent only after the person confirms it; the server records who asked and for which firm. `Lector`, `Externo` and guests send none.
+- Recognition stores the text on the document (and announces it with `changed`) before it answers. `invalid` when the file has nothing to recognize.
 
 ## Portal
 
@@ -266,18 +287,19 @@ Every rule is enforced by the server. The named frontend function is the referen
 
 ### Endpoints by port
 
-| Port             | Endpoints                                                                                                                                                                         |
-| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Repository       | `/v1/entities`, `/v1/entities/{id}`, `/v1/batch`, `/v1/preferences`, `/v1/workspace/reset`, `/v1/files/{id}`, `/v1/events`                                                        |
-| Access           | `/v1/auth/code`, `verify`, `session`, `session/workspace`, `providers/{provider}`, `/v1/workspaces`, `/v1/invitations`, `/v1/invitations/{token}`, `…/accept`, `/v1/signup/offer` |
-| Portal           | `/v1/portal/{token}` and `/code`, `/verify`, `/request`, `/items/{itemId}/answer`, `/items/{itemId}/files`, `/files/{fileId}`, `/submit`, `/session`                              |
-| Firm, usage      | `/v1/firm/commands`, `/v1/usage/commands`                                                                                                                                         |
-| Confirmations    | `/v1/confirmations/commands`                                                                                                                                                      |
-| Links, conflicts | `/v1/shares/{id}/revoke`, `/extend`, `/deliveries/{deliveryId}/return`, `/v1/conflict-checks`                                                                                     |
-| Inbox            | `/v1/inbox/{noticeId}/archive`                                                                                                                                                    |
-| Reviews, jobs    | `/v1/reviews/sample-run`, `/v1/reviews/{id}/run`, `/v1/agent/jobs/{id}`, `…/run`                                                                                                  |
-| Calendar         | `/v1/calendar/subscription`                                                                                                                                                       |
-| Agent turns      | `/v1/chats/{chatId}/turns`, `…/events`, `…/stop`                                                                                                                                  |
+| Port             | Endpoints                                                                                                                                                                                                                        |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository       | `/v1/entities`, `/v1/entities/{id}`, `/v1/batch`, `/v1/preferences`, `/v1/workspace/reset`, `/v1/files/{id}`, `/v1/events`                                                                                                       |
+| Access           | `/v1/auth/code`, `verify`, `session`, `session/workspace`, `providers/{provider}`, `/v1/workspaces`, `/v1/invitations`, `/v1/invitations/{token}`, `…/accept`, `/v1/signup/offer`, `/v1/auth/sessions`, `/v1/auth/second-factor` |
+| Portal           | `/v1/portal/{token}` and `/code`, `/verify`, `/request`, `/items/{itemId}/answer`, `/items/{itemId}/files`, `/files/{fileId}`, `/submit`, `/session`                                                                             |
+| Firm, usage      | `/v1/firm/commands`, `/v1/usage/commands`, `/v1/jurisdictions/{id}/holidays`, `/v1/vendor-requests`                                                                                                                              |
+| Confirmations    | `/v1/confirmations/commands`                                                                                                                                                                                                     |
+| Links, conflicts | `/v1/shares/{id}/revoke`, `/extend`, `/deliveries/{deliveryId}/accept` and `/return`, `/v1/conflict-checks`                                                                                                                      |
+| Inbox            | `/v1/inbox/{noticeId}/archive`                                                                                                                                                                                                   |
+| Reviews, jobs    | `/v1/reviews/sample-run`, `/v1/reviews/{id}/run`, `/v1/agent/jobs/{id}`, `…/run`                                                                                                                                                 |
+| Recognition      | `/v1/documents/{id}/recognize`                                                                                                                                                                                                   |
+| Calendar         | `/v1/calendar/subscription`                                                                                                                                                                                                      |
+| Agent turns      | `/v1/chats/{chatId}/turns`, `…/events`, `…/stop`                                                                                                                                                                                 |
 
 ### Permissions and outsiders
 
@@ -297,7 +319,7 @@ Every rule is enforced by the server. The named frontend function is the referen
 - **Confirmations.** A person decides; the stored card is what runs, and a command only corrects the name, date and owner of its deadlines. A blocking warning stops whatever would leave (`isBlocked`), a card runs once, only the originating run resumes (`resumeRun`), only the named approver approves or rejects, and clients cannot change a card's state through entity writes. Reference: `localConfirmations`.
 - **Verification states.** The machine writes `checks`, only a person writes `human`; no verified state without a readable source, or over a failed check without a note (`features/verification/rules.ts`).
 - **Links.** Revoking is final: a revoked link never opens or becomes active again, whatever an entity write says. Extending adds 30 days to the later of today and the expiry, only to an active or completed request. Returning a document needs a delivery of that request that has not expired, marks it `Corregir` and reopens the request. All three need the permission to send and write their audit entry. Reference: `mayChange`, `canSend` in `features/requests/model.ts`, `localLinks`, `linkState` in `features/portal/model.ts`.
-- **Deliveries.** Accepting a flagged delivery (`Aceptar así`) is an entity write of its `status`: allow it only with the same permission to send.
+- **Deliveries.** Accepting a flagged delivery (`Aceptar así`) is the command `…/accept`: it needs the permission to send and a delivery of that request, marks it `Aceptado` and writes the audit entry. Refuse that status from entity writes.
 - **Sign-in codes.** Six digits, 10 minutes, one use, the same answer for any address, rate limited (`checkCode` in `features/access/model.ts`). Portal codes lock after five wrong tries for 15 minutes (`tryCode` in `features/portal/model.ts`).
 - **Uploads.** Type by content, size and count limits, cleaned name (`checkUpload`).
 - **Conflict check.** Run it again when the matter is created, over matters the caller cannot see; a waiver needs a reason and covers only the matches shown (`checkConflict`, `canCreate` in `features/matters/model.ts`).

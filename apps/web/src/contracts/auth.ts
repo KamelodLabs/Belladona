@@ -65,3 +65,23 @@ export type SignupOffer = {
   /** Client secret of a Stripe SetupIntent. Without it no card is confirmed. */
   secret?: string;
 };
+
+/** One place this account is signed in. */
+export type ActiveSession = {
+  id: string;
+  /** Such as "Chrome en Windows". */
+  name: string;
+  /** Such as "Ciudad de México · hoy, 8:14". */
+  where: string;
+  device: "desktop" | "phone" | "laptop";
+  /** The session asking: it is closed by signing out, not from the list. */
+  current?: boolean;
+};
+
+export type SecondFactor = {
+  enabled: boolean;
+  /** YYYY-MM-DD. */
+  since?: string;
+  /** False where nothing can enroll or disable it (local mode). */
+  manageable: boolean;
+};

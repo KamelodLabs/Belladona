@@ -131,3 +131,18 @@ test("the server extends and returns by id", async () => {
     ).extend("s"),
   ).rejects.toMatchObject({ message: "Cambió" });
 });
+
+test("accepting a flagged delivery is a command with its audit entry", async () => {
+  const { port, read } = setup();
+  await port.accept("s", "d");
+  expect(read().find((d) => d.id === "d")).toMatchObject({
+    status: "Aceptado",
+  });
+  expect(read().some((d) => d.kind === "event")).toBe(true);
+  await expect(port.accept("s", "nope")).rejects.toMatchObject({
+    code: "conflict",
+  });
+  await expect(
+    setup({ role: "Lector" }).port.accept("s", "d"),
+  ).rejects.toMatchObject({ code: "forbidden" });
+});
