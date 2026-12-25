@@ -1,0 +1,54 @@
+import { afterEach, expect, test, vi } from "vitest";
+import { row } from "./model";
+
+vi.mock("react", () => ({
+  useSyncExternalStore(
+    subscribe: (cb: () => void) => void,
+    read: () => unknown,
+  ) {
+    subscribe(() => {});
+    return read();
+  },
+}));
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  vi.resetModules();
+});
+
+test("una segunda edición nombra la versión que puso el servidor", async () => {
+  const doc = row("doc", "A", { at: 1 });
+  const batches: { expectedAt?: number }[][] = [];
+  let at = 1000;
+  vi.stubEnv("NEXT_PUBLIC_GALEEUZ_API", "https://api.test");
+  vi.stubGlobal("window", new EventTarget());
+  vi.stubGlobal("localStorage", { getItem: () => null, setItem() {} });
+  vi.stubGlobal("location", { pathname: "/library", search: "", hash: "" });
+  vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
+    if (url.includes("/preferences")) return Response.json({ role: "Editor" });
+    if (!url.endsWith("/batch"))
+      return Response.json({ items: [doc], nextCursor: null });
+    const { mutations } = JSON.parse(String(init.body));
+    batches.push(mutations);
+    return Response.json(
+      mutations.map((m: { entity: object }) => ({ ...m.entity, at: ++at })),
+    );
+  });
+  const store = await import("./store");
+  store.useStateDB();
+  await vi.waitFor(() => expect(store.useStateDB()).toBeDefined());
+
+  store.update(doc.id, { name: "B" });
+  // Made before the answer to the first one arrives.
+  store.update(doc.id, { name: "C" });
+  await vi.waitFor(() => expect(store.find(doc.id)?.at).toBe(1002));
+  store.update(doc.id, { name: "D" });
+  await vi.waitFor(() => expect(batches.flat()).toHaveLength(3));
+
+  const expected = batches.flat().map((m) => m.expectedAt);
+  expect(expected[0]).toBe(1);
+  // Either the server's stamp, or no check inside one atomic batch.
+  expect([undefined, 1001]).toContain(expected[1]);
+  expect(expected[2]).toBe(1002);
+});

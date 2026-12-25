@@ -1,6 +1,6 @@
 import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
-import type { Mutation } from "../../contracts";
+import type { Entity, Mutation } from "../../contracts";
 import { getSchema } from "@tiptap/core";
 import { extensions } from "./extensions";
 import { outbox, queue as hold, reconcile, type Unsent } from "./outbox";
@@ -296,7 +296,8 @@ async function flush() {
   const sent = pending;
   pending = [];
   try {
-    await repository.batch(sent.map((u) => u.mutation));
+    const batch = chained(sent.map((u) => u.mutation));
+    adopt(batch, await repository.batch(batch));
     emit({ error: "", saving: false });
     return true;
   } catch (error) {
@@ -328,6 +329,46 @@ async function flush() {
       "No se guardó el cambio porque los datos cambiaron en otra pestaña. Revisa la versión actual.",
     );
     return false;
+  }
+}
+/** A batch is atomic: only its first write of a record can name a version. */
+function chained(batch: Mutation[]) {
+  const seen = new Set<string>();
+  return batch.map((m) => {
+    if (m.op === "prefs") return m;
+    const id = m.op === "put" ? m.entity.id : m.id;
+    if (seen.has(id)) return { ...m, expectedAt: undefined };
+    seen.add(id);
+    return m;
+  });
+}
+/**
+ * The server stamps `at`, and it is the version the next write names: the
+ * cache and the writes still waiting trade this tab's clock for it.
+ */
+function adopt(sent: Mutation[], saved: Entity[]) {
+  const puts = sent.flatMap((m) => (m.op === "put" ? [m.entity] : []));
+  const stamps = new Map(
+    puts.map((e, i) => [e.id, { mine: e.at, theirs: saved[i]?.at ?? e.at }]),
+  );
+  for (const [id, { mine, theirs }] of stamps) {
+    if (mine === theirs) continue;
+    pending = pending.map((u) => {
+      const m = u.mutation;
+      const same =
+        m.op !== "prefs" && (m.op === "put" ? m.entity.id : m.id) === id;
+      return same && m.expectedAt === mine
+        ? { ...u, mutation: { ...m, expectedAt: theirs } }
+        : u;
+    });
+    emit({
+      db: {
+        ...state!.db,
+        items: state!.db.items.map((d) =>
+          d.id === id && d.at === mine ? { ...d, at: theirs } : d,
+        ),
+      },
+    });
   }
 }
 const writesText = ({ base, mutation }: Unsent) =>

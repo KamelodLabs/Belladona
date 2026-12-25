@@ -58,6 +58,8 @@ List endpoints return `Page<T>`: `{ "items": [...], "nextCursor": "..." }`. The 
 
 A write that depends on what the client saw carries the `at` it saw. `PATCH` and `DELETE` take it in `If-Match`. A batch takes it per mutation as `expectedAt`. A mismatch returns `conflict` and changes nothing.
 
+The client adopts the `at` returned by `POST /v1/batch` as the next `expectedAt`, so the response must carry the stored entities in the order of the `put`s. A record written twice in one batch carries `expectedAt` only on its first mutation.
+
 ## Endpoints
 
 ### Entities
