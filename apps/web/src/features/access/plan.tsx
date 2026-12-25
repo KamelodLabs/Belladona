@@ -192,7 +192,10 @@ export function PlanView({
         {!onStart && (
           <p className="ac-help" role="status">
             El pago todavía no está configurado: aquí no se pueden capturar
-            tarjetas y la prueba no empieza.
+            tarjetas y la prueba no empieza.{" "}
+            <Button variant="link" onClick={() => go("/signup")}>
+              Volver
+            </Button>
           </p>
         )}
         {outcome === "declined" && (

@@ -186,3 +186,15 @@ test("only a demo build starts signed in, and signing out holds", () => {
   // Without storage nobody is signed in.
   expect(signedIn()).toBe(false);
 });
+
+test("corrections to what was learned are kept unless the step is skipped", () => {
+  const chosen = {
+    jurisdictions: [],
+    areas: [],
+    language: "es-MX",
+    currency: "MXN",
+    learned: ["Arrendador"],
+  };
+  expect(firstUseChanges(chosen, [], []).prefs.learned).toBe("Arrendador");
+  expect(firstUseChanges(chosen, [4], []).prefs.learned).toBeUndefined();
+});

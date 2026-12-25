@@ -3,7 +3,8 @@ import { useState, type ReactNode } from "react";
 import { Button, IconButton, SelectField } from "@/shared/ui";
 import { useCall } from "@/shared/use-load";
 import { useFirm } from "../firm";
-import { go, prefs, toast } from "../overview/store";
+import { apiBase } from "../overview/config";
+import { go, prefs } from "../overview/store";
 import { enqueue, Uploads } from "../overview/uploads";
 import { Redirect } from "./layout";
 import { firstUseChanges, type FirstUse } from "./model";
@@ -36,11 +37,18 @@ const learned: [string, string, number][] = [
 export function Onboarding() {
   const firm = useFirm();
   const [chosen, setChosen] = useState<FirstUse>(() => ({
-    jurisdictions: places.slice(0, 3),
+    jurisdictions:
+      firm.p.jurisdictions?.split("\n").filter(Boolean) ?? places.slice(0, 3),
     areas: practices.slice(0, 3),
     language: firm.data.language,
-    currency: "MXN",
+    currency: firm.p.currency || "MXN",
+    // Example content: a server reads the document before anything is shown.
+    ...(!apiBase && {
+      learned: firm.p.learned?.split("\n") ?? learned.map(([, v]) => v),
+    }),
   }));
+  // Undefined until "Otra" is pressed.
+  const [other, setOther] = useState<string>();
   const [skipped, setSkipped] = useState<number[]>([]);
   const { busy, run } = useCall();
   // Only who administers the firm prepares it; `run` refuses the rest too.
@@ -62,6 +70,15 @@ export function Onboarding() {
     if (Object.keys(changes.prefs).length) prefs(changes.prefs);
     go("/");
   };
+  function addArea() {
+    const name = other?.trim();
+    if (name)
+      setChosen((was) => ({
+        ...was,
+        areas: [...new Set([...was.areas, name])],
+      }));
+    setOther(undefined);
+  }
   const step = (n: number, title: string, about: string, body: ReactNode) => (
     <section className="ac-step" aria-labelledby={"ac-step-" + n}>
       <span aria-hidden="true">{n}</span>
@@ -93,10 +110,10 @@ export function Onboarding() {
     key: "jurisdictions" | "areas",
     label: string,
     all: string[],
-    other: string,
+    add: ReactNode,
   ) => (
     <div className="ac-chips" role="group" aria-label={label}>
-      {all.map((name) => {
+      {[...new Set([...all, ...chosen[key]])].map((name) => {
         const on = chosen[key].includes(name);
         const Icon = on ? Check : Plus;
         return (
@@ -118,10 +135,7 @@ export function Onboarding() {
           </button>
         );
       })}
-      <button type="button" onClick={() => toast(other)}>
-        <Plus aria-hidden="true" />
-        Otra
-      </button>
+      {add}
     </div>
   );
 
@@ -148,7 +162,13 @@ export function Onboarding() {
             "jurisdictions",
             "Jurisdicciones",
             places,
-            "Escríbenos para agregar una jurisdicción.",
+            <>
+              <button type="button" disabled>
+                <Plus aria-hidden="true" />
+                Otra
+              </button>
+              <small>Las demás jurisdicciones aún no están disponibles.</small>
+            </>,
           ),
         )}
         {step(
@@ -159,7 +179,22 @@ export function Onboarding() {
             "areas",
             "Áreas de práctica",
             practices,
-            "Agrega otra área en Despacho · Jurisdicciones y materias.",
+            other === undefined ? (
+              <button type="button" onClick={() => setOther("")}>
+                <Plus aria-hidden="true" />
+                Otra
+              </button>
+            ) : (
+              <input
+                className="ui-field-box"
+                aria-label="Otra área"
+                autoFocus
+                value={other}
+                onChange={(e) => setOther(e.target.value)}
+                onBlur={() => addArea()}
+                onKeyDown={(e) => e.key === "Enter" && addArea()}
+              />
+            ),
           ),
         )}
         {step(
@@ -214,7 +249,12 @@ export function Onboarding() {
                 }}
               />
             </label>
-            <Learned />
+            {chosen.learned && (
+              <Learned
+                values={chosen.learned}
+                change={(learned) => setChosen({ ...chosen, learned })}
+              />
+            )}
           </>,
         )}
         <Button
@@ -231,8 +271,13 @@ export function Onboarding() {
   );
 }
 
-function Learned() {
-  const [values, setValues] = useState(() => learned.map(([, v]) => v));
+function Learned({
+  values,
+  change,
+}: {
+  values: string[];
+  change: (values: string[]) => void;
+}) {
   const [editing, setEditing] = useState<number>();
   return (
     <div className="ac-learned">
@@ -249,7 +294,7 @@ function Learned() {
                   autoFocus
                   value={values[i]}
                   onChange={(e) =>
-                    setValues(
+                    change(
                       values.map((v, at) => (at === i ? e.target.value : v)),
                     )
                   }

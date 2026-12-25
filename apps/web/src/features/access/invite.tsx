@@ -26,15 +26,17 @@ export function InvitationPage({ token }: { token: string }) {
         <Waiting error={error} retry={retry} />
       </Page>
     );
-  return <Invite token={token} invitation={invitation} />;
+  return <Invite token={token} invitation={invitation} reload={retry} />;
 }
 
 function Invite({
   token,
   invitation,
+  reload,
 }: {
   token: string;
   invitation: InvitationLink | null;
+  reload: () => void;
 }) {
   const [name, setName] = useState("");
   const [error, setError] = useState("");
@@ -50,7 +52,12 @@ function Invite({
     );
   if (state === "used")
     return (
-      <Closed icon={MailCheck} title="Esta invitación ya se usó" to="Entrar">
+      <Closed
+        icon={MailCheck}
+        title="Esta invitación ya se usó"
+        to="Entrar"
+        onClick={() => go("/login")}
+      >
         Si la aceptaste tú, entra con tu correo.
       </Closed>
     );
@@ -60,6 +67,8 @@ function Invite({
         icon={UserX}
         title="Esta invitación es para otro correo"
         to="Usar otro correo"
+        // Leaving this session is what lets the invited address open it.
+        onClick={() => void auth.signOut().then(reload)}
       >
         Entra con el correo que la recibió.
       </Closed>
@@ -121,11 +130,13 @@ function Closed({
   icon: Icon,
   title,
   to,
+  onClick,
   children,
 }: {
   icon: LucideIcon;
   title: string;
   to?: string;
+  onClick?: () => void;
   children: string;
 }) {
   return (
@@ -133,7 +144,7 @@ function Closed({
       <Icon className="ac-icon" aria-hidden="true" />
       <Heading title={title}>{children}</Heading>
       {to && (
-        <Button className="ac-fit" onClick={() => go("/login")}>
+        <Button className="ac-fit" onClick={onClick}>
           {to}
         </Button>
       )}

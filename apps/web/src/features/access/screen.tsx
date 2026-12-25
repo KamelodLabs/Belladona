@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Button, TextField } from "@/shared/ui";
 import { useCall } from "@/shared/use-load";
+import { apiBase, demoMode } from "../overview/config";
 import { go, reload, useApp } from "../overview/store";
 import { auth, requestCode } from "./auth";
 import { InvitationPage } from "./invite";
@@ -33,6 +34,8 @@ function SignIn() {
   const [email, setEmail] = useState("");
   const [error, setError] = useState("");
   const { busy, failed, run } = useCall();
+  // Only a server or a demo build can run a provider.
+  const noProvider = !apiBase && !demoMode();
   return (
     <Page>
       <h1 className="ac-brand">Galeeuz</h1>
@@ -67,13 +70,16 @@ function SignIn() {
         </Button>
       </form>
       <p className="ac-or">o</p>
+      {noProvider && (
+        <p className="ac-help">Google y Microsoft aún no están conectados.</p>
+      )}
       {/* The server runs the provider's flow and authenticates. The official
           marks are pending the owner's decision; a letter stands for them. */}
       {(["Google", "Microsoft"] as const).map((name) => (
         <Button
           key={name}
           size="large"
-          disabled={busy}
+          disabled={busy || noProvider}
           onClick={() =>
             void run(async () => {
               const id = name === "Google" ? "google" : "microsoft";

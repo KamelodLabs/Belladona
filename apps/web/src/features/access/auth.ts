@@ -68,6 +68,8 @@ const invitations: Record<
   usada: { state: "accepted" },
   "otra-cuenta": { ...sample, signedIn: "dibarra@ibarrasolis.mx" },
 };
+const without = <T extends { signedIn?: string }>({ signedIn, ...rest }: T) =>
+  rest;
 const offer: SignupOffer = {
   plans: [
     { id: "essential", label: "Esencial · USD 100 al mes" },
@@ -93,6 +95,8 @@ export function localAuth({
       ? found
       : { state: state === "used" ? "accepted" : "expired" };
   };
+  // Who left a session no longer opens the invitation with it.
+  let left = false;
   return {
     async sendCode({ email }) {
       await localDelay();
@@ -116,6 +120,7 @@ export function localAuth({
     async signOut() {
       await localDelay();
       signOut();
+      left = true;
     },
     async provider() {
       await localDelay();
@@ -125,7 +130,8 @@ export function localAuth({
     },
     async invitation(token) {
       await localDelay();
-      return find(token);
+      const found = find(token);
+      return left && found && "signedIn" in found ? without(found) : found;
     },
     async acceptInvitation(token) {
       await localDelay();

@@ -84,6 +84,8 @@ export type FirstUse = {
   areas: string[];
   language: string;
   currency: string;
+  /** The values learned from a reference document, as corrected. */
+  learned?: string[];
 };
 
 /** What "Guardar y entrar" writes. Steps are numbered as on screen. */
@@ -97,6 +99,7 @@ export function firstUseChanges(
     prefs: {
       ...(kept(1) && { jurisdictions: chosen.jurisdictions.join("\n") }),
       ...(kept(3) && { currency: chosen.currency }),
+      ...(kept(4) && chosen.learned && { learned: chosen.learned.join("\n") }),
     } as Record<string, string>,
     ...(kept(3) && { language: chosen.language }),
     areas: kept(2) ? chosen.areas.filter((a) => !known.includes(a)) : [],
