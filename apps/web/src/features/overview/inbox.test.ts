@@ -148,3 +148,26 @@ test("one request gives one notice, however many items it brought", () => {
     inboxItems({ items, prefs: {} as DB["prefs"] }, now).map((i) => i.id),
   ).toEqual(["delivery:q1"]);
 });
+
+test("an answer is signed by the person it was sent to, not the company", () => {
+  const items = [
+    ...db().items.filter((i) => i.id !== "e1"),
+    row("case", "Plaza Reforma", { id: "m2", client: "c1" }),
+    row("share", "Solicitud", {
+      id: "s1",
+      matter: "m2",
+      recipient: "Rodrigo Mendoza",
+    }),
+    row("delivery", "q1", {
+      id: "e2",
+      matter: "m2",
+      parent: "s1",
+      status: "Por revisar",
+    }),
+  ];
+  expect(
+    inboxItems({ ...db(), items }, now)
+      .filter((i) => i.type === "client_response")
+      .map(text),
+  ).toEqual(["Rodrigo Mendoza respondió la solicitud"]);
+});

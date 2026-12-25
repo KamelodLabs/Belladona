@@ -139,6 +139,16 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
         at: t.at,
       };
     });
+  // Who was asked, else the client's contact person, else the client.
+  const sender = (delivery: (typeof live)[number]) => {
+    const share = get(delivery.parent);
+    const client = get(get(delivery.matter)?.client);
+    return (
+      (share?.kind === "share" ? share.recipient : undefined) ||
+      (client?.kind === "client" ? client.contact : undefined) ||
+      client?.name
+    );
+  };
   // One notice per request, however many answers and files it brought.
   const answered = new Set<string>();
   const deliveries = live
@@ -154,9 +164,7 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
       id: "delivery:" + d.id,
       type: "client_response",
       group: "review",
-      values: {
-        cliente: get(get(d.matter)?.client)?.name ?? d.name,
-      },
+      values: { cliente: sender(d) ?? d.name },
       matterId: d.matter,
       targetId: d.id,
       at: d.at,
