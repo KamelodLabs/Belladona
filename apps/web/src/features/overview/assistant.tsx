@@ -80,6 +80,7 @@ import {
   drop,
   copy,
   download,
+  saveConversation,
 } from "./store";
 import { stopRun } from "../agent/rules";
 import { useQueuedUploads } from "./uploads";
@@ -91,8 +92,10 @@ import {
   dateLabel,
   type EntityOf,
   type Item,
+  type ItemOf,
   type Message,
   mayWrite,
+  seesInternal,
 } from "./model";
 import { Btn, Header } from "./ui";
 import { importFiles } from "./files";
@@ -462,10 +465,12 @@ export function Chat({
       fail("El expediente ya no está disponible. Elige otro alcance.");
       return;
     }
-    if (!mayWrite(p)) {
+    // Asking is reading: a Lector asks, an outsider does not.
+    if (!seesInternal(p)) {
       fail("Tu perfil es de solo lectura.");
       return;
     }
+    const writes = mayWrite(p);
     fail("");
     const key = fold(question);
     if (
@@ -593,8 +598,18 @@ export function Chat({
       learned ? learned.text + " " + question : question,
       docs,
     );
+    // Memory, scheduled work and reports change the workspace.
+    if (
+      !writes &&
+      (remember || schedule || operation || goal || key.startsWith("olvida "))
+    ) {
+      fail(
+        "Tu perfil es de solo lectura: puedes preguntar, no crear ni guardar.",
+      );
+      return;
+    }
     const edits =
-      learned || remember || schedule || operation || goal
+      !writes || learned || remember || schedule || operation || goal
         ? []
         : proposeEdits(question, docs);
     const work = async (
@@ -983,7 +998,11 @@ export function Chat({
     };
     // The server answers and keeps the exchange on the chat, so it exists first.
     if (apiBase) {
-      if (item !== current && save(item, "", true) === undefined) return;
+      if (
+        item !== current &&
+        saveConversation(item as ItemOf<"chat">) === undefined
+      )
+        return;
       await refreshed();
       if (!find(item.id)) return;
       identify(item.id);
@@ -1056,25 +1075,21 @@ export function Chat({
     };
     const earlier = item === current ? item.messages || [] : [];
     const at = replace ? earlier.indexOf(replace) : -1;
-    save(
-      {
-        ...item,
-        messages:
-          at < 0
-            ? [...earlier, saved]
-            : earlier.map((m, i) => (i === at ? saved : m)),
-        matter: studio ? matter : saved.scope,
-        ids,
-        tag:
-          current?.tag === "Secundario"
-            ? "Secundario"
-            : goal
-              ? "Objetivo"
-              : "Consulta",
-      },
-      "Consulta guardada",
-      true,
-    );
+    saveConversation({
+      ...(item as ItemOf<"chat">),
+      messages:
+        at < 0
+          ? [...earlier, saved]
+          : earlier.map((m, i) => (i === at ? saved : m)),
+      matter: studio ? matter : saved.scope,
+      ids,
+      tag:
+        current?.tag === "Secundario"
+          ? "Secundario"
+          : goal
+            ? "Objetivo"
+            : "Consulta",
+    });
     if (!mounted.current) return;
     identify(item.id);
     if (studio) setDraftKey("draft:" + item.id);
@@ -1548,7 +1563,13 @@ export function Chat({
   const composer = (
     <>
       {error && <p role="alert">{error}</p>}
-      {!mayWrite(p) && <p className="agNote">Tu perfil es de solo lectura.</p>}
+      {!mayWrite(p) && (
+        <p className="agNote">
+          {seesInternal(p)
+            ? "Solo lectura: puedes preguntar, no editar ni enviar."
+            : "Tu perfil es de solo lectura."}
+        </p>
+      )}
       {invalidScope && (
         <div role="alert">
           No se pudo recuperar el alcance del borrador. Revisa el expediente y
@@ -1568,10 +1589,10 @@ export function Chat({
           else if (current)
             update(current.id, { messages: stopRun(current.messages ?? []) });
         }}
-        running={running && mayWrite(p)}
+        running={running && seesInternal(p)}
         locked={!studio && scopeLocked}
         sourceLabel={onlyThis ? "Este documento" : undefined}
-        disabled={invalidScope || !mayWrite(p) || !!usage.paused}
+        disabled={invalidScope || !seesInternal(p) || !!usage.paused}
         placeholder={
           usage.paused === "agent_read_only"
             ? "Puedes leer conversaciones anteriores; las peticiones nuevas esperan el pago"

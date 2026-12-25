@@ -303,7 +303,7 @@ Every rule is enforced by the server. The named frontend function is the referen
 
 ### Permissions and outsiders
 
-- `Lector` writes nothing but archiving its own notices. Only members with authority run firm and usage commands (`run`, `authority`, `actorOf`, `canBuy` in `features/firm/model.ts`). There is one `Propietario`.
+- `Lector` writes nothing but the `chat` of their own questions (asking is reading) and archiving their own notices: no memory notes, jobs, documents or decisions. Only members with authority run firm and usage commands (`run`, `authority`, `actorOf`, `canBuy` in `features/firm/model.ts`). There is one `Propietario`.
 - An `Externo` or guest gets only the allowlist of records and fields (`visible`, `seesInternal` in `features/overview/model.ts`), confirms nothing outbound, approves, publishes and buys nothing (`canAct` in `features/agent/rules.ts`).
 - Matter access and ethical walls apply to every read and write of records with `matter`, including `note` and `job`.
 

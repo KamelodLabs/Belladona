@@ -597,6 +597,19 @@ export function saveTogether(changes: Change[], silent = false) {
     else toast(notice);
   return timestamp;
 }
+/**
+ * A question and its answer. Asking is reading, so a `Lector` keeps the
+ * conversation too; outsiders do not.
+ */
+export function saveConversation(chat: ItemOf<"chat">) {
+  if (!seesInternal(state!.db.prefs)) {
+    toast("Tu perfil es de solo lectura");
+    return;
+  }
+  const timestamp = Date.now();
+  void commit(mutations([{ item: chat, event: "" }], timestamp));
+  return timestamp;
+}
 export function isCurrent(item: Item) {
   return (
     !state?.error && !repository.stale() && !!state?.db.items.includes(item)

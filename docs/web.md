@@ -105,6 +105,7 @@ The server must repeat these checks; the client only decides what to draw.
 - **A person confirms.** Agent actions go through confirmation cards. A blocking warning stops anything that would leave, and a confirmation runs once (`features/agent/rules.ts`).
 - **`Externo` is restricted.** An external person never confirms an outbound action, approves, publishes or buys (`features/agent/rules.ts`, `features/firm/model.ts`).
 - **Change provenance.** A tracked change is attributed by `by` (member id) or `origin` (`agent`, `counterparty`), never by the displayed name (`features/editor/tracked.ts`).
+- **A `Lector` reads and asks.** Their questions and answers are kept; anything the agent would save, change or send is refused (`saveConversation` in `features/overview/store.ts`).
 - **No model talk.** The UI names no model, provider, tokens or credits. `features/agent/thread.test.tsx` checks the agent's demo turns; review covers other screens.
 
 Keep the skip link and `<main id="main-content">` so keyboard users can bypass navigation.
