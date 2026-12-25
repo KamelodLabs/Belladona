@@ -450,6 +450,10 @@
 }
 :root .agRows {
   display: grid;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
   grid-template-columns: minmax(0, 1fr) 132px 168px;
   gap: 4px 8px;
 }

@@ -237,7 +237,7 @@ export function ConfirmationCard({
         </div>
       )}
       {c.items && (
-        <div className="agRows">
+        <fieldset className="agRows" disabled={readOnly}>
           <span>Plazo</span>
           <span>Fecha</span>
           <span>Responsable</span>
@@ -280,10 +280,11 @@ export function ConfirmationCard({
               </small>
             </div>
           ))}
-        </div>
+        </fieldset>
       )}
       {c.option && (
         <Checkbox
+          disabled={readOnly}
           label={c.option}
           checked={send}
           onChange={(e) => setSend(e.target.checked)}
