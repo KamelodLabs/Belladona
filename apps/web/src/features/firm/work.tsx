@@ -1,6 +1,6 @@
 /** `Plantillas` and `Programado`. */
 import { useApp } from "../overview/store";
-import { persist } from "../overview/actions";
+import { jobCommand } from "../overview/actions";
 import { jobs as readJobs } from "../overview/agent-records";
 import { memberOf } from "../overview/member";
 import { chatJobRows } from "./data";
@@ -266,7 +266,7 @@ export function Scheduled({ firm }: { firm: Firm }) {
   ];
   const pause = (id: string, paused: boolean) =>
     asked.some((j) => j.id === id)
-      ? persist(asked.map((j) => (j.id === id ? { ...j, paused } : j)))
+      ? void jobCommand(id, (port) => port.pause(id, paused))
       : void firm.act({ type: "job", id, paused });
   const create = (name: string, about: string) =>
     firm.act({ type: "new-job", name, about });

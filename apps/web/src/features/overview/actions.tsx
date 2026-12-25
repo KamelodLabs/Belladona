@@ -24,7 +24,11 @@ import {
 import { missingScope, type Job } from "./engine";
 import { jobChanges, jobs } from "./agent-records";
 import { memberOf } from "./member";
-import { localScheduler, serverScheduler } from "./scheduler-port";
+import {
+  localScheduler,
+  serverScheduler,
+  type SchedulerPort,
+} from "./scheduler-port";
 import { errorMessage } from "@/shared/use-load";
 import { Btn } from "./ui";
 /** Stores this member's schedule. False when the profile cannot write. */
@@ -40,7 +44,11 @@ export function persist(plan: Job[]) {
     )
   );
 }
-async function runNow(id: string) {
+/** One command on a scheduled job: the server's, or the local schedule's. */
+export async function jobCommand(
+  id: string,
+  run: (port: SchedulerPort) => Promise<void>,
+) {
   const port =
     serverScheduler ??
     localScheduler(() => {
@@ -48,7 +56,7 @@ async function runNow(id: string) {
       return jobs(db.items, memberOf(db));
     }, persist);
   try {
-    await decide("job:" + id, () => port.start(id));
+    await decide("job:" + id, () => run(port));
   } catch (error) {
     toast(errorMessage(error));
   }
@@ -211,14 +219,20 @@ export function JobCard({ id }: { id: string }) {
               {!finished && (
                 <Btn
                   disabled={!!blocked && !!j.paused}
-                  onClick={() => patch({ paused: !j.paused })}
+                  onClick={() => {
+                    void jobCommand(id, (port) => port.pause(id, !j.paused));
+                    edit(false);
+                  }}
                 >
                   {j.paused ? <Play /> : <Pause />}
                   {j.paused ? "Reactivar" : "Pausar"}
                 </Btn>
               )}
               {!j.seen && (
-                <Btn disabled={!!blocked} onClick={() => void runNow(id)}>
+                <Btn
+                  disabled={!!blocked}
+                  onClick={() => void jobCommand(id, (port) => port.start(id))}
+                >
                   Ejecutar ahora
                 </Btn>
               )}
@@ -226,7 +240,9 @@ export function JobCard({ id }: { id: string }) {
                 <>
                   <Btn
                     className="danger"
-                    onClick={() => persist(plan.filter((x) => x.id !== id))}
+                    onClick={() =>
+                      void jobCommand(id, (port) => port.remove(id))
+                    }
                   >
                     Confirmar eliminación
                   </Btn>
