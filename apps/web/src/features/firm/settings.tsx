@@ -296,13 +296,12 @@ function Coverage({ firm }: { firm: Firm }) {
             cobertura no calcula ni toma reglas de otro país.
           </Note>
         </div>
-        <Button
-          icon={Plus}
-          disabled={!firm.admin}
-          onClick={() => toast("Escríbenos para agregar una jurisdicción.")}
-        >
-          Agregar jurisdicción
-        </Button>
+        <div className="fm-soon">
+          <Button icon={Plus} disabled>
+            Agregar jurisdicción
+          </Button>
+          <small>Aún no se pueden pedir desde aquí.</small>
+        </div>
       </header>
       <Grid
         label="Cobertura"
@@ -439,7 +438,6 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
   const j = jurisdictions.find((x) => x.id === id);
   if (!j) return <NotFound />;
   const own = firm.data.rules.filter((r) => r.jurisdiction === id);
-  const report = () => toast("Escríbenos y revisaremos el dato.");
   return (
     <>
       <Header
@@ -452,7 +450,8 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
             <div className="fm-warn">
               <CircleAlert aria-hidden="true" />
               <p>{j.gap}</p>
-              <Button onClick={report}>Solicitar cobertura</Button>
+              <Button disabled>Solicitar cobertura</Button>
+              <small>Aún no se puede pedir desde aquí.</small>
             </div>
           )}
           <h2>Calendario de días inhábiles</h2>
@@ -469,16 +468,17 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
           </ul>
           {!j.holidays.length && <Note>Calendario no publicado aquí.</Note>}
           {j.holidays.length > 0 && (
-            <Button
-              variant="link"
-              onClick={() => toast("El calendario completo aún no está aquí.")}
-            >
+            <Button variant="link" disabled>
               Ver el calendario 2027 completo
             </Button>
           )}
-          <Button variant="link" onClick={report}>
+          <Button variant="link" disabled>
             Reportar un error
           </Button>
+          <Note>
+            El calendario completo y los reportes de error aún no están
+            conectados.
+          </Note>
           <h2>Reglas de plazos por foro</h2>
           <Grid
             label="Reglas de plazos por foro"
@@ -519,9 +519,6 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
               onClick={() => add(true)}
             >
               + Añadir regla propia
-            </Button>
-            <Button variant="link" onClick={report}>
-              Reportar un error
             </Button>
           </div>
         </div>
@@ -627,8 +624,13 @@ async function exportData() {
 }
 
 function Security({ firm }: { firm: Firm }) {
-  const [open, set] = useState<string[]>(sessions.map((s) => s[0]));
-  const sales = () => toast("El equipo de ventas aún no está conectado.");
+  // Kept with the preferences: a closed sample session stays closed.
+  const open: string[] = JSON.parse(
+    firm.p.openSessions || JSON.stringify(sessions.map((s) => s[0])),
+  );
+  const set = (names: string[]) =>
+    prefs({ openSessions: JSON.stringify(names) });
+  const sales = <Button disabled>Hablar con ventas</Button>;
   const line = (
     title: string,
     about: string,
@@ -656,18 +658,18 @@ function Security({ firm }: { firm: Firm }) {
       {line(
         "Almacenamiento",
         "Documentos de trabajo del despacho, sin límite fijo (uso razonable).",
-        <b>38 GB usados</b>,
+        !apiBase && <b>38 GB usados</b>,
       )}
       {line(
         "Restringir un expediente a una región",
-        "Ese expediente solo se guardaría y procesaría ahí, aunque el espacio use otra región.",
-        <Button onClick={sales}>Hablar con ventas</Button>,
+        "Ese expediente solo se guardaría y procesaría ahí, aunque el espacio use otra región. Ventas aún no está conectado.",
+        sales,
         "A medida",
       )}
       {line(
         "Inicio de sesión único (SSO)",
-        "El equipo entra con el proveedor de identidad del despacho.",
-        <Button onClick={sales}>Hablar con ventas</Button>,
+        "El equipo entra con el proveedor de identidad del despacho. Ventas aún no está conectado.",
+        sales,
         "A medida",
       )}
       {line(
@@ -678,7 +680,7 @@ function Security({ firm }: { firm: Firm }) {
       {firm.admin &&
         line(
           "Exportar datos del despacho",
-          "Expedientes, documentos y actividad en un archivo cifrado. Te avisamos cuando esté listo.",
+          "Expedientes, documentos y actividad en un archivo JSON, sin cifrar. Se descarga al momento.",
           <Button onClick={() => void exportData()}>
             Solicitar exportación
           </Button>,

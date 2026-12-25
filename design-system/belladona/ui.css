@@ -997,6 +997,11 @@
   margin: auto 0 0;
 }
 
+/* Written inside the body, it still spans the dialog. */
+:root .ui-dialog-body > .ui-dialog-foot {
+  margin: 8px -19px -20px;
+}
+
 :root .ui-confirm .ui-dialog-body > .end:last-child {
   border: 0;
 }

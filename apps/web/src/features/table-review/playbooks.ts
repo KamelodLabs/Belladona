@@ -2,7 +2,11 @@
  * Sample playbooks (example data, not legal advice) and the estimate of a run.
  * The playbooks of a firm arrive with `Despacho`.
  */
-import type { AnswerType, ReviewColumn } from "../../contracts";
+import type {
+  AnswerType,
+  Playbook as FirmPlaybook,
+  ReviewColumn,
+} from "../../contracts";
 
 type Col = [
   name: string,
@@ -15,10 +19,30 @@ export type Playbook = {
   id: string;
   name: string;
   party?: string;
+  /** The published version; the samples are their first. */
+  version?: number;
   summary: string;
   columns: Col[];
   extra: Col[];
 };
+
+/** Published rules only: a draft changes no review until it is published. */
+export const fromFirm = (books: FirmPlaybook[]): Playbook[] =>
+  books
+    .filter((b) => b.version > 0 && b.rules.length > 0)
+    .map((b) => ({
+      id: b.id,
+      name: b.name,
+      party: b.party,
+      version: b.version,
+      summary: "",
+      columns: b.rules.map((r): Col => [
+        r.topic,
+        "text",
+        r.standard.text || r.topic,
+      ]),
+      extra: [],
+    }));
 
 export const playbooks: Playbook[] = [
   {

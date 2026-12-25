@@ -71,6 +71,7 @@ const notice: Rule = {
     why: "Treinta días no permiten reubicar un local comercial y la terminación unilateral deja al cliente sin certeza.",
   },
   approver: "Socia responsable del expediente",
+  accepted: "Aviso del arrendador aceptado",
 };
 const lease = topics.map((t, i) => (i === 2 ? notice : plain(t, i)));
 

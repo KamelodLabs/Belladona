@@ -104,6 +104,7 @@ export function NewMatter({
         number={nextNumber(matters, new Date().getFullYear())}
         phone={phone}
         areaName={(area) => offeredArea(firm, area)}
+        firmAreas={firm.areas.filter((a) => offeredArea(firm, a) === a)}
         initial={client ? { client } : undefined}
         onCancel={close}
         onSubmit={create}

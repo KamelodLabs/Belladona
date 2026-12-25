@@ -111,3 +111,25 @@ test("sin sesión el espacio lleva a entrar y vuelve a la misma dirección", asy
   await button(page, "Entrar").click();
   await expect(page).toHaveURL("/cases?view=clients");
 });
+
+test("la invitación de otro correo ofrece salida", async ({ page }) => {
+  await page.goto("/invite/otra-cuenta");
+  await button(page, "Usar otro correo").click();
+  await expect(page.locator("h1")).toHaveText(
+    "Únete a Ibarra & Solís Abogados",
+  );
+});
+
+test("Otra agrega un área en el primer uso", async ({ page }) => {
+  await page.goto("/onboarding");
+  await page
+    .getByRole("group", { name: "Áreas de práctica" })
+    .getByRole("button", { name: "Otra" })
+    .click();
+  await page.getByLabel("Otra área").fill("Aduanero");
+  await page.getByLabel("Otra área").press("Enter");
+  await expect(button(page, "Aduanero")).toHaveAttribute(
+    "aria-pressed",
+    "true",
+  );
+});

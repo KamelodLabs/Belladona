@@ -472,18 +472,11 @@ export function CompareView({
           <EmptyState
             icon={ScanLine}
             title="No se puede leer este escaneo"
-            action={
-              <Button
-                onClick={() =>
-                  toast("Este equipo todavía no puede reconocer texto.")
-                }
-              >
-                Reconocer texto y reintentar
-              </Button>
-            }
+            action={<Button disabled>Reconocer texto y reintentar</Button>}
           >
             «{unreadable.name}» no tiene texto reconocible, así que no se
-            comparó. El original no se modificó.
+            comparó. El original no se modificó. El reconocimiento de texto aún
+            no está conectado.
           </EmptyState>
         </div>
       ) : !result ? (

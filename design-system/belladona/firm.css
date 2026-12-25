@@ -1257,3 +1257,9 @@
   color: inherit;
   font: inherit;
 }
+
+:root .fm-soon {
+  display: grid;
+  justify-items: end;
+  gap: 4px;
+}

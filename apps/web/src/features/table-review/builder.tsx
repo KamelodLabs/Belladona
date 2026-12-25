@@ -26,7 +26,7 @@ import { Header } from "../overview/ui";
 import { typeIcons } from "./grid";
 import { typeNames } from "./columns";
 import { canEdit } from "./model";
-import { column, columnsOf, estimate, playbooks } from "./playbooks";
+import { column, columnsOf, estimate, fromFirm, playbooks } from "./playbooks";
 import { useFirm } from "../firm/use-firm";
 import { useUsage } from "../usage";
 import { runPort, type TrialCell } from "./port";
@@ -57,20 +57,7 @@ export function NewReviewScreen() {
   const [q, search] = useState("");
   const [all, showAll] = useState(false);
 
-  // Published rules only: a draft changes no review until it is published.
-  const published = useFirm()
-    .data.playbooks.filter((b) => b.version > 0 && b.rules.length > 0)
-    .map((b) => ({
-      id: b.id,
-      name: b.name,
-      summary: "",
-      columns: b.rules.map((r): [string, AnswerType, string] => [
-        r.topic,
-        "text",
-        r.standard.text || r.topic,
-      ]),
-      extra: [],
-    }));
+  const published = fromFirm(useFirm().data.playbooks);
   // The firm publishing a playbook replaces the built-in one of the same id.
   const library = [
     ...playbooks.filter((b) => !published.some((x) => x.id === b.id)),
@@ -182,9 +169,9 @@ export function NewReviewScreen() {
           ...(!own && {
             playbook: {
               id: book.id,
-              version: 1,
+              version: book.version ?? 1,
               name: book.name,
-              ...("party" in book && book.party && { party: book.party }),
+              ...(book.party && { party: book.party }),
             },
           }),
         },
@@ -298,9 +285,7 @@ export function NewReviewScreen() {
               {columns.length}
               {!own &&
                 ` · sugeridas por el playbook ${book.name}` +
-                  ("party" in book && book.party
-                    ? ` · Parte representada: ${book.party}`
-                    : "")}
+                  (book.party ? ` · Parte representada: ${book.party}` : "")}
             </p>
             <Menu
               label="Playbook"

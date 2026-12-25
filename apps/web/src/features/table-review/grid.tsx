@@ -466,18 +466,7 @@ export function ReviewGrid({
         <tr className="tr-compare" aria-rowindex={2}>
           <th scope="row">Se compara contra</th>
           {columns.map((c) => (
-            <td key={c.id}>
-              {c.compare ? (
-                <span className="tr-select">
-                  <select aria-label={"Se compara contra: " + c.name}>
-                    <option>{c.compare}</option>
-                  </select>
-                  <ChevronDown aria-hidden="true" />
-                </span>
-              ) : (
-                "—"
-              )}
-            </td>
+            <td key={c.id}>{c.compare ?? "—"}</td>
           ))}
         </tr>
       </thead>

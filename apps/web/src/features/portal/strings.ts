@@ -93,7 +93,8 @@ const es = {
   complete: "Completar lo pendiente",
   until: (date: string) =>
     `Puedes completar lo que falta hasta el ${date} con el mismo enlace.`,
-  receipt: "Te enviamos una copia de este acuse por correo.",
+  // Nothing is mailed until a server confirms a send: the copy is downloaded.
+  receipt: "Descargar acuse",
 };
 
 const en: typeof es = {
@@ -165,7 +166,7 @@ const en: typeof es = {
   complete: "Complete what is pending",
   until: (date) =>
     `You can complete the rest until ${date} with the same link.`,
-  receipt: "We emailed you a copy of this receipt.",
+  receipt: "Download receipt",
 };
 
 export const strings = { es, en };

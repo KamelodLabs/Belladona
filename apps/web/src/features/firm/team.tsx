@@ -427,9 +427,9 @@ export function Team({ firm, id }: { firm: Firm; id?: string }) {
             </Button>
             <Button
               variant="destroy"
-              onClick={() => {
-                firm.act({ type: "remove", id: removing.id });
-                remove(undefined);
+              onClick={async () => {
+                if (await firm.act({ type: "remove", id: removing.id }))
+                  remove(undefined);
               }}
             >
               Quitar del despacho

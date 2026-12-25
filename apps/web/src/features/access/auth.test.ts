@@ -49,6 +49,13 @@ describe("local adapter", () => {
     expect(await auth.session()).toBeNull();
   });
 
+  test("after leaving the wrong account the invitation opens again", async () => {
+    const auth = localAuth();
+    expect(await auth.invitation("otra-cuenta")).toHaveProperty("signedIn");
+    await auth.signOut();
+    expect(await auth.invitation("otra-cuenta")).not.toHaveProperty("signedIn");
+  });
+
   test("a closed invitation says nothing, an unknown one is null", async () => {
     const auth = localAuth();
     expect(await auth.invitation("vencida")).toEqual({ state: "expired" });
