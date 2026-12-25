@@ -7,7 +7,7 @@ import { Toast } from "@/shared/ui";
 import { jobs } from "./agent-records";
 import { memberOf } from "./member";
 import { confirmAction } from "./confirm";
-import { day } from "./model";
+import { day, mayWrite } from "./model";
 import { download, go, toast, update, useApp, visit } from "./store";
 
 export type DraftView = { docId: string; title: string; text: string };
@@ -29,7 +29,7 @@ export function useConfirmations(current?: { id: string }) {
     dismiss: () => setDone(undefined),
     handlers: (m?: Message) => ({
       external: p.external === "Sí",
-      readOnly: p.role === "Lector",
+      readOnly: !mayWrite(p),
       // Success is said only once the decision is stored.
       async onConfirm(c: Confirmation, out: boolean) {
         const on = card(m, c);

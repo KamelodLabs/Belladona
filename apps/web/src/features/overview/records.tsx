@@ -39,7 +39,7 @@ import {
   visit,
 } from "./store";
 import { useView } from "./view";
-import { day, row, seesInternal } from "./model";
+import { day, row, seesInternal, mayWrite } from "./model";
 import { Btn, Empty, Header } from "./ui";
 
 const filterKeys = ["area", "place", "stage", "owner"] as const;
@@ -82,7 +82,7 @@ export function Records() {
   if (page === "cases" && id && current?.kind === "case")
     return <Detail matter={current} />;
   const today = day();
-  const readOnly = p.role === "Lector";
+  const readOnly = !mayWrite(p);
   const all = db.items.filter((d) => d.kind === "case" && !d.trash) as Matter[];
   const clients = list("client");
   const archived = all.filter((m) => m.archived);
@@ -251,9 +251,7 @@ function Detail({ matter }: { matter: Matter }) {
   const base = "/cases/" + matter.id;
   const share = query.get("share");
   const reader =
-    p.role === "Lector" || matter.readers?.includes(p.name)
-      ? p.name
-      : undefined;
+    !mayWrite(p) || matter.readers?.includes(p.name) ? p.name : undefined;
   const readOnly = !!reader || !!matter.archived;
   const own = <T extends { matter?: string }>(items: T[]) =>
     items.filter((x) => x.matter === matter.id);

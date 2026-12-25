@@ -1,4 +1,4 @@
-import { seesInternal } from "./model";
+import { seesInternal, mayWrite } from "./model";
 /** The Documentos screens over the workspace data. */
 import { FolderInput } from "lucide-react";
 import { useState } from "react";
@@ -41,7 +41,7 @@ export function LibraryScreen() {
   const filters: Filters = JSON.parse(stored);
 
   const guest = p.guest;
-  const readOnly = p.role === "Lector" || !!guest;
+  const readOnly = !mayWrite(p);
   const admin =
     ["Propietario", "Administrador"].includes(p.role!) &&
     p.external !== "Sí" &&

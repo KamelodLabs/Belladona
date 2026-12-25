@@ -23,6 +23,7 @@ import {
   withoutStale,
   stale,
   seesInternal,
+  mayWrite,
   visible,
 } from "./model";
 type DialogState = {
@@ -496,7 +497,7 @@ export const retry = () => (queue = queue.then(flush));
 /** Personal records and the agenda follow the same gate as the other writes. */
 function refused() {
   const { prefs } = state!.db;
-  if (prefs.role !== "Lector" && seesInternal(prefs)) return false;
+  if (mayWrite(prefs)) return false;
   toast("Tu perfil es de solo lectura");
   return true;
 }
@@ -584,7 +585,7 @@ export function saveTogether(changes: Change[], silent = false) {
   const { db } = state!;
   // An outsider holds a reduced copy: writing it back would destroy history.
   // The portal has its own port. The server enforces the role on every write.
-  if (db.prefs.role === "Lector" || !seesInternal(db.prefs)) {
+  if (!mayWrite(db.prefs)) {
     toast("Tu perfil es de solo lectura");
     return;
   }
@@ -690,7 +691,7 @@ export function finishQuestion(value = "") {
 /** Runs a scheduled change against a cache known to be current. */
 export function runBatch(plan: (db: DB) => Mutation[]) {
   if (!state || state.error || pending.length || repository.stale()) return;
-  if (state.db.prefs.role === "Lector" || !seesInternal(state.db.prefs)) return;
+  if (!mayWrite(state.db.prefs)) return;
   const batch = plan(state.db);
   if (batch.length)
     return commit(batch).then((ok) => ok && toast("Programación ejecutada"));

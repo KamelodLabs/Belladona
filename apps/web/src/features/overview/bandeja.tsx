@@ -1,3 +1,4 @@
+import { mayWrite } from "./model";
 import {
   Bell,
   CalendarClock,
@@ -84,7 +85,7 @@ const icons: Record<InboxType, LucideIcon> = {
 };
 
 /** The buttons of each type. The first one opens the notice. */
-function actions(item: InboxItem, done: () => void): Action[] {
+function actions(item: InboxItem, done: () => void, writes: boolean): Action[] {
   const to = (href: string) => () => go(href);
   const usage = to("/firm/settings/plan");
   // The notice leaves, and says so, only once the answer is stored.
@@ -110,12 +111,16 @@ function actions(item: InboxItem, done: () => void): Action[] {
           ),
         ],
       ];
-    case "approval":
-      return [
-        ["Aprobar", resolve("Aprobado", answer("approve"))],
-        ["Rechazar", resolve("Rechazado", answer("reject"))],
-        ["Ver", to("/assistant/" + item.targetId)],
-      ];
+    case "approval": {
+      const see: Action = ["Ver", to("/assistant/" + item.targetId)];
+      return writes
+        ? [
+            ["Aprobar", resolve("Aprobado", answer("approve"))],
+            ["Rechazar", resolve("Rechazado", answer("reject"))],
+            see,
+          ]
+        : [see];
+    }
     case "review_finished":
       return [["Abrir revisión", to("/reviews/" + item.targetId)]];
     case "client_response":
@@ -128,10 +133,15 @@ function actions(item: InboxItem, done: () => void): Action[] {
           "Ver plazo",
           () => go("/calendar?deadline=" + encodeURIComponent(item.targetId!)),
         ],
-        [
-          "Marcar cumplido",
-          () => update(item.targetId, { status: "Hecha" }, "Plazo cumplido"),
-        ],
+        ...(writes
+          ? ([
+              [
+                "Marcar cumplido",
+                () =>
+                  update(item.targetId, { status: "Hecha" }, "Plazo cumplido"),
+              ],
+            ] as Action[])
+          : []),
       ];
     case "deadline_recalculated":
       return [["Revisar cambio", to("/calendar?recalc=" + item.targetId)]];
@@ -158,19 +168,27 @@ function actions(item: InboxItem, done: () => void): Action[] {
 }
 
 /** Nothing here starts by itself: each run waits for its button. */
-function PausedRuns({ runs }: { runs: NonNullable<InboxItem["runs"]> }) {
+function PausedRuns({
+  runs,
+  writes,
+}: {
+  runs: NonNullable<InboxItem["runs"]>;
+  writes: boolean;
+}) {
   const resume = async (ids: string[]) => {
     for (const chatId of ids) await confirmAction({ type: "resume", chatId });
   };
   return (
     <div className="appRuns">
-      <Button
-        variant="primary"
-        icon={Play}
-        onClick={() => resume(runs.map((r) => r.id))}
-      >
-        Reanudar todos
-      </Button>
+      {writes && (
+        <Button
+          variant="primary"
+          icon={Play}
+          onClick={() => resume(runs.map((r) => r.id))}
+        >
+          Reanudar todos
+        </Button>
+      )}
       <ul>
         {runs.map((run) => (
           <li key={run.id}>
@@ -178,13 +196,15 @@ function PausedRuns({ runs }: { runs: NonNullable<InboxItem["runs"]> }) {
               {run.name}
               <small>{run.detail}</small>
             </span>
-            <Button
-              size="compact"
-              aria-label={"Reanudar " + run.name}
-              onClick={() => resume([run.id])}
-            >
-              Reanudar
-            </Button>
+            {writes && (
+              <Button
+                size="compact"
+                aria-label={"Reanudar " + run.name}
+                onClick={() => resume([run.id])}
+              >
+                Reanudar
+              </Button>
+            )}
           </li>
         ))}
       </ul>
@@ -221,7 +241,8 @@ function keys(e: KeyboardEvent<HTMLElement>) {
 }
 
 function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
-  const { get } = useApp();
+  const { get, p } = useApp();
+  const writes = mayWrite(p);
   const running = useStateDB()!.running ?? [];
   const root = useRef<HTMLDivElement>(null);
   // Opening starts on the first notice.
@@ -281,9 +302,11 @@ function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
                     <div>
                       <b>{text(item)}</b>
                       <small>{line.join(" · ")}</small>
-                      {item.runs && <PausedRuns runs={item.runs} />}
+                      {item.runs && (
+                        <PausedRuns runs={item.runs} writes={writes} />
+                      )}
                       <span>
-                        {actions(item, done).map(([label, run], i) => (
+                        {actions(item, done, writes).map(([label, run], i) => (
                           <Button
                             key={label}
                             size="compact"
@@ -353,7 +376,7 @@ export function Bandeja() {
         <header>
           <h2>Bandeja</h2>
           <span>
-            {items[0]?.runs
+            {items[0]?.runs && items.length === 1
               ? items[0].runs.length + " en pausa"
               : count(items.length)}
           </span>

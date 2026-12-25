@@ -327,6 +327,7 @@ export function TurnView({
   ...confirm
 }: TurnViewProps) {
   const general = isGeneral(turn);
+  const { readOnly } = confirm;
   const c = turn.confirmation;
   const long = turn.progress?.total !== undefined;
   const ran =
@@ -345,14 +346,16 @@ export function TurnView({
             Sin cobertura para esta jurisdicción · {turn.coverage.jurisdiction}
           </h2>
           <p>{turn.coverage.detail}</p>
-          <footer>
-            <Button variant="primary" onClick={() => onCoverage?.("request")}>
-              Pedir cobertura
-            </Button>
-            <Button onClick={() => onCoverage?.("documents")}>
-              Continuar solo con documentos
-            </Button>
-          </footer>
+          {!readOnly && (
+            <footer>
+              <Button variant="primary" onClick={() => onCoverage?.("request")}>
+                Pedir cobertura
+              </Button>
+              <Button onClick={() => onCoverage?.("documents")}>
+                Continuar solo con documentos
+              </Button>
+            </footer>
+          )}
         </section>
       )}
       {general && (
@@ -376,9 +379,11 @@ export function TurnView({
               conserva.
             </small>
           </span>
-          <Button icon={RotateCw} onClick={onRetry}>
-            Reintentar
-          </Button>
+          {!readOnly && (
+            <Button icon={RotateCw} onClick={onRetry}>
+              Reintentar
+            </Button>
+          )}
         </div>
       )}
       {turn.draft && (
@@ -402,7 +407,7 @@ export function TurnView({
           Derecho aplicado: {turn.law}
         </p>
       )}
-      {general && (
+      {general && !readOnly && (
         <Button className="agStart" icon={Search} onClick={onCheckLaw}>
           Comprobar en Leyes y criterios
         </Button>
@@ -411,12 +416,13 @@ export function TurnView({
         <ConfirmationCard key={c.id + c.state} confirmation={c} {...confirm} />
       )}
       {turn.ask && turn.phase === "awaiting_input" && (
-        <Question ask={turn.ask} onAnswer={onAnswer} />
+        <Question ask={turn.ask} onAnswer={onAnswer} readOnly={readOnly} />
       )}
       {turn.pause && turn.phase === "paused" && (
         <Paused
           pause={turn.pause}
           onResume={onResume}
+          readOnly={readOnly}
           blocked={blocked}
           title={pausedTitle}
           queued={queued}

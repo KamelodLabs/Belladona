@@ -32,9 +32,12 @@ export const shortDate = (day: string) => {
 export function Question({
   ask,
   onAnswer,
+  readOnly,
 }: {
   ask: NonNullable<Turn["ask"]>;
   onAnswer?: (choice?: string) => void;
+  /** The question is read, not answered. */
+  readOnly?: boolean;
 }) {
   const [chosen, choose] = useState(ask.choices?.[0]);
   return (
@@ -46,7 +49,7 @@ export function Question({
         onAnswer?.(chosen);
       }}
     >
-      <fieldset>
+      <fieldset disabled={readOnly}>
         <legend>{ask.prompt}</legend>
         {ask.context && <p>{ask.context}</p>}
         {ask.choices?.map((choice, i) => (
@@ -65,15 +68,17 @@ export function Question({
           </label>
         ))}
       </fieldset>
-      <footer>
-        <span>Enter para continuar</span>
-        <Button variant="ghost" onClick={() => onAnswer?.()}>
-          Omitir
-        </Button>
-        <Button type="submit" variant="primary">
-          {ask.verb ?? "Continuar"}
-        </Button>
-      </footer>
+      {!readOnly && (
+        <footer>
+          <span>Enter para continuar</span>
+          <Button variant="ghost" onClick={() => onAnswer?.()}>
+            Omitir
+          </Button>
+          <Button type="submit" variant="primary">
+            {ask.verb ?? "Continuar"}
+          </Button>
+        </footer>
+      )}
     </form>
   );
 }
@@ -337,8 +342,10 @@ export function Paused({
   blocked,
   title,
   queued = 0,
+  readOnly,
 }: {
   pause: NonNullable<Turn["pause"]>;
+  readOnly?: boolean;
   /** Uploaded files waiting for usage to be processed. */
   queued?: number;
   onResume?: () => void;
@@ -378,17 +385,19 @@ export function Paused({
             </ul>
           </div>
         ))}
-        {blocked ?? (
+        {(!readOnly && blocked) || (
           <>
             <p>
               Nada se pierde. No se reanuda solo. Leer, buscar, editar y
               exportar siguen funcionando.
             </p>
-            <footer>
-              <Button variant="primary" onClick={onResume}>
-                Reanudar
-              </Button>
-            </footer>
+            {!readOnly && (
+              <footer>
+                <Button variant="primary" onClick={onResume}>
+                  Reanudar
+                </Button>
+              </footer>
+            )}
           </>
         )}
       </section>

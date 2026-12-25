@@ -4,7 +4,7 @@ import { useEffect } from "react";
 
 import { Mutation } from "../../contracts";
 import { apiBase } from "./config";
-import { day, row, type Item } from "./model";
+import { day, row, type Item, mayWrite } from "./model";
 import { useApp, runBatch } from "./store";
 
 import { missingScope, advance, report, type Job } from "./engine";
@@ -31,7 +31,7 @@ export function Scheduler() {
   useEffect(() => {
     const member = memberOf(db);
     // With a backend the server runs the schedules.
-    if (apiBase || !jobs(db.items, member).length || db.prefs.role === "Lector")
+    if (apiBase || !jobs(db.items, member).length || !mayWrite(db.prefs))
       return;
     function check() {
       const now = new Date();

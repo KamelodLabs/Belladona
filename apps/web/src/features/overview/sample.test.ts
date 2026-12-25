@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Document, Task } from "../../contracts";
 import { turnFrom } from "../agent/model";
 import { located } from "../documents/model";
+import { nextDeadline } from "../matters/model";
 import { agendaCanon, proposals, recalculations } from "../agenda/fixtures";
 import { inboxItems, text } from "./inbox";
 import { held } from "./model";
@@ -182,4 +183,65 @@ it("opens a document from every key fact of a matter", () => {
         ).toContain(quote);
     }
   }
+});
+
+it("drops an approval notice once nothing waits behind it", () => {
+  const db = sample();
+  const items = db.items.map((d) =>
+    d.id === "h-limite" && d.kind === "chat" ? { ...d, messages: [] } : d,
+  );
+  expect(
+    inboxItems({ ...db, items }, new Date("2027-01-12T11:00:00")).map(
+      (n) => n.type,
+    ),
+  ).not.toContain("approval");
+});
+
+it("gives each matter the date of its earliest open Agenda row", () => {
+  const db = sample();
+  const tasks = db.items.filter(
+    (i): i is Task => i.kind === "task" && !i.trash,
+  );
+  for (const matter of db.items.filter((i) => i.kind === "case")) {
+    const open = tasks
+      .filter((t) => t.matter === matter.id && t.date && t.status !== "Hecha")
+      .map((t) => t.date!)
+      .sort();
+    expect(nextDeadline(matter.id, tasks)?.date, matter.id).toBe(open[0]);
+  }
+});
+
+it("finds the quote of every sample citation on the page it cites", () => {
+  const db = sample();
+  const unfound: string[] = [];
+  for (const item of db.items) {
+    if (item.kind !== "chat") continue;
+    for (const m of item.messages ?? [])
+      // What the screen reads: the stored citations, else those of the run.
+      for (const c of m.citations?.length
+        ? m.citations
+        : (m.events ?? []).flatMap((e) =>
+            e.type === "cited" ? [e.citation] : [],
+          )) {
+        const id = item.id + " " + c.id;
+        if (c.source.type === "authority") {
+          const kept = (c as { text?: string }).text;
+          if (c.location === "located") expect(kept, id).toContain(c.quote);
+        }
+        if (c.source.type !== "document") {
+          // No stored text to read: it can never say `Verificada`.
+          if (c.location !== "located")
+            expect(c.human.state, id).not.toBe("verified");
+          continue;
+        }
+        const { docId } = c.source;
+        const doc = db.items.find((d) => d.id === docId) as
+          Document | undefined;
+        const found = !!doc && c.location === "located" && located(doc, c);
+        if (c.location === "located" && !found) unfound.push(id);
+        if (!found) expect(c.human.state, id).not.toBe("verified");
+      }
+  }
+  // ponytail: `talk` belongs to the editor's sample, which another unit owns.
+  expect(unfound.filter((id) => !id.startsWith("talk "))).toEqual([]);
 });

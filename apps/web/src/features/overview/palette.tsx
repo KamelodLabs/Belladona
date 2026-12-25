@@ -1,3 +1,4 @@
+import { mayWrite } from "./model";
 import {
   BookOpen,
   Briefcase,
@@ -70,7 +71,7 @@ function useRows(query: string, phone: boolean) {
         keyLabel("Alt N"),
         newConversation,
       ),
-      ...(p.role === "Lector"
+      ...(!mayWrite(p)
         ? []
         : [
             action(

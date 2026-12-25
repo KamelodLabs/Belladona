@@ -262,7 +262,7 @@ export function Composer({
         <button
           type="button"
           className="agAttach"
-          disabled={running}
+          disabled={running || !onFiles}
           aria-label="Adjuntar documentos"
           title="Adjuntar documentos"
           onClick={() => file.current?.click()}
