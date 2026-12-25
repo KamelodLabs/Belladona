@@ -27,7 +27,7 @@ import {
 import { requestVendor } from "../firm/request-vendor";
 import { extension } from "../matters";
 import type { Item } from "../overview/model";
-import { askText, go, inspect, toast } from "../overview/store";
+import { askText, go, inspect } from "../overview/store";
 import { write, type Ctx } from "./actions";
 import {
   canWrite,
