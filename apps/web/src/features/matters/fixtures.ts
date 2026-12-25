@@ -36,7 +36,7 @@ export const prefs: Preferences = {
       values: { accion: "enviar el addendum", boton: "Revisar envío" },
       matterId: "plaza",
       from: { type: "agent" },
-      targetId: "",
+      targetId: "h-plazos",
       at: at("2027-01-12", "10:40"),
     },
     {
@@ -48,7 +48,7 @@ export const prefs: Preferences = {
         que: "un envío a la contraparte",
         detalle: "Comentarios al SPA · Altavista c. Nordhaven (CCI 27114/2026)",
       },
-      targetId: "",
+      targetId: "h-limite",
       at: at("2027-01-12", "09:58"),
     },
     {
@@ -58,7 +58,7 @@ export const prefs: Preferences = {
       values: { n: "4" },
       matterId: "lumbre-m",
       from: { type: "agent" },
-      targetId: "",
+      targetId: "leases",
       at: at("2027-01-12", "09:35"),
     },
   ]),

@@ -60,3 +60,10 @@ it("holds each record once", () => {
   const ids = sample().items.map((i) => i.id);
   expect(ids.filter((id, i) => ids.indexOf(id) !== i)).toEqual([]);
 });
+
+it("opens a real record from each seeded notice", () => {
+  const db = sample();
+  for (const notice of inboxItems(db, new Date("2027-01-12T11:00:00")))
+    if (notice.type !== "client_response")
+      expect(db.items.map((i) => i.id)).toContain(notice.targetId);
+});
