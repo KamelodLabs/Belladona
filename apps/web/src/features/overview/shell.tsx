@@ -93,6 +93,10 @@ function Sidebar() {
   );
 }
 
+/** A review goes back to the list of its matter, as the desktop crumb does. */
+const reviewsOf = (matter?: string) =>
+  matter ? "/cases/" + matter + "/work" : "/cases";
+
 export function Shell({
   writing,
   children,
@@ -100,7 +104,7 @@ export function Shell({
   writing: boolean;
   children: ReactNode;
 }) {
-  const { path, p, query } = useApp();
+  const { path, p, query, current: record, get } = useApp();
   const phone = useMedia("(max-width: 768px)");
   const narrow = useMedia("(max-width: 1279px)");
   const pending = useInbox().length;
@@ -244,7 +248,12 @@ export function Shell({
                               : go(
                                   parts[0] === "firm"
                                     ? "/firm/" + parts[1]
-                                    : "/" + parts[0],
+                                    : parts[0] === "reviews"
+                                      ? reviewsOf(
+                                          record?.matter ??
+                                            get(query.get("matter") ?? "")?.id,
+                                        )
+                                      : "/" + parts[0],
                                 )
                       : undefined
                   }
