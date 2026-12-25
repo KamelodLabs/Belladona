@@ -40,9 +40,10 @@ test("pegar un campo toma el valor del documento de destino, nunca el de origen"
   await expect(page.locator(".tiptap")).not.toContainText(
     "Constructora del Norte",
   );
-  await expect(
-    page.getByRole("button", { name: "Compartir", exact: true }),
-  ).toBeDisabled();
+  // An unfinished text is not shared: the button says why and stays here.
+  await page.getByRole("button", { name: "Compartir", exact: true }).click();
+  await expect(page.locator(".toast")).toContainText("campos vacíos");
+  await expect(page).toHaveURL(/\/studio\/doc1/);
   await fields.first().click();
   await page.getByLabel("Valor del campo").fill("Elena Morales");
   await page.getByText("Aplicar a todo el documento").click();

@@ -1,5 +1,7 @@
 import { useMemo } from "react";
 import type { Matter } from "../../contracts";
+import { firmOf } from "../firm/data";
+import { offeredArea } from "../firm/model";
 import {
   forums,
   NewMatterForm,
@@ -29,6 +31,7 @@ export function NewMatter({
   close: () => void;
 }) {
   const { db, list, p } = useApp();
+  const firm = firmOf(db.items, p);
   const phone = useMedia("(max-width: 768px)");
   // Archived matters count for conflicts and numbers too.
   const matters = db.items.filter(
@@ -51,7 +54,7 @@ export function NewMatter({
     const matter = row("case", v.name.trim(), {
       client: clientId,
       folio: v.folio.trim(),
-      tag: v.area,
+      tag: offeredArea(firm, v.area) ?? v.area,
       typeId: v.typeId,
       status: stagesOf(v.typeId)[0],
       place: forum.place,
@@ -100,6 +103,7 @@ export function NewMatter({
         me={p.name}
         number={nextNumber(matters, new Date().getFullYear())}
         phone={phone}
+        areaName={(area) => offeredArea(firm, area)}
         initial={client ? { client } : undefined}
         onCancel={close}
         onSubmit={create}

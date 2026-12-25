@@ -158,6 +158,8 @@ export type Command =
   | { type: "run-job"; id: string }
   | { type: "new-job"; name: string; about: string }
   | { type: "area"; name: string }
+  | { type: "area-rename"; name: string; to: string }
+  | { type: "area-archive"; name: string }
   | {
       type: "rule";
       jurisdiction: string;
@@ -532,8 +534,47 @@ function change(
       const name = text(command.name, "el nombre del área");
       if (data.areas.includes(name)) deny("Esa área ya existe.");
       return [
-        { areas: [...data.areas, name] },
+        {
+          areas: [...data.areas, name],
+          archivedAreas: (data.archivedAreas ?? []).filter((a) => a !== name),
+        },
         { verb: "agregó el área", object: name },
+      ];
+    }
+    case "area-rename": {
+      admin(data, actor);
+      const to = text(command.to, "el nombre del área");
+      const from = command.name;
+      if (!data.areas.includes(from)) deny("Esa área ya no está.");
+      if ([...data.areas, ...(data.archivedAreas ?? [])].includes(to))
+        deny("Esa área ya existe.");
+      const next = <T extends { area: string }>(all: T[]) =>
+        all.map((x) => (x.area === from ? { ...x, area: to } : x));
+      return [
+        {
+          areas: data.areas.map((a) => (a === from ? to : a)),
+          playbooks: next(data.playbooks),
+          templates: next(data.templates),
+          renamedAreas: [
+            ...(data.renamedAreas ?? [])
+              .map((r) => (r.to === from ? { ...r, to } : r))
+              .filter((r) => r.from !== from && r.from !== to),
+            { from, to },
+          ],
+        },
+        { verb: `cambió el nombre del área ${from} a`, object: to },
+      ];
+    }
+    case "area-archive": {
+      admin(data, actor);
+      const { name } = command;
+      if (!data.areas.includes(name)) deny("Esa área ya no está.");
+      return [
+        {
+          areas: data.areas.filter((a) => a !== name),
+          archivedAreas: [...(data.archivedAreas ?? []), name],
+        },
+        { verb: "archivó el área", object: name },
       ];
     }
     case "rule": {
@@ -681,3 +722,22 @@ export const filterAudit = (
       (!by.kind || e.kind === by.kind) &&
       (!by.days || e.at > now - by.days * 864e5),
   );
+
+/** The name a classification goes by now. */
+export const currentArea = (data: FirmData, area: string) =>
+  data.renamedAreas?.find((r) => r.from === area)?.to ?? area;
+/** What a new matter is classified as; nothing when the area is archived. */
+export function offeredArea(data: FirmData, area: string) {
+  const now = currentArea(data, area);
+  return data.archivedAreas?.includes(now) ? undefined : now;
+}
+export const areaCount = (
+  data: FirmData,
+  area: string,
+  tags: (string | undefined)[],
+) => tags.filter((t) => t && currentArea(data, t) === area).length;
+/** Accepted deviations of one rule, and everything else. */
+export function splitDeviations(book: Playbook, rule?: string) {
+  const main = book.deviations.filter((d) => d.rule === rule);
+  return [main, book.deviations.filter((d) => d.rule !== rule)] as const;
+}

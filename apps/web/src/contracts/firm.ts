@@ -161,6 +161,10 @@ export type FirmData = {
   templates: FirmTemplate[];
   jobs: Job[];
   areas: string[];
+  /** No longer offered; what already carries one keeps it. */
+  archivedAreas?: string[];
+  /** A case type or an old name, and the name it has now. */
+  renamedAreas?: { from: string; to: string }[];
   rules: OwnRule[];
   audit: AuditEntry[];
 };
@@ -314,6 +318,8 @@ export const isFirmData: Check = shape({
     }),
   ),
   areas: list(str),
+  "archivedAreas?": list(str),
+  "renamedAreas?": list(shape({ from: str, to: str })),
   rules: list(
     shape({
       id: str,

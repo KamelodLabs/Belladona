@@ -1,12 +1,13 @@
 /** The firm on screen, and the one way the screens change it. */
 import type { FirmData } from "../../contracts";
 import { row } from "../overview/model";
-import { find, save, toast, useApp } from "../overview/store";
+import { find, saveTogether, toast, useApp } from "../overview/store";
 import { firmId, firmOf, sessionOf } from "./data";
 import {
   actorOf,
   canBuy,
   canDraft,
+  currentArea,
   FirmError,
   isAdmin,
   isOwner,
@@ -30,7 +31,23 @@ export function useFirm() {
         stored?.kind === "firm"
           ? stored
           : row("firm", "Despacho", { id: firmId });
-      if (save({ ...record, data: next }, "", true) === undefined) return;
+      // A renamed area renames it on the matters that carry it, in one write.
+      const changes: Parameters<typeof saveTogether>[0] = [
+        { item: { ...record, data: next }, event: "" },
+      ];
+      if (command.type === "area-rename")
+        for (const m of db.items)
+          if (
+            m.kind === "case" &&
+            m.tag &&
+            currentArea(now, m.tag) === command.name
+          )
+            changes.push({
+              item: { ...m, tag: command.to.trim() },
+              event: "",
+              keepDate: true,
+            });
+      if (saveTogether(changes, true) === undefined) return;
       return next;
     } catch (error) {
       if (!(error instanceof FirmError)) throw error;

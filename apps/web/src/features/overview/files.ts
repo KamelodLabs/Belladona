@@ -52,16 +52,20 @@ function wordStyle(marks: JSONContent["marks"] = []) {
 }
 /** A tracked run stays tracked in Word, with its author and time. */
 function trackedRun(n: JSONContent, run: string, next: () => number) {
-  const mark = n.marks?.find(
-    (m) => m.type === "insertion" || m.type === "deletion",
-  );
-  if (!mark) return run;
-  const tag = mark.type === "insertion" ? "w:ins" : "w:del";
-  const author = xml(byline(mark.attrs?.author)).replaceAll('"', "&quot;");
-  const date = stamp(mark.attrs?.at).toISOString();
-  if (tag === "w:del")
-    run = run.replace("<w:t ", "<w:delText ").replace("</w:t>", "</w:delText>");
-  return `<${tag} w:id="${next()}" w:author="${author}" w:date="${date}">${run}</${tag}>`;
+  // Struck first, so text one author proposed and another struck keeps both.
+  for (const type of ["deletion", "insertion"]) {
+    const mark = n.marks?.find((m) => m.type === type);
+    if (!mark) continue;
+    const tag = type === "insertion" ? "w:ins" : "w:del";
+    const author = xml(byline(mark.attrs?.author)).replaceAll('"', "&quot;");
+    const date = stamp(mark.attrs?.at).toISOString();
+    if (tag === "w:del")
+      run = run
+        .replace("<w:t ", "<w:delText ")
+        .replace("</w:t>", "</w:delText>");
+    run = `<${tag} w:id="${next()}" w:author="${author}" w:date="${date}">${run}</${tag}>`;
+  }
+  return run;
 }
 let changeId = 0;
 const nextChange = () => ++changeId;

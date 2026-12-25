@@ -145,3 +145,19 @@ test("lo escrito sobrevive a un guardado que falla", async ({ page }) => {
   await expect(works).toHaveValue("Se cambió el piso");
   await expect(page.locator("li", { has: works })).toContainText("Guardado");
 });
+
+test("lo escrito en una solicitud sin enviar sigue ahí al volver", async ({
+  page,
+}) => {
+  await seed(page);
+  await page.goto("/cases/plaza/requests/new");
+  await page
+    .getByLabel("Pregunta", { exact: true })
+    .first()
+    .fill("¿Quién firma?");
+  await page.goto("/cases/plaza");
+  await page.goto("/cases/plaza/requests/new");
+  await expect(
+    page.getByLabel("Pregunta", { exact: true }).first(),
+  ).toHaveValue("¿Quién firma?");
+});

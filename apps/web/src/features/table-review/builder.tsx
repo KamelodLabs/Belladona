@@ -69,7 +69,11 @@ export function NewReviewScreen() {
       ]),
       extra: [],
     }));
-  const library = [...playbooks, ...published];
+  // The firm publishing a playbook replaces the built-in one of the same id.
+  const library = [
+    ...playbooks.filter((b) => !published.some((x) => x.id === b.id)),
+    ...published,
+  ];
   const initial = library.find((b) => b.id === query.get("playbook"));
   const [book, setBook] = useState(initial ?? playbooks[0]!);
   const [own, setOwn] = useState(!!query.get("own"));

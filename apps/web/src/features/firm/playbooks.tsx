@@ -26,7 +26,7 @@ import { fold } from "../overview/model";
 import { NotFound } from "../overview/not-found";
 import { go } from "../overview/store";
 import { Header } from "../overview/ui";
-import { authority, changes } from "./model";
+import { authority, changes, splitDeviations } from "./model";
 import type { Firm } from "./use-firm";
 import { Grid, Note, shortDay } from "./ui";
 
@@ -353,14 +353,20 @@ function RuleView({
   );
 }
 
-function Deviations({ firm, book }: { firm: Firm; book: Playbook }) {
+function Deviations({
+  firm,
+  book,
+  picked,
+}: {
+  firm: Firm;
+  book: Playbook;
+  picked?: string;
+}) {
   const pending = book.proposals.find((p) => p.state === "pending");
   const topic = (id: string) =>
     book.rules.find((r) => r.id === id)?.topic ?? "";
-  const main = pending
-    ? book.deviations.filter((d) => d.rule === pending.rule)
-    : [];
-  const rest = book.deviations.filter((d) => !main.includes(d));
+  const shown = picked ?? pending?.rule;
+  const [main, rest] = splitDeviations(book, shown);
   const table = (rows: typeof rest, label: string, head: string) => (
     <>
       <h3>
@@ -404,8 +410,7 @@ function Deviations({ firm, book }: { firm: Firm; book: Playbook }) {
           </Button>
         </div>
       )}
-      {main.length > 0 &&
-        table(main, topic(pending!.rule), "Desviación aceptada")}
+      {shown && table(main, topic(shown), "Desviación aceptada")}
       {rest.length > 0 && table(rest, "Otras reglas", "Desviación aceptada")}
       {!book.deviations.length && <Note>Sin desviaciones aceptadas.</Note>}
     </>
@@ -595,13 +600,14 @@ export function PlaybookPage({
                   aria-current={r.id === rule?.id ? "true" : undefined}
                   onClick={() => {
                     pick(r.id);
-                    if (view !== "rules") go("/firm/playbooks/" + book.id);
+                    if (view === "proposal") go("/firm/playbooks/" + book.id);
                   }}
                 >
                   {r.topic}
-                  {book.proposals.some(
-                    (p) => p.rule === r.id && p.state === "pending",
-                  ) && <span className="fm-tag-proposal">Propuesta</span>}
+                  {view !== "deviations" &&
+                    book.proposals.some(
+                      (p) => p.rule === r.id && p.state === "pending",
+                    ) && <span className="fm-tag-proposal">Propuesta</span>}
                 </button>
               </li>
             ))}
@@ -627,7 +633,7 @@ export function PlaybookPage({
         </aside>
         <article>
           {view === "deviations" ? (
-            <Deviations firm={firm} book={book} />
+            <Deviations firm={firm} book={book} picked={picked} />
           ) : view === "proposal" ? (
             <ProposalView firm={firm} book={book} />
           ) : rule ? (

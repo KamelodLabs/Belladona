@@ -220,3 +220,91 @@ it("a pasted change never keeps its author: it is the paster's, now", () => {
   // Nobody known to be pasting: the change is nobody's.
   expect(paste("Agente")).toMatchObject({ by: "", author: "", origin: "" });
 });
+
+describe("a change that answers another's", () => {
+  const schema = getSchema(extensions);
+  const by = (type: string, origin: string) => ({
+    type,
+    attrs: { author: origin, origin },
+  });
+  // The counterparty turned 60 into 90; the agent proposes 60 again.
+  const state = EditorState.create({
+    schema,
+    doc: schema.nodeFromJSON({
+      type: "doc",
+      content: [
+        {
+          type: "paragraph",
+          content: [
+            { type: "text", text: "Aviso de " },
+            {
+              type: "text",
+              text: "sesenta ",
+              marks: [by("deletion", "counterparty")],
+            },
+            {
+              type: "text",
+              text: "noventa ",
+              marks: [by("insertion", "counterparty"), by("deletion", "agent")],
+            },
+            {
+              type: "text",
+              text: "sesenta ",
+              marks: [by("insertion", "agent")],
+            },
+            { type: "text", text: "días" },
+          ],
+        },
+      ],
+    }),
+  });
+  const original = schema.nodeFromJSON(
+    resolve(state.doc.toJSON(), "reject") as never,
+  );
+  const [theirs, ours] = changes(state.doc);
+  const after = (c: typeof theirs, decision: "accept" | "reject") => {
+    const next = state.apply(decideChange(state.tr, c!, decision)).doc;
+    return [next.textContent, changes(next).map((x) => x.origin)];
+  };
+
+  it("lists both, each with its own words", () => {
+    expect(
+      changes(state.doc).map((c) => [c.origin, c.removed, c.added]),
+    ).toEqual([
+      ["counterparty", "sesenta ", "noventa "],
+      ["agent", "noventa ", "sesenta "],
+    ]);
+    expect(original.textContent).toBe("Aviso de sesenta días");
+  });
+  it("leaves the answer pending when the proposal is accepted", () => {
+    expect(after(theirs, "accept")).toEqual([
+      "Aviso de noventa sesenta días",
+      ["agent"],
+    ]);
+    expect(acceptInto(original, state.doc, theirs!).textContent).toBe(
+      "Aviso de noventa días",
+    );
+  });
+  it("drops the answer with the proposal it answers", () => {
+    expect(after(theirs, "reject")).toEqual(["Aviso de sesenta días", []]);
+  });
+  it("settles the proposal when the answer is accepted", () => {
+    expect(after(ours, "accept")).toEqual(["Aviso de sesenta días", []]);
+    expect(acceptInto(original, state.doc, ours!).textContent).toBe(
+      "Aviso de sesenta días",
+    );
+  });
+  it("keeps the proposal when the answer is rejected", () => {
+    expect(after(ours, "reject")).toEqual([
+      "Aviso de sesenta noventa días",
+      ["counterparty"],
+    ]);
+  });
+  it("is nested in Word as an insertion that was struck", async () => {
+    const blob = word({ name: "a", json: state.doc.toJSON() } as never);
+    const xml = strFromU8(
+      unzipSync(new Uint8Array(await blob.arrayBuffer()))["word/document.xml"]!,
+    );
+    expect(xml).toMatch(/<w:ins [^>]*><w:del [^>]*><w:r>.*?noventa/);
+  });
+});

@@ -171,3 +171,23 @@ test("la auditoría filtra por tipo y abre el detalle de una ejecución", async 
   await page.getByRole("button", { name: /Detalle de ejecución/ }).click();
   await expect(page.getByRole("dialog")).toContainText("run-2027-0112");
 });
+
+test("un área se renombra y se archiva con sus cuentas reales", async ({
+  page,
+}) => {
+  await page.goto("/firm/settings/jurisdictions");
+  await page.getByRole("button", { name: "Editar áreas" }).click();
+  const dialog = page.getByRole("dialog", { name: "Áreas de práctica" });
+  for (const area of ["Civil", "Fiscal"]) {
+    await dialog.getByLabel("Nueva área").fill(area);
+    await dialog.getByRole("button", { name: "Agregar" }).click();
+  }
+  await dialog.getByLabel("Cambiar nombre de Civil").click();
+  await dialog.getByLabel("Nuevo nombre de Civil").fill("Civil y familiar");
+  await page.keyboard.press("Enter");
+  await dialog.getByLabel("Archivar Fiscal").click();
+  await page.reload();
+  await page.getByRole("button", { name: "Editar áreas" }).click();
+  await expect(dialog).toContainText("Civil y familiar");
+  await expect(dialog).toContainText(/Archivadas · \d+ \(.*Fiscal/);
+});

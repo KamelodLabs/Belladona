@@ -204,11 +204,18 @@ export function suggested(doc: RichText): RichText {
   set(
     "El Arrendatario podrá",
     "El Arrendatario podrá dar por terminado el contrato sin responsabilidad mediante aviso por escrito entregado con ",
-    cp("deletion", "sesenta", "Preaviso"),
-    " ",
-    agent("deletion", "noventa ", "Restablecer el preaviso", why, playbook),
-    agent("insertion", "sesenta", "Restablecer el preaviso", why, playbook),
-    " días naturales de anticipación ",
+    cp("deletion", "sesenta ", "Preaviso"),
+    // The counterparty proposed it and the Agent strikes it: both marks.
+    {
+      type: "text",
+      text: "noventa ",
+      marks: [
+        by("insertion", "Contraparte", "Preaviso"),
+        by("deletion", "Agente", "Restablecer el preaviso", why, playbook),
+      ],
+    },
+    agent("insertion", "sesenta ", "Restablecer el preaviso", why, playbook),
+    "días naturales de anticipación ",
     agent("insertion", "y con acuse de recibo", "Acuse"),
   );
   set(

@@ -592,6 +592,11 @@ export function firmCanon(): FirmData {
       "Familia",
       "Inmobiliario",
     ],
+    archivedAreas: ["Agrario"],
+    renamedAreas: [
+      { from: "Litigio mercantil", to: "Litigio" },
+      { from: "Prop. intelectual", to: "Propiedad intelectual" },
+    ],
     rules: [],
     audit: log.map(([stamp, who, role, verb, object, matter, note], i) => ({
       id: "a" + i,

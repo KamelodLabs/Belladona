@@ -264,15 +264,15 @@ function reading(ed: Editor, change: Change, side: "removed" | "added") {
     to = change.to - at.start();
   const before = text(0, from),
     after = text(to, at.parent.content.size);
-  return (
+  const sentence =
     (before.length > 35
       ? "…" + before.slice(-35).replace(/^\S*\s+/, "")
       : before) +
-    change[side].trim() +
+    change[side] +
     (after.length > 50
       ? after.slice(0, 50).replace(/\s+\S*$/, "") + "…"
-      : after)
-  );
+      : after);
+  return sentence.replace(/ {2,}/g, " ").trim();
 }
 
 const day = new Intl.DateTimeFormat("es-MX", { dateStyle: "short" });
