@@ -1,11 +1,10 @@
 import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
-import type { Entity, Mutation } from "../../contracts";
+import { RepositoryError, type Entity, type Mutation } from "../../contracts";
 import { getSchema } from "@tiptap/core";
 import { extensions } from "./extensions";
 import { outbox, queue as hold, reconcile, type Unsent } from "./outbox";
-import { apply, repository } from "./repository";
-import { sample } from "./sample";
+import { apply, everything, repository } from "./repository";
 import { legacy, redirect } from "./routes";
 import { active } from "../matters";
 import {
@@ -80,16 +79,6 @@ const emit = (patch: Partial<State>) => {
 };
 const code = (error: unknown) =>
   error instanceof Error && "code" in error ? error.code : "internal";
-async function stored() {
-  const items: Item[] = [];
-  let cursor: string | undefined;
-  do {
-    const page = await repository.list({ cursor, limit: 500 });
-    items.push(...page.items);
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor);
-  return items;
-}
 async function load() {
   settle();
   try {
@@ -98,7 +87,7 @@ async function load() {
       .entries()
       .map((u) => u.mutation);
     let db: DB = {
-      items: await stored(),
+      items: await everything(repository),
       prefs: await repository.preferences(),
     };
     for (const m of waiting)
@@ -128,14 +117,17 @@ async function load() {
     } else emit({ db, ...at(), error: "", loadFailed: false });
     emit({ offline: offline() });
     if (waiting.length && !offline()) queue = queue.then(sync);
-  } catch {
+  } catch (error) {
     emit({
-      db: state?.db || sample(),
+      // A failed first load has no records: nothing sample stands in for them.
+      db: state?.db || { items: [], prefs: {} },
       ...at(),
       // With data already on screen the unsaved changes stay; otherwise nothing to show.
       loadFailed: !state || state.loadFailed,
       error:
-        "No se pudo acceder a los datos locales. Revisa el almacenamiento del navegador.",
+        error instanceof RepositoryError
+          ? error.message
+          : "No se pudo cargar el espacio de trabajo.",
     });
   }
 }
@@ -180,7 +172,11 @@ async function sync() {
   const count = unsent().count();
   try {
     await repository.batch(
-      reconcile(unsent().entries(), await stored(), getSchema(extensions)),
+      reconcile(
+        unsent().entries(),
+        await everything(repository),
+        getSchema(extensions),
+      ),
     );
   } catch {
     emit({
@@ -284,6 +280,30 @@ export const close = () => emit({ modal: undefined });
 export function toast(notice: string) {
   // The toast itself decides how long it stays.
   emit({ notice });
+}
+const deciding = new Map<string, Promise<unknown>>();
+/**
+ * An action the server decides. It runs after the writes made before it, the
+ * workspace is read again, and repeating it while it is in flight sends nothing.
+ */
+export function decide<T>(id: string, run: () => Promise<T>): Promise<T> {
+  const held = deciding.get(id);
+  if (held) return held as Promise<T>;
+  const result = queue.then(async () => {
+    try {
+      return await run();
+    } finally {
+      deciding.delete(id);
+      // Unsaved changes stay on screen until they are stored.
+      if (!pending.length) await load();
+    }
+  });
+  queue = result.then(
+    () => true,
+    () => false,
+  );
+  deciding.set(id, result);
+  return result;
 }
 // Sends every pending write as one atomic batch.
 async function flush() {

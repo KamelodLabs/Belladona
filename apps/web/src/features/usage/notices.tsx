@@ -217,7 +217,11 @@ export function PausedActions({
     <p className="us-asked">
       <Send aria-hidden="true" />
       {text}
-      <Button variant="ghost" size="compact" onClick={usage.withdraw}>
+      <Button
+        variant="ghost"
+        size="compact"
+        onClick={() => void usage.command({ type: "withdraw" })}
+      >
         Retirar
       </Button>
     </p>
@@ -234,7 +238,13 @@ export function PausedActions({
           <footer>
             <Button
               variant="primary"
-              onClick={() => usage.ask("raise_ceiling", runId)}
+              onClick={() =>
+                void usage.command({
+                  type: "request",
+                  request: "raise_ceiling",
+                  runId,
+                })
+              }
             >
               Pedir más a un administrador
             </Button>
@@ -297,7 +307,16 @@ export function PausedActions({
       ) : (
         <>
           <footer>
-            <Button variant="primary" onClick={() => usage.ask("reset", runId)}>
+            <Button
+              variant="primary"
+              onClick={() =>
+                void usage.command({
+                  type: "request",
+                  request: "reset",
+                  runId,
+                })
+              }
+            >
               Pedir restablecimiento
             </Button>
           </footer>

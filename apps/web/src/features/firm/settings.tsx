@@ -158,8 +158,9 @@ function FirmSection({ firm }: { firm: Firm }) {
       label={label}
       value={String(data[key] ?? "")}
       disabled={!admin}
-      save={(value) => {
-        if (change({ [key]: value }) && key === "name") prefs({ firm: value });
+      save={async (value) => {
+        if ((await change({ [key]: value })) && key === "name")
+          prefs({ firm: value });
       }}
     />
   );
@@ -372,7 +373,7 @@ function RuleForm({
     <Modal title="Nueva regla propia" exit={close}>
       <form
         className="stack"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const rule = {
             jurisdiction: place,
@@ -380,7 +381,7 @@ function RuleForm({
             how,
             source,
           };
-          if (firm.act({ type: "rule", ...rule })) close();
+          if (await firm.act({ type: "rule", ...rule })) close();
         }}
       >
         <SelectField

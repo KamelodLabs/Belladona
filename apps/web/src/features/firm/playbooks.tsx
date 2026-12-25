@@ -106,9 +106,12 @@ export function PlaybookList({ firm }: { firm: Firm }) {
         <Modal title="Nuevo playbook" exit={() => name(undefined)}>
           <form
             className="stack"
-            onSubmit={(e) => {
+            onSubmit={async (e) => {
               e.preventDefault();
-              const next = firm.act({ type: "new-playbook", name: naming });
+              const next = await firm.act({
+                type: "new-playbook",
+                name: naming,
+              });
               if (!next) return;
               name(undefined);
               go("/firm/playbooks/" + next.playbooks.at(-1)!.id);
@@ -422,8 +425,10 @@ function ProposalView({ firm, book }: { firm: Firm; book: Playbook }) {
   if (!p) return <Note>No hay propuestas pendientes.</Note>;
   const may =
     !!firm.me && authority(firm.data, firm.me, "playbook") === "confirm";
-  const decide = (approve: boolean) => {
-    if (firm.act({ type: "proposal", id: book.id, proposal: p.id, approve }))
+  const decide = async (approve: boolean) => {
+    if (
+      await firm.act({ type: "proposal", id: book.id, proposal: p.id, approve })
+    )
       go("/firm/playbooks/" + book.id);
   };
   const from = book.deviations.filter((d) => d.rule === p.rule);

@@ -1,11 +1,16 @@
 /** What plan and usage put in the Bandeja, and when the week last reset. */
-import type { FirmData, Preferences } from "../../contracts";
+import type { Entity, FirmData, Preferences } from "../../contracts";
 import { canBuy } from "../firm/model";
 import { atShort, money, planOf, usageNotices } from "./model";
 import { readUsage } from "./read";
 
-export function usageInbox(prefs: Preferences, firm: FirmData, now: number) {
-  const data = readUsage(prefs.usage, now);
+export function usageInbox(
+  items: Entity[],
+  prefs: Preferences,
+  firm: FirmData,
+  now: number,
+) {
+  const data = readUsage(items, now);
   const me = firm.members.find((m) => m.id === prefs.memberId);
   if (!data || me?.external || prefs.external === "Sí" || prefs.guest)
     return { resetAt: 0, items: [] };

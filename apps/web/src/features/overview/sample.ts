@@ -2,6 +2,7 @@
  * The workspace the local adapter starts with: the sample firm of the design,
  * composed from each area's own fixture. All of it is example data.
  */
+import { usageCanon } from "../usage/fixtures";
 import { agendaSeedPrefs, withAgenda } from "../agenda/seed";
 import { answered, conversations } from "../agent/fixtures";
 import { library } from "../documents/fixtures";
@@ -44,6 +45,7 @@ export function sample(): DB {
     items: withAgenda([
       bilingual(),
       row("firm", "Despacho", { id: "firm", data: firmCanon() }),
+      row("usage", "Uso del despacho", { id: "usage", data: usageCanon() }),
       ...base.filter((i) => !replaced.has(i.id)),
       ...reviews,
       ...portfolioDocs(),

@@ -36,6 +36,18 @@ export function apply(db: DB, mutations: Mutation[]): DB {
   return { items, prefs };
 }
 
+/** Every stored record, page by page. */
+export async function everything(repository: Repository) {
+  const items: Entity[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await repository.list({ cursor, limit: 500 });
+    items.push(...page.items);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  return items;
+}
+
 const fileDatabase = "galeeuz-originals";
 function fileStore() {
   return new Promise<IDBDatabase>((resolve, reject) => {

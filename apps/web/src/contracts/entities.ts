@@ -563,9 +563,14 @@ export type Event = Base<"event"> & {
 
 /** The one record of `Despacho`. */
 export type Firm = Base<"firm"> & { data?: import("./firm").FirmData };
+/** Read through the entities; changed only by `/v1/usage/commands`. */
+export type Usage = Base<"usage"> & {
+  data?: import("./usage").UsageData;
+};
 
 export type Entity =
   | Firm
+  | Usage
   | Matter
   | Client
   | Document

@@ -245,5 +245,62 @@
       "rules": [],
       "audit": []
     }
+  },
+  {
+    "id": "usage",
+    "kind": "usage",
+    "name": "Uso del despacho",
+    "at": 1767261600000,
+    "data": {
+      "planId": "esencial",
+      "cadence": "monthly",
+      "zone": "America/Mexico_City",
+      "week": {
+        "startedAt": 1767261600000,
+        "resetsAt": 1767866400000
+      },
+      "used": 62,
+      "members": {
+        "ms": 18
+      },
+      "workspace": {
+        "byKind": {
+          "table_review": 24,
+          "agent": 21,
+          "drafting": 8,
+          "scheduled": 4,
+          "document_processing": 5
+        },
+        "byMatter": [],
+        "weeks": []
+      },
+      "own": {
+        "byKind": {
+          "table_review": 1,
+          "agent": 5,
+          "drafting": 1,
+          "scheduled": 0,
+          "document_processing": 1
+        },
+        "byMatter": [
+          {
+            "name": "Sin expediente",
+            "percent": 1
+          }
+        ],
+        "weeks": []
+      },
+      "allocation": {
+        "period": "2026-12",
+        "rows": []
+      },
+      "billing": {
+        "state": "active",
+        "nextCharge": "2027-02-01"
+      },
+      "receiptsEmail": "facturacion@torres.mx",
+      "receipts": [],
+      "resets": []
+    }
   }
 ]

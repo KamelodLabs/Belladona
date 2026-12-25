@@ -169,6 +169,54 @@ export type FirmData = {
   audit: AuditEntry[];
 };
 
+export type FirmSettings = Partial<
+  Pick<
+    FirmData,
+    | "name"
+    | "taxId"
+    | "phone"
+    | "address"
+    | "zone"
+    | "retention"
+    | "language"
+    | "autonomy"
+  >
+>;
+/** Body of `POST /v1/firm/commands`: one change, decided by the server. */
+export type FirmCommand =
+  | { type: "invite"; email: string; role: Role }
+  | { type: "rename"; name: string }
+  | { type: "role"; id: string; role: Role }
+  | { type: "ceiling"; id: string; ceiling: number }
+  | { type: "billing"; id: string; on: boolean }
+  /** A purchase or plan change: nothing changes here but the audit log. */
+  | { type: "billed"; verb: string; object: string }
+  | { type: "remove"; id: string }
+  | { type: "transfer"; to: string; typedName: string }
+  | { type: "unbar"; id: string; matter: string }
+  | { type: "revoke"; id: string; matter: string }
+  | { type: "firm"; values: FirmSettings }
+  | { type: "new-playbook"; name: string }
+  | { type: "draft"; id: string; rules: Rule[] }
+  | { type: "publish"; id: string; draftAt: number }
+  | { type: "proposal"; id: string; proposal: string; approve: boolean }
+  | { type: "facts"; id: string; area: string; party: string; law: string }
+  | { type: "new-template"; name: string; body: string }
+  | { type: "used-template"; id: string }
+  | { type: "job"; id: string; paused: boolean }
+  | { type: "run-job"; id: string }
+  | { type: "new-job"; name: string; about: string }
+  | { type: "area"; name: string }
+  | { type: "area-rename"; name: string; to: string }
+  | { type: "area-archive"; name: string }
+  | {
+      type: "rule";
+      jurisdiction: string;
+      name: string;
+      how: string;
+      source: string;
+    };
+
 type Check = (v: unknown) => boolean;
 const str: Check = (v) => typeof v === "string";
 const num: Check = (v) => typeof v === "number" && Number.isFinite(v);
