@@ -53,7 +53,7 @@ test("an archived notice and a muted kind stay out", () => {
   data.items.push(
     row("inbox", "inbox", {
       id: "inbox",
-      data: { notices: [], archived: ["deadline:t1"] },
+      data: { notices: [], archived: { "": ["deadline:t1"] } },
     }),
   );
   expect(inboxItems(data, now)).toEqual([]);

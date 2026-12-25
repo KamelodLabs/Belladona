@@ -2,6 +2,7 @@ import type { InboxItem, InboxType } from "../../contracts";
 import { pausedRuns } from "../agent/model";
 /** What waits for this person: only things that need an action. */
 import { active } from "../matters";
+import { memberOf } from "./member";
 import { day, held, type DB } from "./model";
 import { firmOf, sessionOf } from "../firm/data";
 import { usageInbox } from "../usage/inbox";
@@ -153,7 +154,9 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
       at: d.at,
     }));
   // The server writes the notices into the `inbox` record.
-  const { notices: served = [], archived = [] } = held(db.items, "inbox") ?? {};
+  const inbox = held(db.items, "inbox");
+  const served = inbox?.notices ?? [];
+  const archived = inbox?.archived?.[memberOf(db)] ?? [];
   const firm = firmOf(db.items, p);
   const usage = usageInbox(db.items, sessionOf(firm, p), firm, now.getTime());
   const reset = usage.resetAt;

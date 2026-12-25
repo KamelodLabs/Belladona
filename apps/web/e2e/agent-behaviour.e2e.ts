@@ -19,9 +19,17 @@ async function store(p: Page, change: { trash: boolean; jobs?: object[] }) {
     ({ key, change }) => {
       const db = JSON.parse(localStorage.getItem(key)!) as DB;
       db.items.find((d) => d.id === "doc0")!.trash = change.trash;
-      const agent = db.items.find((d) => d.id === "agent");
-      if (change.jobs && agent?.kind === "agent")
-        agent.data = { ...agent.data, jobs: change.jobs as never };
+      if (change.jobs)
+        db.items.push(
+          ...(change.jobs as { id: string; goal: string }[]).map((job) => ({
+            id: job.id,
+            kind: "job" as const,
+            name: job.goal,
+            at: 0,
+            member: db.prefs.memberId ?? "",
+            job: job as never,
+          })),
+        );
       localStorage.setItem(key, JSON.stringify(db));
     },
     { key: dataKey, change },
@@ -32,8 +40,7 @@ async function store(p: Page, change: { trash: boolean; jobs?: object[] }) {
 const jobs = (p: Page) =>
   p.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
-    const agent = db.items.find((d) => d.id === "agent");
-    return agent?.kind === "agent" ? (agent.data?.jobs ?? []) : [];
+    return db.items.flatMap((d) => (d.kind === "job" ? [d.job] : []));
   }, dataKey);
 
 const job = {

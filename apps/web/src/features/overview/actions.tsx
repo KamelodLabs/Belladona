@@ -7,14 +7,14 @@ import {
   Pause,
   Play,
 } from "lucide-react";
-import type { Entity } from "../../contracts";
-import { dateLabel, day, fold, held, row, type Message } from "./model";
+import { dateLabel, day, fold, row, type Item, type Message } from "./model";
 import {
   currentWorkspace,
   decide,
-  keep,
+  drop,
   prefs,
   save,
+  saveTogether,
   useApp,
   visit,
   update,
@@ -22,19 +22,31 @@ import {
   inspect,
 } from "./store";
 import { missingScope, type Job } from "./engine";
+import { jobChanges, jobs } from "./agent-records";
+import { memberOf } from "./member";
 import { localScheduler, serverScheduler } from "./scheduler-port";
 import { errorMessage } from "@/shared/use-load";
 import { Btn } from "./ui";
-export function jobs(items: Entity[]): Job[] {
-  return held(items, "agent")?.jobs ?? [];
-}
+/** Stores this member's schedule. False when the profile cannot write. */
 export function persist(plan: Job[]) {
-  keep("agent", (data) => ({ ...data, jobs: plan }));
+  const db = currentWorkspace();
+  const { put, remove } = jobChanges(db.items, memberOf(db), plan);
+  if (!drop(remove)) return false;
+  return (
+    !put.length ||
+    !!saveTogether(
+      put.map((item) => ({ item: item as Item, event: "" })),
+      true,
+    )
+  );
 }
 async function runNow(id: string) {
   const port =
     serverScheduler ??
-    localScheduler(() => jobs(currentWorkspace().items), persist);
+    localScheduler(() => {
+      const db = currentWorkspace();
+      return jobs(db.items, memberOf(db));
+    }, persist);
   try {
     await decide("job:" + id, () => port.start(id));
   } catch (error) {
@@ -49,7 +61,7 @@ export function JobCard({ id }: { id: string }) {
   const { p, get, list, db } = useApp(),
     [editing, edit] = useState(false),
     [remove, confirm] = useState(false);
-  const plan = jobs(db.items),
+  const plan = jobs(db.items, memberOf(db)),
     j = plan.find((x) => x.id === id);
   if (!j) return <small>Programación eliminada</small>;
   function patch(change: Partial<Job>) {

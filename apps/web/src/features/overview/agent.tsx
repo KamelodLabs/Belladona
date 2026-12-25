@@ -1,16 +1,14 @@
-import { jobs } from "./actions";
+import { jobChanges, jobs, notes } from "./agent-records";
+import { memberOf } from "./member";
 import { useEffect } from "react";
 
 import { Mutation } from "../../contracts";
 import { apiBase } from "./config";
-import { day, held, row, type Item } from "./model";
+import { day, row, type Item } from "./model";
 import { useApp, runBatch } from "./store";
 
 import { missingScope, advance, report, type Job } from "./engine";
 
-export function notes(items: Item[], scope: string): string[] {
-  return held(items, "agent")?.notes?.[scope] ?? [];
-}
 function incoming(j: Job, items: Item[]) {
   return items.filter(
     (i) =>
@@ -31,11 +29,13 @@ function due(j: Job, items: Item[], now: Date) {
 export function Scheduler() {
   const { db } = useApp();
   useEffect(() => {
+    const member = memberOf(db);
     // With a backend the server runs the schedules.
-    if (apiBase || !jobs(db.items).length || db.prefs.role === "Lector") return;
+    if (apiBase || !jobs(db.items, member).length || db.prefs.role === "Lector")
+      return;
     function check() {
       const now = new Date();
-      if (!jobs(db.items).some((j) => due(j, db.items, now))) return;
+      if (!jobs(db.items, member).some((j) => due(j, db.items, now))) return;
       void navigator.locks.request("galeeuz-schedule", () => runDue(now));
     }
     check();
@@ -51,7 +51,9 @@ function runDue(now: Date) {
     // Later jobs see what earlier jobs of this run produced.
     const all = [...db.items];
     const created: Mutation[] = [];
-    const updated = jobs(db.items).map((j) => {
+    // Only this member's work, with only this member's notes.
+    const member = memberOf(db);
+    const updated = jobs(db.items, member).map((j) => {
       if (!due(j, all, now)) return j;
       changed = true;
       if (missingScope(j, all)) return { ...j, manual: false, paused: true };
@@ -69,7 +71,7 @@ function runDue(now: Date) {
         j.goal,
         docs,
         items.filter((i) => i.kind === "task" && (!!j.matter || !j.ids.length)),
-        notes(db.items, j.matter),
+        notes(db.items, member, j.matter),
       );
       const result = j.reminder
         ? row("task", j.goal, {
@@ -103,19 +105,16 @@ function runDue(now: Date) {
         ran: now.toLocaleString("es-MX"),
       };
     });
-    const record = db.items.find((d) => d.id === "agent");
-    return changed && record?.kind === "agent"
+    return changed
       ? [
           ...created,
-          {
-            op: "put",
-            entity: {
-              ...record,
-              data: { ...record.data, jobs: updated },
-              at: now.getTime(),
-            },
-            expectedAt: record.at,
-          },
+          ...jobChanges(db.items, member, updated).put.map(
+            (entity): Mutation => ({
+              op: "put",
+              entity: { ...entity, at: now.getTime() },
+              expectedAt: db.items.find((d) => d.id === entity.id)?.at,
+            }),
+          ),
         ]
       : [];
   });

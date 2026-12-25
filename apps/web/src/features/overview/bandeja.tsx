@@ -29,11 +29,11 @@ import { openUsage, resetAsk } from "../usage";
 import { usagePort } from "../usage/port";
 import { errorMessage } from "@/shared/use-load";
 import { confirmAction } from "./confirm";
+import { inboxPort } from "./inbox-port";
 import {
   decide,
   go,
   inspect,
-  keep,
   toast,
   update,
   useApp,
@@ -45,11 +45,12 @@ export function useInbox() {
   return inboxItems(db);
 }
 
-function archive(id: string) {
-  keep("inbox", (data) => ({
-    notices: data.notices ?? [],
-    archived: [...(data.archived ?? []), id],
-  }));
+async function archive(id: string) {
+  try {
+    await decide("archive:" + id, () => inboxPort.archive(id));
+  } catch (error) {
+    toast(errorMessage(error));
+  }
 }
 
 async function withdrawReset() {
@@ -246,7 +247,7 @@ function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
             <ul>
               {shown.map((item) => {
                 const Icon = icons[item.type];
-                const done = () => archive(item.id);
+                const done = () => void archive(item.id);
                 // Such a notice also writes its whole second line.
                 const line =
                   item.runs || item.values.titulo

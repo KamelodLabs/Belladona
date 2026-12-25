@@ -4,7 +4,8 @@ import { useState, type ReactNode, type Ref } from "react";
 import type { Confirmation, Message } from "../../contracts";
 import { DraftPanel, Home, rows } from "../agent";
 import { Toast } from "@/shared/ui";
-import { jobs } from "./actions";
+import { jobs } from "./agent-records";
+import { memberOf } from "./member";
 import { confirmAction } from "./confirm";
 import { day } from "./model";
 import { download, go, toast, update, useApp, visit } from "./store";
@@ -102,7 +103,7 @@ export function AgentPage({
 }) {
   const { list, get, db } = useApp();
   const [now] = useState(() => Date.now());
-  const next = jobs(db.items).find((j) => !j.paused && j.next);
+  const next = jobs(db.items, memberOf(db)).find((j) => !j.paused && j.next);
   const toastCard = confirmations.done && (
     <Toast
       text={confirmations.done.text}

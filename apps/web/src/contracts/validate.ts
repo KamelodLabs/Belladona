@@ -181,7 +181,8 @@ const entities = {
   // Their readers check each entry: one bad entry must not hide the record.
   inbox: { data: "object?" },
   agenda: { data: "object?" },
-  agent: { data: "object?" },
+  note: { member: "string", matter: "string?", text: "string" },
+  job: { member: "string", matter: "string?", job: "object" },
   case: {
     short: "string?",
     folderName: "string?",

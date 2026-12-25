@@ -1,6 +1,8 @@
 /** `Plantillas` and `Programado`. */
 import { useApp } from "../overview/store";
-import { jobs as readJobs, persist } from "../overview/actions";
+import { persist } from "../overview/actions";
+import { jobs as readJobs } from "../overview/agent-records";
+import { memberOf } from "../overview/member";
 import { chatJobRows } from "./data";
 import { SkippedNotice } from "../usage";
 import {
@@ -254,7 +256,10 @@ export function Scheduled({ firm }: { firm: Firm }) {
   const [adding, add] = useState<[string, string]>();
   const { list, db } = useApp();
   // Work asked for in a chat lives with the agent's schedule, not in the firm.
-  const asked = readJobs(db.items);
+  const asked = readJobs(
+    db.items,
+    memberOf({ items: db.items, prefs: firm.p }),
+  );
   const jobs = [
     ...firm.data.jobs,
     ...chatJobRows(asked, (id) => list("case").find((m) => m.id === id)?.name),

@@ -12,25 +12,31 @@ export function withRecords({ items, prefs }: DB): DB {
     proposals,
     recalculations,
     forumRules,
-    agentJobs,
     ...rest
   } = prefs;
   const parse = (json?: string) => JSON.parse(json || "[]");
-  const record = (kind: "inbox" | "agenda" | "agent", data: object) =>
+  const record = (kind: "inbox" | "agenda", data: object) =>
     ({ id: kind, kind, name: kind, at: 0, data }) as Entity;
+  // The same person `sessionOf` names.
+  const firm = items.find((d) => d.kind === "firm");
+  const member =
+    prefs.memberId ??
+    (prefs.role === "Propietario" && firm?.kind === "firm"
+      ? firm.data?.ownerId
+      : undefined) ??
+    "";
   return {
     items: [
       ...items,
       record("inbox", {
         notices: parse(inbox),
-        archived: parse(inboxArchived),
+        archived: { [member]: parse(inboxArchived) },
       }),
       record("agenda", {
         proposals: parse(proposals),
         recalculations: parse(recalculations),
         forumRules: parse(forumRules),
       }),
-      record("agent", { jobs: parse(agentJobs), notes: {} }),
     ],
     prefs: rest,
   };

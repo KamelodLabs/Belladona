@@ -4,7 +4,7 @@ import {
   RepositoryError,
   type Entity,
   type Mutation,
-  type Records,
+  type AgendaData,
 } from "../../contracts";
 import { getSchema } from "@tiptap/core";
 import { extensions } from "./extensions";
@@ -18,7 +18,6 @@ import {
   type Item,
   type ItemOf,
   type Kind,
-  held,
   keepsDate,
   withoutStale,
   stale,
@@ -440,24 +439,38 @@ function commit(mutations: Mutation[]) {
   return (queue = queue.then(flush));
 }
 export const retry = () => (queue = queue.then(flush));
-/** Changes one of the workspace records, such as the inbox or the agent. */
-export function keep<K extends keyof Records>(
-  kind: K,
-  change: (data: Records[K]) => Records[K],
-) {
-  const record = state!.db.items.find((d) => d.id === kind);
-  const data = held(state!.db.items, kind) ?? ({} as Records[K]);
+/** Personal records and the agenda follow the same gate as the other writes. */
+function refused() {
+  const { prefs } = state!.db;
+  if (prefs.role !== "Lector" && seesInternal(prefs)) return false;
+  toast("Tu perfil es de solo lectura");
+  return true;
+}
+/**
+ * Changes the agenda record. The server creates it: one this person was not
+ * given is never written over.
+ */
+export function keep(change: (data: AgendaData) => AgendaData) {
+  const record = state!.db.items.find((d) => d.id === "agenda");
+  if (refused() || record?.kind !== "agenda") return false;
   void commit([
     {
       op: "put",
-      entity: {
-        ...(record ?? { id: kind, kind, name: kind }),
-        data: change(data),
-        at: Date.now(),
-      } as Item,
-      expectedAt: record?.at,
+      entity: { ...record, data: change(record.data ?? {}), at: Date.now() },
+      expectedAt: record.at,
     },
   ]);
+  return true;
+}
+/** Removes records for good, such as a note the agent is told to forget. */
+export function drop(ids: string[]) {
+  if (refused()) return false;
+  const found = state!.db.items.filter((d) => ids.includes(d.id));
+  if (found.length)
+    void commit(
+      found.map((d) => ({ op: "remove", id: d.id, expectedAt: d.at })),
+    );
+  return true;
 }
 /** Who is signed in. The server derives these from the session. */
 const identity = ["name", "email", "role", "external", "guest"];
@@ -620,7 +633,7 @@ export function finishQuestion(value = "") {
 /** Runs a scheduled change against a cache known to be current. */
 export function runBatch(plan: (db: DB) => Mutation[]) {
   if (!state || state.error || pending.length || repository.stale()) return;
-  if (state.db.prefs.role === "Lector") return;
+  if (state.db.prefs.role === "Lector" || !seesInternal(state.db.prefs)) return;
   const batch = plan(state.db);
   if (batch.length)
     return commit(batch).then((ok) => ok && toast("Programación ejecutada"));

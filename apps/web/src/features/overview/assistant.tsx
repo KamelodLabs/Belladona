@@ -1,3 +1,5 @@
+import { jobs, noteChanges, notes } from "./agent-records";
+import { memberOf } from "./member";
 import { useAgentService } from "./service";
 import {
   context,
@@ -6,8 +8,7 @@ import {
   proposeEdits,
   visualize,
 } from "./planner";
-import { jobs, persist, Response } from "./actions";
-import { notes } from "./agent";
+import { persist, Response } from "./actions";
 import {
   atShort,
   GraceCard,
@@ -70,9 +71,10 @@ import {
   useApp,
   go,
   save,
+  saveTogether,
   update,
   visit,
-  keep,
+  drop,
   copy,
   download,
 } from "./store";
@@ -272,11 +274,19 @@ export function Chat({
   studio?: boolean;
 }) {
   const { list, get, p, db } = useApp();
-  const keepNotes = (scope: string, notes: string[]) =>
-    keep("agent", (data) => ({
-      ...data,
-      notes: { ...data.notes, [scope]: notes },
-    }));
+  const me = memberOf(db);
+  /** False when this profile cannot write. */
+  const keepNotes = (scope: string, texts: string[]) => {
+    const { put, remove } = noteChanges(db.items, me, scope, texts);
+    if (!drop(remove)) return false;
+    return (
+      !put.length ||
+      !!saveTogether(
+        put.map((item) => ({ item: item as Item, event: "" })),
+        true,
+      )
+    );
+  };
   const phone = useMedia("(max-width: 768px)");
   const managed = useAgentService();
   const embedded = !!onQuote;
@@ -511,7 +521,7 @@ export function Chat({
       );
       return;
     }
-    const remembered = notes(db.items, scope);
+    const remembered = notes(db.items, me, scope);
     const docs = ids.length
       ? selected
       : unassigned
@@ -560,7 +570,7 @@ export function Chat({
       .match(
         /^(?:recuerda(?: que)?|ten en cuenta que|mi preferencia es|prefiero)[,: ]+(.+)/i,
       );
-    const plan = jobs(db.items);
+    const plan = jobs(db.items, me);
     const last = plan.find(
       (j) => j.matter === scope && j.id === history.findLast((m) => m.job)?.job,
     );
@@ -600,10 +610,13 @@ export function Chat({
           fail("Especifica una única nota guardada para olvidarla.");
           return;
         }
-        keepNotes(
-          scope,
-          remembered.filter((n) => n !== matches[0]),
-        );
+        if (
+          !keepNotes(
+            scope,
+            remembered.filter((n) => n !== matches[0]),
+          )
+        )
+          return;
         message = {
           q: question,
           a: "Nota eliminada de la memoria.",
@@ -660,7 +673,10 @@ export function Chat({
           fail("Indica la nueva fecha y hora.");
           return;
         }
-        persist(plan.map((j) => (j.id === last.id ? { ...j, ...patch } : j)));
+        if (
+          !persist(plan.map((j) => (j.id === last.id ? { ...j, ...patch } : j)))
+        )
+          return;
         message = { q: question, a: "Programación actualizada", job: last.id };
       } else if (schedule && !remember) {
         if (unassigned && !ids.length) {
@@ -706,7 +722,7 @@ export function Chat({
           ids,
           ...schedule,
         };
-        if (!existing) persist([j, ...plan]);
+        if (!existing && !persist([j, ...plan])) return;
         message = {
           q: question,
           job: j.id,
@@ -768,7 +784,8 @@ export function Chat({
           steps: ["Consultar agenda"],
         };
       } else if (remember) {
-        keepNotes(scope, [...new Set([...remembered, remember[1]!])]);
+        if (!keepNotes(scope, [...new Set([...remembered, remember[1]!])]))
+          return;
         message = {
           q: question,
           a:

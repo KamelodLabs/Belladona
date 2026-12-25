@@ -1,6 +1,7 @@
 /**
- * Records a workspace keeps one of, each with its own `id` equal to its kind:
- * `inbox`, `agenda` and `agent`. They are read and written as entities.
+ * The `inbox` and `agenda` records a workspace keeps one of, each with an `id`
+ * equal to its kind, and what a `note` or a `job` entity holds. The server
+ * writes `inbox`; see README.md, "Backend checklist".
  */
 
 export type InboxType =
@@ -38,8 +39,11 @@ export type InboxItem = {
 
 export type InboxData = {
   notices: InboxItem[];
-  /** Ids of notices, served or derived, this person put away. */
-  archived: string[];
+  /**
+   * Ids of notices, served or derived, each member put away, by member id. The
+   * server returns only the caller's.
+   */
+  archived?: Record<string, string[]>;
 };
 
 export type RecalcItem = {
@@ -121,15 +125,8 @@ export type AgentJob = {
   ran?: string;
 };
 
-export type AgentData = {
-  jobs?: AgentJob[];
-  /** Notes the agent was asked to remember, by matter id ("" for the firm). */
-  notes?: Record<string, string[]>;
-};
-
 /** Each record's `data`, by its kind. */
 export type Records = {
   inbox: InboxData;
   agenda: AgendaData;
-  agent: AgentData;
 };

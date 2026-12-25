@@ -575,14 +575,25 @@ export type Inbox = Base<"inbox"> & {
 export type Agenda = Base<"agenda"> & {
   data?: import("./resources").AgendaData;
 };
-export type Agent = Base<"agent"> & {
-  data?: import("./resources").AgentData;
+/** A thing the agent was asked to remember. Only its `member` reads it. */
+export type AgentNote = Base<"note"> & {
+  member: string;
+  /** The server applies the matter's access rules to it. */
+  matter?: string;
+  text: string;
+};
+/** Work the agent repeats for one `member`. */
+export type AgentJobRecord = Base<"job"> & {
+  member: string;
+  matter?: string;
+  job: import("./resources").AgentJob;
 };
 
 export type Entity =
   | Inbox
   | Agenda
-  | Agent
+  | AgentNote
+  | AgentJobRecord
   | Firm
   | Usage
   | Matter

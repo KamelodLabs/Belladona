@@ -42,6 +42,5 @@ export function writePrefs(p: Who, values: Record<string, string>) {
 
 export function writeAgenda(p: Who, values: AgendaData) {
   if (!canWrite(p)) return refuse();
-  keep("agenda", (data) => ({ ...data, ...values }));
-  return true;
+  return keep((data) => ({ ...data, ...values }));
 }
