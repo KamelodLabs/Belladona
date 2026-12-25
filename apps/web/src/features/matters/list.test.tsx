@@ -33,9 +33,9 @@ test("the list sorts by next deadline and keeps each currency", () => {
   const out = list(of<Matter>("case"));
   const names = [...out.matchAll(/data-row="true" href="[^"]+">([^<]+)/g)];
   expect(names.map((n) => n[1]).slice(0, 4)).toEqual([
+    "Arrendamiento Plaza Reforma",
     "Altavista vs. Comercial Nébula",
     "Amparo indirecto 412/2026",
-    "Arrendamiento Plaza Reforma",
     "Laboral Ortega Ruiz",
   ]);
   expect(out).toContain("COP 86,400,000");
@@ -71,7 +71,7 @@ test("a client opens to its active matters", () => {
   );
   expect(out).toContain("7 clientes · 14 expedientes activos");
   expect(out).toContain("11 ene 2027 · vencido");
-  expect(out).toContain("15 ene 2027 · en 3 días");
+  expect(out).toContain("8 ene 2027 · vencido");
 });
 
 test("the archive says who archived each matter and when", () => {

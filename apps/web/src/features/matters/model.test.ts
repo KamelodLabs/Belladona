@@ -63,10 +63,10 @@ test("the next deadline is the earliest open one of the matter", () => {
     task("c", { matter: "m", date: "2027-01-01T10:00", status: "Hecha" }),
     task("d", { matter: "x", date: "2027-01-02T10:00" }),
   ];
-  expect(nextDeadline("m", tasks, today)?.id).toBe("b");
+  expect(nextDeadline("m", tasks)?.id).toBe("b");
   const late = task("e", { matter: "m", date: "2027-01-08T10:00" });
-  expect(nextDeadline("m", [late, ...tasks], today)?.id).toBe("b");
-  expect(nextDeadline("m", [late], today)?.id).toBe("e");
+  expect(nextDeadline("m", [late, ...tasks])?.id).toBe("e");
+  expect(nextDeadline("m", [late])?.id).toBe("e");
 });
 
 const rows = [

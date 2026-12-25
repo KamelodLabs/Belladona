@@ -109,7 +109,7 @@ export function MatterList({
 }) {
   const [[sort, reversed], order] = useState<[Sort, boolean]>(["due", false]);
   const client = (m: Matter) => clients.find((c) => c.id === m.client);
-  const due = (m: Matter) => nextDeadline(m.id, tasks, today)?.date;
+  const due = (m: Matter) => nextDeadline(m.id, tasks)?.date;
   const rows = filterMatters(matters, filters, (m) => {
     const c = client(m);
     return [c?.name, c?.legal, c?.email, c?.phone, c?.contact, c?.folio];
@@ -373,7 +373,7 @@ export function ClientList({
       [c.name, c.legal, c.contact, c.email].join(" ").toLowerCase().includes(q),
     )
     .toSorted((a, b) => (b.lastContact ?? b.at) - (a.lastContact ?? a.at));
-  const due = (m: Matter) => nextDeadline(m.id, tasks, today)?.date;
+  const due = (m: Matter) => nextDeadline(m.id, tasks)?.date;
   return (
     <div className="mx-page mx-list">
       <Toolbar
