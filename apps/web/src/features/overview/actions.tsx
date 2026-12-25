@@ -7,15 +7,25 @@ import {
   Pause,
   Play,
 } from "lucide-react";
-import { dateLabel, day, fold, row, type Message } from "./model";
-import { prefs, save, useApp, visit, update, toast, inspect } from "./store";
+import type { Entity } from "../../contracts";
+import { dateLabel, day, fold, held, row, type Message } from "./model";
+import {
+  keep,
+  prefs,
+  save,
+  useApp,
+  visit,
+  update,
+  toast,
+  inspect,
+} from "./store";
 import { missingScope, type Job } from "./engine";
 import { Btn } from "./ui";
-export function jobs(p: Record<string, string>): Job[] {
-  return JSON.parse(p.agentJobs || "[]");
+export function jobs(items: Entity[]): Job[] {
+  return held(items, "agent")?.jobs ?? [];
 }
 export function persist(plan: Job[]) {
-  prefs({ agentJobs: JSON.stringify(plan) });
+  keep("agent", (data) => ({ ...data, jobs: plan }));
 }
 export function jobStatus(j: Job) {
   if (!j.paused) return "Programada";
@@ -25,7 +35,7 @@ export function JobCard({ id }: { id: string }) {
   const { p, get, list, db } = useApp(),
     [editing, edit] = useState(false),
     [remove, confirm] = useState(false);
-  const plan = jobs(p),
+  const plan = jobs(db.items),
     j = plan.find((x) => x.id === id);
   if (!j) return <small>Programación eliminada</small>;
   function patch(change: Partial<Job>) {

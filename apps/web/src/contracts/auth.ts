@@ -22,6 +22,12 @@ export type Session = {
   name: string;
   /** Id of the firm this session works in. */
   workspace: string;
+  /** Who this is in that firm. The client never writes these. */
+  role?: "Propietario" | "Editor" | "Lector";
+  /** An `Externo` account. */
+  external?: boolean;
+  /** Id of the only matter a guest was invited to. */
+  guest?: string;
 };
 
 export type Membership = {

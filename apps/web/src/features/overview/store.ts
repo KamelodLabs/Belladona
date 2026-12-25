@@ -1,6 +1,11 @@
 import { clearViews } from "./view";
 import { useSyncExternalStore } from "react";
-import { RepositoryError, type Entity, type Mutation } from "../../contracts";
+import {
+  RepositoryError,
+  type Entity,
+  type Mutation,
+  type Records,
+} from "../../contracts";
 import { getSchema } from "@tiptap/core";
 import { extensions } from "./extensions";
 import { outbox, queue as hold, reconcile, type Unsent } from "./outbox";
@@ -13,6 +18,7 @@ import {
   type Item,
   type ItemOf,
   type Kind,
+  held,
   keepsDate,
   withoutStale,
   stale,
@@ -434,6 +440,25 @@ function commit(mutations: Mutation[]) {
   return (queue = queue.then(flush));
 }
 export const retry = () => (queue = queue.then(flush));
+/** Changes one of the workspace records, such as the inbox or the agent. */
+export function keep<K extends keyof Records>(
+  kind: K,
+  change: (data: Records[K]) => Records[K],
+) {
+  const record = state!.db.items.find((d) => d.id === kind);
+  const data = held(state!.db.items, kind) ?? ({} as Records[K]);
+  void commit([
+    {
+      op: "put",
+      entity: {
+        ...(record ?? { id: kind, kind, name: kind }),
+        data: change(data),
+        at: Date.now(),
+      } as Item,
+      expectedAt: record?.at,
+    },
+  ]);
+}
 /** Who is signed in. The server derives these from the session. */
 const identity = ["name", "email", "role", "external", "guest"];
 export function prefs(values: Record<string, string>) {

@@ -1,9 +1,21 @@
 import { expect, test } from "vitest";
 import { demos } from "../agent/demo";
+import { usageCanon } from "../usage/fixtures";
 import { row, type DB } from "./model";
 import { inboxItems, text, when } from "./inbox";
 
 const now = new Date(2027, 0, 12, 12, 0); // a Tuesday
+const weekStartedNow = () =>
+  row("usage", "Uso", {
+    id: "usage",
+    data: {
+      ...usageCanon(),
+      week: {
+        startedAt: now.getTime(),
+        resetsAt: now.getTime() + 7 * 86_400_000,
+      },
+    },
+  });
 const db = (prefs: Record<string, string> = {}): DB => ({
   prefs: prefs as DB["prefs"],
   items: [
@@ -37,15 +49,14 @@ test("today's data gives due deadlines and client answers", () => {
 });
 
 test("an archived notice and a muted kind stay out", () => {
-  expect(
-    inboxItems(
-      db({
-        inboxArchived: '["deadline:t1"]',
-        delivery: "No",
-      }),
-      now,
-    ),
-  ).toEqual([]);
+  const data = db({ delivery: "No" });
+  data.items.push(
+    row("inbox", "inbox", {
+      id: "inbox",
+      data: { notices: [], archived: ["deadline:t1"] },
+    }),
+  );
+  expect(inboxItems(data, now)).toEqual([]);
 });
 
 test("nothing is pending in an empty firm", () => {
@@ -99,11 +110,9 @@ test("a deadline nobody confirmed sends no reminder", () => {
 });
 
 test("after the weekly reset one notice lists the paused runs", () => {
-  const data = db({
-    usageResetAt: String(now.getTime()),
-    alerts: "Desactivar",
-  });
+  const data = db({ alerts: "Desactivar" });
   data.items.push(
+    weekStartedNow(),
     row("chat", "Cronología", {
       id: "p1",
       at: now.getTime() - 1000,
@@ -117,11 +126,9 @@ test("after the weekly reset one notice lists the paused runs", () => {
 });
 
 test("the reset is dated as the frame writes it", () => {
-  const data = db({
-    usageResetAt: String(now.getTime()),
-    alerts: "Desactivar",
-  });
+  const data = db({ alerts: "Desactivar" });
   data.items.push(
+    weekStartedNow(),
     row("chat", "Cronología", {
       id: "p1",
       at: now.getTime() - 1000,

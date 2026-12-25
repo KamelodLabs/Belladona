@@ -5,11 +5,12 @@ import { dataKey } from "../src/features/overview/model";
 const box = (p: Page) => p.getByLabel("Consulta", { exact: true });
 
 /** Stores a conversation replaying the events of a design state. */
-async function seed(p: Page, name: keyof typeof demos, prefs = {}) {
+/** `reset` says the weekly limit has just reset. */
+async function seed(p: Page, name: keyof typeof demos, reset = false) {
   await p.goto("/assistant");
   await expect(box(p)).toBeVisible();
   await p.evaluate(
-    ({ key, events, prefs }) => {
+    ({ key, events, reset }) => {
       const db = JSON.parse(localStorage.getItem(key)!);
       db.items.unshift({
         id: "demo",
@@ -20,10 +21,14 @@ async function seed(p: Page, name: keyof typeof demos, prefs = {}) {
         ids: [],
         messages: [{ q: "Consulta de prueba", a: "", events }],
       });
-      Object.assign(db.prefs, prefs);
+      if (reset)
+        db.items.find((d: { id: string }) => d.id === "usage").data.week = {
+          startedAt: Date.now(),
+          resetsAt: Date.now() + 7 * 86_400_000,
+        };
       localStorage.setItem(key, JSON.stringify(db));
     },
-    { key: dataKey, events: demos[name].events, prefs },
+    { key: dataKey, events: demos[name].events, reset },
   );
 }
 
@@ -113,7 +118,7 @@ for (const width of [1440, 1280, 1024, 768, 390])
 test("la Bandeja ofrece reanudar y nada se reanuda solo", async ({
   page: p,
 }) => {
-  await seed(p, "pausado", { usageResetAt: String(Date.now()) });
+  await seed(p, "pausado", true);
   await p.goto("/assistant/demo");
   await expect(p.locator(".agTurn")).toHaveAttribute("data-phase", "paused");
   await p.getByRole("button", { name: /^Bandeja/ }).click();

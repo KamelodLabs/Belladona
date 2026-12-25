@@ -302,5 +302,26 @@
       "receipts": [],
       "resets": []
     }
+  },
+  {
+    "id": "inbox",
+    "kind": "inbox",
+    "name": "inbox",
+    "at": 1767261600000,
+    "data": { "notices": [], "archived": [] }
+  },
+  {
+    "id": "agenda",
+    "kind": "agenda",
+    "name": "agenda",
+    "at": 1767261600000,
+    "data": { "proposals": [] }
+  },
+  {
+    "id": "agent",
+    "kind": "agent",
+    "name": "agent",
+    "at": 1767261600000,
+    "data": { "jobs": [], "notes": {} }
   }
 ]

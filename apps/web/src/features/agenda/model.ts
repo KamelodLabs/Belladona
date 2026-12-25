@@ -1,3 +1,4 @@
+import type { RecalcItem } from "../../contracts";
 /** Pure rules of the agenda: dates, groups, gates. No legal date is computed here. */
 import type { Matter, Task } from "../../contracts";
 import { instants, wall } from "../overview/schedule";
@@ -240,13 +241,7 @@ export function manual(t: Task, day: string): Task {
   };
 }
 
-export type RecalcItem = {
-  id: string;
-  current: string;
-  next: string;
-  /** `kept_manual`: a person fixed the date, so it stays. */
-  result: "changes" | "same" | "kept_manual";
-};
+export type { RecalcItem };
 
 /**
  * The deadlines a recalculation moves, back as proposals. A manual date, or

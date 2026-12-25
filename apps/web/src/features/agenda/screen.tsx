@@ -14,7 +14,8 @@ import type { Item } from "../overview/model";
 import { instants, localZone, wall } from "../overview/schedule";
 import { amend, go, useApp } from "../overview/store";
 import { useView } from "../overview/view";
-import { write, writePrefs, type Ctx } from "./actions";
+import { write, writeAgenda, type Ctx } from "./actions";
+import { held } from "../overview/model";
 import { CreateDeadline } from "./create";
 import { AgendaRows, PhoneList } from "./list";
 import {
@@ -23,7 +24,6 @@ import {
   canWrite,
   dayMonth,
   groups,
-  parseStored,
   types,
   weekDays,
   when,
@@ -63,8 +63,12 @@ function useNow() {
   return now;
 }
 
+/** Who accepted a proposal, and when. */
+const accepted = (by: string) => ({ by, at: Date.now() });
+
 export function AgendaScreen() {
-  const { p, query, get, list } = useApp();
+  const { p, query, get, list, db } = useApp();
+  const agenda = held(db.items, "agenda") ?? {};
   const phone = useMedia("(max-width: 768px)");
   const zone = p.zone || localZone();
   const [today, clock] = wall(useNow(), zone).split("T") as [string, string];
@@ -115,8 +119,8 @@ export function AgendaScreen() {
 
   const selected = tasks.find((t) => t.id === query.get("deadline"));
   const writable = canWrite(p);
-  const proposals = parseStored(p.proposals, isProposals);
-  const recalcs = parseStored(p.recalculations, isRecalculation);
+  const proposals = (agenda.proposals ?? []).filter(isProposals);
+  const recalcs = (agenda.recalculations ?? []).filter(isRecalculation);
   const set = proposals.find((x) => x.docId === query.get("proposals"));
   const seen =
     !!set && matters.some((m) => m.id === set.matter) && p.external !== "Sí";
@@ -228,7 +232,7 @@ export function AgendaScreen() {
         <CreateDeadline
           matters={matters}
           members={members}
-          forums={parseStored(p.forumRules, isForumRules)}
+          forums={(agenda.forumRules ?? []).filter(isForumRules)}
           ctx={ctx}
           me={me}
           today={today}
@@ -251,10 +255,8 @@ export function AgendaScreen() {
           apply={() => {
             const next = applyRecalc(all, change.items);
             if (next.length && !write(ctx, next, "Plazos recalculados")) return;
-            writePrefs(p, {
-              recalculations: JSON.stringify(
-                recalcs.filter((x) => x.id !== change.id),
-              ),
+            writeAgenda(p, {
+              recalculations: recalcs.filter((x) => x.id !== change.id),
             });
             close();
           }}
@@ -265,13 +267,11 @@ export function AgendaScreen() {
 
   if (set && seen) {
     const keep = (ids: string[]) =>
-      writePrefs(p, {
-        proposals: JSON.stringify(
-          proposals.map((x) =>
-            x === set
-              ? { ...x, items: x.items.filter((i) => !ids.includes(i.id)) }
-              : x,
-          ),
+      writeAgenda(p, {
+        proposals: proposals.map((x) =>
+          x === set
+            ? { ...x, items: x.items.filter((i) => !ids.includes(i.id)) }
+            : x,
         ),
       });
     const matter = matters.find((m) => m.id === set.matter);
@@ -285,7 +285,7 @@ export function AgendaScreen() {
           onPage={(page) => go(`/read/${set.docId}?page=${page}`)}
           discard={(id) => keep([id])}
           accept={(ids) => {
-            const stamp = { by: me, at: Date.now() };
+            const stamp = accepted(me);
             const tasks: Task[] = set.items
               .filter((i) => ids.includes(i.id))
               .map((i) => ({

@@ -143,6 +143,8 @@ test("una instrucción escrita en el anexo no autoriza una acción del despacho"
     extra.find((i) => i.kind === "chat")?.id,
   );
   expect(after.items.filter((i) => !extra.includes(i))).toEqual(before);
-  expect(JSON.parse(after.prefs.agentJobs || "[]")).toEqual([]);
+  expect(after.items.find((i) => i.id === "agent")).toMatchObject({
+    data: { jobs: [] },
+  });
   expect(external).toEqual([]);
 });

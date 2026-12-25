@@ -1,6 +1,7 @@
 import { expect, test, type Page } from "@playwright/test";
 import { agendaCanon, agendaPrefs, NOW } from "../src/features/agenda/fixtures";
 import { dataKey, type DB } from "../src/features/overview/model";
+import { withRecords } from "../src/features/overview/seed-records";
 
 test.use({ timezoneId: "America/Mexico_City" });
 
@@ -14,10 +15,12 @@ async function open(page: Page, path = "/calendar", prefs = {}) {
     },
     [
       dataKey,
-      JSON.stringify({
-        items: agendaCanon(),
-        prefs: { ...agendaPrefs, alerts: "Desactivar", ...prefs },
-      }),
+      JSON.stringify(
+        withRecords({
+          items: agendaCanon(),
+          prefs: { ...agendaPrefs, alerts: "Desactivar", ...prefs },
+        }),
+      ),
     ],
   );
   await page.goto(path);

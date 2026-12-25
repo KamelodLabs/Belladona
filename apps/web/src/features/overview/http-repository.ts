@@ -8,6 +8,7 @@ import {
   type ErrorCode,
   type Preferences,
   type Repository,
+  type Session,
 } from "../../contracts";
 import { sessionEnded } from "./config";
 
@@ -104,7 +105,7 @@ export function httpRepository(
   baseUrl: string,
   request?: typeof fetch,
 ): Repository {
-  const { call, send, read } = httpClient(baseUrl, request);
+  const { call, send, read, readAs } = httpClient(baseUrl, request);
   const entity = async (response: Response) => read(response, isEntity);
   const entities = (v: unknown): v is Entity[] =>
     Array.isArray(v) && v.every(isEntity);
@@ -145,13 +146,27 @@ export function httpRepository(
       return read(await send("POST", "batch", { mutations }), entities);
     },
     async preferences() {
-      return (await read(
+      const stored = await read(
         await call("preferences"),
         (v): v is Preferences =>
           !!v &&
           typeof v === "object" &&
           Object.values(v).every((x) => typeof x === "string"),
-      )) as Preferences;
+      );
+      // Who am I and what role: the session says, whatever a preference holds.
+      const me = await readAs<Session>(
+        await call("auth/session"),
+        (b) => typeof b.email === "string",
+      );
+      return {
+        ...stored,
+        name: me.name,
+        email: me.email,
+        memberId: me.memberId,
+        ...(me.role && { role: me.role }),
+        external: me.external ? "Sí" : "",
+        guest: me.guest ?? "",
+      };
     },
     async reset() {
       await send("POST", "workspace/reset");

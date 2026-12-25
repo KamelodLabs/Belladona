@@ -1,3 +1,4 @@
+import type { Records } from "../../contracts";
 import { shareState } from "../matters/model";
 import { tracks, baselineOf } from "../editor/tracked";
 import type {
@@ -35,6 +36,11 @@ export type ItemOf<K extends Kind> =
   IsUnion<K> extends true ? Extract<Item, { kind: K }> : EntityOf<K>;
 export type DB = { items: Item[]; prefs: Preferences };
 export const uid = () => crypto.randomUUID();
+/** What one of the workspace records holds, such as the inbox. */
+export const held = <K extends keyof Records>(items: Item[], kind: K) => {
+  const record = items.find((d) => d.id === kind && d.kind === kind);
+  return (record as { data?: Records[K] } | undefined)?.data;
+};
 export const row = <K extends Kind>(
   kind: K,
   name: string,

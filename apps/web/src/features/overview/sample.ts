@@ -17,6 +17,7 @@ import {
   portfolioDocs,
 } from "../table-review/fixtures";
 import { row, seed, type DB } from "./model";
+import { withRecords } from "./seed-records";
 
 /** The browser tests written on the older, small workspace ask for it. */
 const smallWorkspace = () =>
@@ -43,12 +44,12 @@ export function sample(): DB {
   });
   if (smallWorkspace()) {
     const small = seed();
-    return { ...small, items: [...small.items, usage] };
+    return withRecords({ ...small, items: [...small.items, usage] });
   }
   const reviews = asEntities(leaseReview(), laborReview());
   const replaced = new Set(reviews.map((i) => i.id));
   const base = editorSample(answered(library(canon())));
-  return {
+  return withRecords({
     items: withAgenda([
       bilingual(),
       row("firm", "Despacho", { id: "firm", data: firmCanon() }),
@@ -65,5 +66,5 @@ export function sample(): DB {
       ...agendaSeedPrefs(prefs.inboxArchived),
       requestDraft,
     },
-  };
+  });
 }

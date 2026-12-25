@@ -2,13 +2,13 @@ import { jobs } from "./actions";
 import { useEffect } from "react";
 
 import { Mutation } from "../../contracts";
-import { day, row, type Item } from "./model";
+import { day, held, row, type Item } from "./model";
 import { useApp, runBatch } from "./store";
 
 import { missingScope, advance, report, type Job } from "./engine";
 
-export function notes(p: Record<string, string>, scope: string): string[] {
-  return JSON.parse(p["notes-" + scope] || "[]");
+export function notes(items: Item[], scope: string): string[] {
+  return held(items, "agent")?.notes?.[scope] ?? [];
 }
 function incoming(j: Job, items: Item[]) {
   return items.filter(
@@ -30,10 +30,10 @@ function due(j: Job, items: Item[], now: Date) {
 export function Scheduler() {
   const { db } = useApp();
   useEffect(() => {
-    if (!db.prefs.agentJobs || db.prefs.role === "Lector") return;
+    if (!jobs(db.items).length || db.prefs.role === "Lector") return;
     function check() {
       const now = new Date();
-      if (!jobs(db.prefs).some((j) => due(j, db.items, now))) return;
+      if (!jobs(db.items).some((j) => due(j, db.items, now))) return;
       void navigator.locks.request("galeeuz-schedule", () => runDue(now));
     }
     check();
@@ -49,7 +49,7 @@ function runDue(now: Date) {
     // Later jobs see what earlier jobs of this run produced.
     const all = [...db.items];
     const created: Mutation[] = [];
-    const updated = jobs(db.prefs).map((j) => {
+    const updated = jobs(db.items).map((j) => {
       if (!due(j, all, now)) return j;
       changed = true;
       if (missingScope(j, all)) return { ...j, manual: false, paused: true };
@@ -67,7 +67,7 @@ function runDue(now: Date) {
         j.goal,
         docs,
         items.filter((i) => i.kind === "task" && (!!j.matter || !j.ids.length)),
-        notes(db.prefs, j.matter),
+        notes(db.items, j.matter),
       );
       const result = j.reminder
         ? row("task", j.goal, {
@@ -101,10 +101,19 @@ function runDue(now: Date) {
         ran: now.toLocaleString("es-MX"),
       };
     });
-    return changed
+    const record = db.items.find((d) => d.id === "agent");
+    return changed && record?.kind === "agent"
       ? [
           ...created,
-          { op: "prefs", values: { agentJobs: JSON.stringify(updated) } },
+          {
+            op: "put",
+            entity: {
+              ...record,
+              data: { ...record.data, jobs: updated },
+              at: now.getTime(),
+            },
+            expectedAt: record.at,
+          },
         ]
       : [];
   });

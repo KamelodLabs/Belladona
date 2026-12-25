@@ -252,9 +252,9 @@ const starts = [
 
 export function Scheduled({ firm }: { firm: Firm }) {
   const [adding, add] = useState<[string, string]>();
-  const { list } = useApp();
+  const { list, db } = useApp();
   // Work asked for in a chat lives with the agent's schedule, not in the firm.
-  const asked = readJobs(firm.p);
+  const asked = readJobs(db.items);
   const jobs = [
     ...firm.data.jobs,
     ...chatJobRows(asked, (id) => list("case").find((m) => m.id === id)?.name),

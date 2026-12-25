@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import type { Document, Task } from "../../contracts";
 import { agendaCanon, proposals, recalculations } from "../agenda/fixtures";
 import { inboxItems, text } from "./inbox";
+import { held } from "./model";
 import { sample } from "./sample";
 
 const agendaTasks = () => agendaCanon().filter((i) => i.kind === "task");
@@ -30,8 +31,10 @@ it("hangs every row of page 06 from its matter, visible in Mis asuntos", () => {
     if (matter.owner === db.prefs.name)
       expect(matter.team ?? []).not.toContain(db.prefs.name);
   }
-  expect(JSON.parse(db.prefs.proposals!)).toEqual(proposals);
-  expect(JSON.parse(db.prefs.recalculations!)).toEqual(recalculations);
+  expect(held(db.items, "agenda")).toMatchObject({
+    proposals,
+    recalculations,
+  });
 });
 
 it("keeps the matters' own tasks out of the Agenda", () => {

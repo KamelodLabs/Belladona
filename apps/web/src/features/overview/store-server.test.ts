@@ -27,6 +27,8 @@ test("una segunda edición nombra la versión que puso el servidor", async () =>
   vi.stubGlobal("location", { pathname: "/library", search: "", hash: "" });
   vi.stubGlobal("fetch", async (url: string, init: RequestInit = {}) => {
     if (url.includes("/preferences")) return Response.json({ role: "Editor" });
+    if (url.includes("/auth/session"))
+      return Response.json({ memberId: "m", email: "a@b.mx", name: "Ana" });
     if (!url.endsWith("/batch"))
       return Response.json({ items: [doc], nextCursor: null });
     const { mutations } = JSON.parse(String(init.body));

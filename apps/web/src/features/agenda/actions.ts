@@ -1,6 +1,7 @@
+import type { AgendaData } from "../../contracts";
 /** The only way the agenda writes. The server repeats every check. */
 import type { Task } from "../../contracts";
-import { prefs, saveTogether, toast } from "../overview/store";
+import { keep, prefs, saveTogether, toast } from "../overview/store";
 import type { Item } from "../overview/model";
 import { canWrite, type Who } from "./model";
 
@@ -36,5 +37,11 @@ export function write(ctx: Ctx, tasks: Task[], event: string, silent = false) {
 export function writePrefs(p: Who, values: Record<string, string>) {
   if (!canWrite(p)) return refuse();
   prefs(values);
+  return true;
+}
+
+export function writeAgenda(p: Who, values: AgendaData) {
+  if (!canWrite(p)) return refuse();
+  keep("agenda", (data) => ({ ...data, ...values }));
   return true;
 }

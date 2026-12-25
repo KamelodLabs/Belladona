@@ -89,10 +89,10 @@ test("las teclas globales, de la paleta y de la Bandeja", async ({ page }) => {
       targetId: "x",
       at: Date.now(),
     });
-    db.prefs.inbox = JSON.stringify([
+    db.items.find((d: { id: string }) => d.id === "inbox").data.notices = [
       notice("k1", "enviar el acta"),
       notice("k2", "enviar el anexo"),
-    ]);
+    ];
     localStorage.setItem(key, JSON.stringify(db));
   });
   await page.reload();

@@ -1,22 +1,7 @@
+import type { AgentJob as Job } from "../../contracts";
 import { presentation } from "./planner";
 import { fold, lines, type Item, type Message } from "./model";
-export type Job = {
-  seen?: string[];
-  runs?: { id: string; at: string }[];
-  manual?: boolean;
-  reminder?: boolean;
-  monthDay?: number;
-  chat?: string;
-  id: string;
-  goal: string;
-  matter: string;
-  ids: string[];
-  next: string;
-  repeat: string;
-  paused?: boolean;
-  result?: string;
-  ran?: string;
-};
+export type { Job };
 export function missingScope(j: Job, items: Item[]) {
   if (
     j.matter &&

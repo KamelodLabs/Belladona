@@ -33,7 +33,7 @@ import {
   decide,
   go,
   inspect,
-  prefs,
+  keep,
   toast,
   update,
   useApp,
@@ -45,8 +45,11 @@ export function useInbox() {
   return inboxItems(db);
 }
 
-function archive(id: string, archived = "[]") {
-  prefs({ inboxArchived: JSON.stringify([...JSON.parse(archived), id]) });
+function archive(id: string) {
+  keep("inbox", (data) => ({
+    notices: data.notices ?? [],
+    archived: [...(data.archived ?? []), id],
+  }));
 }
 
 async function withdrawReset() {
@@ -210,7 +213,7 @@ function keys(e: KeyboardEvent<HTMLElement>) {
 }
 
 function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
-  const { p, get } = useApp();
+  const { get } = useApp();
   const running = useStateDB()!.running ?? [];
   const root = useRef<HTMLDivElement>(null);
   // Opening starts on the first notice.
@@ -243,7 +246,7 @@ function Notices({ items, close }: { items: InboxItem[]; close: () => void }) {
             <ul>
               {shown.map((item) => {
                 const Icon = icons[item.type];
-                const done = () => archive(item.id, p.inboxArchived);
+                const done = () => archive(item.id);
                 // Such a notice also writes its whole second line.
                 const line =
                   item.runs || item.values.titulo

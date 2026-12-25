@@ -1,4 +1,5 @@
 export type * from "./entities";
+export type * from "./resources";
 export type * from "./agent";
 export type * from "./verification";
 export * from "./api";

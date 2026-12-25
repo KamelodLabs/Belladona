@@ -178,6 +178,10 @@ type Fields<T> = Record<Exclude<keyof T, keyof typeof base>, Spec>;
 const entities = {
   firm: { data: "firm?" },
   usage: { data: "usage?" },
+  // Their readers check each entry: one bad entry must not hide the record.
+  inbox: { data: "object?" },
+  agenda: { data: "object?" },
+  agent: { data: "object?" },
   case: {
     short: "string?",
     folderName: "string?",

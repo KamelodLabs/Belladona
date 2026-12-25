@@ -1,9 +1,12 @@
 /**
  * What the server would hand over besides the tasks: proposals read from a
- * document, pending recalculations and the rules of each forum. The local
- * adapter keeps them as preferences, so each entry is validated here.
+ * document, pending recalculations and the rules of each forum. They
+ * live in the `agenda` record; each entry is validated here.
  */
-import { dayParts, type RecalcItem } from "./model";
+import type { ForumRules, Proposals, Recalculation } from "../../contracts";
+import { dayParts } from "./model";
+
+export type { ForumRules, Proposals, Recalculation };
 
 type Check = (v: unknown) => boolean;
 const text: Check = (v) => typeof v === "string";
@@ -29,23 +32,6 @@ const object =
       check((v as Record<string, unknown>)[k]),
     );
 
-export type Proposals = {
-  docId: string;
-  document: string;
-  matter: string;
-  context: string;
-  items: {
-    id: string;
-    title: string;
-    day: string;
-    time?: string;
-    type: string;
-    basis: string;
-    quote: string;
-    page: number;
-    unchecked?: boolean;
-  }[];
-};
 export const isProposals = object({
   docId: text,
   document: text,
@@ -66,21 +52,6 @@ export const isProposals = object({
   ),
 }) as (v: unknown) => v is Proposals;
 
-export type Recalculation = {
-  id: string;
-  type: "trigger" | "calendar";
-  title: string;
-  subtitle: string;
-  cause: {
-    label: string;
-    from: string;
-    to: string;
-    source: string;
-    number?: number;
-  };
-  items: (RecalcItem & { name: string; why: string })[];
-  note: string;
-};
 export const isRecalculation = object({
   id: text,
   type: (v) => v === "trigger" || v === "calendar",
@@ -106,17 +77,6 @@ export const isRecalculation = object({
   note: text,
 }) as (v: unknown) => v is Recalculation;
 
-export type ForumRules = {
-  matter: string;
-  trigger: string;
-  calendar: string;
-  rules: {
-    id: string;
-    label: string;
-    source: string;
-    results: Record<string, { day: string; note: string }>;
-  }[];
-};
 const result = object({ day, note: text });
 export const isForumRules = object({
   matter: text,

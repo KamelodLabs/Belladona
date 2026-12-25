@@ -568,7 +568,21 @@ export type Usage = Base<"usage"> & {
   data?: import("./usage").UsageData;
 };
 
+/** One per workspace; see `resources.ts`. */
+export type Inbox = Base<"inbox"> & {
+  data?: import("./resources").InboxData;
+};
+export type Agenda = Base<"agenda"> & {
+  data?: import("./resources").AgendaData;
+};
+export type Agent = Base<"agent"> & {
+  data?: import("./resources").AgentData;
+};
+
 export type Entity =
+  | Inbox
+  | Agenda
+  | Agent
   | Firm
   | Usage
   | Matter

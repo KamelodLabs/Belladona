@@ -34,6 +34,9 @@ const kinds: Record<Kind, true> = {
   member: true,
   firm: true,
   usage: true,
+  inbox: true,
+  agenda: true,
+  agent: true,
   event: true,
 };
 const events: Record<AgentEvent["type"], true> = {

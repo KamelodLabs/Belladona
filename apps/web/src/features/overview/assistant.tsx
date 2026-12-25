@@ -72,7 +72,7 @@ import {
   save,
   update,
   visit,
-  prefs,
+  keep,
   copy,
   download,
 } from "./store";
@@ -271,7 +271,12 @@ export function Chat({
   /** Beside the editor: the document is the whole scope. */
   studio?: boolean;
 }) {
-  const { list, get, p } = useApp();
+  const { list, get, p, db } = useApp();
+  const keepNotes = (scope: string, notes: string[]) =>
+    keep("agent", (data) => ({
+      ...data,
+      notes: { ...data.notes, [scope]: notes },
+    }));
   const phone = useMedia("(max-width: 768px)");
   const managed = useAgentService();
   const embedded = !!onQuote;
@@ -506,7 +511,7 @@ export function Chat({
       );
       return;
     }
-    const remembered = notes(p, scope);
+    const remembered = notes(db.items, scope);
     const docs = ids.length
       ? selected
       : unassigned
@@ -555,7 +560,7 @@ export function Chat({
       .match(
         /^(?:recuerda(?: que)?|ten en cuenta que|mi preferencia es|prefiero)[,: ]+(.+)/i,
       );
-    const plan = jobs(p);
+    const plan = jobs(db.items);
     const last = plan.find(
       (j) => j.matter === scope && j.id === history.findLast((m) => m.job)?.job,
     );
@@ -595,11 +600,10 @@ export function Chat({
           fail("Especifica una única nota guardada para olvidarla.");
           return;
         }
-        prefs({
-          ["notes-" + scope]: JSON.stringify(
-            remembered.filter((n) => n !== matches[0]),
-          ),
-        });
+        keepNotes(
+          scope,
+          remembered.filter((n) => n !== matches[0]),
+        );
         message = {
           q: question,
           a: "Nota eliminada de la memoria.",
@@ -764,11 +768,7 @@ export function Chat({
           steps: ["Consultar agenda"],
         };
       } else if (remember) {
-        prefs({
-          ["notes-" + scope]: JSON.stringify([
-            ...new Set([...remembered, remember[1]]),
-          ]),
-        });
+        keepNotes(scope, [...new Set([...remembered, remember[1]!])]);
         message = {
           q: question,
           a:

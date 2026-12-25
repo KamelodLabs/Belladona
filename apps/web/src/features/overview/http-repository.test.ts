@@ -96,13 +96,27 @@ test("un fallo de red es unavailable y una respuesta ajena es internal", async (
 test("preferencias, reinicio y originales usan sus rutas", async () => {
   const { calls, repo } = server(
     json({ role: "Abogado" }),
+    json({
+      memberId: "ms",
+      email: "a@b.mx",
+      name: "Ana",
+      workspace: "",
+      external: true,
+    }),
     new Response(null, { status: 204 }),
     new Response(null, { status: 204 }),
     new Response("%PDF", { headers: { "content-type": "application/pdf" } }),
     new Response(null, { status: 204 }),
     new Response(null, { status: 204 }),
   );
-  expect(await repo.preferences()).toEqual({ role: "Abogado" });
+  expect(await repo.preferences()).toEqual({
+    role: "Abogado",
+    memberId: "ms",
+    email: "a@b.mx",
+    name: "Ana",
+    external: "Sí",
+    guest: "",
+  });
   await repo.reset();
   await repo.files.put("f1", new File(["x"], "a.pdf"));
   const file = await repo.files.get("f1");
@@ -112,6 +126,7 @@ test("preferencias, reinicio y originales usan sus rutas", async () => {
     calls.map((c) => `${c.init.method ?? "GET"} ${c.url.slice(20)}`),
   ).toEqual([
     "GET preferences",
+    "GET auth/session",
     "POST workspace/reset",
     "PUT files/f1",
     "GET files/f1",

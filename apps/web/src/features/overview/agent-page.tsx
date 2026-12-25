@@ -100,9 +100,9 @@ export function AgentPage({
   closeDraft: () => void;
   confirmations: ReturnType<typeof useConfirmations>;
 }) {
-  const { list, get, p } = useApp();
+  const { list, get, db } = useApp();
   const [now] = useState(() => Date.now());
-  const next = jobs(p).find((j) => !j.paused && j.next);
+  const next = jobs(db.items).find((j) => !j.paused && j.next);
   const toastCard = confirmations.done && (
     <Toast
       text={confirmations.done.text}

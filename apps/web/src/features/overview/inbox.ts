@@ -1,42 +1,12 @@
+import type { InboxItem, InboxType } from "../../contracts";
 import { pausedRuns } from "../agent/model";
 /** What waits for this person: only things that need an action. */
 import { active } from "../matters";
-import { day, type DB } from "./model";
+import { day, held, type DB } from "./model";
 import { firmOf, sessionOf } from "../firm/data";
 import { usageInbox } from "../usage/inbox";
 
-export type InboxType =
-  | "confirmation"
-  | "approval"
-  | "review_finished"
-  | "client_response"
-  | "read_failed"
-  | "deadline_soon"
-  | "deadline_recalculated"
-  | "usage_notice"
-  | "usage_warning"
-  | "limit_reached"
-  | "ceiling_reached"
-  | "reset_request"
-  | "runs_ready"
-  | "schedule_skipped"
-  | "payment_failed"
-  /** A report the agent left; the local data has these. */
-  | "report";
-
-export type InboxItem = {
-  id: string;
-  type: InboxType;
-  group: "decision" | "review";
-  /** Values for the text template of the type. */
-  values: Record<string, string>;
-  matterId?: string;
-  from?: { type: "agent" } | { type: "member"; name: string };
-  targetId: string;
-  at: number;
-  /** Only for `runs_ready`: the paused runs this person may resume. */
-  runs?: { id: string; name: string; detail?: string }[];
-};
+export type { InboxItem, InboxType };
 
 const templates: Record<InboxType, string> = {
   confirmation: "El agente espera tu confirmación para {accion}",
@@ -182,13 +152,11 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
       targetId: d.id,
       at: d.at,
     }));
-  // ponytail: the server owns these notices; until its endpoint exists the
-  // local adapter reads fixtures from the `inbox` preference.
-  const served: InboxItem[] = JSON.parse(p.inbox || "[]");
-  const archived: string[] = JSON.parse(p.inboxArchived || "[]");
+  // The server writes the notices into the `inbox` record.
+  const { notices: served = [], archived = [] } = held(db.items, "inbox") ?? {};
   const firm = firmOf(db.items, p);
   const usage = usageInbox(db.items, sessionOf(firm, p), firm, now.getTime());
-  const reset = Math.max(Number(p.usageResetAt || 0), usage.resetAt);
+  const reset = usage.resetAt;
   const paused = pausedRuns(
     live.filter((d) => d.kind === "chat"),
     reset,
