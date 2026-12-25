@@ -6,7 +6,7 @@ The web app already runs on it. `LocalRepository` (`features/overview/repository
 
 | File              | Contains                                                                    |
 | ----------------- | --------------------------------------------------------------------------- |
-| `entities.ts`     | The 16 entity types, discriminated by `kind`, and their value types         |
+| `entities.ts`     | The 22 entity types, discriminated by `kind`, and their value types         |
 | `api.ts`          | `Page`, `ListQuery`, `ApiError`, `Mutation`, and the `Repository` port      |
 | `agent.ts`        | `AgentEvent`, the event stream of one agent turn                            |
 | `verification.ts` | `Citation`, its `MachineChecks` and the `HumanState` only a person writes   |
@@ -87,7 +87,7 @@ One collection serves all kinds, so the client needs one adapter and filters by 
 | `PATCH` | `/v1/preferences`     | `Preferences` | `Preferences` |
 | `POST`  | `/v1/workspace/reset` |               | `204`         |
 
-A `prefs` mutation in a batch is the same merge as `PATCH /v1/preferences`. Reset restores the sample workspace and exists only in demo environments.
+A `prefs` mutation in a batch is the same merge as `PATCH /v1/preferences`. The server writes `agendaFeed`, the current calendar token, and refuses it and `name`, `email`, `role`, `external`, `guest` and `memberId` from a client: the web app takes identity from `GET /v1/auth/session`, which it reads after the preferences. Reset restores the sample workspace and exists only in demo environments.
 
 ### Files
 
@@ -160,6 +160,29 @@ An accepted `edit_proposal` is applied by the client as an ordinary `PATCH` of t
 
 When the turn completes, the server stores the exchange as a `Message` in the chat. The stream is the live view and the chat entity is the record.
 
+### Decisions, links, runs and records
+
+Same errors as above. `invalid` (400) for a body that does not match.
+
+| Method   | Path                           | Request                              | Response                   | Port                                  |
+| -------- | ------------------------------ | ------------------------------------ | -------------------------- | ------------------------------------- |
+| `POST`   | `/v1/confirmations/commands`   | `ConfirmationCommand`                | `ConfirmationResult`       | `features/agent/port.ts`              |
+| `POST`   | `/v1/shares/{id}/revoke`       |                                      | `Entity` of kind `share`   | `features/requests/port.ts`           |
+| `POST`   | `/v1/conflict-checks`          | `ConflictQuery`                      | `ConflictCheck`            | `features/matters/port.ts`            |
+| `POST`   | `/v1/inbox/{noticeId}/archive` |                                      | `204`                      | `features/overview/inbox-port.ts`     |
+| `POST`   | `/v1/reviews/{id}/run`         | `{ "cells": { docId, columnId }[] }` | `{ "state": ReviewState }` | `features/table-review/port.ts`       |
+| `GET`    | `/v1/reviews/{id}/run`         |                                      | `{ "state": ReviewState }` | `features/table-review/port.ts`       |
+| `DELETE` | `/v1/reviews/{id}/run`         |                                      | `204`                      | `features/table-review/port.ts`       |
+| `POST`   | `/v1/agent/jobs/{id}/run`      |                                      | `204`                      | `features/overview/scheduler-port.ts` |
+| `POST`   | `/v1/calendar/subscription`    |                                      | `{ "token": string }`      | `features/agenda/port.ts`             |
+| `DELETE` | `/v1/calendar/subscription`    |                                      | `204`                      | `features/agenda/port.ts`             |
+
+`ReviewState` is `TableReview.state`. Cells arrive on the `review` entity while the run goes on.
+
+### Records
+
+`inbox` and `agenda` are one entity each, with an `id` equal to the kind, read through `/v1/entities` and created by the server. A `note` or a `job` is one entity per thing, owned by `member` and, when it belongs to a matter, carrying `matter`. Types: `resources.ts` and `entities.ts`.
+
 ## Design sources
 
 The shape follows patterns proven in open legal products such as [mike](https://github.com/open-legal-products/mike) (MIT): resource-style REST with a streamed chat endpoint, citations stored with the message, documents with versions, and tabular reviews as their own resource. No code was copied.
@@ -210,3 +233,61 @@ Types in `portal.ts`. A guest has no account: these are the only endpoints the p
 - A draft answer stays the guest's until `submit`, which marks drafts `Por revisar`, retires what a correction replaced and records `submitted`.
 - Files: PDF, DOCX, JPG or PNG, at most 20,000,000 bytes and 10 per item. The server checks type by content and cleans the name. A taken-back file must be one uploaded after the last `submit`.
 - The first verified opening sets `openedAt` and writes an audit event.
+
+## Push and refresh
+
+The HTTP `Repository.watch` does nothing yet: there is no push channel in this contract, so a screen changes after this tab's own writes and commands, which read the workspace again. Until the backend offers one:
+
+- A running table review is polled with `GET /v1/reviews/{id}/run` every 3 seconds, then the workspace is read again.
+- Notices, scheduled runs, other members' changes and portal deliveries appear on the next load.
+
+What `watch` needs from the backend: an authenticated server-sent stream (for example `GET /v1/events`) that says "something you can see changed", with no payload beyond that. The client then reads the workspace again, so the stream carries no data to authorize. The portal's `watch` needs the same for one link.
+
+## Backend checklist
+
+Every rule is enforced by the server. The named frontend function is the reference implementation; it decides only what to draw.
+
+### Endpoints by port
+
+| Port             | Endpoints                                                                                                                                                                         |
+| ---------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Repository       | `/v1/entities`, `/v1/entities/{id}`, `/v1/batch`, `/v1/preferences`, `/v1/workspace/reset`, `/v1/files/{id}`                                                                      |
+| Access           | `/v1/auth/code`, `verify`, `session`, `session/workspace`, `providers/{provider}`, `/v1/workspaces`, `/v1/invitations`, `/v1/invitations/{token}`, `…/accept`, `/v1/signup/offer` |
+| Portal           | `/v1/portal/{token}` and `/code`, `/verify`, `/request`, `/items/{itemId}/answer`, `/items/{itemId}/files`, `/files/{fileId}`, `/submit`, `/session`                              |
+| Firm, usage      | `/v1/firm/commands`, `/v1/usage/commands`                                                                                                                                         |
+| Confirmations    | `/v1/confirmations/commands`                                                                                                                                                      |
+| Links, conflicts | `/v1/shares/{id}/revoke`, `/v1/conflict-checks`                                                                                                                                   |
+| Inbox            | `/v1/inbox/{noticeId}/archive`                                                                                                                                                    |
+| Reviews, jobs    | `/v1/reviews/{id}/run`, `/v1/agent/jobs/{id}/run`                                                                                                                                 |
+| Calendar         | `/v1/calendar/subscription`                                                                                                                                                       |
+| Agent turns      | `/v1/chats/{chatId}/turns`, `…/events`, `…/stop`, `…/input`                                                                                                                       |
+
+### Permissions and outsiders
+
+- `Lector` writes nothing but archiving its own notices. Only members with authority run firm and usage commands (`run`, `authority`, `actorOf`, `canBuy` in `features/firm/model.ts`). There is one `Propietario`.
+- An `Externo` or guest gets only the allowlist of records and fields (`visible`, `seesInternal` in `features/overview/model.ts`), confirms nothing outbound, approves, publishes and buys nothing (`canAct` in `features/agent/rules.ts`).
+- Matter access and ethical walls apply to every read and write of records with `matter`, including `note` and `job`.
+
+### Per-member data
+
+- `note` and `job`: return, write and remove them only for their `member`; refuse a `member` other than the caller's. Another member's notes never enter an agent turn or a scheduled run (`jobs`, `notes` in `features/overview/agent-records.ts`).
+- `inbox`: the server writes `notices` and no client writes the record. `archived` is kept per member and returned as `{ [callerMemberId]: ids }`; archiving takes only the notice id, is idempotent and hides it from the caller alone.
+- `agenda`: refuse writes from `Lector` and outsiders, and never create it from a client write.
+
+### Actions
+
+- **Confirmations.** A person decides; the stored card is what runs, and a command only corrects the name, date and owner of its deadlines. A blocking warning stops whatever would leave (`isBlocked`), a card runs once, only the originating run resumes (`resumeRun`), only the named approver approves or rejects, and clients cannot change a card's state through entity writes. Reference: `localConfirmations`.
+- **Verification states.** The machine writes `checks`, only a person writes `human`; no verified state without a readable source, or over a failed check without a note (`features/verification/rules.ts`).
+- **Link revocation.** Final: a revoked link never opens or becomes active again, whatever an entity write says (`mayChange` in `features/requests/model.ts`, `linkState` in `features/portal/model.ts`). Extending and returning a document are entity writes today and need the same check.
+- **Sign-in codes.** Six digits, 10 minutes, one use, the same answer for any address, rate limited (`checkCode` in `features/access/model.ts`). Portal codes lock after five wrong tries for 15 minutes (`tryCode` in `features/portal/model.ts`).
+- **Uploads.** Type by content, size and count limits, cleaned name (`checkUpload`).
+- **Conflict check.** Run it again when the matter is created, over matters the caller cannot see; a waiver needs a reason and covers only the matches shown (`checkConflict`, `canCreate` in `features/matters/model.ts`).
+- **Usage limits and `Restablecimiento`.** Enforce the weekly limit and member ceilings before any run; a paid reset is idempotent on `key`, resumes only its `runId`, and nothing resumes by itself (`pauseReason`, `buyReset`, `changePlan` in `features/usage/model.ts`, `pausedRuns` in `features/agent/model.ts`).
+- **Scheduled work.** Run due `job`s with their member's permissions and notes; a job whose matter or documents are gone pauses (`missingScope`, `advance` in `features/overview/engine.ts`). `manual: true` on a job runs it now, as `…/run` does.
+- **Table review runs.** Leave locked and hand-edited cells alone; never claim support was checked (`features/table-review/run.ts`).
+- **Calendar feed.** The token is a secret: issuing replaces it, revoking stops the feed, and the feed holds only that member's matters.
+
+### Not behind a port yet
+
+- The "Probar con 3" trial of the review builder runs the local engine in the browser (`answer` in `features/table-review/run.ts`).
+- Which changes of a comparison were marked reviewed stays in `localStorage` (`features/compare/screen.tsx`). The portal keeps unsent text there too, on purpose.
