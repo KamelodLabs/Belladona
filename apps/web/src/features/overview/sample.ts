@@ -6,7 +6,7 @@ import type { Entity } from "../../contracts";
 import { usageCanon } from "../usage/fixtures";
 import { agendaSeedPrefs, withAgenda } from "../agenda/seed";
 import { withAnswers } from "../agent/answers";
-import { answered, conversations } from "../agent/fixtures";
+import { answered, citedDocuments, conversations } from "../agent/fixtures";
 import { library } from "../documents/fixtures";
 import { bilingual, editorSample } from "../editor/fixtures";
 import { firmCanon } from "../firm/fixtures";
@@ -69,6 +69,7 @@ export function sample(): DB {
         ...reviews.map(older),
         ...portfolioDocs().map(older),
         ...conversations(),
+        ...citedDocuments(),
         ...members(),
         ...arbitrationRequest(),
       ]),

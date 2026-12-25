@@ -148,3 +148,46 @@ export const answered = (items: Entity[]): Entity[] =>
         }
       : d,
   );
+
+/** The files the framed answers cite and no other list holds. */
+export const citedDocuments = (): Entity[] =>
+  (
+    [
+      [
+        "playbook",
+        "Playbook de arrendamiento.docx",
+        "plaza",
+        4,
+        "Pena por terminación anticipada: como máximo dos meses de renta.",
+      ],
+      [
+        "nordhaven-contrato",
+        "Nordhaven Supply Contract.pdf",
+        "nordhaven",
+        12,
+        "Cláusula 14.2. El pago por demora es de USD 4,000 por día de demora.",
+      ],
+      [
+        "notificacion",
+        "Notificación de oposición.pdf",
+        "lumbre-marca",
+        1,
+        "Se abre el periodo para presentar observaciones a la oposición.",
+      ],
+      [
+        "oposicion",
+        "Escrito de oposición.pdf",
+        "lumbre-marca",
+        2,
+        "La marca anterior está registrada en las clases 9 y 42.",
+      ],
+    ] as const
+  ).map(([id, name, matter, page, text]) => ({
+    id,
+    kind: "doc",
+    name,
+    matter,
+    text: "",
+    sheets: [{ page, blocks: [{ text: "[texto de ejemplo] " + text }] }],
+    at: at("2026-11-30T09:00:00"),
+  }));
