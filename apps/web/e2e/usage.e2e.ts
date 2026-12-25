@@ -106,3 +106,12 @@ test("el plan muestra los precios y el menú de cuenta el uso", async ({
     "Uso del despacho",
   );
 });
+
+test("hablar con ventas pide confirmación y lo registra aquí", async ({
+  page,
+}) => {
+  await page.goto("/firm/settings/plan?view=plans");
+  await page.getByRole("button", { name: "Hablar con ventas" }).click();
+  await page.getByRole("button", { name: "Confirmar" }).click();
+  await expect(page.locator(".toast")).toContainText("registrada");
+});
