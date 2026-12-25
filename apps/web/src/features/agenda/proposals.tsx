@@ -40,9 +40,9 @@ export function ProposalList({
       </button>
       <h2>
         {set.items.length === 1
-          ? "1 fecha por revisar"
-          : set.items.length + " fechas por revisar"}{" "}
-        · extraídas de {set.document}
+          ? "1 fecha por revisar · extraída de "
+          : set.items.length + " fechas por revisar · extraídas de "}
+        {set.document}
       </h2>
       <p>
         {[matter, set.context].filter(Boolean).join(" · ")} · Son borradores: no

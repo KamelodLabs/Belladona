@@ -26,6 +26,9 @@ it("hangs every row of page 06 from its matter, visible in Mis asuntos", () => {
     const matter = db.items.find((d) => d.id === row.matter);
     if (matter?.kind !== "case") throw new Error("no matter " + row.matter);
     expect([matter.owner, ...(matter.team ?? [])]).toContain(db.prefs.name);
+    // Whoever answers for a matter is not listed in its team as well.
+    if (matter.owner === db.prefs.name)
+      expect(matter.team ?? []).not.toContain(db.prefs.name);
   }
   expect(JSON.parse(db.prefs.proposals!)).toEqual(proposals);
   expect(JSON.parse(db.prefs.recalculations!)).toEqual(recalculations);

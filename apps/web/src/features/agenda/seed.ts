@@ -21,7 +21,9 @@ export function withAgenda(base: Entity[]): Entity[] {
     const page = d.kind === "case" ? matters.get(d.id) : undefined;
     if (d.kind !== "case" || !page) return d;
     // Who works on it, so "Mis asuntos" holds its dates.
-    const team = [...new Set([...(d.team ?? []), ...(page.team ?? [])])];
+    const team = [...new Set([...(d.team ?? []), ...(page.team ?? [])])].filter(
+      (name) => name !== d.owner,
+    );
     const { tribunal = page.tribunal, venue = page.venue } = d;
     return { ...d, team, tribunal, venue };
   });
