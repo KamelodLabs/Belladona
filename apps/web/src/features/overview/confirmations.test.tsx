@@ -6,7 +6,7 @@ import { ConfirmationCard } from "../agent/cards";
 import { isBlocked } from "../agent/rules";
 import { useConfirmations } from "./agent-page";
 
-const confirmAction = vi.fn(async (_: unknown) => undefined);
+const confirmAction = vi.fn<(command: unknown) => Promise<undefined>>();
 const chat = { id: "c" };
 vi.mock("./store", () => ({
   useApp: () => ({ get: () => undefined, p: {} }),

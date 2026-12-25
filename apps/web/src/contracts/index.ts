@@ -9,3 +9,4 @@ export * from "./usage";
 export type * from "./auth";
 export type * from "./portal";
 export type * from "./confirmation";
+export type * from "./matter";

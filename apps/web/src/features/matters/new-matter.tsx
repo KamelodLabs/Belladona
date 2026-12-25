@@ -21,6 +21,8 @@ import {
   types,
   areas,
 } from "./model";
+import { conflictPort, type ConflictPort } from "./port";
+import { useCall } from "@/shared/use-load";
 
 export type NewMatterValues = {
   name: string;
@@ -164,6 +166,7 @@ export function NewMatterForm({
   phone,
   initial,
   areaName = (area) => area,
+  verify = conflictPort.check,
   onCancel,
   onSubmit,
 }: {
@@ -176,6 +179,8 @@ export function NewMatterForm({
   initial?: Partial<NewMatterValues>;
   /** The firm's name for a case type's area; nothing when archived. */
   areaName?: (area: string) => string | undefined;
+  /** The check that counts, run when the matter is created. */
+  verify?: ConflictPort["check"];
   onCancel: () => void;
   onSubmit: (values: NewMatterValues) => void;
 }) {
@@ -224,12 +229,24 @@ export function NewMatterForm({
     : (clients.find((c) => c.id === v.client)?.legal ??
       clients.find((c) => c.id === v.client)?.name ??
       "");
-  const found = checkConflict(
-    { client: clientName, counterparty: v.counterparty, related: v.related },
-    matters,
-    clients.flatMap((c) => [c.name, c.legal ?? c.name]),
-    0,
-  );
+  const parties = {
+    client: clientName,
+    counterparty: v.counterparty,
+    related: v.related,
+  };
+  const searched = JSON.stringify(parties);
+  // What the server found for these names replaces what is on this screen.
+  const [served, serve] = useState<{ of: string; check: ConflictCheck }>();
+  const { busy, failed, run } = useCall();
+  const found =
+    served?.of === searched
+      ? served.check
+      : checkConflict(
+          parties,
+          matters,
+          clients.flatMap((c) => [c.name, c.legal ?? c.name]),
+          0,
+        );
   const check: ConflictCheck =
     waived && found.result === "possible"
       ? { ...found, result: "waived", waiver: waived }
@@ -241,8 +258,31 @@ export function NewMatterForm({
     // A second submit before the form closes must not create a second one.
     if (!ready || sent.current) return;
     sent.current = true;
-    onSubmit({ ...v, conflict: { ...check, at: Date.now() }, files });
+    void run(async () => {
+      try {
+        const answer = await verify(parties);
+        const at = Date.now();
+        // A waiver covers only the matches the person was shown.
+        const conflict: ConflictCheck =
+          check.result === "waived" &&
+          JSON.stringify(answer.matches) === JSON.stringify(check.matches)
+            ? { ...answer, result: "waived", waiver: check.waiver, at }
+            : { ...answer, at };
+        if (canCreate(conflict)) return onSubmit({ ...v, conflict, files });
+        serve({ of: searched, check: answer });
+        setWaived(undefined);
+        sent.current = false;
+      } catch (error) {
+        sent.current = false;
+        throw error;
+      }
+    });
   }
+  const refused = failed && (
+    <p className="mx-help" role="alert">
+      {failed}
+    </p>
+  );
   const text = (key: keyof typeof v, label: string, props = {}) => (
     <TextField
       name={key}
@@ -399,7 +439,14 @@ export function NewMatterForm({
             {waiverField}
           </>
         )}
-        <Button type="submit" variant="primary" size="large" disabled={!ready}>
+        {refused}
+        <Button
+          type="submit"
+          variant="primary"
+          size="large"
+          loading={busy}
+          disabled={!ready}
+        >
           Crear expediente
         </Button>
       </form>
@@ -501,11 +548,17 @@ export function NewMatterForm({
           onChange={(e) => add([...files, ...(e.target.files ?? [])])}
         />
       </label>
+      {refused}
       <div className="mx-form-end">
         <Button variant="ghost" onClick={onCancel}>
           Cancelar
         </Button>
-        <Button type="submit" variant="primary" disabled={!ready}>
+        <Button
+          type="submit"
+          variant="primary"
+          loading={busy}
+          disabled={!ready}
+        >
           Crear expediente
         </Button>
       </div>
