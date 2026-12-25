@@ -369,6 +369,8 @@ export type Task = Base<"task"> & {
   ids?: string[];
   /** What a date with a legal weight adds to a task; `tag` is its kind. */
   deadline?: DeadlineFacts;
+  /** Belongs to its matter only: the Agenda does not list it. */
+  unlisted?: boolean;
 };
 
 /**

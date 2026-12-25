@@ -1,4 +1,7 @@
 /** `Plantillas` and `Programado`. */
+import { useApp } from "../overview/store";
+import { jobs as readJobs, persist } from "../overview/actions";
+import { chatJobRows } from "./data";
 import { SkippedNotice } from "../usage";
 import {
   Calendar,
@@ -249,7 +252,17 @@ const starts = [
 
 export function Scheduled({ firm }: { firm: Firm }) {
   const [adding, add] = useState<[string, string]>();
-  const jobs = firm.data.jobs;
+  const { list } = useApp();
+  // Work asked for in a chat lives with the agent's schedule, not in the firm.
+  const asked = readJobs(firm.p);
+  const jobs = [
+    ...firm.data.jobs,
+    ...chatJobRows(asked, (id) => list("case").find((m) => m.id === id)?.name),
+  ];
+  const pause = (id: string, paused: boolean) =>
+    asked.some((j) => j.id === id)
+      ? persist(asked.map((j) => (j.id === id ? { ...j, paused } : j)))
+      : void firm.act({ type: "job", id, paused });
   const create = (name: string, about: string) =>
     firm.act({ type: "new-job", name, about });
   return (
@@ -308,9 +321,7 @@ export function Scheduled({ firm }: { firm: Firm }) {
                     icon={j.paused ? Play : Pause}
                     size="compact"
                     disabled={!firm.drafter}
-                    onClick={() =>
-                      firm.act({ type: "job", id: j.id, paused: !j.paused })
-                    }
+                    onClick={() => pause(j.id, !j.paused)}
                   />
                 ),
               ],

@@ -26,7 +26,7 @@ import {
 } from "@/shared/ui";
 import { extension } from "../matters";
 import type { Item } from "../overview/model";
-import { askText, inspect, toast } from "../overview/store";
+import { askText, go, inspect, toast } from "../overview/store";
 import { write, type Ctx } from "./actions";
 import {
   canWrite,
@@ -152,7 +152,10 @@ function Trace({ task }: { task: Task }) {
       {t.quote && (
         <blockquote className="ag-quote">
           <p>“{t.quote.text}”</p>
-          <button type="button" onClick={() => inspect("doc", t.quote!.docId)}>
+          <button
+            type="button"
+            onClick={() => go(`/read/${t.quote!.docId}?page=${t.quote!.page}`)}
+          >
             <b>{t.quote.number}</b>
             {t.quote.document} · pág. {t.quote.page}
           </button>

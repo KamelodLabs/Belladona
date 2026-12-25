@@ -2,7 +2,8 @@
  * The firm record of the workspace. A workspace from before `Despacho` has
  * none: its members, guides, templates and flows become one, losing no text.
  */
-import type { FirmData, Preferences, Rule } from "../../contracts";
+import type { FirmData, Job as Row, Preferences, Rule } from "../../contracts";
+import type { Job } from "../overview/engine";
 import type { Item } from "../overview/model";
 
 export const firmId = "firm";
@@ -116,3 +117,35 @@ export const sessionOf = (data: FirmData, prefs: Preferences) => ({
   memberId:
     prefs.memberId ?? (prefs.role === "Propietario" ? data.ownerId : undefined),
 });
+
+const at = new Intl.DateTimeFormat("es-MX", {
+  day: "numeric",
+  month: "short",
+  hour: "numeric",
+  minute: "2-digit",
+  hourCycle: "h23",
+});
+
+/** The scheduled work a person asked the agent for, as Programado lists it. */
+export const chatJobRows = (
+  jobs: Job[],
+  matterName: (id: string) => string | undefined,
+): Row[] =>
+  jobs.map((j) => {
+    const next = new Date(j.next);
+    return {
+      id: j.id,
+      name: j.goal,
+      about: j.repeat + " · pedida al agente",
+      scope: matterName(j.matter) ?? "Todo el despacho",
+      next: Number.isNaN(next.getTime())
+        ? j.next
+        : at
+            .format(next)
+            .replace(/\./g, "")
+            .replace(/ 0(?=\d:)/, " "),
+      paused: !!j.paused,
+      result: j.ran ? "Última: " + j.ran : "Sin ejecuciones",
+      tone: "quiet",
+    };
+  });

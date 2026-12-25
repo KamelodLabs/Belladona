@@ -128,3 +128,23 @@ export function conversations(): Entity[] {
     ),
   ];
 }
+
+/** Words for the sample answers that carry only their citations. */
+export const answered = (items: Entity[]): Entity[] =>
+  items.map((d) =>
+    d.kind === "chat"
+      ? {
+          ...d,
+          messages: d.messages?.map((m) =>
+            m.a || m.events || !m.citations?.length
+              ? m
+              : {
+                  ...m,
+                  a: m.citations
+                    .map((c) => c.claim ?? `«${c.quote}»`)
+                    .join("\n\n"),
+                },
+          ),
+        }
+      : d,
+  );

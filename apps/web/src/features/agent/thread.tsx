@@ -306,6 +306,8 @@ export type TurnViewProps = ConfirmHandlers & {
   onResume?: () => void;
   blocked?: ReactNode;
   pausedTitle?: string;
+  /** Uploads waiting for processing, for a paused run. */
+  queued?: number;
   onCoverage?: (action: "request" | "documents") => void;
   onCheckLaw?: () => void;
 };
@@ -319,6 +321,7 @@ export function TurnView({
   onResume,
   blocked,
   pausedTitle,
+  queued,
   onCoverage,
   onCheckLaw,
   ...confirm
@@ -416,6 +419,7 @@ export function TurnView({
           onResume={onResume}
           blocked={blocked}
           title={pausedTitle}
+          queued={queued}
         />
       )}
       {turn.resumed && <p className="agNote">Continuó donde se quedó</p>}

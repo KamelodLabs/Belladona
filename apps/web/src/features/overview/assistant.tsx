@@ -76,6 +76,8 @@ import {
   copy,
   download,
 } from "./store";
+import { stopRun } from "../agent/rules";
+import { useQueuedUploads } from "./uploads";
 import {
   day,
   row,
@@ -1267,6 +1269,7 @@ export function Chat({
   const paged = !embedded && !studio;
   const confirmations = useConfirmations(current);
   const usage = useUsage();
+  const queuedUploads = useQueuedUploads();
   /** A stored turn keeps what a person decided on its citations. */
   function turnAt(m: Message): Turn {
     if (!m.events) return turnOf(m, legacyCitation(m, get(m.source)));
@@ -1335,6 +1338,15 @@ export function Chat({
               decideAll={(action) => decide(msg, action)}
               viewProposal={viewProposal}
               {...confirmations.handlers(msg)}
+              // ponytail: the server records the request; here it is said.
+              onCoverage={(action) => {
+                if (action === "request")
+                  toast("Solicitud de cobertura registrada.");
+                else {
+                  toast("Sigue solo con los documentos del expediente.");
+                  area.current?.focus();
+                }
+              }}
               onAnswer={(choice) => {
                 if (!choice) return;
                 const matterId =
@@ -1350,6 +1362,7 @@ export function Chat({
                   <PausedActions reason={usage.paused} runId={current?.id} />
                 )
               }
+              queued={i === messages.length - 1 ? queuedUploads : 0}
               pausedTitle={
                 usage.paused === "weekly_limit" && usage.data
                   ? `Alcanzaron el límite semanal. Se restablece ${atShort(usage.data.week.resetsAt)}.`
@@ -1510,7 +1523,13 @@ export function Chat({
         value={q}
         onChange={edit}
         onSend={() => ask(q)}
-        onStop={() => timer.current?.abort()}
+        onStop={() => {
+          if (timer.current && !timer.current.signal.aborted)
+            timer.current.abort();
+          // A stored turn still marked as working has nothing to abort.
+          else if (current)
+            update(current.id, { messages: stopRun(current.messages ?? []) });
+        }}
         running={running}
         locked={!studio && scopeLocked}
         sourceLabel={onlyThis ? "Este documento" : undefined}

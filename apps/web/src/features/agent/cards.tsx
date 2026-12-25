@@ -329,14 +329,25 @@ export function Paused({
   onResume,
   blocked,
   title,
+  queued = 0,
 }: {
   pause: NonNullable<Turn["pause"]>;
+  /** Uploaded files waiting for usage to be processed. */
+  queued?: number;
   onResume?: () => void;
   /** While the limit holds: what can be done instead of resuming. */
   blocked?: ReactNode;
   /** The limit with the date it resets. */
   title?: string;
 }) {
+  const waiting = queued
+    ? [
+        queued === 1
+          ? "1 archivo recién subido espera en cola de procesamiento"
+          : queued +
+            " archivos recién subidos esperan en cola de procesamiento",
+      ]
+    : [];
   return (
     <>
       <p className="agStatus" role="alert">
@@ -348,7 +359,7 @@ export function Paused({
         {(
           [
             ["Hecho", pause.done],
-            ["Pendiente", pause.pending],
+            ["Pendiente", [...pause.pending, ...waiting]],
           ] as const
         ).map(([title, items]) => (
           <div key={title}>

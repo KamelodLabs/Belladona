@@ -74,3 +74,27 @@ export function resumeRun(messages: Message[]): Message[] {
   ];
   return [...messages.slice(0, -1), { ...last, events }];
 }
+
+/** The stored messages with a run that nothing is driving closed by a person. */
+export function stopRun(messages: Message[]): Message[] {
+  const last = messages.at(-1);
+  const events = last?.events;
+  if (!events?.length || events.some((e) => e.type === "turn_done"))
+    return messages;
+  const { turnId } = events[0]!;
+  return [
+    ...messages.slice(0, -1),
+    {
+      ...last!,
+      events: [
+        ...events,
+        {
+          type: "turn_done",
+          reason: "stopped",
+          seq: events.at(-1)!.seq + 1,
+          turnId,
+        },
+      ],
+    },
+  ];
+}

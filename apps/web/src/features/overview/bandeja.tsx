@@ -96,7 +96,7 @@ function actions(item: InboxItem, done: () => void): Action[] {
         ],
       ];
     case "deadline_recalculated":
-      return [["Revisar cambio", to("/calendar")]];
+      return [["Revisar cambio", to("/calendar?recalc=" + item.targetId)]];
     case "usage_notice":
     case "usage_warning":
     case "limit_reached":
