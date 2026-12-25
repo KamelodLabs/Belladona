@@ -20,12 +20,11 @@ import {
   SelectField,
   TextField,
 } from "@/shared/ui";
-import { fold, row } from "../overview/model";
+import { fold, mayWrite, row } from "../overview/model";
 import { go, save, toast, useApp } from "../overview/store";
 import { Header } from "../overview/ui";
 import { typeIcons } from "./grid";
 import { typeNames } from "./columns";
-import { canEdit } from "./model";
 import {
   column,
   columnsOf,
@@ -92,7 +91,7 @@ export function NewReviewScreen() {
   const usage = useUsage();
   const cost = estimate(cells, usage.input);
   const ready = !!matter && !!name.trim() && !!cells && complete(columns);
-  const readOnly = !canEdit(p.role, p.external);
+  const readOnly = !mayWrite(p);
 
   const toggle = (ids: string[], on: boolean) =>
     pick(
@@ -525,6 +524,7 @@ export function NewReviewScreen() {
             Puedes salir: las celdas se van llenando.
           </span>
         </p>
+        {readOnly && <p className="agNote">Tu perfil es de solo lectura.</p>}
         <Button variant="ghost" onClick={() => go(matter ? work : "/cases")}>
           Cancelar
         </Button>
