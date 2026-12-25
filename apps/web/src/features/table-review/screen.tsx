@@ -32,6 +32,7 @@ import {
   Menu,
   MenuItem,
   Modal,
+  moveInMenu,
   ProgressBar,
 } from "@/shared/ui";
 import { useMedia } from "../overview/media";
@@ -60,7 +61,9 @@ import {
   cellGate,
   canEdit,
   cellKey,
+  columnFilter,
   columnOf,
+  columnValues,
   editAnswer,
   counters,
   exportRows,
@@ -90,7 +93,7 @@ const verdicts = [
   ["unacceptable", "Inaceptable"],
   ["missing_data", "Falta dato"],
 ] as const;
-const lit: Record<Highlight, string> = {
+const lit: Record<string, string> = {
   unverified: "sin verificar",
   verified: "verificadas",
   needs_review: "por revisar",
@@ -152,6 +155,8 @@ export function ReviewScreen({ review }: { review: Review }) {
     column: string;
     x: number;
     editing?: boolean;
+    filtering?: boolean;
+    header: HTMLElement;
   }>();
   const [dialog, show] = useState<"verify" | "documents" | "column">();
   const [agent, ask] = useState(query.get("agent") === "1");
@@ -204,6 +209,9 @@ export function ReviewScreen({ review }: { review: Review }) {
     .flatMap((g) => g.ids);
   const totals = counters(table);
   const lighted = filter ? highlight(table, filter as Highlight) : [];
+  const only = filter.startsWith("column:")
+    ? (JSON.parse(filter.slice(7)) as [string, string])
+    : undefined;
   const cited =
     agent && table.asked
       ? Object.fromEntries(
@@ -363,6 +371,11 @@ export function ReviewScreen({ review }: { review: Review }) {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
       }),
     );
+  // Focus goes back to the column header the menu came from.
+  const closeMenu = () => {
+    menu?.header.focus();
+    setMenu(undefined);
+  };
   const openAgent = () => {
     openCell(undefined);
     ask(true);
@@ -541,7 +554,11 @@ export function ReviewScreen({ review }: { review: Review }) {
             </p>
           ) : filter ? (
             <p>
-              {lighted.length} celdas {lit[filter as Highlight]} resaltadas
+              {lighted.length} celdas{" "}
+              {only
+                ? `«${only[1]}» en ${columnOf(table, only[0])?.name}`
+                : lit[filter]}{" "}
+              resaltadas
               <Button variant="link" onClick={() => setFilter("")}>
                 Quitar filtro
               </Button>
@@ -678,7 +695,7 @@ export function ReviewScreen({ review }: { review: Review }) {
           }
           onColumn={(column, header) => {
             const box = header.parentElement!.getBoundingClientRect();
-            setMenu({ column, x: box.left });
+            setMenu({ column, x: box.left, header });
           }}
           onRetry={
             readOnly
@@ -793,7 +810,7 @@ export function ReviewScreen({ review }: { review: Review }) {
             type="button"
             className="tr-catch"
             aria-label="Cerrar menú de columna"
-            onClick={() => setMenu(undefined)}
+            onClick={closeMenu}
           />
           <div
             className="tr-column"
@@ -802,68 +819,98 @@ export function ReviewScreen({ review }: { review: Review }) {
               if (e.key !== "Escape") return;
               e.preventDefault();
               e.stopPropagation();
-              setMenu(undefined);
+              closeMenu();
             }}
           >
-            <div className="ui-menu" role="menu" aria-label={column.name}>
-              <MenuItem
-                autoFocus
-                icon={Pencil}
-                disabled={readOnly}
-                data-state={menu.editing ? "hover" : undefined}
-                onClick={() => setMenu({ ...menu, editing: true })}
-              >
-                Editar instrucción
-              </MenuItem>
-              <MenuItem
-                icon={ListFilter}
-                disabled={readOnly}
-                onClick={() => setMenu({ ...menu, editing: true })}
-              >
-                Tipo:{" "}
-                {column.type === "text"
-                  ? "Texto"
-                  : typeNames.find(([v]) => v === column.type)![1]}
-              </MenuItem>
-              <MenuItem
-                icon={RefreshCw}
-                disabled={readOnly}
-                onClick={() => {
-                  setMenu(undefined);
-                  rerun(table.cells.filter((c) => c.columnId === column.id));
-                }}
-              >
-                Volver a ejecutar columna
-              </MenuItem>
-              <MenuItem
-                icon={ArrowDownAZ}
-                onClick={() => {
-                  sortBy(sort === column.id ? undefined : column.id);
-                  setMenu(undefined);
-                }}
-              >
-                Ordenar A → Z
-              </MenuItem>
-              <MenuItem
-                icon={ListFilter}
-                onClick={() => {
-                  setFilter("not_found");
-                  setMenu(undefined);
-                }}
-              >
-                Filtrar
-              </MenuItem>
-              <MenuItem
-                icon={EyeOff}
-                onClick={() => {
-                  setMenu(undefined);
-                  hide(
-                    [...hidden.split("|").filter(Boolean), column.id].join("|"),
+            <div
+              className="ui-menu"
+              role="menu"
+              aria-label={column.name}
+              onKeyDown={moveInMenu}
+              key={menu.filtering ? "filter" : "actions"}
+            >
+              {menu.filtering ? (
+                columnValues(table, column.id).map(([text, n], i) => {
+                  const value = columnFilter(column.id, text);
+                  return (
+                    <MenuItem
+                      key={text}
+                      autoFocus={!i}
+                      selection="checkbox"
+                      checked={filter === value}
+                      shortcut={String(n)}
+                      onClick={() => {
+                        setFilter(filter === value ? "" : value);
+                        closeMenu();
+                      }}
+                    >
+                      {text}
+                    </MenuItem>
                   );
-                }}
-              >
-                Ocultar columna
-              </MenuItem>
+                })
+              ) : (
+                <>
+                  <MenuItem
+                    autoFocus
+                    icon={Pencil}
+                    disabled={readOnly}
+                    data-state={menu.editing ? "hover" : undefined}
+                    onClick={() => setMenu({ ...menu, editing: true })}
+                  >
+                    Editar instrucción
+                  </MenuItem>
+                  <MenuItem
+                    icon={ListFilter}
+                    disabled={readOnly}
+                    onClick={() => setMenu({ ...menu, editing: true })}
+                  >
+                    Tipo:{" "}
+                    {column.type === "text"
+                      ? "Texto"
+                      : typeNames.find(([v]) => v === column.type)![1]}
+                  </MenuItem>
+                  <MenuItem
+                    icon={RefreshCw}
+                    disabled={readOnly}
+                    onClick={() => {
+                      closeMenu();
+                      rerun(
+                        table.cells.filter((c) => c.columnId === column.id),
+                      );
+                    }}
+                  >
+                    Volver a ejecutar columna
+                  </MenuItem>
+                  <MenuItem
+                    icon={ArrowDownAZ}
+                    onClick={() => {
+                      sortBy(sort === column.id ? undefined : column.id);
+                      closeMenu();
+                    }}
+                  >
+                    Ordenar A → Z
+                  </MenuItem>
+                  <MenuItem
+                    icon={ListFilter}
+                    onClick={() => setMenu({ ...menu, filtering: true })}
+                  >
+                    Filtrar
+                  </MenuItem>
+                  <MenuItem
+                    icon={EyeOff}
+                    onClick={() => {
+                      closeMenu();
+                      hide(
+                        [...hidden.split("|").filter(Boolean), column.id].join(
+                          "|",
+                        ),
+                      );
+                    }}
+                  >
+                    Ocultar columna
+                  </MenuItem>
+                </>
+              )}
             </div>
             {menu.editing && (
               <ColumnEditor
@@ -874,9 +921,9 @@ export function ReviewScreen({ review }: { review: Review }) {
                       c.columnId === column.id && c.run.state !== "not_run",
                   ).length
                 }
-                onCancel={() => setMenu(undefined)}
+                onCancel={closeMenu}
                 onSave={(patch, run) => {
-                  setMenu(undefined);
+                  closeMenu();
                   const next = withInstruction(
                     table,
                     column.id,

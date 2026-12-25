@@ -255,13 +255,33 @@ export type Highlight =
   | "complies"
   | "deviation"
   | "unacceptable"
-  | "missing_data";
+  | "missing_data"
+  | `column:${string}`;
+
+/** One column, one answer: what `Filtrar` in the column menu lights. */
+export const columnFilter = (columnId: string, text: string): Highlight =>
+  `column:${JSON.stringify([columnId, text])}`;
+
+/** The distinct answers of one column, with how many rows gave each. */
+export function columnValues(t: TableReview, columnId: string) {
+  const counts = new Map<string, number>();
+  for (const cell of t.cells)
+    if (cell.columnId === columnId) {
+      const text = answerText(t, cell);
+      counts.set(text, (counts.get(text) ?? 0) + 1);
+    }
+  return [...counts];
+}
 
 const settled = (c: ReviewCell) =>
   c.run.state === "answered" || c.run.state === "not_found";
 
 export const highlight = (t: TableReview, by: Highlight) =>
   t.cells.filter((c) => {
+    if (by.startsWith("column:")) {
+      const [columnId, text] = JSON.parse(by.slice(7)) as [string, string];
+      return c.columnId === columnId && answerText(t, c) === text;
+    }
     if (by === "not_found") return c.run.state === "not_found";
     if (by === "unverified" || by === "verified")
       return settled(c) && c.human.state === by;

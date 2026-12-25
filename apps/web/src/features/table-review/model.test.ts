@@ -10,6 +10,8 @@ import {
   bulkPreview,
   bulkVerify,
   cellGate,
+  columnFilter,
+  columnValues,
   counters,
   exportRows,
   highlight,
@@ -257,4 +259,17 @@ test("the sample reviews pass the guard and match the counts of the frames", () 
     needs_review: 3,
     problem: 1,
   });
+});
+
+test("a column filter lights only that column", () => {
+  const t = leaseReview().review.table!;
+  const id = t.columns[4]!.id;
+  const values = columnValues(t, id);
+  const total = t.cells.filter((c) => c.columnId === id).length;
+  expect(values.reduce((n, [, count]) => n + count, 0)).toBe(total);
+  const [text, count] = values.find(([text]) => text === "No encontrado")!;
+  const lit = highlight(t, columnFilter(id, text));
+  expect(lit).toHaveLength(count);
+  expect(lit.every((c) => c.columnId === id)).toBe(true);
+  expect(count).toBeLessThan(highlight(t, "not_found").length);
 });

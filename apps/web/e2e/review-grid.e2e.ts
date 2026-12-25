@@ -201,3 +201,22 @@ test("se eligen varias filas a la vez", async ({ page: p }) => {
   for (const box of await boxes.all()) await box.check({ force: true });
   await expect(p.locator(".tr-bulk")).toContainText("3 filas seleccionadas");
 });
+
+test("Filtrar en el menú de columna resalta solo esa columna y el foco vuelve", async ({
+  page: p,
+}) => {
+  await review(p);
+  const header = p.locator("thead th .tr-head").nth(1);
+  await header.click();
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("Escape");
+  await expect(header).toBeFocused();
+  await header.click();
+  await p.getByRole("menuitem", { name: "Filtrar", exact: true }).click();
+  await p.getByRole("menuitemcheckbox").first().click();
+  await expect(p.locator("td[data-lit]")).toHaveCount(1);
+  await expect(p.locator(".tr-toolbar")).toContainText("resaltadas");
+  await p.getByRole("button", { name: "Quitar filtro" }).click();
+  await expect(p.locator("td[data-lit]")).toHaveCount(0);
+});
