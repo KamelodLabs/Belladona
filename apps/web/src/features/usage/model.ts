@@ -4,7 +4,6 @@
  */
 import {
   isUsageData,
-  type Billing,
   type FirmData,
   type FirmMember,
   type UsageData,
