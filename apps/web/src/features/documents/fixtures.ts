@@ -454,6 +454,7 @@ const plazaDocs: Record<string, Extra> = {
         blocks: [
           { text: "Ciudad de México, 5 de enero de 2027." },
           { text: "Inmobiliaria Reforma 222. Presente." },
+          { text: "Entregaremos el local el 28 de febrero de 2027." },
           {
             text: "Por medio de la presente, manifestamos que no procede la pena convencional reclamada, pues el aviso se entregó en tiempo.",
           },

@@ -20,6 +20,7 @@ import {
   type ListView,
 } from "../matters";
 import { Banner, Button, usePanelLayer } from "@/shared/ui";
+import { passageHref } from "../agenda";
 import { useMedia } from "./media";
 import { NewMatter } from "./matter-new";
 import { MatterDocs } from "./matter-docs";
@@ -312,7 +313,15 @@ function Detail({ matter }: { matter: Matter }) {
               onStep={step}
               onWork={openWork}
               onAllWork={() => go(base + "/work")}
-              onSource={() => go(base + "/docs")}
+              onSource={({ cite }) =>
+                go(
+                  !cite
+                    ? base + "/docs"
+                    : cite.quote
+                      ? passageHref(cite.docId, cite.page!, cite.quote)
+                      : "/read/" + cite.docId,
+                )
+              }
               onEditFacts={() => open("edit", { id: matter.id })}
             />
           ) : tab === "docs" ? (

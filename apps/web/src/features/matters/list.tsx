@@ -1,5 +1,6 @@
 /** The list of matters, the clients view and the archive. */
 import {
+  ArrowDown,
   ArrowUp,
   Briefcase,
   Check,
@@ -106,17 +107,19 @@ export function MatterList({
   onStage: (matter: Matter, stage: string) => void;
   onArchived: () => void;
 }) {
-  const [sort, order] = useState<Sort>("due");
+  const [[sort, reversed], order] = useState<[Sort, boolean]>(["due", false]);
   const client = (m: Matter) => clients.find((c) => c.id === m.client);
   const due = (m: Matter) => nextDeadline(m.id, tasks, today)?.date;
   const rows = filterMatters(matters, filters, (m) => {
     const c = client(m);
     return [c?.name, c?.legal, c?.email, c?.phone, c?.contact, c?.folio];
-  }).toSorted((a, b) =>
-    sort === "name"
-      ? a.name.localeCompare(b.name)
-      : (due(a) ?? "z").localeCompare(due(b) ?? "z"),
-  );
+  }).toSorted((a, b) => {
+    const by =
+      sort === "name"
+        ? a.name.localeCompare(b.name)
+        : (due(a) ?? "z").localeCompare(due(b) ?? "z");
+    return reversed ? -by : by;
+  });
   const active = chips.filter(([key]) => filters[key].length);
   const filtered = !!(filters.q || active.length);
   const clear = () =>
@@ -164,12 +167,26 @@ export function MatterList({
   const head = (label: string, key?: Sort, className?: string) => (
     <th
       className={className}
-      aria-sort={key && sort === key ? "ascending" : undefined}
+      aria-sort={
+        key && sort === key
+          ? reversed
+            ? "descending"
+            : "ascending"
+          : undefined
+      }
     >
       {key ? (
-        <button type="button" onClick={() => order(key)}>
+        <button
+          type="button"
+          onClick={() => order([key, sort === key && !reversed])}
+        >
           {label}
-          {sort === key && <ArrowUp aria-hidden="true" />}
+          {sort === key &&
+            (reversed ? (
+              <ArrowDown aria-hidden="true" />
+            ) : (
+              <ArrowUp aria-hidden="true" />
+            ))}
         </button>
       ) : (
         label

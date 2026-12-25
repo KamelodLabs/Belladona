@@ -162,3 +162,24 @@ it("has a card behind the approval the inbox offers", async () => {
   );
   expect(pending).toBe(true);
 });
+
+it("opens a document from every key fact of a matter", () => {
+  const db = sample();
+  for (const item of db.items) {
+    if (item.kind !== "case") continue;
+    for (const fact of item.facts ?? []) {
+      const doc = db.items.find((d) => d.id === fact.cite?.docId) as
+        Document | undefined;
+      expect(doc?.kind, fact.text).toBe("doc");
+      const { page, quote } = fact.cite!;
+      if (quote)
+        expect(
+          doc!.sheets
+            ?.find((s) => s.page === page)
+            ?.blocks.map((b) => b.text)
+            .join("\n"),
+          fact.text,
+        ).toContain(quote);
+    }
+  }
+});

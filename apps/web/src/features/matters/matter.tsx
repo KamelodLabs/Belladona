@@ -20,6 +20,7 @@ import type {
   Chat,
   Client,
   Document,
+  KeyFact,
   Matter,
   NextStep,
   Review,
@@ -240,7 +241,7 @@ export function Summary({
   onStep: (step: NextStep) => void;
   onWork: (work: Chat | Review) => void;
   onAllWork: () => void;
-  onSource: (source: number) => void;
+  onSource: (fact: KeyFact) => void;
   onEditFacts: () => void;
 }) {
   const currency = matter.currency ?? matter.value?.currency;
@@ -367,7 +368,7 @@ export function Summary({
                       type="button"
                       className="mx-cite"
                       aria-label={"Fuente " + fact.source}
-                      onClick={() => onSource(fact.source!)}
+                      onClick={() => onSource(fact)}
                     >
                       {fact.source}
                     </button>

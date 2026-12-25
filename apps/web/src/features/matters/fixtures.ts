@@ -352,18 +352,38 @@ const details: Record<string, Partial<Matter>> = {
       {
         text: "El contrato se firmó el 15 mar 2019, vence el 14 mar 2029 y tiene plazo forzoso hasta el 31 dic 2027.",
         source: 1,
+        cite: {
+          docId: "contrato",
+          page: 3,
+          quote: "del 15 de marzo de 2019 al 14 de marzo de 2029",
+        },
       },
       {
         text: "La renta vigente es de $185,000.00 mensuales más IVA; el Addendum 2026 propone subirla a $196,100.00.",
         source: 2,
+        cite: {
+          docId: "contrato",
+          page: 2,
+          quote: "La renta mensual será de $185,000.00 más IVA",
+        },
       },
       {
         text: "La carta de terminación del 5 ene 2027 anuncia la entrega del local el 28 feb 2027.",
         source: 3,
+        cite: {
+          docId: "carta",
+          page: 1,
+          quote: "Entregaremos el local el 28 de febrero de 2027.",
+        },
       },
       {
         text: "La pena convencional equivale a tres meses de renta vigente.",
         source: 4,
+        cite: {
+          docId: "contrato",
+          page: 7,
+          quote: "el equivalente a tres meses de renta vigente",
+        },
       },
     ],
     factsNote:
@@ -425,18 +445,22 @@ const details: Record<string, Partial<Matter>> = {
       {
         text: "El Supply Agreement se firmó el 4 jun 2023 y se rige por la ley de Inglaterra y Gales (cl. 32.1).",
         source: 1,
+        cite: { docId: "supply" },
       },
       {
         text: "La cl. 33 pacta arbitraje CCI con sede en París y tres árbitros.",
         source: 2,
+        cite: { docId: "supply" },
       },
       {
         text: "Altavista reclama USD 4,800,000 por entregas incumplidas entre mar y sep 2025.",
         source: 3,
+        cite: { docId: "supply" },
       },
       {
         text: "Nordhaven contestó y reconvino por USD 620,000 el 11 dic 2026.",
         source: 4,
+        cite: { docId: "supply" },
       },
     ],
     factsNote: "Mantenido por el agente · editado por Diego Ibarra, 9 ene 2027",
