@@ -229,8 +229,10 @@ export function useComments(
   function keys(e: React.KeyboardEvent) {
     if (e.nativeEvent.isComposing) return;
     if (e.key === "Escape" && draft) {
+      e.preventDefault();
       e.stopPropagation();
       cancel();
+      close();
     }
     // A reply is one line; a new comment keeps Enter for itself.
     const send =
@@ -435,5 +437,5 @@ export function useComments(
       )}
     </div>
   );
-  return { begin, activate, rail, hasDraft };
+  return { begin, activate, rail, hasDraft, discard: () => edit(undefined) };
 }

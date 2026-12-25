@@ -553,6 +553,7 @@ function Desk({ d }: { d: EntityOf<"doc"> }) {
         ) {
           e.preventDefault();
           panel("");
+          comments.discard();
           if (compact) showOutline(false);
           ed?.view.focus();
         }
