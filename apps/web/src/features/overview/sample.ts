@@ -37,7 +37,14 @@ const members = () =>
   );
 
 export function sample(): DB {
-  if (smallWorkspace()) return seed();
+  const usage = row("usage", "Uso del despacho", {
+    id: "usage",
+    data: usageCanon(),
+  });
+  if (smallWorkspace()) {
+    const small = seed();
+    return { ...small, items: [...small.items, usage] };
+  }
   const reviews = asEntities(leaseReview(), laborReview());
   const replaced = new Set(reviews.map((i) => i.id));
   const base = editorSample(answered(library(canon())));
@@ -45,7 +52,7 @@ export function sample(): DB {
     items: withAgenda([
       bilingual(),
       row("firm", "Despacho", { id: "firm", data: firmCanon() }),
-      row("usage", "Uso del despacho", { id: "usage", data: usageCanon() }),
+      usage,
       ...base.filter((i) => !replaced.has(i.id)),
       ...reviews,
       ...portfolioDocs(),
