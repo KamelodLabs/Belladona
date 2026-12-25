@@ -3,7 +3,7 @@
  * composed from each area's own fixture. All of it is example data.
  */
 import { agendaSeedPrefs, withAgenda } from "../agenda/seed";
-import { conversations } from "../agent/fixtures";
+import { answered, conversations } from "../agent/fixtures";
 import { library } from "../documents/fixtures";
 import { bilingual, editorSample } from "../editor/fixtures";
 import { firmCanon } from "../firm/fixtures";
@@ -39,7 +39,7 @@ export function sample(): DB {
   if (smallWorkspace()) return seed();
   const reviews = asEntities(leaseReview(), laborReview());
   const replaced = new Set(reviews.map((i) => i.id));
-  const base = editorSample(library(canon()));
+  const base = editorSample(answered(library(canon())));
   return {
     items: withAgenda([
       bilingual(),

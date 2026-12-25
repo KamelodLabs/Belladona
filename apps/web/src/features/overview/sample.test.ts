@@ -70,3 +70,10 @@ it("opens a real record from each seeded notice", () => {
     if (notice.type !== "client_response")
       expect(db.items.map((i) => i.id)).toContain(notice.targetId);
 });
+
+it("opens no conversation on a question without an answer", () => {
+  for (const item of sample().items)
+    if (item.kind === "chat")
+      for (const m of item.messages ?? [])
+        expect(m.a || m.events?.length, item.id).toBeTruthy();
+});
