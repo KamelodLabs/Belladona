@@ -154,10 +154,11 @@ test("aprobar la propuesta agrega una alternativa y publica la versión", async 
   await page.getByRole("button", { name: "Aprobar cambio" }).click();
   await expect(page.getByText("Versión 7 · publicada")).toBeVisible();
   await expect(page.getByText("Alternativa 2", { exact: true })).toBeVisible();
-  await page
-    .getByRole("button", { name: "Ver historial de versiones" })
-    .click();
-  await expect(page.getByRole("dialog")).toContainText("publicó la versión 7");
+  await page.getByRole("link", { name: /^Desviaciones/ }).click();
+  await page.getByRole("button", { name: /^Preaviso de terminación/ }).click();
+  await expect(
+    page.getByRole("columnheader", { name: "Aviso del arrendador aceptado" }),
+  ).toBeVisible();
 });
 
 test("la auditoría filtra por tipo y abre el detalle de una ejecución", async ({
@@ -190,4 +191,26 @@ test("un área se renombra y se archiva con sus cuentas reales", async ({
   await page.getByRole("button", { name: "Editar áreas" }).click();
   await expect(dialog).toContainText("Civil y familiar");
   await expect(dialog).toContainText(/Archivadas · \d+ \(.*Fiscal/);
+});
+
+test("un guardado rechazado conserva lo escrito", async ({ page }) => {
+  await sample(page);
+  await page.goto("/firm/templates");
+  await page.getByRole("button", { name: "Nueva plantilla" }).first().click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Nombre", { exact: true }).fill("   ");
+  await dialog.getByLabel(/^Texto/).fill("Cláusula que costó escribir");
+  await dialog.getByRole("button", { name: "Guardar" }).click();
+  await expect(page.locator(".toast")).toBeVisible();
+  await expect(dialog.getByLabel(/^Texto/)).toHaveValue(
+    "Cláusula que costó escribir",
+  );
+});
+
+test("una sesión cerrada sigue cerrada al recargar", async ({ page }) => {
+  await page.goto("/firm/settings/security");
+  await page.getByRole("button", { name: "Cerrar las demás sesiones" }).click();
+  await page.reload();
+  await expect(page.getByText("Chrome en Windows")).toBeVisible();
+  await expect(page.getByText("Safari en iPhone")).toHaveCount(0);
 });

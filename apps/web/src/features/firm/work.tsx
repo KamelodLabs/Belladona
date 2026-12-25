@@ -113,7 +113,7 @@ function Named({
   title: string;
   /** Label of the second field. */
   body: string;
-  onSave: (name: string, body: string) => unknown;
+  onSave: (name: string, body: string) => Promise<unknown>;
   close: () => void;
 }) {
   const [name, rename] = useState("");
@@ -122,9 +122,9 @@ function Named({
     <Modal title={title} exit={close}>
       <form
         className="stack"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (onSave(name, text)) close();
+          if (await onSave(name, text)) close();
         }}
       >
         <TextField
@@ -166,7 +166,12 @@ export function Templates({ firm, id }: { firm: Firm; id?: string }) {
     <>
       <Header title="Despacho">
         {firm.drafter && (
-          <Button variant="primary" icon={Plus} onClick={() => add(true)}>
+          <Button
+            variant="primary"
+            icon={Plus}
+            disabled={firm.busy}
+            onClick={() => add(true)}
+          >
             Nueva plantilla
           </Button>
         )}
@@ -274,7 +279,12 @@ export function Scheduled({ firm }: { firm: Firm }) {
     <>
       <Header title="Despacho">
         {firm.drafter && jobs.length > 0 && (
-          <Button variant="primary" icon={Plus} onClick={() => add(["", ""])}>
+          <Button
+            variant="primary"
+            icon={Plus}
+            disabled={firm.busy}
+            onClick={() => add(["", ""])}
+          >
             Programar tarea
           </Button>
         )}
@@ -378,7 +388,7 @@ function JobForm({
   close,
 }: {
   start: [string, string];
-  save: (name: string, about: string) => unknown;
+  save: (name: string, about: string) => Promise<unknown>;
   close: () => void;
 }) {
   const [[name, about], set] = useState(start);
@@ -386,9 +396,9 @@ function JobForm({
     <Modal title="Programar tarea" exit={close}>
       <form
         className="stack"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (save(name, about)) close();
+          if (await save(name, about)) close();
         }}
       >
         <TextField

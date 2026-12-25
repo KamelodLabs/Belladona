@@ -48,6 +48,8 @@ export type Rule = {
   fallbacks: Position[];
   unacceptable: Position;
   approver: string;
+  /** What one accepted deviation of this rule is, as its table heads it. */
+  accepted?: string;
 };
 export type Deviation = {
   id: string;

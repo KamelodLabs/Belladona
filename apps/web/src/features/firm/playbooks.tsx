@@ -41,7 +41,12 @@ export function PlaybookList({ firm }: { firm: Firm }) {
     <>
       <Header title="Despacho">
         {firm.admin && (
-          <Button variant="primary" icon={Plus} onClick={() => name("")}>
+          <Button
+            variant="primary"
+            icon={Plus}
+            disabled={firm.busy}
+            onClick={() => name("")}
+          >
             Nuevo playbook
           </Button>
         )}
@@ -151,7 +156,8 @@ function Stance({
   label: string;
   help: string;
   value: Position;
-  onSave?: (value: Position) => void;
+  /** Resolves with nothing when refused: the draft stays to be fixed. */
+  onSave?: (value: Position) => Promise<unknown>;
 }) {
   const [draft, set] = useState<Position>();
   const Icon = {
@@ -179,10 +185,9 @@ function Stance({
       {draft ? (
         <form
           className="stack"
-          onSubmit={(e) => {
+          onSubmit={async (e) => {
             e.preventDefault();
-            onSave!(draft);
-            set(undefined);
+            if (await onSave!(draft)) set(undefined);
           }}
         >
           <TextField
@@ -276,7 +281,7 @@ function RuleView({
   firm: Firm;
   book: Playbook;
   rule: Rule;
-  edit?: (rule: Rule) => void;
+  edit?: (rule: Rule) => Promise<unknown>;
 }) {
   const put = (values: Partial<Rule>) => edit!({ ...rule, ...values });
   return (
@@ -413,7 +418,13 @@ function Deviations({
           </Button>
         </div>
       )}
-      {shown && table(main, topic(shown), "Desviación aceptada")}
+      {shown &&
+        table(
+          main,
+          topic(shown),
+          book.rules.find((r) => r.id === shown)?.accepted ??
+            "Desviación aceptada",
+        )}
       {rest.length > 0 && table(rest, "Otras reglas", "Desviación aceptada")}
       {!book.deviations.length && <Note>Sin desviaciones aceptadas.</Note>}
     </>
@@ -518,7 +529,6 @@ export function PlaybookPage({
   const [picked, pick] = useState<string>();
   // The draft seen when the dialog opened: publishing refers to that one.
   const [publishing, publish] = useState<number>();
-  const [past, history] = useState(false);
   if (!book) return <NotFound />;
   const rules = book.draft?.rules ?? book.rules;
   const rule =
@@ -547,7 +557,7 @@ export function PlaybookPage({
             </Button>
             <Button
               variant="primary"
-              disabled={!may || !book.draft}
+              disabled={!may || !book.draft || firm.busy}
               onClick={() => publish(book.draft!.at)}
             >
               Publicar cambios
@@ -629,9 +639,6 @@ export function PlaybookPage({
                   {shortDay(book.updated)} · {firm.who(book.publishedBy)}
                 </span>
                 <span>Probado contra {book.tested} contratos</span>
-                <Button variant="link" onClick={() => history(true)}>
-                  Ver historial de versiones
-                </Button>
               </>
             )}
           </footer>
@@ -654,29 +661,6 @@ export function PlaybookPage({
           )}
         </article>
       </div>
-      {past && (
-        <Modal title="Historial de versiones" exit={() => history(false)}>
-          {/* Read from the audit log: nothing else is kept of old versions. */}
-          <ul className="fm-history">
-            {firm.data.audit
-              .filter(
-                (e) =>
-                  e.object === book.name &&
-                  e.verb.startsWith("publicó la versión"),
-              )
-              .toReversed()
-              .map((e) => (
-                <li key={e.id}>
-                  {e.who} {e.verb} {e.object} · {shortDay(e.at)}
-                </li>
-              ))}
-          </ul>
-          <Note>
-            Versión {book.version} · {shortDay(book.updated)} ·{" "}
-            {firm.who(book.publishedBy)}
-          </Note>
-        </Modal>
-      )}
       {publishing !== undefined && (
         <Modal
           title={"Publicar versión " + next}
@@ -718,9 +702,10 @@ export function PlaybookPage({
             </Button>
             <Button
               variant="primary"
-              onClick={() => {
-                firm.act({ type: "publish", id: book.id, draftAt: publishing });
-                publish(undefined);
+              onClick={async () => {
+                const sent = { type: "publish", id: book.id } as const;
+                if (await firm.act({ ...sent, draftAt: publishing }))
+                  publish(undefined);
               }}
             >
               Publicar versión {next}
