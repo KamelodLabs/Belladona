@@ -144,3 +144,50 @@ When the turn completes, the server stores the exchange as a `Message` in the ch
 ## Design sources
 
 The shape follows patterns proven in open legal products such as [mike](https://github.com/open-legal-products/mike) (MIT): resource-style REST with a streamed chat endpoint, citations stored with the message, documents with versions, and tabular reviews as their own resource. No code was copied.
+
+## Access
+
+Types in `auth.ts`. The web app reaches these through the `Auth` port (`features/access/auth.ts`; HTTP adapter `http-auth.ts`). The session is a cookie the server sets; no token reaches the page.
+
+| Method   | Path                             | Request                           | Response                            | Errors                                                               |
+| -------- | -------------------------------- | --------------------------------- | ----------------------------------- | -------------------------------------------------------------------- |
+| `POST`   | `/v1/auth/code`                  | `SendCode`                        | `204`                               | `invalid`, `forbidden` (rate limit)                                  |
+| `POST`   | `/v1/auth/verify`                | `VerifyCode`                      | `{ "result": CodeResult }`          | `invalid`, `forbidden` (attempts exhausted)                          |
+| `GET`    | `/v1/auth/session`               |                                   | `Session`                           | `unauthorized`                                                       |
+| `DELETE` | `/v1/auth/session`               |                                   | `204`                               | `unauthorized` (treated as signed out)                               |
+| `GET`    | `/v1/auth/providers/{provider}`  | `?next=<path>`                    | `302` to the provider, then to next | `not_found`                                                          |
+| `POST`   | `/v1/auth/session/workspace`     | `{ "id": string }`                | `204`                               | `unauthorized`, `forbidden`                                          |
+| `GET`    | `/v1/workspaces`                 |                                   | `Workspaces`                        | `unauthorized`                                                       |
+| `GET`    | `/v1/invitations/{token}`        |                                   | `InvitationLink`                    | `not_found` (unknown link)                                           |
+| `POST`   | `/v1/invitations/{token}/accept` | `{ "name": string }`              | `204`                               | `not_found` (no longer open), `forbidden` (other account), `invalid` |
+| `POST`   | `/v1/invitations`                | `{ "invitations": TeamInvite[] }` | `204`                               | `unauthorized`, `forbidden`, `invalid`                               |
+| `GET`    | `/v1/signup/offer`               |                                   | `SignupOffer`                       | `unauthorized`                                                       |
+
+- `POST /v1/auth/code` answers the same for any address, so it never tells whether an account exists. A new code replaces the earlier one. Codes are six digits and live 10 minutes. `purpose: "signup"` carries `signup`; `purpose: "invite"` follows `…/accept`, which has already emailed the first code, and is used to resend it.
+- `POST /v1/auth/verify` answers `200` for `wrong` and `expired`. `ok` sets the session cookie and, for `signup`, creates the firm with its verified domain, or, for `invite`, accepts the invitation.
+- `provider` is `google` or `microsoft`. The server accepts only a path of the app's origin in `next`.
+- An invitation that is not `pending` carries its `state` and nothing else.
+- **A `401` from any endpoint outside `/v1/portal` ends the session in the web app**, which loads `/login?next=<path>`. It never does so from the access pages or the portal.
+
+## Portal
+
+Types in `portal.ts`. A guest has no account: these are the only endpoints the page of a request link calls (port `features/portal/api.ts`; HTTP adapter `http.ts`). `{token}` is the secret of the link. After `verify`, the server sets a guest cookie bound to that one link.
+
+| Method   | Path                                       | Request                             | Response           | Errors                                             |
+| -------- | ------------------------------------------ | ----------------------------------- | ------------------ | -------------------------------------------------- |
+| `GET`    | `/v1/portal/{token}`                       |                                     | `PortalGate`       | (an unknown link answers `{ "state": "invalid" }`) |
+| `POST`   | `/v1/portal/{token}/code`                  |                                     | `204`              | `not_found`, `forbidden` (rate limit)              |
+| `POST`   | `/v1/portal/{token}/verify`                | `{ "code": string }`                | `PortalCodeResult` | `not_found`                                        |
+| `GET`    | `/v1/portal/{token}/request`               |                                     | `PortalView`       | `unauthorized`, `not_found`                        |
+| `PUT`    | `/v1/portal/{token}/items/{itemId}/answer` | `{ "value": string }`               | `204`              | `unauthorized`, `not_found`, `conflict`, `invalid` |
+| `POST`   | `/v1/portal/{token}/items/{itemId}/files`  | `multipart/form-data`, field `file` | `204`              | the above and `too_large`                          |
+| `DELETE` | `/v1/portal/{token}/files/{fileId}`        |                                     | `204`              | `unauthorized`, `not_found`, `conflict`            |
+| `POST`   | `/v1/portal/{token}/submit`                |                                     | `204`              | `unauthorized`, `not_found`, `conflict`            |
+| `DELETE` | `/v1/portal/{token}/session`               |                                     | `204`              |                                                    |
+
+- `not_found` means the link is not open any more (revoked, expired or never sent). `conflict` means the item or the request no longer takes the change.
+- Reading the link sends no mail; the code screen asks for a code with `…/code`, which does nothing while a code is still live. Five wrong codes lock the link for 15 minutes; while locked no code is compared.
+- `PortalView` is an allowlist built field by field: no drafts, internal notes, other requests, token or address. `delivered[].text` is present only when the share allows download.
+- A draft answer stays the guest's until `submit`, which marks drafts `Por revisar`, retires what a correction replaced and records `submitted`.
+- Files: PDF, DOCX, JPG or PNG, at most 20,000,000 bytes and 10 per item. The server checks type by content and cleans the name. A taken-back file must be one uploaded after the last `submit`.
+- The first verified opening sets `openedAt` and writes an audit event.
