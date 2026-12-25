@@ -9,6 +9,8 @@ import { usageInbox } from "../usage/inbox";
 
 export type { InboxItem, InboxType };
 
+type Id = { id?: string };
+
 const templates: Record<InboxType, string> = {
   confirmation: "El agente espera tu confirmación para {accion}",
   approval: "{persona} pide aprobar {que}",
@@ -155,7 +157,17 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
     }));
   // The server writes the notices into the `inbox` record.
   const inbox = held(db.items, "inbox");
-  const served = inbox?.notices ?? [];
+  // A notice about dates asks for nothing once they are decided.
+  const agenda = held(db.items, "agenda");
+  const served = (inbox?.notices ?? []).filter((n) =>
+    n.type === "deadline_recalculated"
+      ? agenda?.recalculations?.some((r) => (r as Id).id === n.targetId)
+      : !n.values.propuestas ||
+        agenda?.proposals?.some((s) => {
+          const set = s as { docId?: string; items?: unknown[] };
+          return set.docId === n.targetId && !!set.items?.length;
+        }),
+  );
   const archived = inbox?.archived?.[memberOf(db)] ?? [];
   const firm = firmOf(db.items, p);
   const usage = usageInbox(db.items, sessionOf(firm, p), firm, now.getTime());

@@ -333,6 +333,27 @@ const rows: Spec[] = [
     more: contestacion,
     ids: ["g-acuerdo", "g-cedula", "g-borrador"],
   },
+  // The other two dates the calendar comparison (`Hqvdq`) moves.
+  {
+    id: "a-incidental",
+    name: "Desahogo de vista incidental",
+    tag: "Plazo procesal",
+    matter: "nebula",
+    place: "cdmx",
+    owner: DI,
+    date: "2027-01-27",
+    from: "3 días hábiles",
+  },
+  {
+    id: "a-apelacion",
+    name: "Apelación contra auto de 15 ene",
+    tag: "Plazo procesal",
+    matter: "nebula",
+    place: "cdmx",
+    owner: DI,
+    date: "2027-01-29",
+    from: "desde auto 15 ene",
+  },
   ...(
     [
       [

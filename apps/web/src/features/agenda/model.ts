@@ -275,6 +275,22 @@ export function applyRecalc(tasks: Task[], items: RecalcItem[]): Task[] {
   });
 }
 
+/** The reader at a page, with the quoted words marked. */
+export const passageHref = (docId: string, page: number, quote: string) =>
+  `/read/${encodeURIComponent(docId)}?page=${page}&quote=` +
+  encodeURIComponent(quote.replaceAll("…", ""));
+
+/** A comparison as it reads now: what can no longer move says it stays. */
+export const liveRecalc = <T extends RecalcItem>(
+  tasks: Task[],
+  items: T[],
+): T[] =>
+  items.map((item) =>
+    item.result === "changes" && !applyRecalc(tasks, [item]).length
+      ? { ...item, result: "same" as const }
+      : item,
+  );
+
 /** `5 ene 2027`, `5 ene` or `2027-01-05`; without a year, the closest one. */
 export function parseTyped(text: string, today: string) {
   const s = fold(text.trim());

@@ -178,3 +178,47 @@ test("an answer is signed by the person it was sent to, not the company", () => 
       .map(text),
   ).toEqual(["Rodrigo Mendoza respondió la solicitud"]);
 });
+
+test("a notice about dates leaves once there is nothing left to decide", () => {
+  const notice = (id: string, more: object) => ({
+    id,
+    group: "review" as const,
+    at: 0,
+    values: {},
+    ...more,
+  });
+  const notices = [
+    notice("open", { type: "deadline_recalculated", targetId: "r1" }),
+    notice("done", { type: "deadline_recalculated", targetId: "r2" }),
+    notice("dates", {
+      type: "confirmation",
+      targetId: "d1",
+      values: { propuestas: "si" },
+    }),
+    notice("read", {
+      type: "confirmation",
+      targetId: "d2",
+      values: { propuestas: "si" },
+    }),
+  ];
+  const data: DB = {
+    prefs: {} as DB["prefs"],
+    items: [
+      row("inbox", "inbox", {
+        id: "inbox",
+        data: { notices: notices as never },
+      }),
+      row("agenda", "agenda", {
+        id: "agenda",
+        data: {
+          recalculations: [{ id: "r1" }],
+          proposals: [
+            { docId: "d1", items: [{ id: "p1" }] },
+            { docId: "d2", items: [] },
+          ],
+        } as never,
+      }),
+    ] as DB["items"],
+  };
+  expect(inboxItems(data, now).map((i) => i.id)).toEqual(["open", "dates"]);
+});

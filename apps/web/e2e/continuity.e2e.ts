@@ -33,6 +33,7 @@ test("Documentos sustituye la búsqueda por la selección y permite recuperar", 
   await p.goto("/library");
   const item = p.locator(".dc-list tbody input").first();
   const search = p.getByLabel("Buscar por nombre o contenido");
+  await expect(item).toBeVisible();
   const count = await p.locator(".dc-list tbody tr").count();
   await item.check({ force: true });
   await expect(p.getByText("1 seleccionado")).toBeVisible();

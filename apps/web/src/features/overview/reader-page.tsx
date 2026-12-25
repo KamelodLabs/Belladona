@@ -145,6 +145,7 @@ export function ReaderScreen() {
         citations={citations}
         index={index}
         page={Number(query.get("page")) || undefined}
+        passage={query.get("quote") ?? undefined}
         reviewer={reviewer}
         on={{
           back,

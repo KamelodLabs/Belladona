@@ -21,6 +21,8 @@ import { AgendaRows, PhoneList } from "./list";
 import {
   addDays,
   applyRecalc,
+  liveRecalc,
+  passageHref,
   canWrite,
   dayMonth,
   groups,
@@ -83,7 +85,6 @@ export function AgendaScreen() {
 
   // `useApp` already dropped what an outsider may not see (`visible`).
   const tasks = list("task") as Task[];
-  const all = tasks.filter((t) => !t.unlisted);
   const matters = list("case") as Matter[];
   const matterOf = (t: Task) => matters.find((m) => m.id === t.matter);
   const mine = (t: Task) => {
@@ -104,7 +105,7 @@ export function AgendaScreen() {
     place: (t: Task) => t.deadline?.place && jurisdiction(t.deadline.place),
     owner: (t: Task) => t.owner,
   };
-  const shown = all.filter(
+  const shown = tasks.filter(
     (t) =>
       (filters.others || mine(t)) &&
       (!filters.unconfirmed || t.confirmed === false) &&
@@ -112,7 +113,7 @@ export function AgendaScreen() {
         (k) => !filters[k].length || filters[k].includes(values[k](t) ?? ""),
       ),
   );
-  const dated = all.filter((t) => mine(t) && t.status !== "Hecha");
+  const dated = tasks.filter((t) => mine(t) && t.status !== "Hecha");
   const members = [
     ...new Set([me, ...list("member").map((m) => m.name)].filter(Boolean)),
   ];
@@ -142,7 +143,7 @@ export function AgendaScreen() {
 
   function options(k: keyof typeof values) {
     const counts = new Map<string, number>();
-    for (const t of all.filter((t) => t.status !== "Hecha" && t.date)) {
+    for (const t of tasks.filter((t) => t.status !== "Hecha" && t.date)) {
       const v = values[k](t);
       if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
     }
@@ -249,11 +250,11 @@ export function AgendaScreen() {
       )}
       {change && p.external !== "Sí" && (
         <RecalcDialog
-          change={change}
+          change={{ ...change, items: liveRecalc(tasks, change.items) }}
           allowed={writable}
           onClose={close}
           apply={() => {
-            const next = applyRecalc(all, change.items);
+            const next = applyRecalc(tasks, change.items);
             if (next.length && !write(ctx, next, "Plazos recalculados")) return;
             writeAgenda(p, {
               recalculations: recalcs.filter((x) => x.id !== change.id),
@@ -282,7 +283,7 @@ export function AgendaScreen() {
           matter={matter?.name}
           allowed={canWrite(p, matter)}
           onBack={close}
-          onPage={(page) => go(`/read/${set.docId}?page=${page}`)}
+          onPage={(page, quote) => go(passageHref(set.docId, page, quote))}
           discard={(id) => keep([id])}
           accept={(ids) => {
             const stamp = accepted(me);
@@ -323,7 +324,7 @@ export function AgendaScreen() {
   if (phone)
     return (
       <div className="ag" ref={root}>
-        {all.length ? (
+        {tasks.length ? (
           <PhoneList
             tasks={shown}
             today={today}
@@ -416,7 +417,7 @@ export function AgendaScreen() {
             }
           />
         </>
-      ) : !all.length ? (
+      ) : !tasks.length ? (
         <Empty writable={writable} />
       ) : (
         <div className="ag-body">

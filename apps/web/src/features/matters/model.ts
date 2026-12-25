@@ -373,8 +373,17 @@ export const canCreate = (check: ConflictCheck) =>
   (check.result === "waived" && !!check.waiver?.reason.trim());
 
 export function nextSteps(matter: Matter, tasks: Task[]): NextStep[] {
+  // A step about a date stops waiting when the date is done or confirmed.
+  const settled = (s: NextStep) => {
+    const task = tasks.find((t) => t.id === s.target);
+    return (
+      !!task &&
+      (task.status === "Hecha" ||
+        (s.kind === "confirm" && task.confirmed !== false))
+    );
+  };
   return (
-    matter.next ??
+    matter.next?.filter((s) => !settled(s)) ??
     tasks
       .filter((t) => t.matter === matter.id && t.status !== "Hecha")
       .sort((a, b) => (a.date ?? "z").localeCompare(b.date ?? "z"))

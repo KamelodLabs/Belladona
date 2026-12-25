@@ -201,3 +201,36 @@ test("en el teléfono la lista empieza en hoy y lo vencido sigue arriba", async 
   await expect(page.locator(".ag-phone")).toContainText("Vencido · vie 8 ene");
   await expect(page.getByRole("button", { name: "Semana" })).toHaveCount(0);
 });
+
+test("la Bandeja lleva a las fechas leídas y a lo recalculado, y la cita se marca", async ({
+  page,
+  context,
+}) => {
+  // The full sample workspace, not the small one the other specs seed.
+  await context.clearCookies();
+  await page.clock.setFixedTime(new Date(NOW));
+  await page.goto("/calendar");
+  const bell = page.getByRole("button", { name: /^Bandeja/ });
+  const inbox = page.getByRole("dialog", { name: "Bandeja" });
+  await bell.click();
+  await inbox.getByRole("button", { name: "Revisar cambio" }).first().click();
+  const dialog = page.locator(".ag-recalc");
+  await dialog.getByRole("button", { name: "Aplicar 2 cambios" }).click();
+  await expect(dialog).toHaveCount(0);
+  await bell.click();
+  // Its notice left with it; the calendar one still waits.
+  await expect(
+    inbox.getByRole("button", { name: "Revisar cambio" }),
+  ).toHaveCount(1);
+  await inbox.getByRole("button", { name: "Revisar fechas" }).click();
+  await page.getByRole("button", { name: "pág. 1" }).first().click();
+  await expect(page.locator(".dc-reader mark")).toContainText(
+    "dése vista a la parte actora",
+  );
+  await page.goto("/calendar?deadline=a-contestacion");
+  await page
+    .locator(".ag-panel")
+    .getByRole("button", { name: /Acuerdo de admisión.*pág\. 3/ })
+    .click();
+  await expect(page.locator(".dc-reader mark")).toContainText("QUINCE DÍAS");
+});

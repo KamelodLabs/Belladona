@@ -160,8 +160,15 @@ type Base<K extends string> = {
 /** Amounts follow the matter. `amount` is a decimal string, never a float. */
 export type Money = { amount: string; currency: string; monthly?: boolean };
 
-/** A fact of the summary; `source` numbers the citation behind it. */
-export type KeyFact = { text: string; source?: number };
+/**
+ * A fact of the summary; `source` numbers the citation behind it and `cite`
+ * is where it opens: a document, and the words of one page when known.
+ */
+export type KeyFact = {
+  text: string;
+  source?: number;
+  cite?: { docId: string; page?: number; quote?: string };
+};
 
 /** Something the matter waits for, shown under `Qué sigue`. */
 export type NextStep = {
@@ -369,8 +376,6 @@ export type Task = Base<"task"> & {
   ids?: string[];
   /** What a date with a legal weight adds to a task; `tag` is its kind. */
   deadline?: DeadlineFacts;
-  /** Belongs to its matter only: the Agenda does not list it. */
-  unlisted?: boolean;
 };
 
 /**

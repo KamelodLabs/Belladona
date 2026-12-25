@@ -29,6 +29,7 @@ export function useConfirmations(current?: { id: string }) {
     dismiss: () => setDone(undefined),
     handlers: (m?: Message) => ({
       external: p.external === "Sí",
+      readOnly: p.role === "Lector",
       // Success is said only once the decision is stored.
       async onConfirm(c: Confirmation, out: boolean) {
         const on = card(m, c);

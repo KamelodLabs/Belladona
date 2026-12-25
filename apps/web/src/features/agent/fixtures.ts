@@ -70,7 +70,7 @@ export function conversations(): Entity[] {
       demos.autoridad.title,
       "nordhaven",
       "2027-01-12T10:05:00",
-      undefined,
+      "autoridad",
       unverified,
     ),
     chat(

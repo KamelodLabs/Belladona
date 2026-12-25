@@ -38,6 +38,7 @@ import {
   shortDay,
   when,
   type When,
+  passageHref,
 } from "./model";
 import { placeLong, safeUrl, TypeIcon } from "./parts";
 
@@ -154,7 +155,9 @@ function Trace({ task }: { task: Task }) {
           <p>“{t.quote.text}”</p>
           <button
             type="button"
-            onClick={() => go(`/read/${t.quote!.docId}?page=${t.quote!.page}`)}
+            onClick={() =>
+              go(passageHref(t.quote!.docId, t.quote!.page, t.quote!.text))
+            }
           >
             <b>{t.quote.number}</b>
             {t.quote.document} · pág. {t.quote.page}
@@ -412,7 +415,7 @@ export function DeadlinePanel({
                   {allowed && (
                     <button
                       type="button"
-                      aria-label={`Quitar recordatorio de ${n} días`}
+                      aria-label={`Quitar recordatorio de ${n === 1 ? "1 día" : n + " días"}`}
                       onClick={() =>
                         patch(
                           {

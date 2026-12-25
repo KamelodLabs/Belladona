@@ -16,7 +16,7 @@ test("the sample agenda is valid and reads as the list frame", () => {
     ["Hoy", 4],
     ["Mañana", 3],
     ["Esta semana", 4],
-    ["Después", 4],
+    ["Después", 6],
   ]);
   expect(g[2]!.tasks.map((t) => t.id)).toEqual([
     "a-conferencia",

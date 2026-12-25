@@ -20,6 +20,7 @@ import {
   type ListView,
 } from "../matters";
 import { Banner, Button, usePanelLayer } from "@/shared/ui";
+import { passageHref } from "../agenda";
 import { useMedia } from "./media";
 import { NewMatter } from "./matter-new";
 import { MatterDocs } from "./matter-docs";
@@ -155,6 +156,34 @@ export function Records() {
   );
 }
 
+/** A payment is recorded by a person: it leaves what waits and is logged. */
+async function registerPayment(matter: Matter, step: NextStep, who: string) {
+  const ok = await askText(`¿Registrar como pagado «${step.title}»?`, "", true);
+  if (!ok) return;
+  saveTogether(
+    [
+      {
+        item: { ...matter, next: matter.next?.filter((s) => s !== step) },
+        event: "",
+      },
+      {
+        item: row("event", "registró el pago de " + step.title, {
+          matter: matter.id,
+          parent: matter.id,
+          owner: who,
+          verb: "registró el pago de",
+          object: step.title,
+          text: step.detail,
+          topic: "deadlines",
+        }),
+        event: "",
+      },
+    ],
+    true,
+  );
+  toast("Pago registrado");
+}
+
 /** The stage is a fact of the matter: changing it asks first and is recorded. */
 async function changeStage(matter: Matter, stage: string, who: string) {
   const ok = await askText(
@@ -242,9 +271,20 @@ function Detail({ matter }: { matter: Matter }) {
   const steps = nextSteps(matter, tasks);
   const openWork = (w: Chat | Review) =>
     go((w.kind === "chat" ? "/assistant/" : "/reviews/") + w.id);
-  function step(s: NextStep) {
+  async function step(s: NextStep) {
     const target = get(s.target);
-    if (s.kind === "request") return go(base + "/summary?share=1");
+    if (s.kind === "request") {
+      const sent = shares.find(
+        (x) => x.sentAt && shareState(x, today) === "open",
+      );
+      return go(
+        sent ? base + "/requests/" + sent.id : base + "/summary?share=1",
+      );
+    }
+    if (s.kind === "payment") return void registerPayment(matter, s, p.name);
+    if (s.kind === "ocr")
+      toast("La muestra no reconoce texto. Abre el original para revisarlo.");
+    if (target?.kind === "chat") return go("/assistant/" + target.id);
     if (target?.kind === "doc") return inspect("doc", target.id);
     if (target?.kind === "task") return visit(target);
     if (target?.kind === "review") return go("/reviews/" + target.id);
@@ -312,7 +352,15 @@ function Detail({ matter }: { matter: Matter }) {
               onStep={step}
               onWork={openWork}
               onAllWork={() => go(base + "/work")}
-              onSource={() => go(base + "/docs")}
+              onSource={({ cite }) =>
+                go(
+                  !cite
+                    ? base + "/docs"
+                    : cite.quote
+                      ? passageHref(cite.docId, cite.page!, cite.quote)
+                      : "/read/" + cite.docId,
+                )
+              }
               onEditFacts={() => open("edit", { id: matter.id })}
             />
           ) : tab === "docs" ? (
