@@ -29,7 +29,8 @@ import { canEdit } from "./model";
 import { column, columnsOf, estimate, playbooks } from "./playbooks";
 import { useFirm } from "../firm/use-firm";
 import { useUsage } from "../usage";
-import { answer } from "./run";
+import { runPort, type TrialCell } from "./port";
+import { errorMessage } from "@/shared/use-load";
 import { startReview } from "./actions";
 
 // Read outside render.
@@ -84,7 +85,12 @@ export function NewReviewScreen() {
   const [name, rename] = useState("");
   const [editing, edit] = useState<{ id: string; before?: ReviewColumn }>();
   const [dragged, drag] = useState<string>();
-  const [trial, setTrial] = useState<{ ids: string[]; seconds: number }>();
+  const [trial, setTrial] = useState<{
+    ids: string[];
+    cells: TrialCell[];
+    seconds: number;
+  }>();
+  const [trying, setTrying] = useState(false);
   const [confirming, confirm] = useState(false);
 
   const selected = readable.filter((d) => picked.includes(d.id));
@@ -123,10 +129,17 @@ export function NewReviewScreen() {
     setColumns(columnsOf(next));
   };
 
-  function runTrial() {
+  async function runTrial() {
     const began = now();
     const ids = selected.slice(0, 3).map((d) => d.id);
-    setTrial({ ids, seconds: (now() - began) / 1000 });
+    setTrying(true);
+    try {
+      const cells = await runPort.trial(ids, columns);
+      setTrial({ ids, cells, seconds: (now() - began) / 1000 });
+    } catch (error) {
+      toast(errorMessage(error));
+    }
+    setTrying(false);
   }
   const shownTypes = ["date", "amount", "number", "text"];
   const trialColumns = columns
@@ -135,14 +148,7 @@ export function NewReviewScreen() {
     .toSorted((a, b) => shownTypes.indexOf(a.type) - shownTypes.indexOf(b.type))
     .slice(0, 4);
   const sample = (d: Document, c: ReviewColumn) =>
-    answer(d, c, {
-      docId: d.id,
-      columnId: c.id,
-      revision: 1,
-      run: { state: "running" },
-      human: { state: "unverified" },
-      history: [],
-    }).cell.run;
+    trial?.cells.find((x) => x.docId === d.id && x.columnId === c.id)?.run;
 
   function create() {
     // The server repeats every limit before it runs anything.
@@ -460,8 +466,8 @@ export function NewReviewScreen() {
             )}
             <Button
               icon={RefreshCw}
-              disabled={!selected.length || !columns.length}
-              onClick={runTrial}
+              disabled={!selected.length || !columns.length || trying}
+              onClick={() => void runTrial()}
             >
               {trial ? "Volver a probar" : "Probar"}
             </Button>
@@ -489,7 +495,9 @@ export function NewReviewScreen() {
                         const run = sample(d, c);
                         return (
                           <td key={c.id} data-type={c.type}>
-                            {run.state === "answered" ? (
+                            {!run ? (
+                              "Sin probar"
+                            ) : run.state === "answered" ? (
                               <>
                                 {run.text}
                                 <span className="tr-chip">1</span>
