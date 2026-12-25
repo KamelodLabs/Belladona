@@ -76,6 +76,7 @@ import {
   copy,
   download,
 } from "./store";
+import { stopRun } from "../agent/rules";
 import { useQueuedUploads } from "./uploads";
 import {
   day,
@@ -1337,6 +1338,15 @@ export function Chat({
               decideAll={(action) => decide(msg, action)}
               viewProposal={viewProposal}
               {...confirmations.handlers(msg)}
+              // ponytail: the server records the request; here it is said.
+              onCoverage={(action) => {
+                if (action === "request")
+                  toast("Solicitud de cobertura registrada.");
+                else {
+                  toast("Sigue solo con los documentos del expediente.");
+                  area.current?.focus();
+                }
+              }}
               onAnswer={(choice) => {
                 if (!choice) return;
                 const matterId =
@@ -1513,7 +1523,13 @@ export function Chat({
         value={q}
         onChange={edit}
         onSend={() => ask(q)}
-        onStop={() => timer.current?.abort()}
+        onStop={() => {
+          if (timer.current && !timer.current.signal.aborted)
+            timer.current.abort();
+          // A stored turn still marked as working has nothing to abort.
+          else if (current)
+            update(current.id, { messages: stopRun(current.messages ?? []) });
+        }}
         running={running}
         locked={!studio && scopeLocked}
         sourceLabel={onlyThis ? "Este documento" : undefined}

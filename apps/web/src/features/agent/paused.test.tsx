@@ -6,7 +6,7 @@ import { ConfirmationCard, Paused } from "./cards";
 import { Composer } from "./composer";
 import { demos } from "./demo";
 import { pausedRuns, turnFrom, withStored } from "./model";
-import { resumeRun } from "./rules";
+import { resumeRun, stopRun } from "./rules";
 
 const run = (
   id: string,
@@ -139,4 +139,12 @@ test("a paused run says how many files wait for processing", () => {
     "1 archivo recién subido espera en cola de procesamiento",
   );
   expect(draw(0)).not.toContain("en cola");
+});
+
+test("stopping a stored run that is still marked as working closes it", () => {
+  const messages = [{ q: "q", a: "", events: demos.trabajando.events }];
+  const stopped = stopRun(messages);
+  expect(turnFrom(stopped[0]!).phase).toBe("stopped");
+  // A run that already ended is left as it is.
+  expect(stopRun(stopped)).toBe(stopped);
 });
