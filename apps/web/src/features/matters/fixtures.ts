@@ -986,6 +986,14 @@ function sentRequest(items: Entity[]) {
   );
 }
 
+/** What each date of the list stands for. */
+const dueNames: Record<string, string> = {
+  "trevino-m": "Junta de herederos",
+  vallejo: "Firma de la escritura de compraventa",
+  "penafiel-m": "Vista de sentencia",
+  nave: "Firma del contrato de arrendamiento",
+};
+
 export function canon(): Entity[] {
   const items: Entity[] = [];
   for (const [id, name, legal, contact, email, lastContact] of clients)
@@ -1025,7 +1033,7 @@ export function canon(): Entity[] {
         items.push({
           id: "due-" + id,
           kind: "task",
-          name: "Plazo de " + name,
+          name: dueNames[id] ?? "Siguiente plazo · " + name,
           matter: id,
           date: due + "T12:00",
           status: "Pendiente",

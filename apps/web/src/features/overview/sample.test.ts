@@ -23,7 +23,6 @@ it("hangs every row of page 06 from its matter, visible in Mis asuntos", () => {
   for (const frame of agendaTasks() as Task[]) {
     const row = tasks.find((t) => t.id === frame.id)!;
     expect(row.matter).toBe(frame.matter);
-    expect(row.unlisted).toBeFalsy();
     const matter = db.items.find((d) => d.id === row.matter);
     if (matter?.kind !== "case") throw new Error("no matter " + row.matter);
     expect([matter.owner, ...(matter.team ?? [])]).toContain(db.prefs.name);
@@ -37,10 +36,39 @@ it("hangs every row of page 06 from its matter, visible in Mis asuntos", () => {
   });
 });
 
-it("keeps the matters' own tasks out of the Agenda", () => {
-  const rows = new Set(agendaTasks().map((t) => t.id));
-  for (const t of sample().items)
-    if (t.kind === "task" && !rows.has(t.id)) expect(t.unlisted).toBe(true);
+it("lists no made-up deadline for a matter that has its own rows", () => {
+  const tasks = sample().items.filter((i): i is Task => i.kind === "task");
+  const withRows = new Set((agendaTasks() as Task[]).map((t) => t.matter));
+  for (const t of tasks) {
+    if (withRows.has(t.matter)) expect(t.id).not.toMatch(/^due-/);
+    expect(t.name, t.id).not.toMatch(/^Plazo de /);
+  }
+});
+
+it("lists the documents of the Documentos frame first", () => {
+  const top = sample()
+    .items.filter((i) => i.kind === "doc" && !i.trash)
+    .sort((a, b) => b.at - a.at)
+    .slice(0, 16)
+    .map((d) => d.name);
+  expect(top).toEqual([
+    "Addendum 2026.docx",
+    "Contrato de arrendamiento Plaza Reforma.pdf",
+    "Carta de terminación.pdf",
+    "Demanda ordinaria mercantil.docx",
+    "Índice de pruebas documentales.docx",
+    "Póliza de fianza.pdf",
+    "Contrato de prestación de servicios.docx",
+    "Share Purchase Agreement.docx",
+    "Supply Agreement.pdf",
+    "Demanda de amparo.docx",
+    "Suspensión provisional.pdf",
+    "Convenio de terminación laboral.docx",
+    "Contestación Comercial Nébula.pdf",
+    "Dictamen de uso de suelo.pdf",
+    "Recibos de nómina 2026.pdf",
+    "Acta de entrega 2019.pdf",
+  ]);
 });
 
 it("holds every document the agenda cites, with the quote on its page", () => {

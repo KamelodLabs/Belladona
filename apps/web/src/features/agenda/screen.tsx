@@ -83,7 +83,6 @@ export function AgendaScreen() {
 
   // `useApp` already dropped what an outsider may not see (`visible`).
   const tasks = list("task") as Task[];
-  const all = tasks.filter((t) => !t.unlisted);
   const matters = list("case") as Matter[];
   const matterOf = (t: Task) => matters.find((m) => m.id === t.matter);
   const mine = (t: Task) => {
@@ -104,7 +103,7 @@ export function AgendaScreen() {
     place: (t: Task) => t.deadline?.place && jurisdiction(t.deadline.place),
     owner: (t: Task) => t.owner,
   };
-  const shown = all.filter(
+  const shown = tasks.filter(
     (t) =>
       (filters.others || mine(t)) &&
       (!filters.unconfirmed || t.confirmed === false) &&
@@ -112,7 +111,7 @@ export function AgendaScreen() {
         (k) => !filters[k].length || filters[k].includes(values[k](t) ?? ""),
       ),
   );
-  const dated = all.filter((t) => mine(t) && t.status !== "Hecha");
+  const dated = tasks.filter((t) => mine(t) && t.status !== "Hecha");
   const members = [
     ...new Set([me, ...list("member").map((m) => m.name)].filter(Boolean)),
   ];
@@ -142,7 +141,7 @@ export function AgendaScreen() {
 
   function options(k: keyof typeof values) {
     const counts = new Map<string, number>();
-    for (const t of all.filter((t) => t.status !== "Hecha" && t.date)) {
+    for (const t of tasks.filter((t) => t.status !== "Hecha" && t.date)) {
       const v = values[k](t);
       if (v) counts.set(v, (counts.get(v) ?? 0) + 1);
     }

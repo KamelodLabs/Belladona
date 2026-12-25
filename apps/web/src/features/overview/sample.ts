@@ -2,6 +2,7 @@
  * The workspace the local adapter starts with: the sample firm of the design,
  * composed from each area's own fixture. All of it is example data.
  */
+import type { Entity } from "../../contracts";
 import { usageCanon } from "../usage/fixtures";
 import { agendaSeedPrefs, withAgenda } from "../agenda/seed";
 import { answered, conversations } from "../agent/fixtures";
@@ -48,15 +49,23 @@ export function sample(): DB {
   }
   const reviews = asEntities(leaseReview(), laborReview());
   const replaced = new Set(reviews.map((i) => i.id));
-  const base = editorSample(answered(library(canon())));
+  const listed = answered(library(canon()));
+  const base = editorSample(listed);
+  // Documents beyond the ones the Documentos frames list are older than them,
+  // so the library opens on those.
+  const known = new Set(listed.map((i) => i.id));
+  const older = <T extends Entity>(d: T): T =>
+    d.kind === "doc" && !known.has(d.id)
+      ? { ...d, at: Date.parse("2026-11-30T09:00") }
+      : d;
   return withRecords({
     items: withAgenda([
-      bilingual(),
+      older(bilingual()),
       row("firm", "Despacho", { id: "firm", data: firmCanon() }),
       usage,
-      ...base.filter((i) => !replaced.has(i.id)),
-      ...reviews,
-      ...portfolioDocs(),
+      ...base.filter((i) => !replaced.has(i.id)).map(older),
+      ...reviews.map(older),
+      ...portfolioDocs().map(older),
       ...conversations(),
       ...members(),
       ...arbitrationRequest(),
