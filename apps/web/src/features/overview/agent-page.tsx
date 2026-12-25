@@ -2,126 +2,68 @@
 // thread and the draft beside it. It draws; `Chat` decides.
 import { useState, type ReactNode, type Ref } from "react";
 import type { Confirmation, Message } from "../../contracts";
-import {
-  DraftPanel,
-  Home,
-  isBlocked,
-  resumeRun,
-  rows,
-  settle,
-  turnFrom,
-} from "../agent";
+import { DraftPanel, Home, rows } from "../agent";
 import { Toast } from "@/shared/ui";
 import { jobs } from "./actions";
-import { day, row } from "./model";
-import { download, go, save, toast, update, useApp, visit } from "./store";
+import { confirmAction } from "./confirm";
+import { day } from "./model";
+import { download, go, toast, update, useApp, visit } from "./store";
 
 export type DraftView = { docId: string; title: string; text: string };
 
-export function useConfirmations(current?: {
-  id: string;
-  kind: "chat";
-  messages?: Message[];
-}) {
-  const { get, p } = useApp();
+export function useConfirmations(current?: { id: string }) {
+  const { p } = useApp();
   const [done, setDone] = useState<{ text: string; tasks: string[] }>();
-  const store = (m: Message, events: NonNullable<Message["events"]>) => {
-    const chat = current && get(current.id);
-    if (chat?.kind !== "chat") return;
-    void save(
-      {
-        ...chat,
-        messages: (chat.messages ?? []).map((x, i) =>
-          current!.messages![i] === m ? { ...x, events } : x,
-        ),
-      },
-      "",
-      true,
-    );
-  };
-  const change = (m: Message, c: Confirmation) =>
-    store(m, settle(m.events!, c));
+  /** The card the person is looking at, as the port names it. */
+  const card = (m: Message | undefined, c: Confirmation) =>
+    current && m?.events
+      ? {
+          chatId: current.id,
+          turnId: m.events[0]!.turnId,
+          confirmationId: c.id,
+        }
+      : undefined;
   return {
     done,
     dismiss: () => setDone(undefined),
     handlers: (m?: Message) => ({
       external: p.external === "Sí",
-      onConfirm(c: Confirmation, out: boolean) {
-        if (!m?.events) return;
-        const stored = turnFrom(m).confirmation;
-        if (stored?.state !== "pending" || c.authority === "denied") return;
-        // What was stored is what was approved: a caller's copy cannot drop it.
-        if (isBlocked(c, out) || isBlocked(stored, out)) return;
-        const tasks = (c.items ?? []).map((item) => {
-          const task = row("task", item.name, {
-            matter: get(current?.id)?.matter,
-            date: item.date + "T12:00",
-            owner: item.owner,
-            status: "Pendiente",
-            tag: "Plazo",
-            // A proposed deadline sends no reminders until a person confirms it.
-            confirmed: false,
-          });
-          void save(task, "Plazo creado", true);
-          return task.id;
+      // Success is said only once the decision is stored.
+      async onConfirm(c: Confirmation, out: boolean) {
+        const on = card(m, c);
+        if (!on) return false;
+        const result = await confirmAction({
+          ...on,
+          type: "confirm",
+          send: out,
+          items: c.items,
         });
+        if (!result) return false;
+        const count = result.tasks.length;
         const sent = !!c.outbound && (!c.option || out);
-        const to = c.outbound?.recipients[0]?.name;
-        const summary = tasks.length
-          ? tasks.length + " plazos creados en la Agenda"
-          : "Envío registrado para " + to;
-        change(m, {
-          ...c,
-          state: "done",
-          result: c.result ?? {
-            summary,
-            note: tasks.length
-              ? (sent ? "Envié el resumen a " + to + ". " : "") +
-                "Los plazos los revisas y marcas como verificados desde la Agenda del expediente."
-              : "Nada más salió del despacho.",
-            undo: tasks.length ? "Deshacer plazos" : undefined,
-          },
-        });
         setDone({
           text:
             "Hecho: " +
-            (tasks.length
-              ? tasks.length +
-                " plazos creados" +
-                (sent ? " y resumen enviado" : "")
+            (count
+              ? count + " plazos creados" + (sent ? " y resumen enviado" : "")
               : "envío registrado"),
-          tasks,
+          tasks: result.tasks,
         });
+        return true;
       },
-      onRequest(c: Confirmation, out = true) {
-        if (isBlocked(c, out)) return;
-        if (!m?.events || !c.approval) return;
-        const approval = { ...c.approval, state: "pending" as const };
-        // What was left out stays out of what gets approved and later run.
-        change(
-          m,
-          c.option && !out
-            ? {
-                ...c,
-                verb: "Crear plazos",
-                option: undefined,
-                outbound: undefined,
-                approval: { ...approval, effects: undefined },
-              }
-            : { ...c, approval },
+      async onRequest(c: Confirmation, out = true) {
+        const on = card(m, c);
+        return (
+          !!on && !!(await confirmAction({ ...on, type: "request", send: out }))
         );
       },
       onCancel(c: Confirmation) {
-        if (!m?.events) return;
-        change(
-          m,
-          c.approval?.state === "pending"
-            ? { ...c, approval: { ...c.approval, state: "needed" } }
-            : { ...c, state: "cancelled" },
-        );
+        const on = card(m, c);
+        if (on) void confirmAction({ ...on, type: "cancel" });
       },
       onResume() {
-        if (m?.events) store(m, resumeRun([m])[0]!.events!);
+        if (current && m?.events)
+          void confirmAction({ chatId: current.id, type: "resume" });
       },
     }),
     undo() {

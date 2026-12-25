@@ -132,8 +132,8 @@ const Effects = ({
 export type ConfirmHandlers = {
   external?: boolean;
   members?: string[];
-  onConfirm?: (c: Confirmation, send: boolean) => void;
-  onRequest?: (c: Confirmation, send: boolean) => void;
+  onConfirm?: (c: Confirmation, send: boolean) => unknown;
+  onRequest?: (c: Confirmation, send: boolean) => unknown;
   onCancel?: (c: Confirmation) => void;
 };
 

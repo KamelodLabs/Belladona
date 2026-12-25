@@ -32,13 +32,20 @@ export function isBlocked(
   return !!c.outbound && leaves && c.outbound.warnings.some((w) => w.blocking);
 }
 
-/** A double click or a repeated Enter runs the action once. */
-export function confirmOnce<A extends unknown[]>(act: (...args: A) => void) {
+/**
+ * A double click or a repeated Enter runs the action once. An action that
+ * resolves with `false` did not happen and may be tried again.
+ */
+export function confirmOnce<A extends unknown[]>(act: (...args: A) => unknown) {
   let done = false;
   return (...args: A) => {
     if (done) return;
     done = true;
-    act(...args);
+    const outcome = act(...args);
+    if (outcome instanceof Promise)
+      void outcome.then((ran) => {
+        if (ran === false) done = false;
+      });
   };
 }
 

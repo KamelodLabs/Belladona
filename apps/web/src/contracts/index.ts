@@ -8,3 +8,4 @@ export * from "./firm";
 export * from "./usage";
 export type * from "./auth";
 export type * from "./portal";
+export type * from "./confirmation";

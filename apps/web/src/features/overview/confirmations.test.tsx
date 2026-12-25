@@ -1,21 +1,23 @@
 import { renderToStaticMarkup } from "react-dom/server";
-import { beforeEach, expect, test, vi } from "vitest";
+import { expect, test, vi } from "vitest";
 import type { Confirmation, Message } from "../../contracts";
 import { demos } from "../agent/demo";
 import { ConfirmationCard } from "../agent/cards";
 import { isBlocked } from "../agent/rules";
 import { useConfirmations } from "./agent-page";
 
-const save = vi.fn();
-const chat = { id: "c", kind: "chat" as const, messages: [] as Message[] };
+const confirmAction = vi.fn(async (_: unknown) => undefined);
+const chat = { id: "c" };
 vi.mock("./store", () => ({
-  useApp: () => ({ get: () => chat, p: {} }),
-  save: (...args: unknown[]) => save(...args),
+  useApp: () => ({ get: () => undefined, p: {} }),
   download: vi.fn(),
   go: vi.fn(),
   toast: vi.fn(),
   update: vi.fn(),
   visit: vi.fn(),
+}));
+vi.mock("./confirm", () => ({
+  confirmAction: (command: unknown) => confirmAction(command),
 }));
 
 const msg: Message = {
@@ -23,7 +25,6 @@ const msg: Message = {
   a: "",
   events: demos.confirmacion.events,
 };
-chat.messages = [msg];
 const base = demos.confirmacion.events.find((e) => e.type === "confirmation")!;
 const c = (base as { confirmation: Confirmation }).confirmation;
 const blocked: Confirmation = {
@@ -43,8 +44,6 @@ function handlers(m = msg) {
   renderToStaticMarkup(<Probe />);
   return out;
 }
-beforeEach(() => save.mockReset());
-
 test("a blocking warning disables the button and says why", () => {
   const out = renderToStaticMarkup(<ConfirmationCard confirmation={blocked} />);
   expect(out).toMatch(/<button[^>]*type="submit"[^>]*disabled/);
@@ -53,26 +52,16 @@ test("a blocking warning disables the button and says why", () => {
   );
 });
 
-test("nobody can confirm a blocked outbound action", () => {
-  handlers().onConfirm(blocked, true);
-  handlers().onConfirm({ ...blocked, option: undefined }, false);
-  expect(save).not.toHaveBeenCalled();
-});
-
-test("leaving the outbound part out is still allowed", () => {
-  handlers().onConfirm(blocked, false);
-  expect(save).toHaveBeenCalled();
-});
-
-test("nobody can request approval for a blocked outbound action", () => {
-  const approval = demos.aprobacion.events.find(
-    (e) => e.type === "confirmation",
-  ) as { confirmation: Confirmation };
-  handlers().onRequest(
-    { ...approval.confirmation, outbound: blocked.outbound },
-    true,
-  );
-  expect(save).not.toHaveBeenCalled();
+test("the card's decision goes to the port, and a refusal can be retried", async () => {
+  expect(await handlers().onConfirm(c, false)).toBe(false);
+  expect(confirmAction).toHaveBeenCalledWith({
+    chatId: "c",
+    turnId: msg.events![0]!.turnId,
+    confirmationId: c.id,
+    type: "confirm",
+    send: false,
+    items: c.items,
+  });
 });
 
 test("an option cannot waive the block on an action that itself leaves", () => {
@@ -81,56 +70,4 @@ test("an option cannot waive the block on an action that itself leaves", () => {
       isBlocked({ ...blocked, action, option: "Enviar" }, false),
       action,
     ).toBe(true);
-});
-
-const stored = () =>
-  (
-    save.mock.calls.at(-1)![0] as { messages: Message[] }
-  ).messages[0]!.events!.find((e) => e.type === "confirmation") as {
-    confirmation: Confirmation;
-  };
-
-test("asking approval without the outbound part stores it without it", () => {
-  const request: Confirmation = {
-    ...blocked,
-    authority: "request",
-    approval: {
-      approver: "Mariana Solís",
-      title: "Requiere aprobación",
-      reason: "Sale del despacho",
-      state: "needed",
-      effects: [["Destinatario", "Rodrigo Mendoza"]],
-    },
-  };
-  handlers().onRequest(request, false);
-  const kept = stored().confirmation;
-  expect(kept.outbound).toBeUndefined();
-  expect(kept.option).toBeUndefined();
-  expect(kept.approval).toMatchObject({ state: "pending" });
-  expect(kept.approval?.effects).toBeUndefined();
-  expect(kept.verb).toBe("Crear plazos");
-});
-
-test("executing an approved request checks what was stored", () => {
-  const approved: Confirmation = {
-    ...blocked,
-    option: undefined,
-    approval: {
-      approver: "Mariana Solís",
-      title: "Requiere aprobación",
-      reason: "Sale del despacho",
-      state: "pending",
-    },
-  };
-  const waiting: Message = {
-    ...msg,
-    events: msg.events!.map((e) =>
-      e.type === "confirmation" ? { ...e, confirmation: approved } : e,
-    ),
-  };
-  chat.messages = [waiting];
-  // A caller that hands over a copy without the outbound part changes nothing.
-  handlers(waiting).onConfirm({ ...approved, outbound: undefined }, true);
-  expect(save).not.toHaveBeenCalled();
-  chat.messages = [msg];
 });

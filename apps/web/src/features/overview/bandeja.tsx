@@ -25,9 +25,20 @@ import {
   type InboxItem,
   type InboxType,
 } from "./inbox";
-import { resumeRun } from "../agent/rules";
 import { openUsage, resetAsk } from "../usage";
-import { go, inspect, prefs, toast, update, useApp, useStateDB } from "./store";
+import { usagePort } from "../usage/port";
+import { errorMessage } from "@/shared/use-load";
+import { confirmAction } from "./confirm";
+import {
+  decide,
+  go,
+  inspect,
+  prefs,
+  toast,
+  update,
+  useApp,
+  useStateDB,
+} from "./store";
 
 export function useInbox() {
   const { db } = useApp();
@@ -36,6 +47,16 @@ export function useInbox() {
 
 function archive(id: string, archived = "[]") {
   prefs({ inboxArchived: JSON.stringify([...JSON.parse(archived), id]) });
+}
+
+async function withdrawReset() {
+  try {
+    return await decide("usage:withdraw", () =>
+      usagePort.send({ type: "withdraw" }),
+    );
+  } catch (error) {
+    toast(errorMessage(error));
+  }
 }
 
 type Action = [string, () => void];
@@ -62,10 +83,16 @@ const icons: Record<InboxType, LucideIcon> = {
 function actions(item: InboxItem, done: () => void): Action[] {
   const to = (href: string) => () => go(href);
   const usage = to("/firm/settings/plan");
-  const resolve = (label: string) => () => {
-    done();
-    toast(label);
+  // The notice leaves, and says so, only once the answer is stored.
+  const resolve = (label: string, send: () => Promise<unknown>) => () => {
+    void send().then((stored) => {
+      if (!stored) return;
+      done();
+      toast(label);
+    });
   };
+  const answer = (type: "approve" | "reject") => () =>
+    confirmAction({ type, chatId: item.targetId, noticeId: item.id });
   const share = "/cases/" + item.matterId + "/summary?share=1";
   switch (item.type) {
     case "confirmation":
@@ -74,8 +101,8 @@ function actions(item: InboxItem, done: () => void): Action[] {
       ];
     case "approval":
       return [
-        ["Aprobar", resolve("Aprobado")],
-        ["Rechazar", resolve("Rechazado")],
+        ["Aprobar", resolve("Aprobado", answer("approve"))],
+        ["Rechazar", resolve("Rechazado", answer("reject"))],
         ["Ver", to("/assistant/" + item.targetId)],
       ];
     case "review_finished":
@@ -106,7 +133,7 @@ function actions(item: InboxItem, done: () => void): Action[] {
     case "reset_request":
       return [
         ["Aprobar y comprar", () => openUsage(resetAsk(item))],
-        ["Rechazar", resolve("Rechazado")],
+        ["Rechazar", resolve("Rechazado", withdrawReset)],
       ];
     case "runs_ready":
       return [];
@@ -121,13 +148,8 @@ function actions(item: InboxItem, done: () => void): Action[] {
 
 /** Nothing here starts by itself: each run waits for its button. */
 function PausedRuns({ runs }: { runs: NonNullable<InboxItem["runs"]> }) {
-  const { get } = useApp();
-  const resume = (ids: string[]) => {
-    for (const id of ids) {
-      const chat = get(id);
-      if (chat?.kind === "chat")
-        void update(id, { messages: resumeRun(chat.messages ?? []) }, "");
-    }
+  const resume = async (ids: string[]) => {
+    for (const chatId of ids) await confirmAction({ type: "resume", chatId });
   };
   return (
     <div className="appRuns">
