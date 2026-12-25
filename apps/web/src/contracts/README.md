@@ -58,6 +58,8 @@ List endpoints return `Page<T>`: `{ "items": [...], "nextCursor": "..." }`. The 
 
 A write that depends on what the client saw carries the `at` it saw. `PATCH` and `DELETE` take it in `If-Match`. A batch takes it per mutation as `expectedAt`. A mismatch returns `conflict` and changes nothing.
 
+The client adopts the `at` returned by `POST /v1/batch` as the next `expectedAt`, so the response must carry the stored entities in the order of the `put`s. A record written twice in one batch carries `expectedAt` only on its first mutation.
+
 ## Endpoints
 
 ### Entities
@@ -96,6 +98,23 @@ A `prefs` mutation in a batch is the same merge as `PATCH /v1/preferences`. Rese
 | `PUT`    | `/v1/files/{id}` | Binary body | `204`    |
 | `GET`    | `/v1/files/{id}` |             | Binary   |
 | `DELETE` | `/v1/files/{id}` |             | `204`    |
+
+### Commands
+
+A command is an action the server decides: it checks the caller, applies the rules, writes the audit entry and stores the result. The client never writes `firm` or `usage` itself, sends nothing optimistically, and reads the workspace again after the answer. The server must refuse `firm` and `usage` records in `POST`, `PATCH`, `DELETE` and `/v1/batch`.
+
+| Method | Path                 | Request        | Response                 |
+| ------ | -------------------- | -------------- | ------------------------ |
+| `POST` | `/v1/firm/commands`  | `FirmCommand`  | `Entity` of kind `firm`  |
+| `POST` | `/v1/usage/commands` | `UsageCommand` | `Entity` of kind `usage` |
+
+Errors are `ApiError`. `forbidden` (403): the caller may not, or a rule or the bank refused; `message` is shown as it is (`Tu banco rechazó el pago`) and nothing changed. `conflict` (409): the record changed. `unavailable` (503) or no answer: the outcome is unknown and the client may send the same command again.
+
+- `area-rename` also renames the classification of the matters that carry it, in the same transaction.
+- `buy-reset` is idempotent on `key`: a second request with the same key charges nothing and returns the stored record. With `runId`, that paused run resumes; no other run does.
+- `plan` upwards applies now with its proration; downwards waits for the period to end (`change`).
+- `request` and `withdraw` charge nothing. Every other usage command needs the owner or a billing administrator; `Externo` sends none.
+- The `usage` record has the id `usage` and is read through `/v1/entities`, projected for the caller: nothing for outsiders. No record, or an invalid one, shows no usage and offers no purchase.
 
 ### Agent turns
 

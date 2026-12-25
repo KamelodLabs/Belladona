@@ -60,8 +60,8 @@ function Preview({ firm, t }: { firm: Firm; t: FirmTemplate }) {
         <Button
           variant="primary"
           disabled={!firm.drafter}
-          onClick={() => {
-            if (!firm.act({ type: "used-template", id: t.id })) return;
+          onClick={async () => {
+            if (!(await firm.act({ type: "used-template", id: t.id }))) return;
             const id = uid();
             const doc = row("doc", t.name + ".docx", {
               id,

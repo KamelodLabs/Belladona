@@ -22,9 +22,9 @@ export function Areas({ firm, close }: { firm: Firm; close: () => void }) {
       </Note>
       <form
         className="fm-area-add"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
-          if (firm.act({ type: "area", name: naming })) name("");
+          if (await firm.act({ type: "area", name: naming })) name("");
         }}
       >
         <TextField
@@ -43,11 +43,15 @@ export function Areas({ firm, close }: { firm: Firm; close: () => void }) {
           return edit?.from === a ? (
             <li key={a}>
               <form
-                onSubmit={(e) => {
+                onSubmit={async (e) => {
                   e.preventDefault();
                   if (
                     edit.to.trim() === a ||
-                    firm.act({ type: "area-rename", name: a, to: edit.to })
+                    (await firm.act({
+                      type: "area-rename",
+                      name: a,
+                      to: edit.to,
+                    }))
                   )
                     set(undefined);
                 }}

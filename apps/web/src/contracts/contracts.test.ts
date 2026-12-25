@@ -33,6 +33,7 @@ const kinds: Record<Kind, true> = {
   delivery: true,
   member: true,
   firm: true,
+  usage: true,
   event: true,
 };
 const events: Record<AgentEvent["type"], true> = {

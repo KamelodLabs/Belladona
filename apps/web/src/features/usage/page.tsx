@@ -367,16 +367,30 @@ function MemberUsage({ usage, data }: { usage: Usage; data: UsageData }) {
         {mine ? (
           <p>
             Pedido enviado.{" "}
-            <Button variant="link" onClick={usage.withdraw}>
+            <Button
+              variant="link"
+              onClick={() => void usage.command({ type: "withdraw" })}
+            >
               Retirar
             </Button>
           </p>
         ) : (
           <div>
-            <Button onClick={() => usage.ask("reset")}>
+            <Button
+              onClick={() =>
+                void usage.command({ type: "request", request: "reset" })
+              }
+            >
               Pedir restablecimiento
             </Button>
-            <Button onClick={() => usage.ask("raise_ceiling")}>
+            <Button
+              onClick={() =>
+                void usage.command({
+                  type: "request",
+                  request: "raise_ceiling",
+                })
+              }
+            >
               Pedir más a un administrador
             </Button>
           </div>
@@ -572,13 +586,7 @@ function Billing({ usage, data }: { usage: Usage; data: UsageData }) {
         {data.change && (
           <Button
             variant="link"
-            onClick={() =>
-              usage.billing(
-                { change: undefined },
-                "deshizo el cambio de plan",
-                plan.name,
-              )
-            }
+            onClick={() => void usage.command({ type: "cancel-change" })}
           >
             Deshacer el cambio
           </Button>

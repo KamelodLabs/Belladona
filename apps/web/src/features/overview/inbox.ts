@@ -187,7 +187,7 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
   const served: InboxItem[] = JSON.parse(p.inbox || "[]");
   const archived: string[] = JSON.parse(p.inboxArchived || "[]");
   const firm = firmOf(db.items, p);
-  const usage = usageInbox(sessionOf(firm, p), firm, now.getTime());
+  const usage = usageInbox(db.items, sessionOf(firm, p), firm, now.getTime());
   const reset = Math.max(Number(p.usageResetAt || 0), usage.resetAt);
   const paused = pausedRuns(
     live.filter((d) => d.kind === "chat"),

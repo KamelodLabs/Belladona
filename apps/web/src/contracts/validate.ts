@@ -6,6 +6,7 @@ import type { Entity, EntityOf, Kind } from "./entities";
 import type { Citation } from "./verification";
 import { isTableReview } from "./review-guard";
 import { isFirmData } from "./firm";
+import { isUsageData } from "./usage";
 import { isDeadline } from "./deadline-guard";
 
 const is = {
@@ -20,6 +21,7 @@ const is = {
   error: isApiError,
   table: isTableReview,
   firm: isFirmData,
+  usage: isUsageData,
   deadline: isDeadline,
   step: (v: unknown) => stepKinds.includes(v as never),
   reason: (v: unknown) =>
@@ -175,6 +177,7 @@ type Fields<T> = Record<Exclude<keyof T, keyof typeof base>, Spec>;
 
 const entities = {
   firm: { data: "firm?" },
+  usage: { data: "usage?" },
   case: {
     short: "string?",
     folderName: "string?",

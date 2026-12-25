@@ -56,6 +56,7 @@ export const names: Record<Kind, string> = {
   review: "Revisión",
   member: "Integrante",
   firm: "Despacho",
+  usage: "Uso del despacho",
   share: "Enlace",
 };
 export { Btn, Field };

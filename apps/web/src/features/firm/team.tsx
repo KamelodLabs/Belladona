@@ -42,9 +42,9 @@ function Invite({ firm }: { firm: Firm }) {
     <form
       className="fm-invite"
       noValidate
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
-        if (firm.act({ type: "invite", email, role })) setEmail("");
+        if (await firm.act({ type: "invite", email, role })) setEmail("");
       }}
     >
       <TextField
@@ -258,8 +258,10 @@ function Transfer({
         <Button
           variant="primary"
           disabled={typed !== firm.data.name}
-          onClick={() => {
-            if (firm.act({ type: "transfer", to: to.id, typedName: typed }))
+          onClick={async () => {
+            if (
+              await firm.act({ type: "transfer", to: to.id, typedName: typed })
+            )
               close();
           }}
         >

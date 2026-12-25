@@ -1,3 +1,4 @@
+import { apiBase } from "../overview/config";
 import { PlanPage } from "../usage";
 import {
   ArrowRight,
@@ -158,8 +159,9 @@ function FirmSection({ firm }: { firm: Firm }) {
       label={label}
       value={String(data[key] ?? "")}
       disabled={!admin}
-      save={(value) => {
-        if (change({ [key]: value }) && key === "name") prefs({ firm: value });
+      save={async (value) => {
+        if ((await change({ [key]: value })) && key === "name")
+          prefs({ firm: value });
       }}
     />
   );
@@ -372,7 +374,7 @@ function RuleForm({
     <Modal title="Nueva regla propia" exit={close}>
       <form
         className="stack"
-        onSubmit={(e) => {
+        onSubmit={async (e) => {
           e.preventDefault();
           const rule = {
             jurisdiction: place,
@@ -380,7 +382,7 @@ function RuleForm({
             how,
             source,
           };
-          if (firm.act({ type: "rule", ...rule })) close();
+          if (await firm.act({ type: "rule", ...rule })) close();
         }}
       >
         <SelectField
@@ -592,11 +594,16 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
   );
 }
 
-const sessions = [
+const sampleSessions = [
   ["Chrome en Windows", "Ciudad de México · esta sesión", Monitor],
   ["Safari en iPhone", "Ciudad de México · hoy, 8:14", Smartphone],
   ["Safari en Mac", "Querétaro · 8 ene 2027", Laptop],
 ] as const;
+// Sample rows exist only without a backend: a server's sessions come from the
+// session endpoints, and nothing stands in for them.
+const sessions: readonly (typeof sampleSessions)[number][] = apiBase
+  ? []
+  : sampleSessions;
 
 /** Everything in the workspace, as one file. The server builds the real one. */
 async function exportData() {
@@ -694,7 +701,8 @@ function Security({ firm }: { firm: Firm }) {
           <Button
             variant="link"
             className="fm-danger"
-            onClick={() => set([sessions[0][0]])}
+            disabled={!sessions.length}
+            onClick={() => set(open.slice(0, 1))}
           >
             Cerrar las demás sesiones
           </Button>

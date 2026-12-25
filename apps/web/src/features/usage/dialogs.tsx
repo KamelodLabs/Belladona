@@ -4,6 +4,7 @@
  */
 import { useRef, useState, type ReactNode } from "react";
 import { Button, Modal, Toast } from "@/shared/ui";
+import { RepositoryError } from "../../contracts";
 import { CardFields } from "../access/plan";
 import { go } from "../overview/store";
 import { pricing } from "./config";
@@ -25,7 +26,6 @@ import { openUsage, useAsked, type Ask } from "./open";
 import { clockNow, useUsage, type Usage } from "./use-usage";
 
 const close = () => openUsage();
-const declined = "Tu banco rechazó el pago. No hubo cobro.";
 
 function Frame({
   title,
@@ -104,9 +104,10 @@ function Reset({
 }) {
   const [key, setKey] = useState(once);
   const [now] = useState(clockNow);
-  const [refused, refuse] = useState(false);
+  const [refused, refuse] = useState<RepositoryError>();
   // Held until the answer: a double click sends one purchase.
   const pending = useRef(false);
+  const [busy, hold] = useState(false);
   const data = usage.data!;
   const offer = usage.offer()!;
   const plan = planOf(data.planId)!;
@@ -201,18 +202,25 @@ function Reset({
       action={
         <Button
           variant="primary"
-          onClick={() => {
+          disabled={busy}
+          onClick={async () => {
             if (pending.current) return;
             pending.current = true;
-            const paid = usage.buy(key, runId);
-            if (paid !== undefined) {
+            hold(true);
+            const result = await usage.send({
+              type: "buy-reset",
+              key,
+              runId,
+            });
+            if (!(result instanceof RepositoryError)) {
               close();
-              return done(paid);
+              return done(result.receipts[0]!.total);
             }
-            // A retry after a refusal is a new attempt.
             pending.current = false;
-            setKey(once());
-            refuse(true);
+            hold(false);
+            // No answer may mean it was charged: the same key buys once.
+            if (result.code !== "unavailable") setKey(once());
+            refuse(result);
           }}
         >
           {refused ? "Reintentar" : "Restablecer uso"} · {price}
@@ -294,11 +302,13 @@ function Reset({
       )}
       {refused && (
         <div className="us-refused" role="alert">
-          <b>Tu banco rechazó el pago</b>
-          <p>
-            No se hizo ningún cobro y el uso no cambió. Puedes reintentar, usar
-            otra tarjeta o esperar al {day} sin costo.
-          </p>
+          <b>{refused.message}</b>
+          {refused.code !== "unavailable" && (
+            <p>
+              No se hizo ningún cobro y el uso no cambió. Puedes reintentar,
+              usar otra tarjeta o esperar al {day} sin costo.
+            </p>
+          )}
           <Button onClick={() => openUsage({ kind: "card" })}>
             Cambiar de tarjeta
           </Button>
@@ -314,7 +324,8 @@ const weekdayName = (at: number) =>
 function Change({ usage, planId }: { usage: Usage; planId: string }) {
   const [now] = useState(clockNow);
   const pending = useRef(false);
-  const [refused, refuse] = useState(false);
+  const [refused, refuse] = useState<string>();
+  const [busy, hold] = useState(false);
   const data = usage.data!;
   const from = planOf(data.planId)!;
   const to = planOf(planId);
@@ -328,12 +339,16 @@ function Change({ usage, planId }: { usage: Usage; planId: string }) {
       action={
         <Button
           variant="primary"
-          onClick={() => {
+          disabled={busy}
+          onClick={async () => {
             if (pending.current) return;
             pending.current = true;
-            if (usage.plan(planId)) return close();
+            hold(true);
+            const result = await usage.send({ type: "plan", planId });
+            if (!(result instanceof RepositoryError)) return close();
             pending.current = false;
-            refuse(true);
+            hold(false);
+            refuse(result.message);
           }}
         >
           {preview.applies === "now"
@@ -403,7 +418,11 @@ function Change({ usage, planId }: { usage: Usage; planId: string }) {
           </p>
         </>
       )}
-      {refused && <p className="us-refused">{declined}</p>}
+      {refused && (
+        <p className="us-refused" role="alert">
+          {refused}
+        </p>
+      )}
     </Frame>
   );
 }
@@ -419,58 +438,48 @@ function Subscription({
   const data = usage.data!;
   const plan = planOf(data.planId)!;
   const b = data.billing;
-  const [refused, refuse] = useState(false);
+  const [refused, refuse] = useState<string>();
+  const [busy, hold] = useState(false);
   const next = "nextCharge" in b ? b.nextCharge : undefined;
   const pending = useRef(false);
-  const [title, body, verb, done, patch] = {
+  const [title, body, verb] = {
     annual: [
       "Cambiar a anual",
       `${money(plan.annual, true)} al año, ${pricing.annualFreeMonths} meses sin costo. Se cobra ${next ? "el " + dayText(next) : "en el próximo cobro"}. Hoy no se cobra nada.`,
       "Cambiar a anual",
-      "cambió a facturación anual el plan",
-      { cadence: "annual" },
     ],
     cancel: [
       "Cancelar plan",
       "El plan sigue activo hasta el final del periodo y no se vuelve a cobrar. Tus documentos se pueden exportar siempre.",
       "Cancelar al final del periodo",
-      "canceló el plan",
-      {
-        billing: {
-          state: "cancelling",
-          ends: next ?? isoDay(data.week.resetsAt),
-        },
-      },
     ],
     activate: [
       "Activar plan ahora",
       `Se cobran ${money(plan.monthly, true)} hoy a ${data.card?.brand} •••• ${data.card?.last4} por el plan ${plan.name}. La prueba termina y el límite semanal no cambia.`,
       `Activar y cobrar ${money(plan.monthly, true)}`,
-      "activó el plan",
-      {
-        billing: {
-          state: "trial_ended",
-          chargedOn: isoDay(clockNow()),
-          nextCharge: nextMonth(clockNow()),
-        },
-      },
     ],
-  }[kind] as [string, string, string, string, object];
+  }[kind] as [string, string, string];
   return (
     <Frame
       title={title}
       action={
         <Button
           variant="primary"
-          onClick={() => {
-            // Activating charges: once, and never on a refused card.
+          disabled={busy}
+          onClick={async () => {
+            // Activating charges: once.
             if (pending.current) return;
-            if (kind === "activate" && data.card?.refuses) return refuse(true);
             pending.current = true;
-            if (usage.billing(patch, done, plan.name)) {
+            hold(true);
+            const result = await usage.send({ type: kind });
+            if (!(result instanceof RepositoryError)) {
               close();
               if (kind === "activate") go("/firm/settings/plan");
-            } else pending.current = false;
+              return;
+            }
+            pending.current = false;
+            hold(false);
+            refuse(result.message);
           }}
         >
           {verb}
@@ -478,16 +487,13 @@ function Subscription({
       }
     >
       <p>{body}</p>
-      {refused && <p className="us-refused">{declined}</p>}
+      {refused && (
+        <p className="us-refused" role="alert">
+          {refused}
+        </p>
+      )}
     </Frame>
   );
-}
-
-const isoDay = (at: number) => new Date(at).toISOString().slice(0, 10);
-function nextMonth(at: number) {
-  const d = new Date(at);
-  d.setMonth(d.getMonth() + 1);
-  return d.toISOString().slice(0, 10);
 }
 
 /** Mounted once, in the shell. */

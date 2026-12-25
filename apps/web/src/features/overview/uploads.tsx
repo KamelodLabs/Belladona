@@ -30,7 +30,7 @@ function settle(id: string, doc: string) {
   const saved = documents().find((d) => d.id === doc);
   if (saved && !saved.text?.trim())
     update(doc, { review: "no_text" }, "", true);
-  const usage = readUsage(currentWorkspace().prefs.usage);
+  const usage = readUsage(currentWorkspace().items);
   patch(id, {
     doc,
     ...settledUpload(saved, !!usage && level(usage.used) === "reached"),

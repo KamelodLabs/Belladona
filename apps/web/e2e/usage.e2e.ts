@@ -23,13 +23,13 @@ async function seed(p: Page, now: string, usage = usageCanon()) {
         ids: [],
         messages: [{ q: "Arma la cronología", a: "", events }],
       });
-      db.prefs.usage = usage;
+      db.items.find((d: { id: string }) => d.id === "usage").data = usage;
       localStorage.setItem(key, JSON.stringify(db));
     },
     {
       key: dataKey,
       events: demos.pausado.events,
-      usage: JSON.stringify(usage),
+      usage,
     },
   );
   await p.goto("/assistant/demo");
@@ -37,7 +37,10 @@ async function seed(p: Page, now: string, usage = usageCanon()) {
 
 const stored = (p: Page) =>
   p.evaluate(
-    (key) => JSON.parse(JSON.parse(localStorage.getItem(key)!).prefs.usage),
+    (key) =>
+      JSON.parse(localStorage.getItem(key)!).items.find(
+        (d: { id: string }) => d.id === "usage",
+      ).data,
     dataKey,
   );
 

@@ -181,7 +181,7 @@ describe("plans", () => {
 describe("stored data", () => {
   test("accepts the canon and refuses unknown keys and bad dates", () => {
     const good = usageCanon();
-    expect(parseUsage(JSON.stringify(good))).toEqual(good);
+    expect(parseUsage(good)).toEqual(good);
     for (const bad of [
       { ...good, model: "x" },
       { ...good, week: { ...good.week, tokens: 1 } },
@@ -189,7 +189,7 @@ describe("stored data", () => {
       { ...good, planId: "gratis" },
       { ...good, card: { ...good.card, number: "1" } },
     ])
-      expect(parseUsage(JSON.stringify(bad))).toBeUndefined();
+      expect(parseUsage(bad)).toBeUndefined();
     expect(parseUsage("{")).toBeUndefined();
   });
 });

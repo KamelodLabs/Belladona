@@ -44,10 +44,11 @@ const untitled = (_: string, value: unknown) => {
   return value;
 };
 
-export function httpRepository(
+/** The one way an adapter talks to the backend: cookies, errors, validation. */
+export function httpClient(
   baseUrl: string,
   request: typeof fetch = (...args) => fetch(...args),
-): Repository {
+) {
   const root = baseUrl.replace(/\/$/, "") + "/v1/";
   async function call(path: string, init: RequestInit = {}) {
     let response: Response;
@@ -87,6 +88,14 @@ export function httpRepository(
       );
     return body;
   }
+  return { call, send, read };
+}
+
+export function httpRepository(
+  baseUrl: string,
+  request?: typeof fetch,
+): Repository {
+  const { call, send, read } = httpClient(baseUrl, request);
   const entity = async (response: Response) => read(response, isEntity);
   const entities = (v: unknown): v is Entity[] =>
     Array.isArray(v) && v.every(isEntity);
