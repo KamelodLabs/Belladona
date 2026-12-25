@@ -12,7 +12,7 @@ import { uploadDocuments } from "../overview/commands";
 import { useMedia } from "../overview/media";
 import type { Item } from "../overview/model";
 import { instants, localZone, wall } from "../overview/schedule";
-import { amend, go, inspect, useApp } from "../overview/store";
+import { amend, go, useApp } from "../overview/store";
 import { useView } from "../overview/view";
 import { write, writePrefs, type Ctx } from "./actions";
 import { CreateDeadline } from "./create";
