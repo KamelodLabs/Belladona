@@ -1,4 +1,7 @@
-/** Revoking a client link: the server decides it; locally the rules do. */
+/**
+ * What reaches the client after sending (revoke, extend, return a document):
+ * the server decides it; locally the rules do.
+ */
 import {
   RepositoryError,
   isEntity,
@@ -17,57 +20,116 @@ import { canSend, mayChange } from "./model";
 export type LinkPort = {
   /** Resolves with the request as stored. A revoked link stays revoked. */
   revoke(shareId: string): Promise<Share>;
+  /** Thirty more days, from today or from the current expiry if later. */
+  extend(shareId: string): Promise<Share>;
+  /** Asks the client again for a delivered document and reopens the request. */
+  giveBack(shareId: string, deliveryId: string): Promise<Share>;
 };
 
 export function localLinks(store: Repository): LinkPort {
+  /**
+   * The gate every command passes, on the request as stored now. `writes` says
+   * what changes; the last request write is what the caller gets back.
+   */
+  async function command(
+    shareId: string,
+    kind: "extend" | "revoke" | "return",
+    change: (
+      share: Entity & Share,
+      items: Entity[],
+    ) => { share: Partial<Share>; also?: Entity; event: string },
+  ) {
+    const items = await everything(store);
+    const prefs = await store.preferences();
+    const firm = firmOf(items, prefs);
+    if (!canSend(firm, actorOf(firm, sessionOf(firm, prefs))))
+      throw new RepositoryError(
+        "forbidden",
+        "Tu perfil no puede cambiar la solicitud.",
+      );
+    const share = items.find((d) => d.id === shareId && d.kind === "share") as
+      (Entity & Share) | undefined;
+    if (!share || !mayChange(share, kind, day())) throw changed();
+    const made = change(share, items);
+    const at = Date.now();
+    const next = {
+      ...stale(share, { ...share, ...made.share }),
+      at,
+    } as Entity & Share;
+    const audited = made.also ?? share;
+    await store.batch([
+      { op: "put", entity: next, expectedAt: share.at },
+      ...(made.also
+        ? [
+            {
+              op: "put" as const,
+              entity: { ...made.also, at },
+              expectedAt: made.also.at,
+            },
+          ]
+        : []),
+      {
+        op: "put",
+        entity: row("event", made.event + " · " + audited.name, {
+          matter: share.matter,
+          parent: audited.id,
+          owner: prefs.name,
+        }),
+      },
+    ]);
+    return next;
+  }
+  const changed = () =>
+    new RepositoryError(
+      "conflict",
+      "La solicitud cambió. Revisa su estado actual.",
+    );
   return {
-    async revoke(shareId) {
-      const items = await everything(store);
-      const prefs = await store.preferences();
-      const firm = firmOf(items, prefs);
-      if (!canSend(firm, actorOf(firm, sessionOf(firm, prefs))))
-        throw new RepositoryError(
-          "forbidden",
-          "Tu perfil no puede cambiar la solicitud.",
+    revoke: (shareId) =>
+      command(shareId, "revoke", () => ({
+        share: { status: "Revocado" },
+        event: "Enlace revocado",
+      })),
+    extend: (shareId) =>
+      command(shareId, "extend", (share) => {
+        const today = day();
+        const from = share.expires! > today ? share.expires! : today;
+        return {
+          share: { expires: day(30, new Date(from + "T12:00")) },
+          event: "Enlace extendido",
+        };
+      }),
+    giveBack: (shareId, deliveryId) =>
+      command(shareId, "return", (_, items) => {
+        const delivery = items.find(
+          (d) =>
+            d.id === deliveryId &&
+            d.kind === "delivery" &&
+            d.parent === shareId,
         );
-      const share = items.find(
-        (d) => d.id === shareId && d.kind === "share",
-      ) as (Entity & Share) | undefined;
-      if (!share || !mayChange(share, "revoke", day()))
-        throw new RepositoryError(
-          "conflict",
-          "La solicitud cambió. Revisa su estado actual.",
-        );
-      const at = Date.now();
-      const next = {
-        ...stale(share, { ...share, status: "Revocado" }),
-        at,
-      } as Entity & Share;
-      await store.batch([
-        { op: "put", entity: next, expectedAt: share.at },
-        {
-          op: "put",
-          entity: row("event", "Enlace revocado · " + share.name, {
-            matter: share.matter,
-            parent: share.id,
-            owner: prefs.name,
-          }),
-        },
-      ]);
-      return next;
-    },
+        if (!delivery) throw changed();
+        return {
+          share: { status: "Activo" },
+          also: { ...delivery, status: "Corregir" } as Entity,
+          event: "Corrección pedida",
+        };
+      }),
   };
 }
 
 export function httpLinks(baseUrl: string, request?: typeof fetch): LinkPort {
   const { send, readAs } = httpClient(baseUrl, request);
+  const command = async (path: string) =>
+    readAs<Entity & Share>(
+      await send("POST", "shares/" + path),
+      (b) => isEntity(b) && b.kind === "share",
+    );
+  const id = encodeURIComponent;
   return {
-    async revoke(shareId) {
-      return readAs<Entity & Share>(
-        await send("POST", "shares/" + encodeURIComponent(shareId) + "/revoke"),
-        (b) => isEntity(b) && b.kind === "share",
-      );
-    },
+    revoke: (share) => command(id(share) + "/revoke"),
+    extend: (share) => command(id(share) + "/extend"),
+    giveBack: (share, delivery) =>
+      command(id(share) + "/deliveries/" + id(delivery) + "/return"),
   };
 }
 

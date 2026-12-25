@@ -5,13 +5,25 @@ import { sample } from "../overview/sample";
 import { httpLinks, localLinks } from "./port";
 
 const share = () =>
-  row("share", "Solicitud", { id: "s", matter: "a", status: "Activo" });
+  row("share", "Solicitud", {
+    id: "s",
+    matter: "a",
+    status: "Activo",
+    expires: "2999-01-01",
+  });
+const delivery = () =>
+  row("delivery", "Póliza.pdf", {
+    id: "d",
+    matter: "a",
+    parent: "s",
+    status: "Por revisar",
+  });
 
 const firm = sample().items.find((d) => d.id === "firm")!;
 
 function setup(extra: DB["prefs"] = {}) {
   const prefs = { memberId: "ms", ...extra };
-  let raw = JSON.stringify({ items: [firm, share()], prefs });
+  let raw = JSON.stringify({ items: [firm, share(), delivery()], prefs });
   const port = localLinks(
     localRepository(
       () =>
@@ -27,14 +39,19 @@ function setup(extra: DB["prefs"] = {}) {
 test("a link is revoked once, with its audit entry", async () => {
   const { port, read } = setup();
   expect((await port.revoke("s")).status).toBe("Revocado");
-  expect(read().map((d) => d.kind)).toEqual(["event", "share", "firm"]);
+  expect(read().map((d) => d.kind)).toEqual([
+    "event",
+    "share",
+    "firm",
+    "delivery",
+  ]);
   await expect(port.revoke("s")).rejects.toMatchObject({ code: "conflict" });
 });
 
 test("someone who cannot send cannot revoke", async () => {
   const { port, read } = setup({ external: "Sí", memberId: "nadie" });
   await expect(port.revoke("s")).rejects.toMatchObject({ code: "forbidden" });
-  expect(read()).toHaveLength(2);
+  expect(read()).toHaveLength(3);
 });
 
 const answer = (body: unknown, status = 200) =>
@@ -67,4 +84,50 @@ test("the server adapter keeps the server's refusal", async () => {
   await expect(
     revoke(vi.fn(async () => Promise.reject(new TypeError("offline")))),
   ).rejects.toMatchObject({ code: "unavailable" });
+});
+
+test("an extension adds thirty days, with its audit entry", async () => {
+  const { port, read } = setup();
+  const next = await port.extend("s");
+  expect(next.expires! > share().expires!).toBe(true);
+  expect(read().map((d) => d.name)).toContain("Enlace extendido · Solicitud");
+  await port.revoke("s");
+  await expect(port.extend("s")).rejects.toMatchObject({ code: "conflict" });
+});
+
+test("returning a document asks again and reopens the request", async () => {
+  const { port, read } = setup();
+  await port.giveBack("s", "d");
+  expect(read().find((d) => d.id === "d")).toMatchObject({
+    status: "Corregir",
+  });
+  expect(read().find((d) => d.id === "s")).toMatchObject({ status: "Activo" });
+  await expect(port.giveBack("s", "nope")).rejects.toMatchObject({
+    code: "conflict",
+  });
+});
+
+test("only someone who can send extends or returns", async () => {
+  const { port } = setup({ external: "Sí", memberId: "nadie" });
+  await expect(port.extend("s")).rejects.toMatchObject({ code: "forbidden" });
+  await expect(port.giveBack("s", "d")).rejects.toMatchObject({
+    code: "forbidden",
+  });
+});
+
+test("the server extends and returns by id", async () => {
+  const request = answer(share());
+  const port = httpLinks("https://api.test", request);
+  await port.extend("s");
+  await port.giveBack("s", "d/1");
+  expect(request.mock.calls.map((c) => (c as unknown[])[0])).toEqual([
+    "https://api.test/v1/shares/s/extend",
+    "https://api.test/v1/shares/s/deliveries/d%2F1/return",
+  ]);
+  await expect(
+    httpLinks(
+      "https://api.test",
+      answer({ code: "conflict", message: "Cambió", requestId: "r" }, 409),
+    ).extend("s"),
+  ).rejects.toMatchObject({ message: "Cambió" });
 });

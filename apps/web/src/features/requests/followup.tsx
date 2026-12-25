@@ -11,14 +11,7 @@ import { Avatar, Button, IconButton, StatusChip } from "@/shared/ui";
 import { errorMessage } from "@/shared/use-load";
 import { day } from "../overview/model";
 import { getFile } from "../overview/files";
-import {
-  copy,
-  decide,
-  find,
-  saveTogether,
-  toast,
-  useApp,
-} from "../overview/store";
+import { copy, decide, saveTogether, toast, useApp } from "../overview/store";
 import { Header } from "../overview/ui";
 import { dateText, portalView, progress, sizeText, timeText } from "../portal";
 import { Confirm } from "./confirm";
@@ -94,38 +87,26 @@ export function FollowUp({ matter, share }: { matter: Matter; share: Share }) {
   ];
 
   /**
-   * Every change that reaches the client is written here, behind the gate, on
-   * the request as it is now and not as the dialog found it.
+   * Every change that reaches the client is a command: the server (locally the
+   * same rules) decides it on the request as stored, not as the dialog found it.
    */
   function apply() {
     const what = ask!;
     set(undefined);
     if (!may) return toast("Tu perfil no puede cambiar la solicitud.");
-    const now = find(share.id) as Share | undefined;
-    if (!now || !mayChange(now, what.kind, day()))
-      return toast("La solicitud cambió. Revisa su estado actual.");
-    if (what.kind === "revoke")
-      void decide("revoke:" + now.id, () => linkPort.revoke(now.id)).then(
-        () => toast("Enlace revocado"),
-        (error) => toast(errorMessage(error)),
-      );
-    if (what.kind === "extend") {
-      const from = now.expires! > day() ? now.expires! : day();
-      saveTogether([
-        {
-          item: { ...now, expires: day(30, new Date(from + "T12:00")) },
-          event: "Enlace extendido",
-        },
-      ]);
-    }
-    if (what.kind === "return")
-      saveTogether([
-        {
-          item: { ...what.delivery, status: "Corregir" },
-          event: "Corrección pedida",
-        },
-        { item: { ...now, status: "Activo" }, event: "" },
-      ]);
+    const [run, done] =
+      what.kind === "revoke"
+        ? [() => linkPort.revoke(share.id), "Enlace revocado"]
+        : what.kind === "extend"
+          ? [() => linkPort.extend(share.id), "Enlace extendido"]
+          : [
+              () => linkPort.giveBack(share.id, what.delivery.id),
+              "Corrección pedida",
+            ];
+    void decide(what.kind + ":" + share.id, run).then(
+      () => toast(done),
+      (error) => toast(errorMessage(error)),
+    );
   }
   const shortName = (i: (typeof files)[number]) =>
     (i.short ?? i.label).split(" ")[0]!.toLowerCase();
