@@ -3,6 +3,7 @@ import { isEntity } from "../../contracts";
 import { row, visible } from "../overview/model";
 import {
   applyRecalc,
+  liveRecalc,
   canWrite,
   confirm,
   dayParts,
@@ -206,6 +207,23 @@ describe("gates", () => {
     expect(next.map((t) => [t.id, t.date, t.confirmed])).toEqual([
       ["a", "2027-02-02", false],
     ]);
+  });
+  test("a comparison only announces the dates it can still move", () => {
+    const item = (id: string) => ({
+      id,
+      name: id,
+      why: "",
+      current: "2027-01-28",
+      next: "2027-02-02",
+      result: "changes" as const,
+    });
+    const tasks = [
+      task({ id: "a", date: "2027-01-28" }),
+      task({ id: "moved", date: "2027-02-02" }),
+    ];
+    expect(
+      liveRecalc(tasks, ["a", "moved", "gone"].map(item)).map((i) => i.result),
+    ).toEqual(["changes", "same", "same"]);
   });
 });
 

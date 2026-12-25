@@ -21,6 +21,7 @@ import { AgendaRows, PhoneList } from "./list";
 import {
   addDays,
   applyRecalc,
+  liveRecalc,
   canWrite,
   dayMonth,
   groups,
@@ -248,11 +249,11 @@ export function AgendaScreen() {
       )}
       {change && p.external !== "Sí" && (
         <RecalcDialog
-          change={change}
+          change={{ ...change, items: liveRecalc(tasks, change.items) }}
           allowed={writable}
           onClose={close}
           apply={() => {
-            const next = applyRecalc(all, change.items);
+            const next = applyRecalc(tasks, change.items);
             if (next.length && !write(ctx, next, "Plazos recalculados")) return;
             writeAgenda(p, {
               recalculations: recalcs.filter((x) => x.id !== change.id),
@@ -322,7 +323,7 @@ export function AgendaScreen() {
   if (phone)
     return (
       <div className="ag" ref={root}>
-        {all.length ? (
+        {tasks.length ? (
           <PhoneList
             tasks={shown}
             today={today}
@@ -415,7 +416,7 @@ export function AgendaScreen() {
             }
           />
         </>
-      ) : !all.length ? (
+      ) : !tasks.length ? (
         <Empty writable={writable} />
       ) : (
         <div className="ag-body">

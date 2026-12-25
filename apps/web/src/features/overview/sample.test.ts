@@ -7,12 +7,16 @@ import { sample } from "./sample";
 
 const agendaTasks = () => agendaCanon().filter((i) => i.kind === "task");
 
-it("opens with the four inbox rows of the frame", () => {
+it("opens with the rows of the frame and the ways into the Agenda", () => {
   const rows = inboxItems(sample(), new Date("2027-01-12T11:00:00"));
   expect(rows.map(text)).toEqual([
     "El agente espera tu confirmación para enviar el addendum",
     "Fernanda Rueda pide aprobar un envío a la contraparte",
     "Revisión terminada: 4 celdas por revisar",
+    // The ways into the dates read and the dates moved (Agenda).
+    "El agente espera tu confirmación para agregar las fechas del Acuerdo del 8 ene a la agenda",
+    "Contestación de demanda pasa del 28 ene al 2 feb",
+    "Desahogo de vista incidental pasa del 27 ene al 28 ene",
     "Rodrigo Mendoza respondió la solicitud",
   ]);
 });
@@ -98,7 +102,7 @@ it("holds each record once", () => {
 it("opens a real record from each seeded notice", () => {
   const db = sample();
   for (const notice of inboxItems(db, new Date("2027-01-12T11:00:00")))
-    if (notice.type !== "client_response")
+    if (!["client_response", "deadline_recalculated"].includes(notice.type))
       expect(db.items.map((i) => i.id)).toContain(notice.targetId);
 });
 

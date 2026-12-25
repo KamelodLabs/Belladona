@@ -72,7 +72,7 @@ export function sample(): DB {
     ]),
     prefs: {
       ...prefs,
-      ...agendaSeedPrefs(prefs.inboxArchived),
+      ...agendaSeedPrefs(prefs.inboxArchived, prefs.inbox),
       requestDraft,
     },
   });

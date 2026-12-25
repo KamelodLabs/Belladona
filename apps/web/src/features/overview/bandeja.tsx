@@ -101,7 +101,14 @@ function actions(item: InboxItem, done: () => void): Action[] {
   switch (item.type) {
     case "confirmation":
       return [
-        [item.values.boton ?? "Revisar", to("/assistant/" + item.targetId)],
+        [
+          item.values.boton ?? "Revisar",
+          // Dates the agent read wait in the Agenda, not in a conversation.
+          to(
+            (item.values.propuestas ? "/calendar?proposals=" : "/assistant/") +
+              item.targetId,
+          ),
+        ],
       ];
     case "approval":
       return [
