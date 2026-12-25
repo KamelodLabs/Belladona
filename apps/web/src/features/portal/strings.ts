@@ -24,6 +24,7 @@ export const sizeText = (bytes: number) =>
     : (bytes / 1_000_000).toFixed(1) + " MB";
 
 const es = {
+  loading: "Cargando…",
   signOut: "Cerrar sesión",
   leave: "Salir",
   needs: (who: string, company: string | undefined, date: string) =>
@@ -96,6 +97,7 @@ const es = {
 };
 
 const en: typeof es = {
+  loading: "Loading…",
   signOut: "Sign out",
   leave: "Sign out",
   needs: (who, company, date) =>

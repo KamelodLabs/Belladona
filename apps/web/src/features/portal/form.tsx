@@ -12,6 +12,7 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Button, IconButton, ProgressBar } from "@/shared/ui";
+import { errorMessage, useCall } from "@/shared/use-load";
 import {
   accept,
   mail,
@@ -21,14 +22,15 @@ import {
   type PortalView,
 } from "./model";
 import { dateText, sizeText, strings, timeText, type Lang } from "./strings";
-import type { UploadProblem } from "./writes";
+import type { UploadProblem } from "./api";
 
 export type Actions = {
   /** Keeps typed text until it is saved. */
   buffer: (itemId: string) => string;
-  answer: (itemId: string, value: string) => Promise<boolean>;
+  /** The writes reject with the reason when nothing was stored. */
+  answer: (itemId: string, value: string) => Promise<void>;
   upload: (itemId: string, file: File) => Promise<UploadProblem | undefined>;
-  remove: (fileId: string) => void;
+  remove: (fileId: string) => Promise<void>;
   save: (name: string, text: string) => void;
 };
 
@@ -48,12 +50,18 @@ function Answer({
     () => (key && localStorage.getItem(key)) || item.value,
   );
   const [state, mark] = useState<"idle" | "saving" | "error">("idle");
+  const [why, explain] = useState("");
   const timer = useRef<number>(undefined);
   async function store(next: string) {
     clearTimeout(timer.current);
     timer.current = undefined;
     mark("saving");
-    if (!(await actions!.answer(item.id, next))) return mark("error");
+    try {
+      await actions!.answer(item.id, next);
+    } catch (error) {
+      explain(errorMessage(error));
+      return mark("error");
+    }
     if (localStorage.getItem(key) === next) localStorage.removeItem(key);
     mark("idle");
   }
@@ -125,7 +133,7 @@ function Answer({
         </p>
       ) : state === "error" ? (
         <p className="pt-unsaved" role="alert">
-          {t.unsaved}{" "}
+          {t.unsaved} {why}{" "}
           <Button variant="link" onClick={() => void store(value)}>
             {t.retry}
           </Button>
@@ -155,13 +163,20 @@ function Files({
   const t = strings[lang];
   const [busy, set] = useState(false);
   const [problem, fail] = useState<UploadProblem>();
+  const [why, explain] = useState("");
+  const removal = useCall();
   async function add(list: FileList | null) {
     if (!actions || !list?.length || busy) return;
     set(true);
     fail(undefined);
+    explain("");
     for (const file of Array.from(list)) {
-      const why = await actions.upload(item.id, file);
-      if (why) fail(why);
+      try {
+        const refused = await actions.upload(item.id, file);
+        if (refused) fail(refused);
+      } catch (error) {
+        explain(errorMessage(error));
+      }
     }
     set(false);
   }
@@ -195,7 +210,8 @@ function Files({
             <IconButton
               label={t.remove + " " + f.name}
               icon={X}
-              onClick={() => actions.remove(f.id)}
+              disabled={removal.busy}
+              onClick={() => void removal.run(() => actions.remove(f.id))}
             />
           )}
         </div>
@@ -226,9 +242,9 @@ function Files({
             {input}
           </label>
         ))}
-      {problem && (
+      {(problem || why || removal.failed) && (
         <p className="pt-unsaved" role="alert">
-          {t.problems[problem]}
+          {problem ? t.problems[problem] : why || removal.failed}
         </p>
       )}
     </>
