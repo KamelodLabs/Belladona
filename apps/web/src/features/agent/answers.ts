@@ -185,7 +185,7 @@ const answers: Record<string, [answer: string, cites: Cite[]]> = {
 const amparo: StoredCitation = {
   id: "h-amparo-c1",
   number: 1,
-  at: 0,
+  at: 94,
   source: {
     type: "authority",
     title: "Ley de Amparo",
@@ -203,11 +203,15 @@ const amparo: StoredCitation = {
   human: { state: "unverified" },
 };
 
-const cited = (chat: string, cites: Cite[]): StoredCitation[] =>
+/** `at` is where the chip stands: the end of a sentence, in order. */
+const ends = (a: string) =>
+  [...a.matchAll(/[.:](?=\s|$)/g)].map((m) => m.index + 1);
+
+const cited = (chat: string, a: string, cites: Cite[]): StoredCitation[] =>
   cites.map(([docId, page, quote, state = "unverified"], i) => ({
     id: chat + "-c" + (i + 1),
     number: i + 1,
-    at: 0,
+    at: ends(a)[Math.min(i, ends(a).length - 1)] ?? a.length,
     source: {
       type: "document",
       docId,
@@ -269,7 +273,7 @@ export const withAnswers = (items: Entity[]): Entity[] =>
       return { ...d, messages: [request, ...(d.messages ?? [])] };
     const own = answers[d.id];
     const [a, citations] = own
-      ? [own[0], cited(d.id, own[1])]
+      ? [own[0], cited(d.id, own[0], own[1])]
       : d.id === "h-amparo"
         ? [
             "La regla general es de quince días desde que surte efectos la notificación del acto reclamado. Hay excepciones, por ejemplo cuando peligra la vida o la libertad.",
