@@ -589,7 +589,18 @@ export type AgentJobRecord = Base<"job"> & {
   job: import("./resources").AgentJob;
 };
 
+/**
+ * The changes one member marked as reviewed in one comparison. The id names the
+ * member and the two versions compared.
+ */
+export type ComparedRecord = Base<"compared"> & {
+  member: string;
+  matter?: string;
+  changes: string[];
+};
+
 export type Entity =
+  | ComparedRecord
   | Inbox
   | Agenda
   | AgentNote

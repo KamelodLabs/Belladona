@@ -1,5 +1,14 @@
 [
   {
+    "id": "compare:doc0:0:doc0:1:mem0",
+    "kind": "compared",
+    "name": "compare:doc0:0:doc0:1",
+    "at": 1767261600000,
+    "member": "mem0",
+    "matter": "exp0",
+    "changes": ["change1"]
+  },
+  {
     "id": "cli0",
     "kind": "client",
     "name": "Constructora del Norte",

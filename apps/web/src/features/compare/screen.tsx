@@ -21,8 +21,10 @@ import {
   MenuItem,
   SegmentedControl,
 } from "../../shared/ui";
-import { row } from "../overview/model";
-import { go, save, toast, useApp, visit } from "../overview/store";
+import { row, type Item } from "../overview/model";
+import { go, save, toast, useApp, useStateDB, visit } from "../overview/store";
+import { memberOf } from "../overview/member";
+import { marksOf, toggled } from "./marks";
 import { importFiles } from "../overview/files";
 import { canEdit } from "../table-review/model";
 import { useFirm } from "../firm/use-firm";
@@ -196,15 +198,15 @@ function Pill({
   );
 }
 
-function stored(key: string): string[] {
-  try {
-    const value: unknown = JSON.parse(localStorage.getItem(key) ?? "[]");
-    return Array.isArray(value)
-      ? value.filter((x) => typeof x === "string")
-      : [];
-  } catch {
-    return [];
-  }
+/** This member's `Revisado` marks, kept as a record. Empty without a store. */
+function useMarks(key: string, matter?: string) {
+  const db = useStateDB()?.db;
+  const member = db ? memberOf(db) : "";
+  const reviewed = db ? marksOf(db.items, member, key) : [];
+  const toggle = (change: string) =>
+    db &&
+    save(toggled(db.items, member, key, change, matter) as Item, "", true);
+  return [reviewed, toggle] as const;
 }
 
 export function CompareView({
@@ -246,7 +248,7 @@ export function CompareView({
   const changes = hideFormat ? all.filter((c) => c.type !== "format") : all;
   const substantive = all.filter((c) => c.type !== "format").length;
   const key = `compare:${left.id}:${from}:${right.id}:${to}`;
-  const [reviewed, setReviewed] = useState(() => stored(key));
+  const [reviewed, toggle] = useMarks(key, left.matter);
   const [focus, setFocus] = useState<string>();
   const [shown, setShown] = useState<[number, number]>([1, changes.length]);
   const [page, setPage] = useState(1);
@@ -323,14 +325,6 @@ export function CompareView({
     window.addEventListener("hashchange", follow);
     return () => window.removeEventListener("hashchange", follow);
   }, [inline]);
-
-  const toggle = (id: string) => {
-    const next = reviewed.includes(id)
-      ? reviewed.filter((x) => x !== id)
-      : [...reviewed, id];
-    setReviewed(next);
-    localStorage.setItem(key, JSON.stringify(next));
-  };
 
   const inOld = new Set(
     changes.filter((c) => c.type === "deleted" && !inline).map((c) => c.id),
@@ -412,9 +406,6 @@ export function CompareView({
             list={news}
             choose={(i) => {
               setTo(i);
-              setReviewed(
-                stored(`compare:${left.id}:${from}:${right.id}:${i}`),
-              );
               onRight?.(i);
             }}
           />

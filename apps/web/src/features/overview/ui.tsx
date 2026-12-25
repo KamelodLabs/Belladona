@@ -59,6 +59,7 @@ export const names: Record<Kind, string> = {
   inbox: "Bandeja",
   agenda: "Agenda",
   note: "Nota",
+  compared: "Cambios revisados",
   job: "Programación",
   usage: "Uso del despacho",
   share: "Enlace",

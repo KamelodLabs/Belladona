@@ -183,6 +183,7 @@ const entities = {
   agenda: { data: "object?" },
   note: { member: "string", matter: "string?", text: "string" },
   job: { member: "string", matter: "string?", job: "object" },
+  compared: { member: "string", matter: "string?", changes: "strings" },
   case: {
     short: "string?",
     folderName: "string?",
