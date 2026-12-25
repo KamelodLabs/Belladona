@@ -70,3 +70,17 @@ test("un borrador dañado requiere confirmar el alcance antes de enviar", async 
   await page.getByRole("button", { name: "Confirmar alcance" }).click();
   await expect(send).toBeEnabled();
 });
+
+test("un expediente sin conversaciones no dice que no hay ninguna", async ({
+  page,
+}) => {
+  await page.goto("/assistant/all");
+  const filter = page.getByRole("combobox", { name: "Expediente" });
+  const matters = await filter.locator("option").count();
+  for (let i = 1; i < matters; i++) {
+    await filter.selectOption({ index: i });
+    await expect(page.getByText("Todavía no hay conversaciones")).toHaveCount(
+      0,
+    );
+  }
+});
