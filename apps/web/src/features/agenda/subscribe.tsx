@@ -1,11 +1,11 @@
 import { Copy, Lock, RefreshCw, Rss } from "lucide-react";
 import { useId, useState } from "react";
 import { Button } from "@/shared/ui";
-import { copy, useApp } from "../overview/store";
+import { errorMessage } from "@/shared/use-load";
+import { copy, decide, toast, useApp } from "../overview/store";
 import { writePrefs } from "./actions";
 import { canWrite } from "./model";
-
-const token = () => crypto.randomUUID().replaceAll("-", "");
+import { localFeed, serverFeed } from "./port";
 
 /** A private, read-only link. The server builds and serves the calendar. */
 export function Subscribe() {
@@ -13,6 +13,12 @@ export function Subscribe() {
   const id = useId();
   const [open, set] = useState(false);
   const allowed = canWrite(p);
+  // The server issues and reads the token again; locally it is a preference.
+  const feed = serverFeed ?? localFeed((values) => writePrefs(p, values));
+  const issue = () =>
+    void decide("feed", () => feed.issue()).catch((error) =>
+      toast(errorMessage(error)),
+    );
   const stored = /^[a-z0-9]{8,64}$/.test(p.agendaFeed ?? "")
     ? p.agendaFeed
     : undefined;
@@ -45,8 +51,7 @@ export function Subscribe() {
             e.currentTarget.style.right =
               document.documentElement.clientWidth - box.right + 1 + "px";
           }
-          if (e.newState === "open" && !stored)
-            writePrefs(p, { agendaFeed: token() });
+          if (e.newState === "open" && !stored) issue();
         }}
       >
         {allowed && stored && (
@@ -78,11 +83,7 @@ export function Subscribe() {
               expedientes.
             </p>
             <div className="ag-feed-renew">
-              <Button
-                variant="ghost"
-                icon={RefreshCw}
-                onClick={() => writePrefs(p, { agendaFeed: token() })}
-              >
+              <Button variant="ghost" icon={RefreshCw} onClick={issue}>
                 Regenerar enlace
               </Button>
               <p>

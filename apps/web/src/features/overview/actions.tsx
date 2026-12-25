@@ -10,6 +10,8 @@ import {
 import type { Entity } from "../../contracts";
 import { dateLabel, day, fold, held, row, type Message } from "./model";
 import {
+  currentWorkspace,
+  decide,
   keep,
   prefs,
   save,
@@ -20,12 +22,24 @@ import {
   inspect,
 } from "./store";
 import { missingScope, type Job } from "./engine";
+import { localScheduler, serverScheduler } from "./scheduler-port";
+import { errorMessage } from "@/shared/use-load";
 import { Btn } from "./ui";
 export function jobs(items: Entity[]): Job[] {
   return held(items, "agent")?.jobs ?? [];
 }
 export function persist(plan: Job[]) {
   keep("agent", (data) => ({ ...data, jobs: plan }));
+}
+async function runNow(id: string) {
+  const port =
+    serverScheduler ??
+    localScheduler(() => jobs(currentWorkspace().items), persist);
+  try {
+    await decide("job:" + id, () => port.start(id));
+  } catch (error) {
+    toast(errorMessage(error));
+  }
 }
 export function jobStatus(j: Job) {
   if (!j.paused) return "Programada";
@@ -192,10 +206,7 @@ export function JobCard({ id }: { id: string }) {
                 </Btn>
               )}
               {!j.seen && (
-                <Btn
-                  disabled={!!blocked}
-                  onClick={() => patch({ manual: true })}
-                >
+                <Btn disabled={!!blocked} onClick={() => void runNow(id)}>
                   Ejecutar ahora
                 </Btn>
               )}

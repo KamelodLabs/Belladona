@@ -25,11 +25,12 @@ import { go, save, toast, useApp } from "../overview/store";
 import { Header } from "../overview/ui";
 import { typeIcons } from "./grid";
 import { typeNames } from "./columns";
-import { canEdit, cellKey } from "./model";
+import { canEdit } from "./model";
 import { column, columnsOf, estimate, playbooks } from "./playbooks";
 import { useFirm } from "../firm/use-firm";
 import { useUsage } from "../usage";
-import { answer, startRun } from "./run";
+import { answer } from "./run";
+import { startReview } from "./actions";
 
 // Read outside render.
 const now = () => performance.now();
@@ -185,7 +186,7 @@ export function NewReviewScreen() {
       "Revisión creada",
     );
     go("/reviews/" + item.id);
-    startRun(item.id, made.map(cellKey));
+    void startReview(item.id, made);
   }
 
   const hits = docs.filter((d) => fold(d.name).includes(fold(q.trim())));

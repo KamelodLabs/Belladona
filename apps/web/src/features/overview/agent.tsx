@@ -2,6 +2,7 @@ import { jobs } from "./actions";
 import { useEffect } from "react";
 
 import { Mutation } from "../../contracts";
+import { apiBase } from "./config";
 import { day, held, row, type Item } from "./model";
 import { useApp, runBatch } from "./store";
 
@@ -30,7 +31,8 @@ function due(j: Job, items: Item[], now: Date) {
 export function Scheduler() {
   const { db } = useApp();
   useEffect(() => {
-    if (!jobs(db.items).length || db.prefs.role === "Lector") return;
+    // With a backend the server runs the schedules.
+    if (apiBase || !jobs(db.items).length || db.prefs.role === "Lector") return;
     function check() {
       const now = new Date();
       if (!jobs(db.items).some((j) => due(j, db.items, now))) return;

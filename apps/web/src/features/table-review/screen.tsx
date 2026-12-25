@@ -73,7 +73,10 @@ import {
 } from "./model";
 import { EvidencePanel, stampText } from "./panel";
 import { PhoneReview } from "./phone";
-import { startRun, stopRun } from "./run";
+import { startReview, stopReview } from "./actions";
+import { runPort } from "./port";
+import { apiBase } from "../overview/config";
+import { reload } from "../overview/store";
 
 const tiles = [
   ["unverified", "unverified"],
@@ -163,6 +166,15 @@ export function ReviewScreen({ review }: { review: Review }) {
     const timer = setInterval(beat, 1000);
     return () => clearInterval(timer);
   }, [running, table.startedAt]);
+  // The server has no push channel: ask while it runs and read the cells.
+  useEffect(() => {
+    if (!apiBase || !running) return;
+    const timer = setInterval(
+      () => void runPort.status(review.id).then(reload, () => {}),
+      3000,
+    );
+    return () => clearInterval(timer);
+  }, [running, review.id]);
 
   // The one way this screen changes the shared table.
   const write = (next: TableReview, event = "") => {
@@ -312,7 +324,7 @@ export function ReviewScreen({ review }: { review: Review }) {
         : [...selected, id],
     );
   const rerun = (cells: { docId: string; columnId: string }[]) => {
-    if (!readOnly) startRun(review.id, cells.map(cellKey));
+    if (!readOnly) void startReview(review.id, cells);
   };
   const preview = bulkPreview(table, selected, doc);
   const excluded = Object.entries(reasons).flatMap(([reason, [one, many]]) => {
@@ -490,7 +502,7 @@ export function ReviewScreen({ review }: { review: Review }) {
           <span className="tr-space" />
           <small>Las filas terminadas ya se pueden verificar</small>
           {!readOnly && (
-            <Button icon={Square} onClick={() => stopRun(review.id)}>
+            <Button icon={Square} onClick={() => void stopReview(review.id)}>
               Detener
             </Button>
           )}
