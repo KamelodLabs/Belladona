@@ -68,8 +68,11 @@ const invitations: Record<
   usada: { state: "accepted" },
   "otra-cuenta": { ...sample, signedIn: "dibarra@ibarrasolis.mx" },
 };
-const without = <T extends { signedIn?: string }>({ signedIn, ...rest }: T) =>
-  rest;
+const without = <T extends { signedIn?: string }>(invitation: T) => {
+  const copy = { ...invitation };
+  delete copy.signedIn;
+  return copy;
+};
 const offer: SignupOffer = {
   plans: [
     { id: "essential", label: "Esencial · USD 100 al mes" },

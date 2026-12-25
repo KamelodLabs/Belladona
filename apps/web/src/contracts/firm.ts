@@ -260,6 +260,7 @@ const rule = shape({
   fallbacks: list(position),
   unacceptable: position,
   approver: str,
+  "accepted?": str,
 });
 
 export const isFirmData: Check = shape({
