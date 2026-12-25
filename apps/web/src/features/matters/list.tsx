@@ -213,93 +213,95 @@ export function MatterList({
           />
         ))}
       </Toolbar>
-      <table className="mx-table mx-matters" onKeyDown={rove}>
-        <thead>
-          <tr>
-            {head("Expediente", "name")}
-            {head("Cliente")}
-            {head("Área")}
-            {head("Jurisdicción")}
-            {head("Cuantía", undefined, "mx-end")}
-            {head("Etapa")}
-            {head("Próximo plazo", "due")}
-            {head("Resp.")}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((m) => {
-            const next = due(m);
-            const [note, tone] = next
-              ? dueNote(next, today)
-              : [
-                  m.place?.startsWith("UE")
-                    ? "Sin regla para este foro"
-                    : "Sin plazos",
-                  "",
-                ];
-            return (
-              <tr
-                key={m.id}
-                onClick={(e) => {
-                  if (
-                    !(e.target as Element).closest("a,button,[popover]") &&
-                    !window.getSelection()?.toString()
-                  )
-                    onOpen("/cases/" + m.id);
-                }}
-              >
-                <td>
-                  <a data-row href={"/cases/" + m.id}>
-                    {m.name}
-                  </a>
-                  <small>{m.folio}</small>
-                </td>
-                <td>{client(m)?.name ?? "—"}</td>
-                <td>{m.tag ?? "—"}</td>
-                <td>{m.place ?? "—"}</td>
-                <td className={m.value ? "mx-end mx-ink" : "mx-end"}>
-                  {amount(m.value)}
-                </td>
-                <td>
-                  <Menu
-                    label={"Etapa de " + m.name}
-                    trigger={(props) => (
-                      <button
-                        type="button"
-                        className="mx-stagecell"
-                        aria-label={`Etapa de ${m.name}: ${m.status}`}
-                        disabled={readOnly}
-                        {...props}
-                      >
-                        {m.status}
-                        <ChevronDown aria-hidden="true" />
-                      </button>
-                    )}
-                  >
-                    {stagesOf(m.typeId, m.status).map((s) => (
-                      <MenuItem
-                        key={s}
-                        selection="radio"
-                        checked={s === m.status}
-                        onClick={() => s !== m.status && onStage(m, s)}
-                      >
-                        {s}
-                      </MenuItem>
-                    ))}
-                  </Menu>
-                </td>
-                <td className="mx-due" data-tone={tone || undefined}>
-                  <b data-none={!next || undefined}>
-                    {next ? date(next) : "—"}
-                  </b>
-                  <small>{note}</small>
-                </td>
-                <td>{m.owner && <Avatar name={m.owner} />}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+      <div className="mx-scroll">
+        <table className="mx-table mx-matters" onKeyDown={rove}>
+          <thead>
+            <tr>
+              {head("Expediente", "name")}
+              {head("Cliente")}
+              {head("Área")}
+              {head("Jurisdicción")}
+              {head("Cuantía", undefined, "mx-end")}
+              {head("Etapa")}
+              {head("Próximo plazo", "due")}
+              {head("Resp.")}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((m) => {
+              const next = due(m);
+              const [note, tone] = next
+                ? dueNote(next, today)
+                : [
+                    m.place?.startsWith("UE")
+                      ? "Sin regla para este foro"
+                      : "Sin plazos",
+                    "",
+                  ];
+              return (
+                <tr
+                  key={m.id}
+                  onClick={(e) => {
+                    if (
+                      !(e.target as Element).closest("a,button,[popover]") &&
+                      !window.getSelection()?.toString()
+                    )
+                      onOpen("/cases/" + m.id);
+                  }}
+                >
+                  <td>
+                    <a data-row href={"/cases/" + m.id}>
+                      {m.name}
+                    </a>
+                    <small>{m.folio}</small>
+                  </td>
+                  <td>{client(m)?.name ?? "—"}</td>
+                  <td>{m.tag ?? "—"}</td>
+                  <td>{m.place ?? "—"}</td>
+                  <td className={m.value ? "mx-end mx-ink" : "mx-end"}>
+                    {amount(m.value)}
+                  </td>
+                  <td>
+                    <Menu
+                      label={"Etapa de " + m.name}
+                      trigger={(props) => (
+                        <button
+                          type="button"
+                          className="mx-stagecell"
+                          aria-label={`Etapa de ${m.name}: ${m.status}`}
+                          disabled={readOnly}
+                          {...props}
+                        >
+                          {m.status}
+                          <ChevronDown aria-hidden="true" />
+                        </button>
+                      )}
+                    >
+                      {stagesOf(m.typeId, m.status).map((s) => (
+                        <MenuItem
+                          key={s}
+                          selection="radio"
+                          checked={s === m.status}
+                          onClick={() => s !== m.status && onStage(m, s)}
+                        >
+                          {s}
+                        </MenuItem>
+                      ))}
+                    </Menu>
+                  </td>
+                  <td className="mx-due" data-tone={tone || undefined}>
+                    <b data-none={!next || undefined}>
+                      {next ? date(next) : "—"}
+                    </b>
+                    <small>{note}</small>
+                  </td>
+                  <td>{m.owner && <Avatar name={m.owner} />}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
       {!rows.length ? (
         <div className="mx-noresults">
           <EmptyState
@@ -397,128 +399,132 @@ export function ClientList({
           set={onQuery}
         />
       </Toolbar>
-      <table className="mx-table mx-clients" onKeyDown={rove}>
-        <thead>
-          <tr>
-            <th>Razón social</th>
-            <th>Contacto principal</th>
-            <th>Expedientes activos</th>
-            <th>Último contacto</th>
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((c) => {
-            const own = matters
-              .filter((m) => m.client === c.id)
-              .toSorted((a, b) => (due(a) ?? "z").localeCompare(due(b) ?? "z"));
-            const shown = open.has(c.id);
-            const toggle = () =>
-              set((was) => {
-                const next = new Set(was);
-                if (!next.delete(c.id)) next.add(c.id);
-                return next;
-              });
-            return [
-              <tr
-                key={c.id}
-                className="mx-client"
-                data-open={shown || undefined}
-                onClick={(e) => {
-                  if (!(e.target as Element).closest("a,button")) toggle();
-                }}
-              >
-                <td>
-                  <button
-                    type="button"
-                    data-row
-                    className="mx-expand"
-                    aria-expanded={shown}
-                    onClick={toggle}
-                  >
-                    {shown ? (
-                      <ChevronDown aria-hidden="true" />
-                    ) : (
-                      <ChevronRight aria-hidden="true" />
-                    )}
-                    <span>
-                      {c.legal ?? c.name}
-                      <small>{c.tag}</small>
-                    </span>
-                  </button>
-                </td>
-                <td>
-                  <button
-                    type="button"
-                    className="mx-contact"
-                    aria-label={"Editar " + c.name}
-                    disabled={readOnly}
-                    onClick={() => onEdit(c)}
-                  >
-                    {c.contact ?? c.name}
-                    <small>{c.email ?? c.phone}</small>
-                  </button>
-                </td>
-                <td className="mx-ink">{own.length}</td>
-                <td>
-                  {c.lastContact
-                    ? moment(c.lastContact, today)
-                    : date(dayOf(c.at))}
-                </td>
-              </tr>,
-              shown && (
-                <tr key={c.id + "-matters"} className="mx-nested">
-                  <td colSpan={4}>
-                    <table className="mx-table">
-                      <thead>
-                        <tr>
-                          <th>Expediente</th>
-                          <th>Área</th>
-                          <th>Etapa</th>
-                          <th>Próximo plazo</th>
-                          <th>Resp.</th>
-                        </tr>
-                      </thead>
-                      <tbody>
-                        {own.map((m) => {
-                          const next = due(m);
-                          const tone = next ? dueNote(next, today)[1] : "";
-                          const days = next
-                            ? dueNote(next, today)[0]
-                                .replace("Vence e", "e")
-                                .replace(/^E/, "e")
-                            : "";
-                          return (
-                            <tr key={m.id}>
-                              <td>
-                                <a data-row href={"/cases/" + m.id}>
-                                  {m.name}
-                                </a>
-                              </td>
-                              <td>
-                                {m.tag && <Tag>{m.tag.split(" ")[0]!}</Tag>}
-                              </td>
-                              <td>{m.status}</td>
-                              <td
-                                className="mx-due"
-                                data-tone={tone || undefined}
-                              >
-                                {next
-                                  ? `${date(next)} · ${tone === "issue" ? "vencido" : days}`
-                                  : "Sin plazos"}
-                              </td>
-                              <td>{m.owner && <Avatar name={m.owner} />}</td>
-                            </tr>
-                          );
-                        })}
-                      </tbody>
-                    </table>
+      <div className="mx-scroll">
+        <table className="mx-table mx-clients" onKeyDown={rove}>
+          <thead>
+            <tr>
+              <th>Razón social</th>
+              <th>Contacto principal</th>
+              <th>Expedientes activos</th>
+              <th>Último contacto</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((c) => {
+              const own = matters
+                .filter((m) => m.client === c.id)
+                .toSorted((a, b) =>
+                  (due(a) ?? "z").localeCompare(due(b) ?? "z"),
+                );
+              const shown = open.has(c.id);
+              const toggle = () =>
+                set((was) => {
+                  const next = new Set(was);
+                  if (!next.delete(c.id)) next.add(c.id);
+                  return next;
+                });
+              return [
+                <tr
+                  key={c.id}
+                  className="mx-client"
+                  data-open={shown || undefined}
+                  onClick={(e) => {
+                    if (!(e.target as Element).closest("a,button")) toggle();
+                  }}
+                >
+                  <td>
+                    <button
+                      type="button"
+                      data-row
+                      className="mx-expand"
+                      aria-expanded={shown}
+                      onClick={toggle}
+                    >
+                      {shown ? (
+                        <ChevronDown aria-hidden="true" />
+                      ) : (
+                        <ChevronRight aria-hidden="true" />
+                      )}
+                      <span>
+                        {c.legal ?? c.name}
+                        <small>{c.tag}</small>
+                      </span>
+                    </button>
                   </td>
-                </tr>
-              ),
-            ];
-          })}
-        </tbody>
-      </table>
+                  <td>
+                    <button
+                      type="button"
+                      className="mx-contact"
+                      aria-label={"Editar " + c.name}
+                      disabled={readOnly}
+                      onClick={() => onEdit(c)}
+                    >
+                      {c.contact ?? c.name}
+                      <small>{c.email ?? c.phone}</small>
+                    </button>
+                  </td>
+                  <td className="mx-ink">{own.length}</td>
+                  <td>
+                    {c.lastContact
+                      ? moment(c.lastContact, today)
+                      : date(dayOf(c.at))}
+                  </td>
+                </tr>,
+                shown && (
+                  <tr key={c.id + "-matters"} className="mx-nested">
+                    <td colSpan={4}>
+                      <table className="mx-table">
+                        <thead>
+                          <tr>
+                            <th>Expediente</th>
+                            <th>Área</th>
+                            <th>Etapa</th>
+                            <th>Próximo plazo</th>
+                            <th>Resp.</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {own.map((m) => {
+                            const next = due(m);
+                            const tone = next ? dueNote(next, today)[1] : "";
+                            const days = next
+                              ? dueNote(next, today)[0]
+                                  .replace("Vence e", "e")
+                                  .replace(/^E/, "e")
+                              : "";
+                            return (
+                              <tr key={m.id}>
+                                <td>
+                                  <a data-row href={"/cases/" + m.id}>
+                                    {m.name}
+                                  </a>
+                                </td>
+                                <td>
+                                  {m.tag && <Tag>{m.tag.split(" ")[0]!}</Tag>}
+                                </td>
+                                <td>{m.status}</td>
+                                <td
+                                  className="mx-due"
+                                  data-tone={tone || undefined}
+                                >
+                                  {next
+                                    ? `${date(next)} · ${tone === "issue" ? "vencido" : days}`
+                                    : "Sin plazos"}
+                                </td>
+                                <td>{m.owner && <Avatar name={m.owner} />}</td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </td>
+                  </tr>
+                ),
+              ];
+            })}
+          </tbody>
+        </table>
+      </div>
       {!rows.length && <p className="mx-foot">Sin coincidencias</p>}
       <p className="mx-foot">
         {clients.length} clientes · {matters.filter((m) => m.client).length}{" "}
@@ -609,42 +615,44 @@ export function ArchiveList({
         plazos cumplidos e historial, y se pueden restaurar en cualquier
         momento.
       </p>
-      <table className="mx-table mx-archive">
-        <thead>
-          <tr>
-            <th>Expediente</th>
-            <th>Cliente</th>
-            <th>Archivado por</th>
-            <th>Fecha</th>
-            <th aria-label="Acciones" />
-          </tr>
-        </thead>
-        <tbody>
-          {matters
-            .toSorted((a, b) => b.archived!.at - a.archived!.at)
-            .map((m) => (
-              <tr key={m.id}>
-                <td>
-                  {m.name}
-                  {m.folio ? " · " + m.folio : ""}
-                </td>
-                <td>{clients.find((c) => c.id === m.client)?.name ?? "—"}</td>
-                <td>{m.archived!.by}</td>
-                <td>{date(dayOf(m.archived!.at))}</td>
-                <td>
-                  <Button
-                    size="compact"
-                    disabled={readOnly}
-                    aria-label={"Restaurar " + m.name}
-                    onClick={() => onRestore(m)}
-                  >
-                    Restaurar
-                  </Button>
-                </td>
-              </tr>
-            ))}
-        </tbody>
-      </table>
+      <div className="mx-scroll">
+        <table className="mx-table mx-archive">
+          <thead>
+            <tr>
+              <th>Expediente</th>
+              <th>Cliente</th>
+              <th>Archivado por</th>
+              <th>Fecha</th>
+              <th aria-label="Acciones" />
+            </tr>
+          </thead>
+          <tbody>
+            {matters
+              .toSorted((a, b) => b.archived!.at - a.archived!.at)
+              .map((m) => (
+                <tr key={m.id}>
+                  <td>
+                    {m.name}
+                    {m.folio ? " · " + m.folio : ""}
+                  </td>
+                  <td>{clients.find((c) => c.id === m.client)?.name ?? "—"}</td>
+                  <td>{m.archived!.by}</td>
+                  <td>{date(dayOf(m.archived!.at))}</td>
+                  <td>
+                    <Button
+                      size="compact"
+                      disabled={readOnly}
+                      aria-label={"Restaurar " + m.name}
+                      onClick={() => onRestore(m)}
+                    >
+                      Restaurar
+                    </Button>
+                  </td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
       {!matters.length && (
         <p className="mx-foot">No hay expedientes archivados.</p>
       )}
