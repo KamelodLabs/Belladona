@@ -59,14 +59,15 @@ export type Invited = {
 };
 
 export function invitationState(
-  invitation: Invited | undefined,
+  invitation: (Pick<Invited, "state"> & Partial<Invited>) | undefined,
   today: string,
   signedIn?: string,
 ) {
   if (invitation?.state === "accepted") return "used" as const;
-  if (invitation?.state !== "pending" || today > invitation.expires)
+  // Without a last day it is not open.
+  if (invitation?.state !== "pending" || today > (invitation.expires ?? ""))
     return "expired" as const;
-  return signedIn && signedIn.toLowerCase() !== invitation.email.toLowerCase()
+  return signedIn && signedIn.toLowerCase() !== invitation.email?.toLowerCase()
     ? ("wrong_account" as const)
     : ("open" as const);
 }

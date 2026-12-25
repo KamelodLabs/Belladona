@@ -2,22 +2,15 @@
  * The firms of this person. Matters, plan and limit never cross from one to
  * another: each keeps its own payload and switching reloads the app.
  */
+import type { Membership } from "../../contracts";
 import { dataKey, type DB } from "./model";
 import { sample } from "./sample";
-
-export type Membership = {
-  id: string;
-  name: string;
-  /** Job and role in that firm, such as "Socia · Propietario". */
-  job?: string;
-  pending?: number;
-};
 
 const list = "galeeuz-workspaces";
 const current = "galeeuz-workspace";
 
-// ponytail: the server will send the memberships; the local adapter only has
-// the ones a fixture stores here. The first firm keeps the unsuffixed key.
+// The local side of the access port: it only has the memberships
+// a fixture stores here. The first firm keeps the unsuffixed key.
 export function memberships(local: Storage = localStorage): Membership[] {
   return JSON.parse(local.getItem(list) || "[]");
 }

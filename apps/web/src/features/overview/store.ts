@@ -9,7 +9,6 @@ import { legacy, redirect } from "./routes";
 import { active } from "../matters";
 import {
   row,
-  linkStatus,
   type DB,
   type Item,
   type ItemOf,
@@ -124,13 +123,18 @@ async function load() {
       ...at(),
       // With data already on screen the unsaved changes stay; otherwise nothing to show.
       loadFailed: !state || state.loadFailed,
+      // Without a session the sign-in pages show, not an error.
       error:
-        error instanceof RepositoryError
-          ? error.message
-          : "No se pudo cargar el espacio de trabajo.",
+        code(error) === "unauthorized"
+          ? ""
+          : error instanceof RepositoryError
+            ? error.message
+            : "No se pudo cargar el espacio de trabajo.",
     });
   }
 }
+/** Reads everything again, such as once a session exists. */
+export const reload = () => load();
 let unwatch = () => {};
 function subscribe(cb: () => void) {
   listeners.add(cb);
@@ -439,17 +443,6 @@ export function prefs(values: Record<string, string>) {
   }
   void commit([{ op: "prefs", values }]);
 }
-export function acceptsDelivery(share: Item) {
-  if (state?.error || repository.stale()) return false;
-  const latest = state?.db.items.find((d) => d.id === share.id);
-  return (
-    latest?.kind === "share" &&
-    !latest.trash &&
-    latest.at === share.at &&
-    latest.matter === share.matter &&
-    ["Activo", "Completado"].includes(linkStatus(latest))
-  );
-}
 export function save(item: Item, event = "", silent = false) {
   return saveTogether([{ item, event }], silent);
 }
@@ -498,8 +491,7 @@ export function saveTogether(changes: Change[], silent = false) {
   const timestamp = Date.now();
   const { db } = state!;
   // An outsider holds a reduced copy: writing it back would destroy history.
-  // The portal writes through `deliver`, so no address opens this one. The
-  // server enforces the role on every write.
+  // The portal has its own port. The server enforces the role on every write.
   if (db.prefs.role === "Lector" || !seesInternal(db.prefs)) {
     toast("Tu perfil es de solo lectura");
     return;
@@ -509,33 +501,11 @@ export function saveTogether(changes: Change[], silent = false) {
   if (notice && !silent) toast(notice);
   return timestamp;
 }
-/** Saves a client delivery and waits for the outcome. Nothing changes on failure. */
-export async function deliver(changes: Change[]) {
-  await queue;
-  const batch = mutations(changes, Date.now());
-  try {
-    await repository.batch(batch);
-  } catch (error) {
-    if (code(error) === "unavailable")
-      toast("No se envió la entrega. Libera espacio y vuelve a intentarlo.");
-    else {
-      await load();
-      toast("La solicitud cambió. Revisa el enlace antes de enviar.");
-    }
-    return false;
-  }
-  await load();
-  const notice = changes.at(-1)?.event;
-  if (notice) toast(notice);
-  return true;
-}
 export function isCurrent(item: Item) {
   return (
     !state?.error && !repository.stale() && !!state?.db.items.includes(item)
   );
 }
-/** Every record as stored, unreduced: the portal builds its own view of it. */
-export const records = () => state?.db.items ?? [];
 /** The record as it is now, for work that outlives the screen that began it. */
 export const find = (id: string) => state?.db.items.find((d) => d.id === id);
 export function canRestore(doc: Item) {

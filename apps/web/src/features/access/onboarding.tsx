@@ -1,6 +1,7 @@
 import { Check, Pencil, Plus, Upload } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Button, IconButton, SelectField } from "@/shared/ui";
+import { useCall } from "@/shared/use-load";
 import { useFirm } from "../firm";
 import { go, prefs, toast } from "../overview/store";
 import { enqueue, Uploads } from "../overview/uploads";
@@ -41,14 +42,23 @@ export function Onboarding() {
     currency: "MXN",
   }));
   const [skipped, setSkipped] = useState<number[]>([]);
+  const { busy, run } = useCall();
   // Only who administers the firm prepares it; `run` refuses the rest too.
   if (!firm.admin) return <Redirect to="/" />;
 
-  const save = () => {
+  // Each command waits for the server; a refusal stays on this page.
+  const save = async () => {
     const changes = firstUseChanges(chosen, skipped, firm.data.areas);
     if (changes.language && changes.language !== firm.data.language)
-      firm.act({ type: "firm", values: { language: changes.language } });
-    for (const name of changes.areas) firm.act({ type: "area", name });
+      if (
+        !(await firm.act({
+          type: "firm",
+          values: { language: changes.language },
+        }))
+      )
+        return;
+    for (const name of changes.areas)
+      if (!(await firm.act({ type: "area", name }))) return;
     if (Object.keys(changes.prefs).length) prefs(changes.prefs);
     go("/");
   };
@@ -207,7 +217,12 @@ export function Onboarding() {
             <Learned />
           </>,
         )}
-        <Button variant="primary" className="ac-save" onClick={save}>
+        <Button
+          variant="primary"
+          className="ac-save"
+          loading={busy}
+          onClick={() => void run(save)}
+        >
           Guardar y entrar
         </Button>
       </div>

@@ -1,8 +1,10 @@
 import { ChevronRight, Gauge, LogOut, Settings } from "lucide-react";
 import { Avatar, initials, Menu, MenuItem } from "@/shared/ui";
-import { signOut } from "../access";
+import { errorMessage } from "@/shared/use-load";
+import { auth } from "../access";
 import { planOf, UsageMeter, useUsage } from "../usage";
-import { go, useApp } from "./store";
+import { apiBase } from "./config";
+import { go, toast, useApp } from "./store";
 
 export function AccountMenu({
   compact,
@@ -69,9 +71,16 @@ export function AccountMenu({
       )}
       <MenuItem
         icon={LogOut}
-        onClick={() => {
-          signOut();
-          go("/login");
+        onClick={async () => {
+          try {
+            await auth.signOut();
+          } catch (error) {
+            return toast(errorMessage(error));
+          }
+          // A full load, so nothing of the session stays in memory.
+          // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+          if (apiBase) location.assign("/login");
+          else go("/login");
         }}
       >
         Cerrar sesión

@@ -3,25 +3,15 @@
  * view built for this one request.
  */
 import { CalendarX, CircleCheck, CircleDot, Mail, Unlink } from "lucide-react";
-import { useEffect, useState, type ReactNode } from "react";
-import type { Delivery, Share } from "../../contracts";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { RepositoryError, type PortalGate } from "../../contracts";
 import { Button } from "@/shared/ui";
-import { day } from "../overview/model";
-import { download, useStateDB } from "../overview/store";
+import { errorMessage, useCall, useLoad } from "@/shared/use-load";
+import { download } from "../overview/store";
+import { portal } from "./api";
 import { RequestBody, type Actions } from "./form";
-import {
-  linkState,
-  mail,
-  maxAttempts,
-  portalCode,
-  portalView,
-  progress,
-  tryCode,
-  type Attempts,
-  type PortalView,
-} from "./model";
+import { mail, progress, type PortalView } from "./model";
 import { dateText, strings, timeText, type Lang } from "./strings";
-import { addFile, markOpened, removeFile, saveAnswer, submit } from "./writes";
 
 function StateCard({
   firm,
@@ -46,28 +36,31 @@ function StateCard({
   );
 }
 
-const attemptsKey = (id: string) => "galeeuz-code:" + id;
 const resendSeconds = 60;
 
+type Open = Extract<PortalGate, { state: "open" }>;
+
 function CodeScreen({
-  share,
-  firm,
+  token,
+  gate,
   lang,
   unlock,
 }: {
-  share: Share;
-  firm: string;
+  token: string;
+  gate: Open;
   lang: Lang;
   unlock: () => void;
 }) {
   const t = strings[lang];
   const [code, type] = useState("");
-  const [attempts, set] = useState<Attempts>(() =>
-    JSON.parse(localStorage.getItem(attemptsKey(share.id)) || '{"failed":0}'),
-  );
-  const [wrong, fail] = useState(false);
+  const [wrong, fail] = useState<number>();
+  const [until, lock] = useState(gate.lockedUntil);
   const [wait, tick] = useState(resendSeconds);
   const [now, clock] = useState(() => Date.now());
+  // Sending a code must not swallow one the guest types meanwhile.
+  const sending = useCall();
+  const { busy, failed, run } = useCall();
+  const locked = !!until && now < until;
   useEffect(() => {
     const timer = setInterval(() => {
       tick((s) => Math.max(0, s - 1));
@@ -75,20 +68,23 @@ function CodeScreen({
     }, 1000);
     return () => clearInterval(timer);
   }, []);
-  const locked = !!attempts.until && now < attempts.until;
-  function check(value: string) {
+  // The first code goes out when this screen opens, not when the link is read,
+  // so a mail scanner that opens the address sends nothing.
+  useEffect(() => {
+    if (!gate.lockedUntil) void sending.run(() => portal.sendCode(token));
+    // Once, on arrival.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+  const check = (value: string) => {
     if (value.length !== 6) return;
-    const result = tryCode(attempts, value, portalCode(), Date.now());
-    set(result.attempts);
-    localStorage.setItem(
-      attemptsKey(share.id),
-      JSON.stringify(result.attempts),
-    );
-    clock(Date.now());
-    if (result.ok) return unlock();
-    fail(true);
-  }
-  const [user = "", domain = ""] = (share.email ?? "").split("@");
+    void run(async () => {
+      const answer = await portal.verify(token, value);
+      clock(Date.now());
+      if (answer.result === "ok") return unlock();
+      if (answer.result === "locked") return lock(answer.until);
+      fail(answer.left);
+    });
+  };
   return (
     <form
       className="pt-code"
@@ -97,22 +93,26 @@ function CodeScreen({
         check(code);
       }}
     >
-      <b>{firm}</b>
+      <b>{gate.firm}</b>
       <div>
         <h1>{t.check}</h1>
-        <p>{t.sentTo(user.slice(0, 1) + "••••@" + domain)}</p>
-        <label className="pt-boxes" data-wrong={wrong || undefined}>
+        <p>{t.sentTo(gate.sentTo)}</p>
+        <label
+          className="pt-boxes"
+          data-wrong={wrong !== undefined || undefined}
+        >
           <input
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
             aria-label={t.code}
-            aria-invalid={wrong || undefined}
+            aria-invalid={wrong !== undefined || undefined}
             disabled={locked}
+            readOnly={busy}
             value={code}
             onChange={(e) => {
               const next = e.target.value.replace(/\D/g, "").slice(0, 6);
-              fail(false);
+              fail(undefined);
               type(next);
               check(next);
             }}
@@ -123,31 +123,41 @@ function CodeScreen({
             </span>
           ))}
         </label>
+        {(failed || sending.failed) && (
+          <p className="pt-wrong" role="alert">
+            {failed || sending.failed}
+          </p>
+        )}
         {locked ? (
           <div className="pt-locked" role="alert">
             <b>{t.locked}</b>
-            <p>{t.lockedText(timeText(attempts.until!))}</p>
+            <p>{t.lockedText(timeText(until))}</p>
           </div>
         ) : (
           <>
-            {wrong && (
+            {wrong !== undefined && (
               <p className="pt-wrong" role="alert">
-                {t.wrong(maxAttempts - attempts.failed)}
+                {t.wrong(wrong)}
               </p>
             )}
             <Button
               type="submit"
               variant="primary"
               size="large"
+              loading={busy}
               disabled={code.length !== 6}
             >
               {t.enter}
             </Button>
-            {/* The server sends the new code; here the wait starts again. */}
             <Button
               variant="ghost"
-              disabled={wait > 0}
-              onClick={() => tick(resendSeconds)}
+              disabled={wait > 0 || sending.busy}
+              onClick={() =>
+                void sending.run(async () => {
+                  await portal.sendCode(token);
+                  tick(resendSeconds);
+                })
+              }
             >
               {wait > 0
                 ? t.resendIn(
@@ -160,9 +170,7 @@ function CodeScreen({
           </>
         )}
       </div>
-      <small>
-        {t.personal(share.recipient ?? "", dateText(share.expires!, lang))}
-      </small>
+      <small>{t.personal(gate.recipient, dateText(gate.expires, lang))}</small>
     </form>
   );
 }
@@ -223,94 +231,123 @@ function Receipt({
   );
 }
 
-export function Portal() {
-  const { db, path } = useStateDB()!;
+export function Portal({ token }: { token: string }) {
   const [lang, speak] = useState<Lang>("es");
   const [unlocked, unlock] = useState(false);
   const [completing, complete] = useState(false);
   const [busy, set] = useState(false);
-  const [failed, fail] = useState(false);
+  /** `""` is our own notice; anything else adds the server's reason. */
+  const [failed, fail] = useState<string>();
   const t = strings[lang];
-  const token = path.split("/")[2];
-  const share = db.items.find(
-    (d): d is typeof d & Share =>
-      d.kind === "share" && !!token && d.token === token,
-  );
-  const state = linkState(share, day());
-  const firm = db.prefs.firm ?? "";
+  const load = useCallback(async () => {
+    const gate = await portal.open(token);
+    if (gate.state !== "open" || !unlocked) return { gate };
+    try {
+      return { gate, view: await portal.view(token) };
+    } catch (error) {
+      // The guest session ended: ask for the code again.
+      if (error instanceof RepositoryError && error.code === "unauthorized")
+        unlock(false);
+      throw error;
+    }
+  }, [token, unlocked]);
+  const { data, error, reload, retry } = useLoad(load);
+  useEffect(() => portal.watch(() => void reload()), [reload]);
+  useEffect(() => {
+    document.title = "Portal · Galeeuz";
+  }, []);
+  const gate = data?.gate;
+  const view = data?.view;
 
   let page: ReactNode;
-  if (!share || state === "invalid")
+  if (!gate || (gate.state === "open" && unlocked && !view))
+    page = error ? (
+      <StateCard icon={Unlink} title={error}>
+        <Button onClick={retry}>{t.retry}</Button>
+      </StateCard>
+    ) : (
+      <p className="pt-state" role="status">
+        {t.loading}
+      </p>
+    );
+  else if (gate.state === "invalid")
     // An unknown link says nothing: no firm, no contact, no matter.
     page = (
       <StateCard icon={Unlink} title={t.offTitle}>
         <p>{t.offText()}</p>
       </StateCard>
     );
-  else if (state !== "open") {
-    const email = share.contact?.email;
+  else if (gate.state !== "open") {
+    const email = gate.contact?.email;
     page = (
       <StateCard
-        firm={firm}
-        icon={state === "expired" ? CalendarX : Unlink}
-        title={state === "expired" ? t.expiredTitle : t.offTitle}
+        firm={gate.firm}
+        icon={gate.state === "expired" ? CalendarX : Unlink}
+        title={gate.state === "expired" ? t.expiredTitle : t.offTitle}
       >
         <p>
-          {state === "expired"
-            ? t.expiredText(dateText(share.expires!, lang))
+          {gate.state === "expired"
+            ? t.expiredText(dateText(gate.expires, lang))
             : t.offText(email)}
         </p>
         {mail(email) && (
           <a className="ui-btn ui-btn-secondary" href={mail(email)}>
             <Mail aria-hidden="true" />
-            {t.write(share.contact!.name)}
+            {t.write(gate.contact!.name)}
           </a>
         )}
       </StateCard>
     );
-  } else if (!unlocked)
+  } else if (!view)
     page = (
       <CodeScreen
-        share={share}
-        firm={firm}
+        token={token}
+        gate={gate}
         lang={lang}
-        unlock={() => {
-          unlock(true);
-          void markOpened(share.id);
-        }}
+        unlock={() => unlock(true)}
       />
     );
   else {
-    const view = portalView(
-      share,
-      db.items.filter((d): d is typeof d & Delivery => d.kind === "delivery"),
-      firm,
-    );
     const { done, total } = progress(view);
+    const firm = view.firm;
     const returned = view.items.some((i) => i.reopened);
-    const buffer = (itemId: string) =>
-      "galeeuz-portal:" + share.id + ":" + itemId;
+    const buffer = (itemId: string) => "galeeuz-portal:" + token + ":" + itemId;
+    // A write is shown once the server answers with what it now holds.
+    const after = async <T,>(write: Promise<T>) => {
+      try {
+        return await write;
+      } finally {
+        await reload();
+      }
+    };
     const actions: Actions = {
       buffer,
-      answer: (itemId, value) => saveAnswer(share.id, itemId, value),
-      upload: (itemId, file) =>
-        addFile(share.id, itemId, file).catch(() => "closed" as const),
-      remove: (id) => void removeFile(share.id, id),
+      answer: (itemId, value) => after(portal.answer(token, itemId, value)),
+      upload: (itemId, file) => after(portal.upload(token, itemId, file)),
+      remove: (id) => after(portal.remove(token, id)),
       save: download,
     };
     async function send() {
       set(true);
-      const sent = await submit(share!.id);
       // Text still waiting to be stored is not sent: say so.
-      const waiting = view.items.some(
+      const waiting = view!.items.some(
         (i) => !i.sent && localStorage.getItem(buffer(i.id)) !== null,
       );
-      fail(!sent || waiting);
-      if (sent && !waiting) complete(false);
+      try {
+        await after(portal.submit(token));
+        fail(waiting ? "" : undefined);
+        if (!waiting) complete(false);
+      } catch (error) {
+        fail(errorMessage(error));
+      }
       set(false);
     }
     page =
-      view.submitted && !completing && !returned && !failed && !view.unsent ? (
+      view.submitted &&
+      !completing &&
+      !returned &&
+      failed === undefined &&
+      !view.unsent ? (
         <Receipt view={view} lang={lang} complete={() => complete(true)} />
       ) : (
         <div className="pt-column">
@@ -342,7 +379,15 @@ export function Portal() {
             </span>
             <span className="pt-who">
               <span className="pt-wide">{view.recipient} · </span>
-              <button type="button" onClick={() => unlock(false)}>
+              <button
+                type="button"
+                onClick={() => {
+                  void portal
+                    .leave(token)
+                    .then(() => unlock(false))
+                    .catch((error) => fail(errorMessage(error)));
+                }}
+              >
                 <span className="pt-wide">{t.signOut}</span>
                 <span className="pt-narrow">{t.leave}</span>
               </button>
@@ -351,9 +396,9 @@ export function Portal() {
           <RequestBody view={view} lang={lang} actions={actions} />
           {view.items.some((i) => !i.sent) && (
             <div className="pt-send">
-              {failed && (
+              {failed !== undefined && (
                 <p className="pt-unsaved" role="alert">
-                  {t.notSent}
+                  {t.notSent} {failed}
                 </p>
               )}
               <Button

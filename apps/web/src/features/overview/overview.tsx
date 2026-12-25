@@ -4,7 +4,7 @@ import { AgentService } from "./service";
 import { resolveTheme, themeKey } from "./theme";
 import { Scheduler } from "./agent";
 import dynamic from "next/dynamic";
-import { useEffect } from "react";
+import { useEffect, useSyncExternalStore } from "react";
 import { useStateDB, useApp, retry } from "./store";
 import { seesInternal } from "./model";
 import { Btn, Question, Toast } from "./ui";
@@ -155,7 +155,6 @@ function Route() {
 }
 function Workspace() {
   const { page, p, path, current } = useApp();
-  const portal = page === "p";
   const phone = useMedia("(max-width: 768px)");
   // An address with more segments is not the editor: it needs the top bar.
   // A phone only reads, inside the usual header and tab bar.
@@ -166,11 +165,10 @@ function Workspace() {
     path.split("/").length === 3;
   useEffect(() => {
     document.documentElement.dataset.density = p.density;
-    document.title = portal
-      ? "Portal · Galeeuz"
-      : (destination(location.pathname)?.label ?? "Estudio jurídico") +
-        " · Galeeuz";
-  }, [page, path, p.density, portal]);
+    document.title =
+      (destination(location.pathname)?.label ?? "Estudio jurídico") +
+      " · Galeeuz";
+  }, [page, path, p.density]);
   useEffect(() => {
     const system = matchMedia("(prefers-color-scheme: dark)");
     const apply = () => {
@@ -188,7 +186,6 @@ function Workspace() {
     system.addEventListener("change", apply);
     return () => system.removeEventListener("change", apply);
   }, [p.theme]);
-  if (portal) return <Portal key={path} />;
   if (["login", "verify", "signup", "invite", "onboarding"].includes(page))
     return <Access />;
   // The server is the control; this keeps the screens shut without a session.
@@ -209,36 +206,51 @@ function Workspace() {
     </Shell>
   );
 }
-export function Overview() {
-  const state = useStateDB();
-  if (!state)
-    return (
-      <div className="shell bootShell" aria-busy="true">
-        <aside className="appSide" aria-hidden="true">
-          <Brand />
-          {[72, 58, 66, 52, 60, 48].map((w) => (
-            <span
-              key={w}
-              className="skeleton"
-              style={{ inlineSize: w + "%" }}
-            />
+function Boot() {
+  return (
+    <div className="shell bootShell" aria-busy="true">
+      <aside className="appSide" aria-hidden="true">
+        <Brand />
+        {[72, 58, 66, 52, 60, 48].map((w) => (
+          <span key={w} className="skeleton" style={{ inlineSize: w + "%" }} />
+        ))}
+      </aside>
+      <main id="main-content" role="status">
+        <h1 className="visually-hidden">Galeeuz</h1>
+        <span className="visually-hidden">
+          Preparando el espacio de trabajo…
+        </span>
+        <section className="stack" aria-hidden="true">
+          <span className="skeleton skeletonTitle" />
+          {[0, 1, 2, 3, 4].map((i) => (
+            <span key={i} className="skeleton skeletonRow" />
           ))}
-        </aside>
-        <main id="main-content" role="status">
-          <h1 className="visually-hidden">Galeeuz</h1>
-          <span className="visually-hidden">
-            Preparando el espacio de trabajo…
-          </span>
-          <section className="stack" aria-hidden="true">
-            <span className="skeleton skeletonTitle" />
-            {[0, 1, 2, 3, 4].map((i) => (
-              <span key={i} className="skeleton skeletonRow" />
-            ))}
-          </section>
-        </main>
-      </div>
-    );
-  if (state.loadFailed)
+        </section>
+      </main>
+    </div>
+  );
+}
+const onPop = (changed: () => void) => {
+  window.addEventListener("popstate", changed);
+  return () => window.removeEventListener("popstate", changed);
+};
+export function Overview() {
+  // A guest's page must not even read the workspace, so the address is looked
+  // at before anything subscribes to the store.
+  const path = useSyncExternalStore(
+    onPop,
+    () => location.pathname,
+    () => undefined,
+  );
+  if (path === undefined) return <Boot />;
+  const [, page, token] = path.split("/");
+  return page === "p" ? <Portal key={path} token={token ?? ""} /> : <Member />;
+}
+function Member() {
+  const state = useStateDB();
+  if (!state) return <Boot />;
+  // Signing in does not need a workspace.
+  if (state.loadFailed && !/^\/(login|verify|signup|invite)/.test(state.path))
     return (
       <main id="main-content" className="empty boot" role="alert">
         <h1 className="visually-hidden">Galeeuz</h1>
@@ -251,16 +263,11 @@ export function Overview() {
     );
   return (
     <>
-      <AgentService
-        key={state.path.startsWith("/p/") ? "portal" : "workspace"}
-        enabled={!state.path.startsWith("/p/")}
-      >
+      <AgentService enabled>
         <Workspace />
       </AgentService>
       <Question />
-      {!state.path.startsWith("/p/") && (
-        <Dialog key={state.modal?.action + String(state.modal?.id)} />
-      )}
+      <Dialog key={state.modal?.action + String(state.modal?.id)} />
       <Toast
         text={state.error || state.notice || ""}
         retry={state.error ? retry : undefined}

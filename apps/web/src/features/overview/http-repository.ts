@@ -9,6 +9,7 @@ import {
   type Preferences,
   type Repository,
 } from "../../contracts";
+import { sessionEnded } from "./config";
 
 const byStatus: Record<number, ErrorCode> = {
   400: "invalid",
@@ -22,6 +23,7 @@ const byStatus: Record<number, ErrorCode> = {
 
 /** Maps a non-2xx response to the contract error, keeping the server's `requestId`. */
 export async function toError(response: Response) {
+  if (response.status === 401) sessionEnded();
   const body: unknown = await response.json().catch(() => undefined);
   if (isApiError(body))
     return new RepositoryError(body.code, body.message, body.requestId);
@@ -44,7 +46,10 @@ const untitled = (_: string, value: unknown) => {
   return value;
 };
 
-/** The one way an adapter talks to the backend: cookies, errors, validation. */
+/**
+ * The one way every HTTP adapter talks to the backend: cookie, contract errors
+ * (a 401 leaves for sign-in) and a checked body.
+ */
 export function httpClient(
   baseUrl: string,
   request: typeof fetch = (...args) => fetch(...args),
@@ -75,20 +80,24 @@ export function httpClient(
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  async function read<T>(response: Response, ok: (v: unknown) => v is T) {
+  /** `ok` says what a valid body is; the caller names its type. */
+  async function readAs<T>(response: Response, ok: (body: T) => unknown) {
     const body: unknown = await response
       .text()
       .then((text) => JSON.parse(text, untitled))
       .catch(() => undefined);
-    if (!ok(body))
+    if (body === undefined || body === null || !ok(body as T))
       throw new RepositoryError(
         "internal",
         "El servicio respondió con datos no válidos.",
         response.headers.get("x-request-id") ?? "",
       );
-    return body;
+    return body as T;
   }
-  return { call, send, read };
+  /** The same, with a guard that names the type itself. */
+  const read = <T>(response: Response, ok: (v: unknown) => v is T) =>
+    readAs<T>(response, ok);
+  return { call, send, read, readAs };
 }
 
 export function httpRepository(

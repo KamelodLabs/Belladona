@@ -6,3 +6,5 @@ export * from "./validate";
 export * from "./review";
 export * from "./firm";
 export * from "./usage";
+export type * from "./auth";
+export type * from "./portal";

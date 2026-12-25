@@ -1,17 +1,15 @@
 import { Check, ChevronsUpDown } from "lucide-react";
 import { initials, Menu } from "@/shared/ui";
-import { useApp } from "./store";
-import {
-  currentWorkspace,
-  memberships,
-  switchWorkspace,
-  type Membership,
-} from "./workspaces";
+import { errorMessage, useLoad } from "@/shared/use-load";
+import type { Membership } from "../../contracts";
+import { auth } from "../access";
+import { toast, useApp } from "./store";
 
 /** The firm mark and name; it opens the switcher. */
 export function WorkspaceSwitcher() {
   const { p } = useApp();
-  const firms = memberships();
+  const { data, error, retry } = useLoad(auth.workspaces);
+  const firms = data?.items ?? [];
   const inside = (
     <>
       <span className="appMark" aria-hidden="true">
@@ -20,7 +18,17 @@ export function WorkspaceSwitcher() {
       <b title={p.firm}>{p.firm}</b>
     </>
   );
-  const current = currentWorkspace();
+  const current = data?.current ?? "";
+  const change = async (id: string) => {
+    try {
+      await auth.switchWorkspace(id);
+    } catch (failed) {
+      return toast(errorMessage(failed));
+    }
+    // A full load on purpose: no cache of the previous firm may survive.
+    // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+    location.assign("/");
+  };
   return (
     <Menu
       label="Cambiar de despacho"
@@ -32,9 +40,23 @@ export function WorkspaceSwitcher() {
       )}
     >
       <p role="presentation">Tus despachos · {p.email}</p>
-      {(firms.length
-        ? firms
-        : [{ id: current, name: p.firm, job: p.title }]
+      {!data && <p role="presentation">{error ?? "Cargando…"}</p>}
+      {error && (
+        <button
+          type="button"
+          role="menuitem"
+          tabIndex={-1}
+          className="appFirmRow"
+          onClick={retry}
+        >
+          Reintentar
+        </button>
+      )}
+      {(!data
+        ? []
+        : firms.length
+          ? firms
+          : [{ id: current, name: p.firm, job: p.title }]
       ).map((firm: Membership) => (
         <button
           key={firm.id}
@@ -44,11 +66,7 @@ export function WorkspaceSwitcher() {
           tabIndex={-1}
           className="appFirmRow"
           onClick={() => {
-            if (firm.id === current) return;
-            switchWorkspace(firm.id);
-            // A full load on purpose: no cache of the previous firm may survive.
-            // eslint-disable-next-line @next/next/no-location-assign-relative-destination
-            location.assign("/");
+            if (firm.id !== current) void change(firm.id);
           }}
         >
           <span>

@@ -3,7 +3,13 @@
  * the rules: the server issues and hashes the link token, expires it, checks
  * and rate-limits the emailed code, and enforces every one of these.
  */
-import type { Delivery, RequestItem, Share } from "../../contracts";
+import type {
+  Delivery,
+  PortalItem,
+  PortalView,
+  RequestItem,
+  Share,
+} from "../../contracts";
 import { demoMode } from "../overview/config";
 
 export type LinkState = "open" | "expired" | "revoked" | "invalid";
@@ -163,41 +169,7 @@ export function cleanAnswer(
 export const copyName = (c: { name: string; versions?: unknown[] }) =>
   c.versions?.length ? c.name + " v" + (c.versions.length + 1) : c.name;
 
-export type PortalFile = {
-  id: string;
-  name: string;
-  at: number;
-  size: number;
-  format: string;
-  /** Uploaded after the last send, so it may still be taken back. */
-  removable: boolean;
-};
-export type PortalItem = Omit<RequestItem, "draft"> & {
-  value: string;
-  files: PortalFile[];
-  savedAt?: number;
-  done: boolean;
-  /** Sent and not returned: read only. */
-  sent: boolean;
-  /** What the firm asked to change. */
-  note?: string;
-  /** Returned after the last send, so the form is the page to show. */
-  reopened: boolean;
-};
-export type PortalView = {
-  firm: string;
-  contact?: Share["contact"];
-  company?: string;
-  recipient: string;
-  title: string;
-  expires: string;
-  items: PortalItem[];
-  delivered: { id: string; name: string; text?: string }[];
-  /** Something is saved that no send has delivered yet. */
-  unsent: boolean;
-  sentAt: number;
-  submitted?: Share["submitted"];
-};
+export type { PortalFile, PortalItem, PortalView } from "../../contracts";
 
 /** Built field by field: whatever is not listed here never reaches the page. */
 export function portalView(

@@ -63,13 +63,6 @@ async function workspace() {
   };
 }
 
-test("una revocación interrumpe la carga antes del evento storage", async () => {
-  const { store, share, revoke } = await workspace();
-  expect(store.acceptsDelivery(share)).toBe(true);
-  revoke();
-  expect(store.acceptsDelivery(share)).toBe(false);
-});
-
 test("una entrega obsoleta no reactiva la solicitud", async () => {
   const { store, share, revoke, read } = await workspace();
   revoke();
@@ -100,21 +93,6 @@ test("sin espacio el cambio queda en memoria y se ofrece reintentar", async () =
   expect(state().error).toMatch(/Cambios en memoria/);
   expect(await store.retry()).toBe(true);
   expect(state().error).toBe("");
-});
-
-test("una entrega que no se guarda no cambia la memoria", async () => {
-  const { store, share, failWrite, state, read } = await workspace();
-  failWrite();
-  const changes = [
-    { item: { ...share, status: "Completado" }, event: "Entrega recibida" },
-  ];
-  expect(await store.deliver(changes)).toBe(false);
-  expect(state().db.items).toEqual([share]);
-  expect(state().error).toBeFalsy();
-  expect(state().notice).toMatch(/No se envió/);
-  expect(await store.deliver(changes)).toBe(true);
-  expect(read().items.map((d) => d.status)).toEqual([undefined, "Completado"]);
-  expect(state().db).toEqual(read());
 });
 
 test("un lote programado guarda registros y preferencias juntos", async () => {

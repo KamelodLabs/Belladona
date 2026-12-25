@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Button, SelectField, TextField } from "@/shared/ui";
 import { verifiableDomain } from "../firm/model";
+import { useCall } from "@/shared/use-load";
+import type { Role } from "../../contracts";
 import { go } from "../overview/store";
-import { Heading, Page, Redirect, submit } from "./layout";
+import { auth, requestCode } from "./auth";
+import { Failed, Heading, Page, Redirect, submit } from "./layout";
 import { inviteRoles, isEmail, signupGate, workEmailError } from "./model";
-import { flow, keepDraft, sendCode, type Draft } from "./session";
+import { flow, keepDraft, type Draft } from "./session";
 
 const jobs = [
   "Socia",
@@ -29,6 +32,7 @@ export function FirmStep() {
       },
   );
   const [errors, setErrors] = useState<Partial<Draft>>({});
+  const { busy, failed, run } = useCall();
   const bind = (key: "firm" | "name" | "job" | "email") => ({
     name: key,
     value: draft[key],
@@ -59,8 +63,10 @@ export function FirmStep() {
           if (Object.keys(found).length) return;
           const email = draft.email.trim();
           keepDraft({ ...draft, email, verified: false });
-          sendCode(email, "signup");
-          go("/verify");
+          void run(async () => {
+            await requestCode(email, "signup");
+            go("/verify");
+          });
         })}
       >
         <TextField
@@ -85,7 +91,8 @@ export function FirmStep() {
           Te enviaremos un código de 6 dígitos. Al confirmarlo, el dominio de tu
           correo de trabajo queda verificado como el de tu despacho.
         </p>
-        <Button type="submit" variant="primary" size="large">
+        <Failed message={failed} />
+        <Button type="submit" variant="primary" size="large" loading={busy}>
           Enviar código
         </Button>
       </form>
@@ -102,6 +109,7 @@ export function TeamStep() {
     [0, 1, 2].map(() => ({ email: "", role: "member" })),
   );
   const [bad, setBad] = useState<number[]>([]);
+  const { busy, failed, run } = useCall();
   const away = signupGate("team", draft);
   if (away) return <Redirect to={away} />;
   const set = (i: number, values: Partial<(typeof rows)[number]>) => {
@@ -123,7 +131,15 @@ export function TeamStep() {
           );
           if (wrong.length) return setBad(wrong);
           // The server sends the invitations and marks who is external.
-          go("/onboarding");
+          void run(async () => {
+            const invited = rows.flatMap((r) =>
+              r.email.trim()
+                ? [{ email: r.email.trim(), role: r.role as Role }]
+                : [],
+            );
+            if (invited.length) await auth.invite(invited);
+            go("/onboarding");
+          });
         })}
       >
         {rows.map((row, i) => (
@@ -159,7 +175,8 @@ export function TeamStep() {
           restablecimientos. Restringido ve solo los expedientes que se le
           asignan.
         </p>
-        <Button type="submit" variant="primary" size="large">
+        <Failed message={failed} />
+        <Button type="submit" variant="primary" size="large" loading={busy}>
           Enviar invitaciones y continuar
         </Button>
         <Button variant="ghost" size="large" onClick={() => go("/onboarding")}>
