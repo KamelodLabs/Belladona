@@ -60,8 +60,11 @@ const itemsOf = (menu: Element) =>
   );
 
 /** Arrows, Home, End and first letter move inside a menu. */
-function move(e: KeyboardEvent<HTMLElement>) {
-  if (e.key === "Tab") return e.currentTarget.hidePopover();
+export function moveInMenu(e: KeyboardEvent<HTMLElement>) {
+  if (e.key === "Tab") {
+    if (e.currentTarget.popover) e.currentTarget.hidePopover();
+    return;
+  }
   const items = itemsOf(e.currentTarget);
   const at = items.indexOf(document.activeElement as HTMLElement);
   const step: Record<string, number> = {
@@ -149,7 +152,7 @@ export function Menu({
         role="menu"
         aria-label={label}
         className="ui-menu"
-        onKeyDown={move}
+        onKeyDown={moveInMenu}
         onToggle={(e) => {
           set(e.newState === "open");
           // A click on nothing focusable leaves the focus nowhere.

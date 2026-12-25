@@ -26,7 +26,14 @@ import { Header } from "../overview/ui";
 import { typeIcons } from "./grid";
 import { typeNames } from "./columns";
 import { canEdit } from "./model";
-import { column, columnsOf, estimate, fromFirm, playbooks } from "./playbooks";
+import {
+  column,
+  columnsOf,
+  complete,
+  estimate,
+  fromFirm,
+  playbooks,
+} from "./playbooks";
 import { useFirm } from "../firm/use-firm";
 import { useUsage } from "../usage";
 import { runPort, type TrialCell } from "./port";
@@ -84,7 +91,7 @@ export function NewReviewScreen() {
   const cells = selected.length * columns.length;
   const usage = useUsage();
   const cost = estimate(cells, usage.input);
-  const ready = !!matter && !!name.trim() && !!cells;
+  const ready = !!matter && !!name.trim() && !!cells && complete(columns);
   const readOnly = !canEdit(p.role, p.external);
 
   const toggle = (ids: string[], on: boolean) =>
@@ -451,7 +458,7 @@ export function NewReviewScreen() {
             )}
             <Button
               icon={RefreshCw}
-              disabled={!selected.length || !columns.length || trying}
+              disabled={!selected.length || !complete(columns) || trying}
               onClick={() => void runTrial()}
             >
               {trial ? "Volver a probar" : "Probar"}

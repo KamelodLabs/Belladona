@@ -30,6 +30,11 @@ import { Header } from "../overview/ui";
 import { firmOf, sessionOf } from "./data";
 import { jurisdictions, type Cover } from "./jurisdictions";
 import { actorOf, isAdmin, type Settings as Values } from "./model";
+import { firmPort } from "./port";
+import { requestVendor } from "./request-vendor";
+import { auth } from "../access/auth";
+import { date } from "../matters/model";
+import { errorMessage, useLoad } from "@/shared/use-load";
 import type { Firm } from "./use-firm";
 import { Areas } from "./areas";
 import { Grid, Note, shortDay } from "./ui";
@@ -296,12 +301,18 @@ function Coverage({ firm }: { firm: Firm }) {
             cobertura no calcula ni toma reglas de otro país.
           </Note>
         </div>
-        <div className="fm-soon">
-          <Button icon={Plus} disabled>
-            Agregar jurisdicción
-          </Button>
-          <small>Aún no se pueden pedir desde aquí.</small>
-        </div>
+        <Button
+          icon={Plus}
+          disabled={firm.p.role === "Lector"}
+          onClick={() =>
+            void requestVendor(
+              "jurisdiction",
+              "¿Qué jurisdicción necesita el despacho?",
+            )
+          }
+        >
+          Agregar jurisdicción
+        </Button>
       </header>
       <Grid
         label="Cobertura"
@@ -352,6 +363,9 @@ function Coverage({ firm }: { firm: Firm }) {
     </>
   );
 }
+
+const reportError = (place: string) =>
+  void requestVendor("error", `¿Qué está mal en ${place}?`);
 
 function RuleForm({
   firm,
@@ -435,6 +449,7 @@ function RuleForm({
 
 function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
   const [adding, add] = useState(false);
+  const [year, show] = useState<{ date: string; name: string }[]>();
   const j = jurisdictions.find((x) => x.id === id);
   if (!j) return <NotFound />;
   const own = firm.data.rules.filter((r) => r.jurisdiction === id);
@@ -450,8 +465,18 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
             <div className="fm-warn">
               <CircleAlert aria-hidden="true" />
               <p>{j.gap}</p>
-              <Button disabled>Solicitar cobertura</Button>
-              <small>Aún no se puede pedir desde aquí.</small>
+              <Button
+                disabled={firm.p.role === "Lector"}
+                onClick={() =>
+                  void requestVendor(
+                    "coverage",
+                    `Pedir a Galeeuz la cobertura de ${j.name}`,
+                    j.name,
+                  )
+                }
+              >
+                Solicitar cobertura
+              </Button>
             </div>
           )}
           <h2>Calendario de días inhábiles</h2>
@@ -468,17 +493,43 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
           </ul>
           {!j.holidays.length && <Note>Calendario no publicado aquí.</Note>}
           {j.holidays.length > 0 && (
-            <Button variant="link" disabled>
+            <Button
+              variant="link"
+              disabled={!firmPort.holidays}
+              onClick={() =>
+                void firmPort.holidays!(j.id, 2027).then(show, (error) =>
+                  toast(errorMessage(error)),
+                )
+              }
+            >
               Ver el calendario 2027 completo
             </Button>
           )}
-          <Button variant="link" disabled>
+          <Button
+            variant="link"
+            disabled={firm.p.role === "Lector"}
+            onClick={() => reportError(j.name)}
+          >
             Reportar un error
           </Button>
-          <Note>
-            El calendario completo y los reportes de error aún no están
-            conectados.
-          </Note>
+          {j.holidays.length > 0 && !firmPort.holidays && (
+            <Note>El calendario completo aún no está conectado.</Note>
+          )}
+          {year && (
+            <Modal
+              title={`Días inhábiles 2027 · ${j.name}`}
+              exit={() => show(undefined)}
+            >
+              <ul className="fm-pairs">
+                {year.map((d) => (
+                  <li key={d.date + d.name}>
+                    <span>{d.date}</span>
+                    <span>{d.name}</span>
+                  </li>
+                ))}
+              </ul>
+            </Modal>
+          )}
           <h2>Reglas de plazos por foro</h2>
           <Grid
             label="Reglas de plazos por foro"
@@ -519,6 +570,13 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
               onClick={() => add(true)}
             >
               + Añadir regla propia
+            </Button>
+            <Button
+              variant="link"
+              disabled={firm.p.role === "Lector"}
+              onClick={() => reportError(j.name)}
+            >
+              Reportar un error
             </Button>
           </div>
         </div>
@@ -591,16 +649,9 @@ function Jurisdiction({ firm, id }: { firm: Firm; id: string }) {
   );
 }
 
-const sampleSessions = [
-  ["Chrome en Windows", "Ciudad de México · esta sesión", Monitor],
-  ["Safari en iPhone", "Ciudad de México · hoy, 8:14", Smartphone],
-  ["Safari en Mac", "Querétaro · 8 ene 2027", Laptop],
-] as const;
-// Sample rows exist only without a backend: a server's sessions come from the
-// session endpoints, and nothing stands in for them.
-const sessions: readonly (typeof sampleSessions)[number][] = apiBase
-  ? []
-  : sampleSessions;
+const devices = { desktop: Monitor, phone: Smartphone, laptop: Laptop };
+const loadSessions = () => auth.sessions();
+const loadFactor = () => auth.secondFactor();
 
 /** Everything in the workspace, as one file. The server builds the real one. */
 async function exportData() {
@@ -624,13 +675,33 @@ async function exportData() {
 }
 
 function Security({ firm }: { firm: Firm }) {
-  // Kept with the preferences: a closed sample session stays closed.
-  const open: string[] = JSON.parse(
-    firm.p.openSessions || JSON.stringify(sessions.map((s) => s[0])),
+  const sessions = useLoad(loadSessions);
+  const factor = useLoad(loadFactor);
+  /** Closes on the server, then reads the list again. */
+  const close = (job: Promise<void>) =>
+    void job.then(sessions.reload, (error) => toast(errorMessage(error)));
+  async function manageFactor() {
+    try {
+      if (!factor.data?.enabled)
+        return location.assign(await auth.enrollSecondFactor());
+      if (!(await askText("Desactivar la verificación en dos pasos", "", true)))
+        return;
+      await auth.disableSecondFactor();
+      await factor.reload();
+    } catch (error) {
+      toast(errorMessage(error));
+    }
+  }
+  const sales = (about: string) => (
+    <Button
+      disabled={firm.p.role === "Lector"}
+      onClick={() =>
+        void requestVendor("sales", "Pedir que ventas te contacte", about)
+      }
+    >
+      Hablar con ventas
+    </Button>
   );
-  const set = (names: string[]) =>
-    prefs({ openSessions: JSON.stringify(names) });
-  const sales = <Button disabled>Hablar con ventas</Button>;
   const line = (
     title: string,
     about: string,
@@ -662,20 +733,36 @@ function Security({ firm }: { firm: Firm }) {
       )}
       {line(
         "Restringir un expediente a una región",
-        "Ese expediente solo se guardaría y procesaría ahí, aunque el espacio use otra región. Ventas aún no está conectado.",
-        sales,
+        "Ese expediente solo se guardaría y procesaría ahí, aunque el espacio use otra región.",
+        sales("Restringir un expediente a una región"),
         "A medida",
       )}
       {line(
         "Inicio de sesión único (SSO)",
-        "El equipo entra con el proveedor de identidad del despacho. Ventas aún no está conectado.",
-        sales,
+        "El equipo entra con el proveedor de identidad del despacho.",
+        sales("Inicio de sesión único (SSO)"),
         "A medida",
       )}
       {line(
         "Verificación en dos pasos",
-        "Activa con aplicación autenticadora desde 3 mar 2026. Todavía no se puede administrar desde aquí.",
-        <Button disabled>Administrar</Button>,
+        factor.error ??
+          (!factor.data
+            ? "Cargando…"
+            : (factor.data.enabled
+                ? "Activa con aplicación autenticadora" +
+                  (factor.data.since
+                    ? ` desde ${date(factor.data.since)}.`
+                    : ".")
+                : "Sin activar.") +
+              (factor.data.manageable
+                ? ""
+                : " Todavía no se puede administrar desde aquí.")),
+        <Button
+          disabled={!factor.data?.manageable}
+          onClick={() => void manageFactor()}
+        >
+          Administrar
+        </Button>,
       )}
       {firm.admin &&
         line(
@@ -703,31 +790,40 @@ function Security({ firm }: { firm: Firm }) {
           <Button
             variant="link"
             className="fm-danger"
-            disabled={!sessions.length}
-            onClick={() => set(open.slice(0, 1))}
+            disabled={!sessions.data?.some((s) => !s.current)}
+            onClick={() => close(auth.closeOtherSessions())}
           >
             Cerrar las demás sesiones
           </Button>
         </h3>
-        {sessions
-          .filter((s) => open.includes(s[0]))
-          .map(([name, where, Icon], i) => (
-            <div key={name}>
+        {sessions.error && (
+          <p role="alert">
+            {sessions.error}{" "}
+            <Button variant="link" onClick={sessions.retry}>
+              Reintentar
+            </Button>
+          </p>
+        )}
+        {sessions.data?.map((s) => {
+          const Icon = devices[s.device] ?? Monitor;
+          return (
+            <div key={s.id}>
               <Icon aria-hidden="true" />
               <span>
-                <b>{name}</b>
-                <small>{where}</small>
+                <b>{s.name}</b>
+                <small>{s.where}</small>
               </span>
-              {i > 0 && (
+              {!s.current && (
                 <Button
                   variant="link"
-                  onClick={() => set(open.filter((n) => n !== name))}
+                  onClick={() => close(auth.closeSession(s.id))}
                 >
                   Cerrar
                 </Button>
               )}
             </div>
-          ))}
+          );
+        })}
       </section>
     </>
   );

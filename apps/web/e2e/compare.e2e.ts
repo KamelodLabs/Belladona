@@ -168,3 +168,23 @@ test("decidir uno a uno mueve el original y cierra el seguimiento", async ({
   await panel.getByRole("button", { name: "Rechazar", exact: true }).click();
   await expect(page.getByText("No hay cambios pendientes.")).toBeVisible();
 });
+
+test("comparar: la versión nueva elegida se conserva y una versión vacía no es un escaneo", async ({
+  page,
+  context,
+}) => {
+  await context.clearCookies();
+  await page.goto("/compare/addendum/addendum/0?to=2");
+  await expect(
+    page.getByText("Esta versión no tiene texto guardado"),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Reconocer texto y reintentar" }),
+  ).toHaveCount(0);
+  await page.goto("/compare/addendum/addendum/2");
+  await page.getByTitle("Versión nueva").click();
+  await page.getByRole("menuitemradio", { name: /^v3/ }).click();
+  await expect(page).toHaveURL(/to=2/);
+  await page.reload();
+  await expect(page.getByTitle("Versión nueva")).toContainText("v3");
+});

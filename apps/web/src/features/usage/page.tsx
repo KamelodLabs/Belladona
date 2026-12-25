@@ -3,6 +3,7 @@ import { Download } from "lucide-react";
 import { useState } from "react";
 import { Avatar, Button, SegmentedControl } from "@/shared/ui";
 import { csv } from "../firm/csv";
+import { requestVendor } from "../firm/request-vendor";
 
 import { download, go, useApp } from "../overview/store";
 import { pricing } from "./config";
@@ -403,6 +404,7 @@ function MemberUsage({ usage, data }: { usage: Usage; data: UsageData }) {
 function Plans({ data }: { data: UsageData }) {
   const [cadence, set] = useState("monthly");
   const yearly = cadence === "annual";
+  const readOnly = useApp().p.role === "Lector";
   const current = planOf(data.planId)!;
   const [first] = pricing.plans;
   return (
@@ -465,9 +467,18 @@ function Plans({ data }: { data: UsageData }) {
             Inicio de sesión único (SSO), región de datos y límites más altos.
           </p>
           <small>Restablecimiento: según contrato</small>
-          {/* The server owns the sales address. */}
-          <Button disabled>Hablar con ventas</Button>
-          <small>Ventas aún no está conectado.</small>
+          <Button
+            disabled={readOnly}
+            onClick={() =>
+              void requestVendor(
+                "sales",
+                "Pedir que ventas te contacte",
+                "Plan A medida",
+              )
+            }
+          >
+            Hablar con ventas
+          </Button>
         </li>
       </ul>
       <p className="us-fine">

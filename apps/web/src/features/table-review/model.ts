@@ -255,13 +255,53 @@ export type Highlight =
   | "complies"
   | "deviation"
   | "unacceptable"
-  | "missing_data";
+  | "missing_data"
+  | `column:${string}`;
+
+/** One column, one answer: what `Filtrar` in the column menu lights. */
+export const columnFilter = (columnId: string, text: string): Highlight =>
+  `column:${JSON.stringify([columnId, text])}`;
+
+/** `Ordenar A → Z`: by the typed value, so `1 feb` comes before `12 ene`. */
+export function sortedDocuments(t: TableReview, columnId: string) {
+  const value = (docId: string) => {
+    const run = cellAt(t, docId, columnId)?.run;
+    if (run?.state !== "answered") return undefined;
+    // A verdict or a yes/no reads as its words; dates are ISO text already.
+    return run.answer.type === "verdict" || run.answer.type === "yes_no"
+      ? run.text
+      : run.answer.value;
+  };
+  return t.documentIds.toSorted((a, b) => {
+    const [x, y] = [value(a), value(b)];
+    if (x === undefined || y === undefined)
+      return Number(x === undefined) - Number(y === undefined);
+    return typeof x === "number" && typeof y === "number"
+      ? x - y
+      : String(x).localeCompare(String(y), "es", { numeric: true });
+  });
+}
+
+/** The distinct answers of one column, with how many rows gave each. */
+export function columnValues(t: TableReview, columnId: string) {
+  const counts = new Map<string, number>();
+  for (const cell of t.cells)
+    if (cell.columnId === columnId) {
+      const text = answerText(t, cell);
+      counts.set(text, (counts.get(text) ?? 0) + 1);
+    }
+  return [...counts];
+}
 
 const settled = (c: ReviewCell) =>
   c.run.state === "answered" || c.run.state === "not_found";
 
 export const highlight = (t: TableReview, by: Highlight) =>
   t.cells.filter((c) => {
+    if (by.startsWith("column:")) {
+      const [columnId, text] = JSON.parse(by.slice(7)) as [string, string];
+      return c.columnId === columnId && answerText(t, c) === text;
+    }
     if (by === "not_found") return c.run.state === "not_found";
     if (by === "unverified" || by === "verified")
       return settled(c) && c.human.state === by;

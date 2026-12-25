@@ -96,7 +96,7 @@ const plain = (json: RichText): string =>
 export function bilingual(): EntityOf<"doc"> {
   const version = {
     name: "Convenio transaccional.docx",
-    text: "",
+    text: plain(english),
     at: at - 86400000,
   };
   return {

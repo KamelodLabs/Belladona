@@ -1,8 +1,10 @@
 // The Go backend adapter: one method per "Access" endpoint in contracts/README.md.
 import {
   RepositoryError,
+  type ActiveSession,
   type CodeResult,
   type InvitationLink,
+  type SecondFactor,
   type Session,
   type SignupOffer,
   type Workspaces,
@@ -80,5 +82,36 @@ export function httpAuth(baseUrl: string, request?: typeof fetch): Auth {
       readAs<SignupOffer>(await call("signup/offer"), (b) =>
         Array.isArray(b.plans),
       ),
+    sessions: async () =>
+      (
+        await readAs<{ items: ActiveSession[] }>(
+          await call("auth/sessions"),
+          (b) => Array.isArray(b.items),
+        )
+      ).items,
+    async closeSession(id) {
+      await send("DELETE", "auth/sessions/" + encodeURIComponent(id));
+    },
+    async closeOtherSessions() {
+      await send("DELETE", "auth/sessions");
+    },
+    secondFactor: async () => ({
+      ...(await readAs<SecondFactor>(
+        await call("auth/second-factor"),
+        (b) => typeof b.enabled === "boolean",
+      )),
+      manageable: true,
+    }),
+    enrollSecondFactor: async () =>
+      (
+        await readAs<{ url: string }>(
+          await send("POST", "auth/second-factor"),
+          // Only a page of the web, never a script address.
+          (b) => /^https:\/\//.test(b.url),
+        )
+      ).url,
+    async disableSecondFactor() {
+      await send("DELETE", "auth/second-factor");
+    },
   };
 }

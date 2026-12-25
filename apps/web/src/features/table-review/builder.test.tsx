@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { columnsOf, estimate, playbooks } from "./playbooks";
+import { columnsOf, complete, estimate, playbooks } from "./playbooks";
 import { answer } from "./run";
 
 test("a playbook gives its columns, each with a question", () => {
@@ -50,4 +50,12 @@ test("the local engine reads a labelled line and cites it", () => {
     location: "located",
     checks: { support: { result: "not_checked" } },
   });
+});
+
+test("a column without a name or a question cannot be run", () => {
+  const columns = columnsOf(playbooks[0]!);
+  expect(complete(columns)).toBe(true);
+  expect(complete([])).toBe(false);
+  expect(complete([{ ...columns[0]!, instruction: "  " }])).toBe(false);
+  expect(complete([{ ...columns[0]!, name: "" }])).toBe(false);
 });

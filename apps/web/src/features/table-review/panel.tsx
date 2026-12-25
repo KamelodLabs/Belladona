@@ -157,6 +157,12 @@ export function EvidencePanel({
           {draft !== undefined ? (
             <form
               className="tr-edit"
+              // Esc leaves the edit, not the panel.
+              onKeyDown={(e) => {
+                if (e.key !== "Escape") return;
+                e.preventDefault();
+                edit(undefined);
+              }}
               onSubmit={(e) => {
                 e.preventDefault();
                 if (!draft.trim()) return;

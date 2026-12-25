@@ -22,7 +22,17 @@ import {
   SegmentedControl,
 } from "../../shared/ui";
 import { row, type Item } from "../overview/model";
-import { go, save, toast, useApp, useStateDB, visit } from "../overview/store";
+import {
+  go,
+  reload,
+  save,
+  toast,
+  useApp,
+  useStateDB,
+  visit,
+} from "../overview/store";
+import { recognizePort } from "../overview/recognize-port";
+import { errorMessage } from "../../shared/use-load";
 import { memberOf } from "../overview/member";
 import { marksOf, toggled } from "./marks";
 import { importFiles } from "../overview/files";
@@ -30,6 +40,7 @@ import { canEdit } from "../table-review/model";
 import { useFirm } from "../firm/use-firm";
 import {
   compare,
+  missingText,
   pages,
   paragraphs,
   type Change,
@@ -213,6 +224,7 @@ export function CompareView({
   left,
   right,
   index,
+  newer,
   canExport,
   inline = false,
   onSide,
@@ -225,6 +237,8 @@ export function CompareView({
   right: Document;
   /** Position of the older version in `left`; -1 is its current text. */
   index: number;
+  /** Position of the newer version in `right`; its last one when omitted. */
+  newer?: number;
   canExport: boolean;
   inline?: boolean;
   onSide?: (index: number) => void;
@@ -236,11 +250,12 @@ export function CompareView({
   const olds = versionsOf(left),
     news = versionsOf(right);
   const from = index < 0 ? olds.length - 1 : index;
-  const [to, setTo] = useState(news.length - 1);
+  const [chosen, setTo] = useState(newer);
+  const to = chosen !== undefined && news[chosen] ? chosen : news.length - 1;
   const a = olds[from],
     b = news[to];
   const same = left.id === right.id && from === to;
-  const unreadable = !a.text.trim() ? left : !b.text.trim() ? right : undefined;
+  const unreadable = missingText(left, a) ?? missingText(right, b);
   const result: Comparison | undefined =
     same || unreadable ? undefined : compare(a, b);
   const [hideFormat, hide] = useState(false);
@@ -471,12 +486,26 @@ export function CompareView({
         <div className="cmp-state">
           <EmptyState
             icon={ScanLine}
-            title="No se puede leer este escaneo"
-            action={<Button disabled>Reconocer texto y reintentar</Button>}
+            title={unreadable.title}
+            action={
+              unreadable.scan ? (
+                <Button
+                  disabled={!recognizePort || !canExport}
+                  onClick={() =>
+                    void recognizePort!
+                      .recognize(unreadable.scan!.id)
+                      .then(reload, (error) => toast(errorMessage(error)))
+                  }
+                >
+                  Reconocer texto y reintentar
+                </Button>
+              ) : undefined
+            }
           >
-            «{unreadable.name}» no tiene texto reconocible, así que no se
-            comparó. El original no se modificó. El reconocimiento de texto aún
-            no está conectado.
+            {unreadable.body}
+            {unreadable.scan &&
+              !recognizePort &&
+              " El reconocimiento de texto aún no está conectado."}
           </EmptyState>
         </div>
       ) : !result ? (
@@ -702,23 +731,39 @@ export function CompareScreen() {
         ? -1
         : (left.versions?.length ?? 0) - 1;
   const inline = query.get("view") === "inline";
+  const newer = query.has("to") ? Number(query.get("to")) : undefined;
   if (phone) {
     const olds = versionsOf(left),
       news = versionsOf(right);
     const a = olds[index < 0 ? olds.length - 1 : index]!,
-      b = news.at(-1)!;
+      b = news[newer ?? -1] ?? news.at(-1)!;
     const name = (v: CompareVersion) => v.number + " " + v.short;
-    return <PhoneCompare result={compare(a, b)} from={name(a)} to={name(b)} />;
+    const why = missingText(left, a) ?? missingText(right, b);
+    return (
+      <PhoneCompare
+        result={why ? undefined : compare(a, b)}
+        blocked={why?.body}
+        from={name(a)}
+        to={name(b)}
+      />
+    );
   }
-  const address = (other: string, i: number, view = inline) =>
-    go(`/compare/${left.id}/${other}/${i}` + (view ? "?view=inline" : ""));
+  const address = (other: string, i: number, view = inline, next = newer) => {
+    const search = new URLSearchParams();
+    if (view) search.set("view", "inline");
+    if (next !== undefined) search.set("to", String(next));
+    const q = search.toString();
+    go(`/compare/${left.id}/${other}/${i}` + (q && "?" + q));
+  };
   const canExport = canEdit(p.role, p.external);
   return (
     <CompareView
-      key={`${left.id}:${right.id}:${index}`}
+      key={`${left.id}:${right.id}:${index}:${newer}`}
       left={left}
       right={right}
       index={index}
+      newer={newer}
+      onRight={(i) => address(right.id, index, inline, i)}
       inline={inline}
       canExport={canExport}
       onSide={(i) =>

@@ -11,7 +11,7 @@ import { Avatar, Button, IconButton, StatusChip } from "@/shared/ui";
 import { errorMessage } from "@/shared/use-load";
 import { day } from "../overview/model";
 import { getFile } from "../overview/files";
-import { copy, decide, saveTogether, toast, useApp } from "../overview/store";
+import { copy, decide, toast, useApp } from "../overview/store";
 import { Header } from "../overview/ui";
 import { dateText, portalView, progress, sizeText, timeText } from "../portal";
 import { Confirm } from "./confirm";
@@ -219,12 +219,12 @@ export function FollowUp({ matter, share }: { matter: Matter; share: Share }) {
                                 disabled={!may}
                                 onClick={() =>
                                   may &&
-                                  saveTogether([
-                                    {
-                                      item: { ...found, status: "Aceptado" },
-                                      event: "Entrega aceptada",
-                                    },
-                                  ])
+                                  void decide("accept:" + found.id, () =>
+                                    linkPort.accept(share.id, found.id),
+                                  ).then(
+                                    () => toast("Entrega aceptada"),
+                                    (error) => toast(errorMessage(error)),
+                                  )
                                 }
                               >
                                 Aceptar así

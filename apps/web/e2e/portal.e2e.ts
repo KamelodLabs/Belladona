@@ -164,3 +164,16 @@ test("lo escrito en una solicitud sin enviar sigue ahí al volver", async ({
     page.getByLabel("Pregunta", { exact: true }).first(),
   ).toHaveValue("¿Quién firma?");
 });
+
+test("el despacho acepta una entrega marcada y queda auditado", async ({
+  page,
+}) => {
+  await page.context().clearCookies();
+  await page.goto("/cases/plaza/requests/s-ocupacion");
+  await page.getByRole("button", { name: "Aceptar así" }).click();
+  await expect(page.locator(".toast")).toContainText("Entrega aceptada");
+  await page.reload();
+  await expect(page.getByRole("button", { name: "Aceptar así" })).toHaveCount(
+    0,
+  );
+});

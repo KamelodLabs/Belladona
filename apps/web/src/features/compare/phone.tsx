@@ -7,10 +7,13 @@ import { paragraphs, type Comparison } from "./model";
 
 export function PhoneCompare({
   result,
+  blocked,
   from,
   to,
 }: {
   result?: Comparison;
+  /** Why there is nothing to read, when a side has no text. */
+  blocked?: string;
   /** Such as `v1 Final`. */
   from: string;
   to: string;
@@ -64,7 +67,14 @@ export function PhoneCompare({
                 </p>
               ),
           )}
-          {!changes.length && <p>No hay cambios que mostrar.</p>}
+          {!changes.length && (
+            <p>
+              {blocked ??
+                (result
+                  ? "No hay cambios que mostrar."
+                  : "La comparación supera el límite local.")}
+            </p>
+          )}
         </article>
         <div className="dc-dock">
           <Button

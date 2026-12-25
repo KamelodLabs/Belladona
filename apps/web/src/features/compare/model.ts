@@ -91,6 +91,25 @@ function formatting(a: Doc, b: Doc, clause: (offset: number) => string) {
 
 type Hunk = { del: string; ins: string; from: number; to: number };
 
+/** Why a side has nothing to compare; `undefined` when it has text. */
+export function missingText<D extends { name: string; text?: string }>(
+  d: D,
+  v: { number: string; text: string },
+) {
+  if (v.text.trim()) return;
+  return d.text?.trim()
+    ? {
+        scan: undefined,
+        title: "Esta versión no tiene texto guardado",
+        body: `La ${v.number} de «${d.name}» no conserva su contenido, así que no se comparó. Elige otra versión.`,
+      }
+    : {
+        scan: d,
+        title: "No se puede leer este escaneo",
+        body: `«${d.name}» no tiene texto reconocible, así que no se comparó. El original no se modificó.`,
+      };
+}
+
 /** `undefined` when the texts are too far apart to compare on this device. */
 export function compare(a: Doc, b: Doc): Comparison | undefined {
   const old = a.text ?? "",

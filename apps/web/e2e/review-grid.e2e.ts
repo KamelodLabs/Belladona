@@ -201,3 +201,46 @@ test("se eligen varias filas a la vez", async ({ page: p }) => {
   for (const box of await boxes.all()) await box.check({ force: true });
   await expect(p.locator(".tr-bulk")).toContainText("3 filas seleccionadas");
 });
+
+test("Filtrar en el menú de columna resalta solo esa columna y el foco vuelve", async ({
+  page: p,
+}) => {
+  await review(p);
+  const header = p.locator("thead th .tr-head").nth(1);
+  await header.click();
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("ArrowDown");
+  await p.keyboard.press("Escape");
+  await expect(header).toBeFocused();
+  await header.click();
+  await p.getByRole("menuitem", { name: "Filtrar", exact: true }).click();
+  await p.getByRole("menuitemcheckbox").first().click();
+  await expect(p.locator("td[data-lit]")).toHaveCount(1);
+  await expect(p.locator(".tr-toolbar")).toContainText("resaltadas");
+  await p.getByRole("button", { name: "Quitar filtro" }).click();
+  await expect(p.locator("td[data-lit]")).toHaveCount(0);
+});
+
+test("Escape mientras se edita deja la edición y no cierra la evidencia", async ({
+  page: p,
+}) => {
+  await review(p);
+  await p.locator(`[data-at="0:1"]`).click();
+  await p.getByRole("button", { name: "Editar respuesta" }).click();
+  await p.getByRole("textbox", { name: "Respuesta" }).press("Escape");
+  await expect(p.getByRole("textbox", { name: "Respuesta" })).toHaveCount(0);
+  await expect(panel(p)).toBeVisible();
+});
+
+test("una columna sin pregunta no deja crear la revisión", async ({
+  page: p,
+}) => {
+  await p.goto("/reviews/new?matter=exp0&docs=doc0");
+  await p.getByLabel("Nombre de la revisión").fill("Riesgos");
+  const create = p.getByRole("button", { name: "Crear revisión" });
+  await expect(create).toBeEnabled();
+  await p.getByRole("button", { name: "Columna propia" }).click();
+  await expect(create).toBeDisabled();
+  await p.getByRole("button", { name: "Descartar" }).click();
+  await expect(create).toBeEnabled();
+});
