@@ -599,15 +599,17 @@ export function saveTogether(changes: Change[], silent = false) {
 }
 /**
  * A question and its answer. Asking is reading, so a `Lector` keeps the
- * conversation too; outsiders do not.
+ * conversation too; outsiders do not. `event` enters the activity log only for
+ * who may write.
  */
-export function saveConversation(chat: ItemOf<"chat">) {
+export function saveConversation(chat: ItemOf<"chat">, event = "") {
   if (!seesInternal(state!.db.prefs)) {
     toast("Tu perfil es de solo lectura");
     return;
   }
   const timestamp = Date.now();
-  void commit(mutations([{ item: chat, event: "" }], timestamp));
+  if (!mayWrite(state!.db.prefs)) event = "";
+  void commit(mutations([{ item: chat, event }], timestamp));
   return timestamp;
 }
 export function isCurrent(item: Item) {

@@ -1078,7 +1078,7 @@ export function Chat({
     };
     const earlier = item === current ? item.messages || [] : [];
     const at = replace ? earlier.indexOf(replace) : -1;
-    saveConversation({
+    const answered: ItemOf<"chat"> = {
       ...(item as ItemOf<"chat">),
       messages:
         at < 0
@@ -1092,7 +1092,8 @@ export function Chat({
           : goal
             ? "Objetivo"
             : "Consulta",
-    });
+    };
+    saveConversation(answered, "Consulta guardada");
     if (!mounted.current) return;
     identify(item.id);
     if (studio) setDraftKey("draft:" + item.id);
