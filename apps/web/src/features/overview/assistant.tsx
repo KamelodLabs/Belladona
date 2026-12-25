@@ -446,6 +446,9 @@ export function Chat({
               : 1,
           work,
         });
+    // A backend may take a while to say its first word: the turn shows, and
+    // can be stopped, from the start.
+    if (thread && mounted.current) setLive({ key, turn });
     for await (const event of events) {
       turn = reduceTurn(turn, event);
       if (mounted.current && timer.current === controller)
