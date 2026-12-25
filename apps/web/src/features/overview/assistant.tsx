@@ -91,6 +91,7 @@ import {
   type EntityOf,
   type Item,
   type Message,
+  mayWrite,
 } from "./model";
 import { Btn, Header } from "./ui";
 import { importFiles } from "./files";
@@ -460,7 +461,7 @@ export function Chat({
       fail("El expediente ya no está disponible. Elige otro alcance.");
       return;
     }
-    if (p.role === "Lector") {
+    if (!mayWrite(p)) {
       fail("Tu perfil es de solo lectura.");
       return;
     }
@@ -1168,7 +1169,7 @@ export function Chat({
       by: memberId(p, members),
       name: (by: string) => memberName(by, p, members),
     };
-    if (p.role === "Lector") return who;
+    if (!mayWrite(p)) return who;
     return {
       ...who,
       // The server must set `by` and `at` from the session, not from here.
@@ -1202,7 +1203,7 @@ export function Chat({
     return {
       name: doc?.name ?? "Documento no disponible",
       ...contextOf(doc?.text, proposal.before),
-      canApply: doc?.kind === "doc" && !doc.trash && p.role !== "Lector",
+      canApply: doc?.kind === "doc" && !doc.trash && mayWrite(p),
     };
   }
   function viewProposal(proposal: TurnProposal) {
@@ -1420,25 +1421,29 @@ export function Chat({
                         ? "Copiar"
                         : "Copiar texto parcial"}
                     </Button>
-                    {msg.stopped && i === messages.length - 1 && (
-                      <Button
-                        variant="ghost"
-                        icon={RefreshCw}
-                        disabled={!!pending}
-                        onClick={() => ask(msg.q, msg.scope, true, msg)}
-                      >
-                        Reintentar
-                      </Button>
-                    )}
-                    {turn.phase === "complete" && !msg.artifact && (
-                      <Button
-                        variant="ghost"
-                        icon={FilePlus2}
-                        onClick={() => createDraft(msg, turn)}
-                      >
-                        Crear documento
-                      </Button>
-                    )}
+                    {msg.stopped &&
+                      mayWrite(p) &&
+                      i === messages.length - 1 && (
+                        <Button
+                          variant="ghost"
+                          icon={RefreshCw}
+                          disabled={!!pending}
+                          onClick={() => ask(msg.q, msg.scope, true, msg)}
+                        >
+                          Reintentar
+                        </Button>
+                      )}
+                    {turn.phase === "complete" &&
+                      mayWrite(p) &&
+                      !msg.artifact && (
+                        <Button
+                          variant="ghost"
+                          icon={FilePlus2}
+                          onClick={() => createDraft(msg, turn)}
+                        >
+                          Crear documento
+                        </Button>
+                      )}
                     {turn.phase === "complete" && (
                       <Button
                         variant="ghost"
@@ -1539,9 +1544,7 @@ export function Chat({
   const composer = (
     <>
       {error && <p role="alert">{error}</p>}
-      {p.role === "Lector" && (
-        <p className="agNote">Tu perfil es de solo lectura.</p>
-      )}
+      {!mayWrite(p) && <p className="agNote">Tu perfil es de solo lectura.</p>}
       {invalidScope && (
         <div role="alert">
           No se pudo recuperar el alcance del borrador. Revisa el expediente y
@@ -1561,10 +1564,10 @@ export function Chat({
           else if (current)
             update(current.id, { messages: stopRun(current.messages ?? []) });
         }}
-        running={running}
+        running={running && mayWrite(p)}
         locked={!studio && scopeLocked}
         sourceLabel={onlyThis ? "Este documento" : undefined}
-        disabled={invalidScope || p.role === "Lector" || !!usage.paused}
+        disabled={invalidScope || !mayWrite(p) || !!usage.paused}
         placeholder={
           usage.paused === "agent_read_only"
             ? "Puedes leer conversaciones anteriores; las peticiones nuevas esperan el pago"
@@ -1596,7 +1599,7 @@ export function Chat({
         ids={ids}
         onIds={choose}
         count={matter ? all.length : 0}
-        onFiles={(files) => void attach(files)}
+        onFiles={mayWrite(p) ? (files) => void attach(files) : undefined}
         phone={phone}
         textareaRef={area}
       >

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { caseCopy, row, stages, type Item, type Kind } from "./model";
+import { caseCopy, row, stages, type Item, type Kind, mayWrite } from "./model";
 import { open, useApp, saveTogether, close, visit, toast } from "./store";
 import { Btn, Modal, Field, DialogActions, opts, names, Multi } from "./ui";
 import { importFiles } from "./files";
@@ -64,7 +64,7 @@ function RecordForm() {
         onSubmit={async (e) => {
           e.preventDefault();
           if (submitting.current) return;
-          if (p.role === "Lector") return toast("Tu perfil es de solo lectura");
+          if (!mayWrite(p)) return toast("Tu perfil es de solo lectura");
           const fd = new FormData(e.currentTarget);
           const values = Object.fromEntries(
             Array.from(fd.entries()).filter(

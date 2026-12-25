@@ -159,3 +159,35 @@ test("la pregunta pone cada opción en una fila y no ofrece copiar", async ({
   expect(Math.abs(name.y - radio.y)).toBeLessThan(20);
   await expect(p.getByRole("button", { name: /^Copiar/ })).toHaveCount(0);
 });
+
+for (const [name, card] of [
+  ["pregunta", "Pregunta del agente"],
+  ["pausado", "Trabajo en pausa"],
+  ["interrumpida", undefined],
+  ["cobertura", "Sin cobertura"],
+] as const)
+  test("un Lector lee y no decide: " + name, async ({ page: p }) => {
+    await seed(p, name);
+    await p.evaluate((key) => {
+      const db = JSON.parse(localStorage.getItem(key)!);
+      db.prefs.role = "Lector";
+      localStorage.setItem(key, JSON.stringify(db));
+    }, dataKey);
+    await p.goto("/assistant/demo");
+    const turn = p.locator(".agTurn");
+    await expect(turn).toBeVisible();
+    if (card)
+      await expect(
+        p
+          .getByRole("region", { name: card })
+          .or(p.getByRole("form", { name: card })),
+      ).toBeVisible();
+    for (const verb of [
+      /^(Continuar|Omitir|Reanudar|Reintentar)/,
+      /^(Pedir cobertura|Pedir restablecimiento|Crear documento)/,
+    ])
+      await expect(turn.getByRole("button", { name: verb })).toHaveCount(0);
+    await expect(
+      p.getByRole("button", { name: "Adjuntar documentos" }),
+    ).toBeDisabled();
+  });

@@ -247,3 +247,20 @@ test("en el teléfono los archivos de un expediente no se enciman", async ({
   expect(name.x + name.width).toBeLessThanOrEqual(state.x);
   expect(state.x + state.width).toBeLessThanOrEqual(390);
 });
+
+test("en el teléfono la primera columna de Expedientes se queda fija", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/cases");
+  const first = page.locator(".mx-matters tbody td").first();
+  await first.waitFor();
+  const left = (await first.boundingBox())!.x;
+  await page.locator(".mx-scroll").evaluate((e) => (e.scrollLeft = 300));
+  expect((await first.boundingBox())!.x).toBe(left);
+  expect(
+    await page
+      .locator(".mx-list")
+      .evaluate((e) => e.scrollWidth - e.clientWidth),
+  ).toBe(0);
+});

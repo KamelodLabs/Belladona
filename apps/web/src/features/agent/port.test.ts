@@ -179,3 +179,10 @@ test("the server adapter keeps the server's refusal", async () => {
     sends(vi.fn(async () => Promise.reject(new TypeError("offline")))),
   ).rejects.toMatchObject({ code: "unavailable" });
 });
+
+test("answering a notice that has nothing pending does not report success", async () => {
+  const { send } = setup(card);
+  await expect(
+    send({ chatId: "c", type: "approve", noticeId: "n" }),
+  ).rejects.toMatchObject({ code: "conflict" });
+});

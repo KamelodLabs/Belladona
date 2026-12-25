@@ -139,6 +139,17 @@ const textOf = (n: RichText): string =>
 export const seesInternal = (p: { guest?: string; external?: string }) =>
   !p.guest && p.external !== "Sí";
 
+/**
+ * Who may change the firm's records and decide on the agent's work: not a
+ * `Lector`, not an outsider. The ports refuse the same; screens ask here so
+ * they offer no control that would be refused.
+ */
+export const mayWrite = (p: {
+  role?: string;
+  guest?: string;
+  external?: string;
+}) => p.role !== "Lector" && seesInternal(p);
+
 /** The only fields an outsider gets; a new field is hidden until listed. */
 const outsiderFields = {
   case: ["id", "kind", "name", "at", "short", "owner", "folio"],

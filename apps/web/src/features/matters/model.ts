@@ -213,12 +213,11 @@ export function dueNote(day: string, today: string): [string, Tone] {
   return n <= 3 ? [`Vence en ${n} días`, "review"] : [`En ${n} días`, ""];
 }
 
-/** The next open date of a matter; an overdue one only when nothing follows. */
-export function nextDeadline(matter: string, tasks: Task[], today: string) {
-  const open = tasks
+/** The earliest open date of a matter: an overdue one comes before what follows. */
+export function nextDeadline(matter: string, tasks: Task[]) {
+  return tasks
     .filter((t) => t.matter === matter && t.date && t.status !== "Hecha")
-    .sort((a, b) => a.date!.localeCompare(b.date!));
-  return open.find((t) => t.date!.slice(0, 10) >= today) ?? open.at(-1);
+    .sort((a, b) => a.date!.localeCompare(b.date!))[0];
 }
 
 export type Filters = {

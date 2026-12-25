@@ -175,11 +175,13 @@ export type ProposalView = {
 function EditCard({
   proposal,
   view,
+  readOnly,
   onDecide,
   onView,
 }: {
   proposal: TurnProposal;
   view: ProposalView;
+  readOnly?: boolean;
   onDecide: (action: "accept" | "reject") => void;
   onView: () => void;
 }) {
@@ -214,7 +216,7 @@ function EditCard({
       </p>
       <small>{proposal.rationale}</small>
       <footer>
-        {pending && (
+        {pending && !readOnly && (
           <>
             <button
               type="button"
@@ -284,7 +286,7 @@ export function AgentTurn({
         ))}
       {settled && turn.proposals.length > 0 && (
         <section className="editCards" aria-label="Cambios propuestos">
-          {pending.length > 1 && (
+          {pending.length > 1 && !view.readOnly && (
             <div
               className="bulkBar"
               role="group"
@@ -308,6 +310,7 @@ export function AgentTurn({
               key={p.proposalId}
               proposal={p}
               view={proposal(p)}
+              readOnly={view.readOnly}
               onDecide={(action) => decide(p, action)}
               onView={() => viewProposal(p)}
             />

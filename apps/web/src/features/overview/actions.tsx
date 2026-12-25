@@ -7,7 +7,15 @@ import {
   Pause,
   Play,
 } from "lucide-react";
-import { dateLabel, day, fold, row, type Item, type Message } from "./model";
+import {
+  dateLabel,
+  day,
+  fold,
+  row,
+  type Item,
+  type Message,
+  mayWrite,
+} from "./model";
 import {
   currentWorkspace,
   decide,
@@ -209,7 +217,7 @@ export function JobCard({ id }: { id: string }) {
               ))}
             </details>
           )}
-          {p.role !== "Lector" && (
+          {mayWrite(p) && (
             <div className="flex">
               {!j.seen && (
                 <Btn className="outline" onClick={() => edit(true)}>
@@ -288,7 +296,7 @@ function Agenda({ ids }: { ids: string[] }) {
             <div key={t.id} className="start line">
               <input
                 type="checkbox"
-                disabled={p.role === "Lector"}
+                disabled={!mayWrite(p)}
                 checked={t.status === "Hecha"}
                 aria-label={"Completar " + t.name}
                 onChange={(e) => {
@@ -515,7 +523,7 @@ export function Response({
       )}
       {doc && (
         <div className="flex">
-          {p.role !== "Lector" && (
+          {mayWrite(p) && (
             <Btn
               disabled={!!saved}
               onClick={() => {

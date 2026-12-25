@@ -192,7 +192,9 @@ export function Conversations({
           title={
             query
               ? "No hay conversaciones que coincidan con «" + query + "»"
-              : "Todavía no hay conversaciones"
+              : matter
+                ? "No hay conversaciones de este expediente"
+                : "Todavía no hay conversaciones"
           }
         />
       )}

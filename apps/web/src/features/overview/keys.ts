@@ -1,3 +1,5 @@
+import { mayWrite } from "./model";
+
 /** The global keys of frame P203S. */
 const field =
   "input, textarea, select, [contenteditable]:not([contenteditable=false])";
@@ -17,13 +19,13 @@ export function globalKey(e: KeyboardEvent) {
   return alt[e.code];
 }
 
-/** A guest only searches; a reader neither uploads nor adds deadlines. */
+/** A guest only searches; whoever cannot write neither uploads nor adds deadlines. */
 export function allowedKey(
   action: NonNullable<ReturnType<typeof globalKey>>,
-  who: { guest?: string; role?: string },
+  who: { guest?: string; role?: string; external?: string },
 ) {
   if (who.guest) return action === "palette";
-  return who.role !== "Lector" || !["upload", "deadline"].includes(action);
+  return mayWrite(who) || !["upload", "deadline"].includes(action);
 }
 
 const onMac = () =>

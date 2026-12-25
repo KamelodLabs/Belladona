@@ -168,3 +168,12 @@ export function pausedRuns(chats: Chat[], resetAt: number) {
     ];
   });
 }
+
+/** Whether a card of the thread still waits: for approval, or for its person. */
+export const pendingCard = (messages: Message[], approval: boolean) =>
+  messages.some((m) => {
+    const c = m.events && turnFrom(m).confirmation;
+    return (
+      c?.state === "pending" && (c.approval?.state === "pending") === approval
+    );
+  });

@@ -1,5 +1,5 @@
 import type { InboxItem, InboxType } from "../../contracts";
-import { pausedRuns } from "../agent/model";
+import { pausedRuns, pendingCard } from "../agent/model";
 /** What waits for this person: only things that need an action. */
 import { active } from "../matters";
 import { memberOf } from "./member";
@@ -157,16 +157,25 @@ export function inboxItems(db: DB, now = new Date()): InboxItem[] {
     }));
   // The server writes the notices into the `inbox` record.
   const inbox = held(db.items, "inbox");
-  // A notice about dates asks for nothing once they are decided.
+  // A notice about dates or a card asks for nothing once they are decided.
   const agenda = held(db.items, "agenda");
+  const card = (n: InboxItem) => {
+    const chat = get(n.targetId);
+    return (
+      chat?.kind === "chat" &&
+      !!pendingCard(chat.messages ?? [], n.type === "approval")
+    );
+  };
   const served = (inbox?.notices ?? []).filter((n) =>
-    n.type === "deadline_recalculated"
-      ? agenda?.recalculations?.some((r) => (r as Id).id === n.targetId)
-      : !n.values.propuestas ||
-        agenda?.proposals?.some((s) => {
-          const set = s as { docId?: string; items?: unknown[] };
-          return set.docId === n.targetId && !!set.items?.length;
-        }),
+    n.type === "approval" || (n.type === "confirmation" && !n.values.propuestas)
+      ? card(n)
+      : n.type === "deadline_recalculated"
+        ? agenda?.recalculations?.some((r) => (r as Id).id === n.targetId)
+        : !n.values.propuestas ||
+          agenda?.proposals?.some((s) => {
+            const set = s as { docId?: string; items?: unknown[] };
+            return set.docId === n.targetId && !!set.items?.length;
+          }),
   );
   const archived = inbox?.archived?.[memberOf(db)] ?? [];
   const firm = firmOf(db.items, p);

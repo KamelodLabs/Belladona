@@ -1,4 +1,5 @@
 /** `/read/:docId`: the reader over the stored answers. */
+import { mayWrite } from "./model";
 import { useState } from "react";
 import type { Message, StoredCitation } from "../../contracts";
 import { located, ReaderPage } from "../documents";
@@ -66,10 +67,9 @@ export function ReaderScreen() {
     by: memberId(self, members),
     name: (by) => memberName(by, self, members),
     // Reading only for a guest and a reader. The server sets `by` and `at`.
-    onReview:
-      p.role === "Lector" || p.guest
-        ? undefined
-        : (c, human) => store(c as StoredCitation, human),
+    onReview: mayWrite(p)
+      ? (c, human) => store(c as StoredCitation, human)
+      : undefined,
   };
   const back = () => go(chat ? "/assistant/" + chat.id : "/library");
   const report = async (citation: StoredCitation) => {
