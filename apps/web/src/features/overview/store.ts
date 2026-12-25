@@ -84,6 +84,70 @@ const emit = (patch: Partial<State>) => {
 };
 const code = (error: unknown) =>
   error instanceof Error && "code" in error ? error.code : "internal";
+/** Puts freshly read records on screen. */
+function show(db: DB) {
+  const previous = state;
+  const [page, id] = location.pathname.split("/").slice(1);
+  // A remote edit replaces the ProseMirror state, including its undo history.
+  const refresh =
+    previous &&
+    page === "studio" &&
+    id &&
+    (previous.db.prefs.role !== db.prefs.role ||
+      JSON.stringify(previous.db.items.find((d) => d.id === id)) !==
+        JSON.stringify(db.items.find((d) => d.id === id)));
+  if (refresh) {
+    previous.question?.resolve("");
+    emit({
+      db,
+      ...at(),
+      error: "",
+      loadFailed: false,
+      editorRevision: (previous.editorRevision || 0) + 1,
+      question: undefined,
+      modal: undefined,
+    });
+    toast("Se actualizó el editor por cambios en otra pestaña.");
+  } else emit({ db, ...at(), error: "", loadFailed: false });
+}
+/**
+ * What the server announced, after the writes made before it: only those
+ * records are read again. With no names, everything is.
+ */
+function refresh(ids?: string[]) {
+  queue = queue.then(async () => {
+    // Unsaved changes stay on screen until they are stored.
+    if (!state || state.error || pending.length) return !state?.error;
+    if (!ids?.length || state.loadFailed) await load();
+    else
+      try {
+        const read = await Promise.all(
+          ids.map(async (id) => {
+            try {
+              return await repository.get(id);
+            } catch (error) {
+              const gone = ["not_found", "forbidden"];
+              if (gone.includes(code(error) as string)) return id;
+              throw error;
+            }
+          }),
+        );
+        // A write made while reading is newer than what was read.
+        if (pending.length) return true;
+        let items = state.db.items;
+        for (const found of read)
+          if (typeof found === "string")
+            items = items.filter((d) => d.id !== found);
+          else if (items.some((d) => d.id === found.id))
+            items = items.map((d) => (d.id === found.id ? found : d));
+          else items = [found, ...items];
+        show({ ...state.db, items });
+      } catch {
+        await load();
+      }
+    return !state?.error;
+  });
+}
 async function load() {
   settle();
   try {
@@ -97,29 +161,7 @@ async function load() {
     };
     for (const m of waiting)
       db = apply(db, [{ ...m, expectedAt: undefined } as Mutation]);
-    const previous = state;
-    const [page, id] = location.pathname.split("/").slice(1);
-    // A remote edit replaces the ProseMirror state, including its undo history.
-    const refresh =
-      previous &&
-      page === "studio" &&
-      id &&
-      (previous.db.prefs.role !== db.prefs.role ||
-        JSON.stringify(previous.db.items.find((d) => d.id === id)) !==
-          JSON.stringify(db.items.find((d) => d.id === id)));
-    if (refresh) {
-      previous.question?.resolve("");
-      emit({
-        db,
-        ...at(),
-        error: "",
-        loadFailed: false,
-        editorRevision: (previous.editorRevision || 0) + 1,
-        question: undefined,
-        modal: undefined,
-      });
-      toast("Se actualizó el editor por cambios en otra pestaña.");
-    } else emit({ db, ...at(), error: "", loadFailed: false });
+    show(db);
     emit({ offline: offline() });
     if (waiting.length && !offline()) queue = queue.then(sync);
   } catch (error) {
@@ -151,8 +193,9 @@ function subscribe(cb: () => void) {
     window.addEventListener("online", found);
     window.addEventListener("beforeunload", warn);
     // Unsaved changes stay on screen until the user retries or reloads.
-    unwatch = repository.watch(() => {
-      if (!state?.error) void load();
+    unwatch = repository.watch((ids) => {
+      if (ids || apiBase) refresh(ids);
+      else if (!state?.error) void load();
     });
   }
   return () => {

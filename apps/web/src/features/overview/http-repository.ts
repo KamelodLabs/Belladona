@@ -11,6 +11,7 @@ import {
   type Session,
 } from "../../contracts";
 import { sessionEnded } from "./config";
+import { parseSSE } from "./sse";
 
 const byStatus: Record<number, ErrorCode> = {
   400: "invalid",
@@ -46,6 +47,17 @@ const untitled = (_: string, value: unknown) => {
   }
   return value;
 };
+
+/** The ids of a `changed` event; unreadable means "read everything". */
+function changedIds(data: string) {
+  try {
+    const { ids } = JSON.parse(data);
+    if (Array.isArray(ids) && ids.every((id) => typeof id === "string"))
+      return ids as string[];
+  } catch {
+    /* Not JSON. */
+  }
+}
 
 /**
  * The one way every HTTP adapter talks to the backend: cookie, contract errors
@@ -104,6 +116,8 @@ export function httpClient(
 export function httpRepository(
   baseUrl: string,
   request?: typeof fetch,
+  wait = (ms: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms)),
 ): Repository {
   const { call, send, read, readAs } = httpClient(baseUrl, request);
   const entity = async (response: Response) => read(response, isEntity);
@@ -186,8 +200,41 @@ export function httpRepository(
         );
       },
     },
-    // ponytail: the contract has no push channel yet; add a watch endpoint when the backend offers one.
     stale: () => false,
-    watch: () => () => {},
+    // `GET /v1/events` names what changed. While it is down, coming back to the
+    // window reads everything, and so does reconnecting.
+    watch(onChange) {
+      const abort = new AbortController();
+      let down = false;
+      const focus = () => {
+        if (down) onChange();
+      };
+      window.addEventListener("focus", focus);
+      void (async () => {
+        let failures = 0;
+        while (!abort.signal.aborted) {
+          try {
+            const response = await call("events", {
+              signal: abort.signal,
+              headers: { Accept: "text/event-stream" },
+            });
+            if (down) onChange();
+            down = false;
+            failures = 0;
+            for await (const frame of parseSSE(response.body!))
+              if (frame.event === "changed") onChange(changedIds(frame.data));
+          } catch {
+            /* A refused or dropped stream is retried below. */
+          }
+          if (abort.signal.aborted) return;
+          down = true;
+          await wait(Math.min(30_000, 1000 * 2 ** failures++));
+        }
+      })();
+      return () => {
+        abort.abort();
+        window.removeEventListener("focus", focus);
+      };
+    },
   };
 }

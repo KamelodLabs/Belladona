@@ -1,4 +1,4 @@
-import { expect, test } from "vitest";
+import { expect, test, vi } from "vitest";
 import { RepositoryError } from "../../contracts";
 import { httpRepository } from "./http-repository";
 import { row } from "./model";
@@ -150,4 +150,53 @@ test("lo que un cambio dice de sí mismo no se acepta del servicio", async () =>
     expect(JSON.stringify(got)).not.toMatch(/topic|summary|Formato/);
     expect(JSON.stringify(got)).toContain('"reason":"r"');
   }
+});
+
+const stream = (text: string) =>
+  new Response(text, { headers: { "content-type": "text/event-stream" } });
+
+test("watch announces changed ids, reconnects with backoff and refetches on focus while down", async () => {
+  const target = new EventTarget();
+  vi.stubGlobal("window", target);
+  const waits: number[] = [];
+  let wake!: () => void;
+  const answers = [
+    stream(
+      ': ping\n\nevent: changed\ndata: {"ids":["a","b"]}\n\nevent: changed\ndata: nonsense\n\n',
+    ),
+    new TypeError("offline"),
+    new TypeError("offline"),
+    stream(""),
+  ];
+  const urls: string[] = [];
+  const fake = (async (input: RequestInfo | URL) => {
+    urls.push(String(input));
+    const next = answers.shift();
+    if (!next) return new Promise<Response>(() => {});
+    if (next instanceof Error) throw next;
+    return next;
+  }) as typeof fetch;
+  const seen: (string[] | undefined)[] = [];
+  const stop = httpRepository("https://api.test", fake, (ms) => {
+    waits.push(ms);
+    return new Promise<void>((resolve) => (wake = resolve));
+  }).watch((ids) => seen.push(ids));
+  // A frame it cannot read says "something changed": everything is read.
+  await vi.waitFor(() => expect(waits).toEqual([1000]));
+  expect(seen).toEqual([["a", "b"], undefined]);
+  target.dispatchEvent(new Event("focus"));
+  expect(seen).toHaveLength(3);
+  wake();
+  await vi.waitFor(() => expect(waits).toEqual([1000, 2000]));
+  wake();
+  await vi.waitFor(() => expect(waits).toEqual([1000, 2000, 4000]));
+  wake();
+  // Back up: what happened meanwhile is read, and the delay starts over.
+  await vi.waitFor(() => expect(waits).toEqual([1000, 2000, 4000, 1000]));
+  expect(seen).toHaveLength(4);
+  stop();
+  target.dispatchEvent(new Event("focus"));
+  expect(seen).toHaveLength(4);
+  expect(urls[0]).toBe("https://api.test/v1/events");
+  vi.unstubAllGlobals();
 });
