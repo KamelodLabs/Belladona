@@ -1,5 +1,7 @@
 import { expect, it } from "vitest";
 import type { Document, Task } from "../../contracts";
+import { turnFrom } from "../agent/model";
+import { located } from "../documents/model";
 import { agendaCanon, proposals, recalculations } from "../agenda/fixtures";
 import { inboxItems, text } from "./inbox";
 import { held } from "./model";
@@ -106,9 +108,57 @@ it("opens a real record from each seeded notice", () => {
       expect(db.items.map((i) => i.id)).toContain(notice.targetId);
 });
 
-it("opens no conversation on a question without an answer", () => {
-  for (const item of sample().items)
-    if (item.kind === "chat")
-      for (const m of item.messages ?? [])
-        expect(m.a || m.events?.length, item.id).toBeTruthy();
+it("answers every sample conversation with passages that can be found", () => {
+  const db = sample();
+  for (const item of db.items) {
+    // `talk` is the editor's own sample: its document is read as written text.
+    if (item.kind !== "chat" || item.id === "talk") continue;
+    expect(item.messages?.length, item.id).toBeTruthy();
+    for (const m of item.messages ?? []) {
+      expect(m.a || m.events?.length, item.id).toBeTruthy();
+      expect(m.a, item.id).not.toBe("Listo.");
+      if (!m.events) expect(m.citations?.length, item.id).toBeTruthy();
+      for (const c of m.citations ?? []) {
+        if (
+          c.location !== "located" ||
+          c.source.type !== "document" ||
+          m.events
+        )
+          continue;
+        const { docId } = c.source;
+        const doc = db.items.find((d) => d.id === docId) as Document;
+        expect(located(doc, c), item.id + " " + c.id).toBe(true);
+      }
+    }
+  }
+});
+
+it("counts in a conversation what its citations say", () => {
+  for (const item of sample().items) {
+    // The frames draw different counts and states for `w-1`.
+    if (item.kind !== "chat" || !item.counts || item.id === "w-1") continue;
+    const citations = item.messages?.flatMap((m) => m.citations ?? []) ?? [];
+    if (item.messages?.some((m) => m.events)) continue;
+    const of = (state: string) =>
+      citations.filter((c) => c.human.state === state).length;
+    for (const [key, state] of [
+      ["problem", "problem"],
+      ["review", "needs_review"],
+      ["verified", "verified"],
+      ["unverified", "unverified"],
+    ] as const)
+      expect(of(state), item.id + " " + key).toBe(item.counts[key] ?? 0);
+  }
+});
+
+it("has a card behind the approval the inbox offers", async () => {
+  const db = sample();
+  const notice = inboxItems(db, new Date("2027-01-12T11:00:00")).find(
+    (n) => n.type === "approval",
+  )!;
+  const chat = db.items.find((d) => d.id === notice.targetId);
+  const pending = (chat?.kind === "chat" ? (chat.messages ?? []) : []).some(
+    (m) => m.events && turnFrom(m).confirmation?.approval?.state === "pending",
+  );
+  expect(pending).toBe(true);
 });

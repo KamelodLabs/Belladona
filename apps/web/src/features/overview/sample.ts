@@ -5,6 +5,7 @@
 import type { Entity } from "../../contracts";
 import { usageCanon } from "../usage/fixtures";
 import { agendaSeedPrefs, withAgenda } from "../agenda/seed";
+import { withAnswers } from "../agent/answers";
 import { answered, conversations } from "../agent/fixtures";
 import { library } from "../documents/fixtures";
 import { bilingual, editorSample } from "../editor/fixtures";
@@ -59,17 +60,19 @@ export function sample(): DB {
       ? { ...d, at: Date.parse("2026-11-30T09:00") }
       : d;
   return withRecords({
-    items: withAgenda([
-      older(bilingual()),
-      row("firm", "Despacho", { id: "firm", data: firmCanon() }),
-      usage,
-      ...base.filter((i) => !replaced.has(i.id)).map(older),
-      ...reviews.map(older),
-      ...portfolioDocs().map(older),
-      ...conversations(),
-      ...members(),
-      ...arbitrationRequest(),
-    ]),
+    items: withAnswers(
+      withAgenda([
+        older(bilingual()),
+        row("firm", "Despacho", { id: "firm", data: firmCanon() }),
+        usage,
+        ...base.filter((i) => !replaced.has(i.id)).map(older),
+        ...reviews.map(older),
+        ...portfolioDocs().map(older),
+        ...conversations(),
+        ...members(),
+        ...arbitrationRequest(),
+      ]),
+    ),
     prefs: {
       ...prefs,
       ...agendaSeedPrefs(prefs.inboxArchived, prefs.inbox),

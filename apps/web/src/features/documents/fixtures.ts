@@ -260,6 +260,19 @@ const plazaDocs: Record<string, Extra> = {
     sheets: [
       { page: 2, blocks: [c("Cuarta", rent)] },
       {
+        page: 3,
+        blocks: [
+          c(
+            "Tercera",
+            "El presente contrato tendrá una vigencia de diez años, del 15 de marzo de 2019 al 14 de marzo de 2029. Son forzosos para ambas partes los años que corren hasta el 31 de diciembre de 2027.",
+          ),
+          c(
+            "Tercera",
+            "La prórroga requiere acuerdo por escrito firmado noventa días antes del vencimiento de la vigencia forzosa.",
+          ),
+        ],
+      },
+      {
         page: 7,
         blocks: [
           c("Décima Primera", eleven),
@@ -472,6 +485,19 @@ const plazaDocs: Record<string, Extra> = {
     stage: "shared",
     title: "Póliza de fianza",
     detail: "Vigente hasta 14 mar 2027",
+    sheets: [
+      {
+        page: 1,
+        blocks: [
+          {
+            text: "Póliza de fianza que garantiza el pago de las rentas del local de Plaza Reforma.",
+          },
+          {
+            text: "La vigencia de esta fianza concluye el 14 de marzo de 2027.",
+          },
+        ],
+      },
+    ],
   },
   dictamen: {
     docType: "Dictamen",
@@ -552,6 +578,15 @@ const others: Row[] = [
             },
           ],
         },
+        {
+          page: 29,
+          blocks: [
+            {
+              clause: "Clause 11.1",
+              text: "11.1 To protect the goodwill, the Seller shall not solicit any employee of the Company for a period of twelve (12) months after Completion.",
+            },
+          ],
+        },
       ],
       outline: outline([
         ["1. Definitions", 2],
@@ -574,7 +609,33 @@ const others: Row[] = [
     "final",
     "2027-01-04",
     DI,
-    { language: "en" },
+    {
+      language: "en",
+      sheets: [
+        {
+          page: 17,
+          blocks: [
+            { text: "17. LIABILITY" },
+            {
+              clause: "Clause 17.1",
+              text: "17.1 The aggregate liability of either party shall not exceed the price paid in the preceding twelve months.",
+            },
+            {
+              clause: "Clause 17.2",
+              text: "17.2 Neither party shall be liable for any indirect or consequential loss, including loss of profit arising from such indirect loss. Direct loss caused by a failure to deliver the Products remains recoverable.",
+            },
+            {
+              clause: "Clause 17.3",
+              text: "17.3 The limits in this clause do not apply to fraud or wilful default.",
+            },
+            {
+              clause: "Clause 17.4",
+              text: "17.4 A claim must be notified in writing within ninety days, and the Buyer shall take reasonable steps to mitigate its loss.",
+            },
+          ],
+        },
+      ],
+    },
   ],
   [
     "amparo-demanda",
@@ -595,6 +656,21 @@ const others: Row[] = [
     "final",
     "2026-12-21",
     DI,
+    {
+      sheets: [
+        {
+          page: 1,
+          blocks: [
+            {
+              text: "Se concede la suspensión provisional. Documento de ejemplo.",
+            },
+            {
+              text: "La suspensión surtirá efectos si la parte quejosa exhibe garantía dentro del plazo de cinco días.",
+            },
+          ],
+        },
+      ],
+    },
   ],
   [
     "convenio",
