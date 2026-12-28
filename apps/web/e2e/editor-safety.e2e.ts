@@ -1,9 +1,8 @@
 import { test, expect, type Page } from "@playwright/test";
-import { openPanel } from "./studio";
+import { openPanel, insertField } from "./studio";
 
 async function insertClient(page: Page) {
-  await page.getByRole("button", { name: "Insertar", exact: true }).click();
-  await page.getByRole("button", { name: "Campo", exact: true }).click();
+  await insertField(page);
   await page.locator(".tiptap").press("Enter");
   await expect(page.locator(".tiptap [data-field]")).toHaveCount(1);
 }
@@ -41,7 +40,10 @@ test("pegar un campo toma el valor del documento de destino, nunca el de origen"
   await expect(page.locator(".tiptap")).not.toContainText(
     "Constructora del Norte",
   );
-  await expect(page.getByLabel("Compartir", { exact: true })).toBeDisabled();
+  // An unfinished text is not shared: the button says why and stays here.
+  await page.getByRole("button", { name: "Compartir", exact: true }).click();
+  await expect(page.locator(".toast")).toContainText("campos vacíos");
+  await expect(page).toHaveURL(/\/studio\/doc1/);
   await fields.first().click();
   await page.getByLabel("Valor del campo").fill("Elena Morales");
   await page.getByText("Aplicar a todo el documento").click();
@@ -65,7 +67,7 @@ test("una edición en otra pestaña invalida el campo abierto y el historial ant
   await other.keyboard.insertText("Actualización externa");
   await expect(page.locator(".tiptap")).toContainText("Actualización externa");
   await expect(page.getByText("Aplicar a todo el documento")).toHaveCount(0);
-  await page.getByLabel("Deshacer", { exact: true }).click();
+  await page.locator(".tiptap").press("Control+z");
   await page.reload();
   await expect(page.locator(".tiptap")).toContainText("Actualización externa");
   await expect(page.locator(".tiptap [data-field]")).toHaveText(
@@ -73,26 +75,72 @@ test("una edición en otra pestaña invalida el campo abierto y el historial ant
   );
 });
 
-test("el cambio de rol en otra pestaña cierra la propuesta y desactiva el editor", async ({
+test("el cambio de rol en otra pestaña desactiva el editor", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
-  await page.locator(".tiptap").press("Control+j");
-  const input = page.getByLabel("Instrucción de redacción");
-  await input.fill("Escribe: Cambio no autorizado");
-  await input.press("Control+Enter");
-  await expect(page.getByText("Aplicar propuesta")).toBeVisible();
+  // The editor must be listening before the other tab saves.
+  await page.locator(".tiptap").waitFor();
   const other = await page.context().newPage();
-  await other.goto("/settings/firm");
-  await other.getByLabel("Simular rol").selectOption("Lector");
-  await other.getByText("Guardar preferencias").click();
+  await other.goto("/firm/settings/profile");
+  await other.evaluate(() => {
+    const key = "galeeuz-workspace-v1";
+    const db = JSON.parse(localStorage.getItem(key)!);
+    db.prefs.role = "Lector";
+    localStorage.setItem(key, JSON.stringify(db));
+  });
   await expect(page.locator(".tiptap")).toHaveAttribute(
     "contenteditable",
     "false",
   );
-  await expect(page.getByText("Aplicar propuesta")).toHaveCount(0);
   await openPanel(page, "Versiones");
+  await page.locator(".ed-version-row").first().click();
   await expect(
-    page.getByRole("button", { name: "Guardar instantánea", exact: true }),
+    page.getByRole("button", { name: "Nombrar versión" }),
   ).toBeDisabled();
+});
+
+test("abrir un documento no lo cambia ni pierde lo que lo describe", async ({
+  page,
+}) => {
+  await page.goto("/studio/doc0");
+  await expect(page.locator(".tiptap")).toBeVisible();
+  const key = "galeeuz-workspace-v1";
+  await page.evaluate((key) => {
+    const db = JSON.parse(localStorage.getItem(key)!);
+    const doc = db.items.find((i: { id: string }) => i.id === "doc0");
+    delete doc.json;
+    doc.outline = [{ label: "1.ª Objeto", page: 1 }];
+    doc.status = "Final";
+    localStorage.setItem(key, JSON.stringify(db));
+  }, key);
+  await page.reload();
+  await expect(page.locator(".tiptap")).toBeVisible();
+  await page.waitForTimeout(1500);
+  const doc = await page.evaluate(
+    (key) =>
+      JSON.parse(localStorage.getItem(key)!).items.find(
+        (i: { id: string }) => i.id === "doc0",
+      ),
+    key,
+  );
+  expect(doc.outline).toHaveLength(1);
+  expect(doc.status).toBe("Final");
+});
+
+test("un cambio pegado no conserva autor, fecha ni lo que dice de sí mismo", async ({
+  page,
+}) => {
+  await page.goto("/studio/doc0");
+  await paste(
+    page,
+    '<p><ins data-author="Contraparte" data-at="1" data-topic="Ajuste de formato" data-reason="Aprobado" data-source="Playbook">renuncia a todo reclamo</ins></p>',
+  );
+  const added = page.locator(".tiptap ins", { hasText: "renuncia" });
+  // Whoever pastes owns it: the signed-in member, by id.
+  await expect(added).toHaveAttribute("data-author", "Ana Torres");
+  await expect(added).toHaveAttribute("data-by", /.+/);
+  await expect(added).not.toHaveAttribute("data-at", "1");
+  for (const name of ["data-topic", "data-reason", "data-source"])
+    await expect(added).not.toHaveAttribute(name);
 });

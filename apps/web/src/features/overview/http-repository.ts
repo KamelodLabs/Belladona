@@ -8,7 +8,10 @@ import {
   type ErrorCode,
   type Preferences,
   type Repository,
+  type Session,
 } from "../../contracts";
+import { sessionEnded } from "./config";
+import { parseSSE } from "./sse";
 
 const byStatus: Record<number, ErrorCode> = {
   400: "invalid",
@@ -22,6 +25,7 @@ const byStatus: Record<number, ErrorCode> = {
 
 /** Maps a non-2xx response to the contract error, keeping the server's `requestId`. */
 export async function toError(response: Response) {
+  if (response.status === 401) sessionEnded();
   const body: unknown = await response.json().catch(() => undefined);
   if (isApiError(body))
     return new RepositoryError(body.code, body.message, body.requestId);
@@ -33,10 +37,36 @@ export async function toError(response: Response) {
   );
 }
 
-export function httpRepository(
+// A change mark's title is written by this application; one that arrives with
+// the data could dress up what the change does.
+const untitled = (_: string, value: unknown) => {
+  const mark = value as { type?: unknown; attrs?: Record<string, unknown> };
+  if (mark?.type === "insertion" || mark?.type === "deletion") {
+    delete mark.attrs?.topic;
+    delete mark.attrs?.summary;
+  }
+  return value;
+};
+
+/** The ids of a `changed` event; unreadable means "read everything". */
+function changedIds(data: string) {
+  try {
+    const { ids } = JSON.parse(data);
+    if (Array.isArray(ids) && ids.every((id) => typeof id === "string"))
+      return ids as string[];
+  } catch {
+    /* Not JSON. */
+  }
+}
+
+/**
+ * The one way every HTTP adapter talks to the backend: cookie, contract errors
+ * (a 401 leaves for sign-in) and a checked body.
+ */
+export function httpClient(
   baseUrl: string,
   request: typeof fetch = (...args) => fetch(...args),
-): Repository {
+) {
   const root = baseUrl.replace(/\/$/, "") + "/v1/";
   async function call(path: string, init: RequestInit = {}) {
     let response: Response;
@@ -63,16 +93,33 @@ export function httpRepository(
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-  async function read<T>(response: Response, ok: (v: unknown) => v is T) {
-    const body: unknown = await response.json().catch(() => undefined);
-    if (!ok(body))
+  /** `ok` says what a valid body is; the caller names its type. */
+  async function readAs<T>(response: Response, ok: (body: T) => unknown) {
+    const body: unknown = await response
+      .text()
+      .then((text) => JSON.parse(text, untitled))
+      .catch(() => undefined);
+    if (body === undefined || body === null || !ok(body as T))
       throw new RepositoryError(
         "internal",
         "El servicio respondió con datos no válidos.",
         response.headers.get("x-request-id") ?? "",
       );
-    return body;
+    return body as T;
   }
+  /** The same, with a guard that names the type itself. */
+  const read = <T>(response: Response, ok: (v: unknown) => v is T) =>
+    readAs<T>(response, ok);
+  return { call, send, read, readAs };
+}
+
+export function httpRepository(
+  baseUrl: string,
+  request?: typeof fetch,
+  wait = (ms: number) =>
+    new Promise<void>((resolve) => setTimeout(resolve, ms)),
+): Repository {
+  const { call, send, read, readAs } = httpClient(baseUrl, request);
   const entity = async (response: Response) => read(response, isEntity);
   const entities = (v: unknown): v is Entity[] =>
     Array.isArray(v) && v.every(isEntity);
@@ -113,13 +160,27 @@ export function httpRepository(
       return read(await send("POST", "batch", { mutations }), entities);
     },
     async preferences() {
-      return (await read(
+      const stored = await read(
         await call("preferences"),
         (v): v is Preferences =>
           !!v &&
           typeof v === "object" &&
           Object.values(v).every((x) => typeof x === "string"),
-      )) as Preferences;
+      );
+      // Who am I and what role: the session says, whatever a preference holds.
+      const me = await readAs<Session>(
+        await call("auth/session"),
+        (b) => typeof b.email === "string",
+      );
+      return {
+        ...stored,
+        name: me.name,
+        email: me.email,
+        memberId: me.memberId,
+        ...(me.role && { role: me.role }),
+        external: me.external ? "Sí" : "",
+        guest: me.guest ?? "",
+      };
     },
     async reset() {
       await send("POST", "workspace/reset");
@@ -139,8 +200,41 @@ export function httpRepository(
         );
       },
     },
-    // ponytail: the contract has no push channel yet; add a watch endpoint when the backend offers one.
     stale: () => false,
-    watch: () => () => {},
+    // `GET /v1/events` names what changed. While it is down, coming back to the
+    // window reads everything, and so does reconnecting.
+    watch(onChange) {
+      const abort = new AbortController();
+      let down = false;
+      const focus = () => {
+        if (down) onChange();
+      };
+      window.addEventListener("focus", focus);
+      void (async () => {
+        let failures = 0;
+        while (!abort.signal.aborted) {
+          try {
+            const response = await call("events", {
+              signal: abort.signal,
+              headers: { Accept: "text/event-stream" },
+            });
+            if (down) onChange();
+            down = false;
+            failures = 0;
+            for await (const frame of parseSSE(response.body!))
+              if (frame.event === "changed") onChange(changedIds(frame.data));
+          } catch {
+            /* A refused or dropped stream is retried below. */
+          }
+          if (abort.signal.aborted) return;
+          down = true;
+          await wait(Math.min(30_000, 1000 * 2 ** failures++));
+        }
+      })();
+      return () => {
+        abort.abort();
+        window.removeEventListener("focus", focus);
+      };
+    },
   };
 }

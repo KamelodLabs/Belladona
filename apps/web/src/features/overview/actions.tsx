@@ -7,15 +7,67 @@ import {
   Pause,
   Play,
 } from "lucide-react";
-import { dateLabel, day, fold, row, type Message } from "./model";
-import { prefs, save, useApp, visit, update, toast, inspect } from "./store";
+import {
+  dateLabel,
+  day,
+  fold,
+  row,
+  type Item,
+  type Message,
+  mayWrite,
+} from "./model";
+import {
+  currentWorkspace,
+  decide,
+  drop,
+  prefs,
+  save,
+  saveTogether,
+  useApp,
+  visit,
+  update,
+  toast,
+  inspect,
+} from "./store";
 import { missingScope, type Job } from "./engine";
+import { jobChanges, jobs } from "./agent-records";
+import { memberOf } from "./member";
+import {
+  localScheduler,
+  serverScheduler,
+  type SchedulerPort,
+} from "./scheduler-port";
+import { errorMessage } from "@/shared/use-load";
 import { Btn } from "./ui";
-export function jobs(p: Record<string, string>): Job[] {
-  return JSON.parse(p.agentJobs || "[]");
-}
+/** Stores this member's schedule. False when the profile cannot write. */
 export function persist(plan: Job[]) {
-  prefs({ agentJobs: JSON.stringify(plan) });
+  const db = currentWorkspace();
+  const { put, remove } = jobChanges(db.items, memberOf(db), plan);
+  if (!drop(remove)) return false;
+  return (
+    !put.length ||
+    !!saveTogether(
+      put.map((item) => ({ item: item as Item, event: "" })),
+      true,
+    )
+  );
+}
+/** One command on a scheduled job: the server's, or the local schedule's. */
+export async function jobCommand(
+  id: string,
+  run: (port: SchedulerPort) => Promise<void>,
+) {
+  const port =
+    serverScheduler ??
+    localScheduler(() => {
+      const db = currentWorkspace();
+      return jobs(db.items, memberOf(db));
+    }, persist);
+  try {
+    await decide("job:" + id, () => run(port));
+  } catch (error) {
+    toast(errorMessage(error));
+  }
 }
 export function jobStatus(j: Job) {
   if (!j.paused) return "Programada";
@@ -25,7 +77,7 @@ export function JobCard({ id }: { id: string }) {
   const { p, get, list, db } = useApp(),
     [editing, edit] = useState(false),
     [remove, confirm] = useState(false);
-  const plan = jobs(p),
+  const plan = jobs(db.items, memberOf(db)),
     j = plan.find((x) => x.id === id);
   if (!j) return <small>Programación eliminada</small>;
   function patch(change: Partial<Job>) {
@@ -165,7 +217,7 @@ export function JobCard({ id }: { id: string }) {
               ))}
             </details>
           )}
-          {p.role !== "Lector" && (
+          {mayWrite(p) && (
             <div className="flex">
               {!j.seen && (
                 <Btn className="outline" onClick={() => edit(true)}>
@@ -175,7 +227,10 @@ export function JobCard({ id }: { id: string }) {
               {!finished && (
                 <Btn
                   disabled={!!blocked && !!j.paused}
-                  onClick={() => patch({ paused: !j.paused })}
+                  onClick={() => {
+                    void jobCommand(id, (port) => port.pause(id, !j.paused));
+                    edit(false);
+                  }}
                 >
                   {j.paused ? <Play /> : <Pause />}
                   {j.paused ? "Reactivar" : "Pausar"}
@@ -184,7 +239,7 @@ export function JobCard({ id }: { id: string }) {
               {!j.seen && (
                 <Btn
                   disabled={!!blocked}
-                  onClick={() => patch({ manual: true })}
+                  onClick={() => void jobCommand(id, (port) => port.start(id))}
                 >
                   Ejecutar ahora
                 </Btn>
@@ -193,7 +248,9 @@ export function JobCard({ id }: { id: string }) {
                 <>
                   <Btn
                     className="danger"
-                    onClick={() => persist(plan.filter((x) => x.id !== id))}
+                    onClick={() =>
+                      void jobCommand(id, (port) => port.remove(id))
+                    }
                   >
                     Confirmar eliminación
                   </Btn>
@@ -239,7 +296,7 @@ function Agenda({ ids }: { ids: string[] }) {
             <div key={t.id} className="start line">
               <input
                 type="checkbox"
-                disabled={p.role === "Lector"}
+                disabled={!mayWrite(p)}
                 checked={t.status === "Hecha"}
                 aria-label={"Completar " + t.name}
                 onChange={(e) => {
@@ -256,7 +313,7 @@ function Agenda({ ids }: { ids: string[] }) {
                   {t.name}
                   <small
                     className={
-                      t.status !== "Hecha" && t.date!.slice(0, 10) < day()
+                      t.status !== "Hecha" && !!t.date && t.date < day()
                         ? "danger"
                         : ""
                     }
@@ -466,7 +523,7 @@ export function Response({
       )}
       {doc && (
         <div className="flex">
-          {p.role !== "Lector" && (
+          {mayWrite(p) && (
             <Btn
               disabled={!!saved}
               onClick={() => {

@@ -1,0 +1,415 @@
+/* Sign-in, account creation, invitation and first use. ---------------------- */
+.ac {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  min-block-size: 100dvh;
+  padding: 32px 16px;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  text-align: center;
+}
+.ac-column,
+.ac-form {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.ac-column {
+  inline-size: min(360px, 100vw - 32px);
+}
+.ac-column.ac-wide {
+  inline-size: min(480px, 100vw - 32px);
+}
+.ac :is(h1, h2, p) {
+  margin: 0;
+}
+.ac h1 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.ac h1.ac-brand {
+  font-size: 28px;
+  line-height: 36px;
+}
+.ac-wordmark {
+  font-size: 17px;
+  font-weight: 600;
+}
+.ac > div > .ac-wordmark {
+  margin-block-end: 20px;
+}
+.ac-sub {
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+.ac-help,
+.ac-note {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+.ac-help {
+  text-align: start;
+}
+.ac .ui-field {
+  text-align: start;
+}
+.ac .ui-field :is(input, select).ui-field-box {
+  block-size: 40px;
+}
+:root .ac .ui-select svg {
+  inset-block-start: 13px;
+}
+.ac-mark {
+  color: var(--c-ink-2);
+  margin-inline-end: 4px;
+}
+.ac-or {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+.ac-or::before,
+.ac-or::after {
+  content: "";
+  flex: 1;
+  border-block-start: 1px solid var(--c-hairline);
+}
+.ac-column > .ui-btn-link,
+.ac-fit {
+  align-self: center;
+}
+:root .ac .ui-btn-link {
+  white-space: normal;
+  block-size: auto;
+}
+.ac-links {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--c-accent);
+}
+.ac-links .ui-btn {
+  padding-inline: 4px;
+}
+.ac-alert {
+  color: var(--c-issue);
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
+.ac-icon {
+  align-self: center;
+  color: var(--c-ink-2);
+  inline-size: 32px;
+  block-size: 32px;
+}
+
+/* Six boxes drawn under one transparent field. */
+.ac-code {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+}
+.ac-code input {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  opacity: 0;
+  font-size: 16px;
+}
+.ac-code span {
+  display: grid;
+  place-items: center;
+  inline-size: 48px;
+  block-size: 56px;
+  border: 1px solid var(--c-border);
+  border-radius: 10px;
+  background: var(--c-surface);
+  font-size: 22px;
+  font-weight: 600;
+}
+.ac-code:focus-within span[data-next] {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+.ac-code[data-state="wrong"] span {
+  border-color: var(--c-issue);
+}
+.ac-code[data-state="expired"] span {
+  background: var(--c-sunken);
+  color: var(--c-ink-3);
+  opacity: 0.6;
+}
+.ac-code[data-state="expired"] ~ .ac-alert,
+.ac-code[data-state="expired"] + .ac-alert {
+  color: var(--c-review);
+}
+
+/* Plan and card. The boxes hold Stripe's own frames. */
+.ac-two {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.ac-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+  text-align: start;
+}
+.ac-card > div {
+  block-size: 40px;
+  padding: 12px 9px;
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--r-control);
+  background: var(--c-surface);
+}
+.ac-card[data-inert] > div {
+  border-style: dashed;
+  background: var(--c-sunken);
+}
+.ac-card:focus-within > div {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+.ac-refused {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: 4px;
+  padding: 12px;
+  border-radius: var(--r-card);
+  background: var(--c-issue-bg);
+  font-size: var(--fs-13);
+  line-height: 18px;
+  text-align: start;
+}
+.ac-refused p {
+  color: var(--c-ink-2);
+}
+
+.ac-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 150px;
+  gap: 8px;
+  align-items: start;
+}
+.ac-add {
+  align-self: start;
+}
+
+/* First use: one scrolling column of four steps. */
+.ac-prepare {
+  min-block-size: 100dvh;
+  padding: 32px 48px 80px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+.ac-prepare :is(h1, h2, p, dl, dd) {
+  margin: 0;
+}
+.ac-prepare header {
+  min-block-size: 0;
+  block-size: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+}
+.ac-prepare > header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ac-prepare > div {
+  display: flex;
+  flex-direction: column;
+  inline-size: min(600px, 100%);
+  margin: 58px auto 0;
+}
+.ac-prepare h1 {
+  font-size: 28px;
+  line-height: 36px;
+  font-weight: 600;
+}
+.ac-prepare .ac-lead {
+  margin-block: 8px 24px;
+  color: var(--c-ink-2);
+  font-size: 15px;
+  line-height: 20px;
+}
+.ac-step {
+  display: grid;
+  grid-template-columns: 24px minmax(0, 1fr);
+  gap: 16px;
+  padding-block: 20px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+.ac-step > span {
+  display: grid;
+  place-items: center;
+  block-size: 24px;
+  border-radius: 50%;
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-size: var(--fs-12);
+  font-weight: 600;
+}
+.ac-step > div {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ac-step header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.ac-step h2 {
+  font-size: 15px;
+  line-height: 22px;
+  font-weight: 600;
+}
+.ac-step p {
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+.ac-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+:root .ac-chips button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 28px;
+  min-block-size: 28px;
+  padding: 0 11px 0 10px;
+  border: 1px solid var(--c-border);
+  border-radius: 999px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+:root .ac-chips button[aria-pressed="true"] {
+  border-color: var(--c-accent);
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+.ac-chips svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+.ac-drop {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  justify-content: center;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 56px;
+  border: 1px dashed var(--c-border);
+  border-radius: var(--r-card);
+  background: var(--c-sunken);
+  color: var(--c-accent);
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
+.ac-drop svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+.ac-drop input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.ac-drop:focus-within {
+  outline: 2px solid var(--c-accent);
+}
+.ac-learned {
+  padding: 8px 11px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-card);
+  font-size: var(--fs-13);
+}
+.ac-learned > b {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+.ac-learned dl > div {
+  display: grid;
+  grid-template-columns: 182px minmax(0, 1fr) auto 28px;
+  gap: 8px;
+  align-items: center;
+  min-block-size: 32px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+.ac-learned dt {
+  color: var(--c-ink-2);
+}
+.ac-learned dd:nth-of-type(2) {
+  color: var(--c-accent);
+  font-size: var(--fs-12);
+}
+.ac-save {
+  align-self: end;
+  margin-block-start: 16px;
+}
+@media (max-width: 600px) {
+  .ac-prepare {
+    padding-inline: 16px;
+  }
+  .ac-learned dl > div {
+    grid-template-columns: minmax(0, 1fr) auto 28px;
+  }
+  .ac-learned dt {
+    grid-column: 1 / -1;
+  }
+}
+
+/* Parity pass: the frames set no tracking. */
+.ac :is(h1, h2),
+[class^="ac-"] :is(h1, h2),
+h1.ac-brand {
+  letter-spacing: 0;
+}
+
+/* The step's skip is a quiet line beside its title. */
+:root .ac-step header .ui-btn {
+  block-size: 22px;
+  min-block-size: 22px;
+  padding: 0;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+.ac-prepare .ac-lead {
+  font-size: 15.25px;
+}
+@media (pointer: coarse) {
+  :root .ac-step header .ui-btn {
+    block-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
+/* The design draws round corners here too, not the previous squircle. */
+:root :is([class^="ac"]),
+:root :is([class^="ac"]) * {
+  corner-shape: round;
+}

@@ -1,6 +1,6 @@
 # Belladona
 
-Belladona is a two-app monorepo: a Next.js web app and a Go HTTP API. They run independently. The web app runs the [Galeeuz frontend](apps/web/GALEEUZ.md) at `/`, and the API exposes a health endpoint. No credentials or database are needed.
+Belladona is a two-app monorepo: a Next.js web app and a Go HTTP API. They run independently. The web app runs the [Galeeuz frontend](docs/web.md) at `/`, and the API exposes a health endpoint. No credentials or database are needed.
 
 Find the [docs index](docs/README.md) and [command index](docs/scripts.md) for local checks, isolated dev, and branch and artifact runbooks.
 

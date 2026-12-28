@@ -1,4 +1,5 @@
 import type { JSONContent } from "@tiptap/core";
+import type { Convention } from "../../contracts";
 import { day, fold, type Item } from "./model";
 
 export const fieldTypes = {
@@ -15,8 +16,34 @@ export type LegalField = {
   kind: keyof typeof fieldTypes;
   value: string;
   options?: string[];
-  dateStyle?: "short" | "long";
+  dateStyle?: Convention["dates"];
+  /** The currency the amount was written in; pesos when never said. */
+  currency?: Convention["currency"];
+  /** The language it is written in; es-MX when never said. */
+  locale?: Convention["language"];
 };
+
+const locales = ["es-MX", "es-ES", "en-GB", "pt-BR"];
+const currencies = ["MXN", "USD", "EUR", "GBP"];
+
+/**
+ * A field written the way the document writes. An amount already filled keeps
+ * its currency: a format change never turns pesos into another money.
+ */
+export function withConvention(
+  field: LegalField,
+  convention?: Convention,
+): LegalField {
+  if (!convention || !["date", "currency", "number"].includes(field.kind))
+    return field;
+  const { language, dates, currency } = convention;
+  return {
+    ...field,
+    locale: language,
+    ...(field.kind === "date" && { dateStyle: dates }),
+    ...(field.kind === "currency" && !field.value.trim() && { currency }),
+  };
+}
 
 export const fieldKey = (name: string) =>
   fold(name.trim().replace(/\s+/g, " "));
@@ -80,7 +107,7 @@ export function formatField(field: LegalField): string | undefined {
       !date.toISOString().startsWith(value)
     )
       return;
-    return date.toLocaleDateString("es-MX", {
+    return date.toLocaleDateString(field.locale ?? "es-MX", {
       dateStyle: field.dateStyle || "long",
       timeZone: "UTC",
     });
@@ -91,9 +118,9 @@ export function formatField(field: LegalField): string | undefined {
   if ((currency && decimals > 2) || value.replace(/\D/g, "").length > 15)
     return;
   return Number(value).toLocaleString(
-    "es-MX",
+    field.locale ?? "es-MX",
     currency
-      ? { style: "currency", currency: "MXN" }
+      ? { style: "currency", currency: field.currency ?? "MXN" }
       : { maximumFractionDigits: 15 },
   );
 }
@@ -119,9 +146,12 @@ export function fieldFrom(attrs: Record<string, unknown>): LegalField {
       ...(typeof raw.id === "string" && raw.id ? { id: raw.id } : {}),
       kind: raw.kind,
       value: typeof raw.value === "string" ? raw.value : "",
-      ...(raw.kind === "date" && raw.dateStyle === "short"
-        ? { dateStyle: "short" as const }
+      ...(raw.kind === "date" &&
+      (raw.dateStyle === "short" || raw.dateStyle === "medium")
+        ? { dateStyle: raw.dateStyle }
         : {}),
+      ...(currencies.includes(raw.currency!) && { currency: raw.currency }),
+      ...(locales.includes(raw.locale!) && { locale: raw.locale }),
       ...(raw.kind === "choice"
         ? {
             options: Array.isArray(raw.options)

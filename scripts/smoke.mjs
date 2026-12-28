@@ -79,7 +79,10 @@ async function waitForServer(service, addressPattern, path) {
 
 async function smoke() {
   assert.ok(
-    existsSync(serverBinary) && existsSync(new URL(".next/BUILD_ID", web)),
+    existsSync(serverBinary) &&
+      existsSync(
+        new URL((process.env.NEXT_DIST_DIR || ".next") + "/BUILD_ID", web),
+      ),
     "Run pnpm build first",
   );
   const nextCli = createRequire(new URL("package.json", web)).resolve(

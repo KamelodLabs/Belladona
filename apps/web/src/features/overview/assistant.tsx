@@ -1,3 +1,5 @@
+import { jobs, noteChanges, notes } from "./agent-records";
+import { memberOf } from "./member";
 import { useAgentService } from "./service";
 import {
   context,
@@ -6,27 +8,30 @@ import {
   proposeEdits,
   visualize,
 } from "./planner";
-import { jobs, persist, Response } from "./actions";
-import { Controls, notes, Orb } from "./agent";
-import type { Revision } from "./drafting";
+import { persist, Response } from "./actions";
+import {
+  atShort,
+  GraceCard,
+  PausedActions,
+  ReadOnlyActions,
+  UsageWarning,
+  useUsage,
+} from "../usage";
+import { requestVendor } from "../firm/request-vendor";
+import { AgentPage, useConfirmations, type DraftView } from "./agent-page";
+import { Composer, turnFrom, withStored } from "../agent";
+import { Button } from "@/shared/ui";
+import { useMedia } from "./media";
 import { infer, report } from "./engine";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ArrowDown,
-  ArrowUp,
-  ArrowUpRight,
-  ChevronUp,
-  Paperclip,
-  Plus,
   Copy,
-  FilePenLine,
-  Lock,
-  PanelRight,
   RefreshCw,
-  Square,
-  Clock3,
-  X,
-  ChevronRight,
+  History,
+  SquarePen,
+  FilePlus2,
+  Download,
 } from "lucide-react";
 import type { StoredCitation } from "../../contracts";
 import {
@@ -39,37 +44,46 @@ import {
 import { turnEvents, type Body, type Outcome } from "./turn-stream";
 import { apiBase } from "./config";
 import { httpTurns, remoteTurn } from "./sse";
-import { legacyCitation, verifyQuote, versionOf } from "./citations";
+import {
+  legacyCitation,
+  passageFound,
+  verifyQuote,
+  versionOf,
+} from "./citations";
 import { applyEdit, contextOf } from "./edits";
 import { useStickToBottom } from "./stick";
+import { AgentTurn, type ProposalView } from "./agent-view";
 import {
-  AgentTurn,
-  IconAction,
-  type ProposalView,
+  accepts,
+  memberId,
+  memberName,
+  reviewEvent,
+  SourceReader,
+  type PanelSource,
+  type Reviewer,
   type SourceView,
-} from "./agent-view";
-import { SourcePanel, type PanelSource } from "./source-panel";
-import {
-  Attachments,
-  DropOverlay,
-  SlashMenu,
-  intents,
-  slashToken,
-  type SlashItem,
-} from "./agent-composer";
+} from "../verification";
+import { Attachments } from "./agent-composer";
+import { askedScope } from "./commands";
 import {
   toast,
   trackGoal,
   isCurrent,
-  inspect,
   useApp,
   go,
   save,
+  find,
+  refreshed,
+  saveTogether,
   update,
   visit,
-  prefs,
+  drop,
   copy,
+  download,
+  saveConversation,
 } from "./store";
+import { stopRun } from "../agent/rules";
+import { useQueuedUploads } from "./uploads";
 import {
   day,
   row,
@@ -78,9 +92,12 @@ import {
   dateLabel,
   type EntityOf,
   type Item,
+  type ItemOf,
   type Message,
+  mayWrite,
+  seesInternal,
 } from "./model";
-import { A, Btn, Header, Modal, Multi } from "./ui";
+import { Btn, Header } from "./ui";
 import { importFiles } from "./files";
 export function Brand() {
   return (
@@ -108,7 +125,7 @@ export function answer(
   const key = fold(q);
   const task = tasks
     .filter((t) => t.matter === matter?.id && t.status !== "Hecha")
-    .sort((a, b) => a.date!.localeCompare(b.date!))[0];
+    .sort((a, b) => (a.date ?? "9").localeCompare(b.date ?? "9"))[0];
   if (/vence|vencimiento|termino|plazo procesal/.test(key) && matter)
     return {
       q,
@@ -196,38 +213,47 @@ export function answer(
   };
 }
 export function Assistant() {
-  const { current, id, page, tab, get, list } = useApp();
+  const { current, id, page, tab, get } = useApp();
   const chat = current?.kind === "chat" ? current : undefined;
   const context = current?.kind === "case" ? current.id : chat?.matter;
   const tool = get(tab);
+  const draftId = id === "new" && tab ? "new-" + tab : undefined;
+  const asked = draftId && !chat ? askedScope(draftId) : undefined;
+  const phone = useMedia("(max-width: 768px)");
+  // A phone names the section: history sits at the left of it, in the shell.
   return (
     <>
-      <Header title={chat?.name || "Agente"}>
-        <Btn className="outline" onClick={() => inspect("history")}>
-          <Clock3 />
-          Historial
-        </Btn>
-        {(chat || tool || context) && (
-          <Btn
-            label="Nueva conversación"
-            onClick={() => go("/assistant/new/" + crypto.randomUUID())}
-          >
-            <Plus />
-          </Btn>
+      <Header title={(!phone && chat?.name) || "Agente"}>
+        {!phone && (
+          <>
+            <Button
+              variant="ghost"
+              icon={History}
+              onClick={() => go("/assistant/all")}
+            >
+              Conversaciones
+            </Button>
+            {(chat || tool) && (
+              <Button
+                variant="ghost"
+                icon={SquarePen}
+                aria-label="Nueva conversación"
+                onClick={() => go("/assistant/new/" + crypto.randomUUID())}
+              >
+                Nueva
+              </Button>
+            )}
+          </>
         )}
       </Header>
       <Chat
         key={page + id + tab}
-        draftId={id === "new" && tab ? "new-" + tab : undefined}
-        initial={context}
+        draftId={draftId}
+        initial={context ?? (asked?.matter || undefined)}
+        initialIds={asked?.ids.filter((i) => get(i)?.kind === "doc")}
         chat={chat}
         prompt={tool?.text}
       />
-      {!chat && !tool && (
-        <span className="visually-hidden">
-          {list("case").length} expedientes
-        </span>
-      )}
     </>
   );
 }
@@ -238,7 +264,7 @@ export function Chat({
   prompt = "",
   document,
   onQuote,
-  inline = false,
+  quoted,
   initialIds,
   studio,
 }: {
@@ -247,24 +273,30 @@ export function Chat({
   prompt?: string;
   document?: EntityOf<"doc">;
   onQuote?: (q: string) => void;
-  inline?: boolean;
+  /** Words picked in the document, to open the question with. */
+  quoted?: { text: string };
   draftId?: string;
   initialIds?: string[];
-  studio?: {
-    passage?: React.ReactNode;
-    revision?: Revision;
-    begin?: () => void;
-  };
+  /** Beside the editor: the document is the whole scope. */
+  studio?: boolean;
 }) {
-  const { list, get, p } = useApp();
+  const { list, get, p, db } = useApp();
+  const me = memberOf(db);
+  /** False when this profile cannot write. */
+  const keepNotes = (scope: string, texts: string[]) => {
+    const { put, remove } = noteChanges(db.items, me, scope, texts);
+    if (!drop(remove)) return false;
+    return (
+      !put.length ||
+      !!saveTogether(
+        put.map((item) => ({ item: item as Item, event: "" })),
+        true,
+      )
+    );
+  };
+  const phone = useMedia("(max-width: 768px)");
   const managed = useAgentService();
-  const embedded = inline || !!onQuote;
-  const [expanded, expand] = useState(false);
-  const [passageOpen, showPassage] = useState(false);
-  const readingPassage =
-    !!studio?.passage && passageOpen && expanded && !studio.revision;
-  const revision = studio?.revision;
-  const editing = !!revision;
+  const embedded = !!onQuote;
   const threads = studio
     ? list("chat").filter(
         (c) =>
@@ -312,26 +344,24 @@ export function Chat({
     [q, write] = useState(
       () => prompt || sessionStorage.getItem(draftKey) || "",
     ),
-    [pick, show] = useState(""),
     [live, setLive] = useState<{
       key: string;
       turn: Turn;
       message?: Message;
     }>(),
-    [source, view] = useState<{ items: PanelSource[]; index: number }>(),
-    [chatId, identify] = useState(chat?.id),
-    [caret, setCaret] = useState(0),
-    [slashPick, pickSlash] = useState(0),
-    [slashClosed, closeSlash] = useState(-1),
-    [dragging, drag] = useState(false);
+    // The reader shows the citations of one message, or one loose passage.
+    [source, view] = useState<{
+      message?: number;
+      index: number;
+      proposal?: PanelSource;
+    }>(),
+    [chatId, identify] = useState(chat?.id);
   // Matters behind the question the agent is asking, in the order of its choices.
-  const choices = useRef<string[]>([]);
+  const [choices, offer] = useState<string[]>([]);
   const pending = live?.turn.phase === "running" ? live : undefined;
-  const slashId = useId();
-  const dragDepth = useRef(0);
   const { ref: scroller, away, jump } = useStickToBottom();
   function clarify(ids: string[]) {
-    choices.current = ids;
+    offer(ids);
     if (!ids.length)
       setLive((l) => (l?.turn.phase === "awaiting_input" ? undefined : l));
   }
@@ -361,33 +391,10 @@ export function Chat({
   const all = list("doc").filter((d) =>
     studio ? (d.matter || "") === matter : !matter || d.matter === matter,
   );
-  const [sourceQuery, setSourceQuery] = useState("");
-  const matches = all.filter((file) =>
-    fold(file.name + " " + (get(file.matter)?.folio || "")).includes(
-      fold(sourceQuery.trim()),
-    ),
-  );
   const selected = all.filter((d) => ids.includes(d.id));
   const timer = useRef<AbortController | null>(null);
   const [error, fail] = useState("");
   const area = useRef<HTMLTextAreaElement>(null);
-  useEffect(() => {
-    if (editing && !revision?.parked)
-      area.current?.focus({ preventScroll: true });
-  }, [editing, revision?.reviewing, revision?.parked]);
-  function switchThread(id: string) {
-    if (!document) return;
-    const thread = threads.find((t) => t.id === id);
-    const key = "draft:" + (thread?.id || document.id);
-    setDraftKey(key);
-    write(sessionStorage.getItem(key) || "");
-    identify(thread?.id);
-    choose(thread?.ids || [document.id]);
-    clarify([]);
-    fail("");
-    view(undefined);
-    area.current?.focus();
-  }
   const mounted = useRef(true),
     background = useRef(false),
     fetching = useRef(false);
@@ -419,17 +426,13 @@ export function Chat({
     question: string,
     holder: { message?: Message },
     work: (emit: (body: Body) => void) => Promise<Outcome | undefined>,
+    /** The chat the backend answers on; without one the turn is local. */
+    thread?: string,
   ) {
     timer.current = controller;
     let turn = newTurn(question);
-    const events = apiBase
-      ? remoteTurn(
-          httpTurns(apiBase),
-          chatId || "",
-          question,
-          ids,
-          controller.signal,
-        )
+    const events = thread
+      ? remoteTurn(httpTurns(apiBase), thread, question, ids, controller.signal)
       : turnEvents({
           turnId: crypto.randomUUID(),
           chatId: chatId || "",
@@ -443,6 +446,9 @@ export function Chat({
               : 1,
           work,
         });
+    // A backend may take a while to say its first word: the turn shows, and
+    // can be stopped, from the start.
+    if (thread && mounted.current) setLive({ key, turn });
     for await (const event of events) {
       turn = reduceTurn(turn, event);
       if (mounted.current && timer.current === controller)
@@ -456,15 +462,18 @@ export function Chat({
     retry = false,
     replace?: Message,
   ) {
-    if (!question.trim() || pending || invalidScope) return;
+    // A limit holds new work back; reading what exists never does.
+    if (!question.trim() || pending || invalidScope || usage.paused) return;
     if (rememberScope && missingMatter) {
       fail("El expediente ya no está disponible. Elige otro alcance.");
       return;
     }
-    if (p.role === "Lector") {
+    // Asking is reading: a Lector asks, an outsider does not.
+    if (!seesInternal(p)) {
       fail("Tu perfil es de solo lectura.");
       return;
     }
+    const writes = mayWrite(p);
     fail("");
     const key = fold(question);
     if (
@@ -501,7 +510,7 @@ export function Chat({
         question,
         {},
         async () => {
-          choices.current = inferred.choices;
+          offer(inferred.choices);
           return {
             ask: { prompt: "¿A qué asunto te refieres?", choices: names },
           };
@@ -520,7 +529,7 @@ export function Chat({
       );
       return;
     }
-    const remembered = notes(p, scope);
+    const remembered = notes(db.items, me, scope);
     const docs = ids.length
       ? selected
       : unassigned
@@ -569,7 +578,7 @@ export function Chat({
       .match(
         /^(?:recuerda(?: que)?|ten en cuenta que|mi preferencia es|prefiero)[,: ]+(.+)/i,
       );
-    const plan = jobs(p);
+    const plan = jobs(db.items, me);
     const last = plan.find(
       (j) => j.matter === scope && j.id === history.findLast((m) => m.job)?.job,
     );
@@ -592,8 +601,18 @@ export function Chat({
       learned ? learned.text + " " + question : question,
       docs,
     );
+    // Memory, scheduled work and reports change the workspace.
+    if (
+      !writes &&
+      (remember || schedule || operation || goal || key.startsWith("olvida "))
+    ) {
+      fail(
+        "Tu perfil es de solo lectura: puedes preguntar, no crear ni guardar.",
+      );
+      return;
+    }
     const edits =
-      learned || remember || schedule || operation || goal
+      !writes || learned || remember || schedule || operation || goal
         ? []
         : proposeEdits(question, docs);
     const work = async (
@@ -609,11 +628,13 @@ export function Chat({
           fail("Especifica una única nota guardada para olvidarla.");
           return;
         }
-        prefs({
-          ["notes-" + scope]: JSON.stringify(
+        if (
+          !keepNotes(
+            scope,
             remembered.filter((n) => n !== matches[0]),
-          ),
-        });
+          )
+        )
+          return;
         message = {
           q: question,
           a: "Nota eliminada de la memoria.",
@@ -670,7 +691,10 @@ export function Chat({
           fail("Indica la nueva fecha y hora.");
           return;
         }
-        persist(plan.map((j) => (j.id === last.id ? { ...j, ...patch } : j)));
+        if (
+          !persist(plan.map((j) => (j.id === last.id ? { ...j, ...patch } : j)))
+        )
+          return;
         message = { q: question, a: "Programación actualizada", job: last.id };
       } else if (schedule && !remember) {
         if (unassigned && !ids.length) {
@@ -716,7 +740,7 @@ export function Chat({
           ids,
           ...schedule,
         };
-        if (!existing) persist([j, ...plan]);
+        if (!existing && !persist([j, ...plan])) return;
         message = {
           q: question,
           job: j.id,
@@ -778,11 +802,8 @@ export function Chat({
           steps: ["Consultar agenda"],
         };
       } else if (remember) {
-        prefs({
-          ["notes-" + scope]: JSON.stringify([
-            ...new Set([...remembered, remember[1]]),
-          ]),
-        });
+        if (!keepNotes(scope, [...new Set([...remembered, remember[1]!])]))
+          return;
         message = {
           q: question,
           a:
@@ -978,13 +999,33 @@ export function Chat({
       holder.message = message;
       return { message };
     };
-    const turn = await play(replyKey, controller, question, holder, work);
+    // The server answers and keeps the exchange on the chat, so it exists first.
+    if (apiBase) {
+      if (
+        item !== current &&
+        saveConversation(item as ItemOf<"chat">) === undefined
+      )
+        return;
+      await refreshed();
+      if (!find(item.id)) return;
+      identify(item.id);
+      write("");
+    }
+    const turn = await play(
+      replyKey,
+      controller,
+      question,
+      holder,
+      work,
+      apiBase ? item.id : undefined,
+    );
     if (mounted.current && timer.current === controller) {
       if (turn.phase === "error" || (turn.phase === "stopped" && !turn.text))
         setLive(undefined);
     }
     if (turn.phase === "error") {
       // A refusal already told the user why; a failure keeps the question.
+      if (apiBase) write((now) => now || question);
       if (turn.error)
         if (mounted.current)
           fail(
@@ -994,17 +1035,17 @@ export function Chat({
         else toast("Objetivo interrumpido. Inténtalo de nuevo.");
       return;
     }
-    // The backend answers from its own side; the saved message is what the stream built.
-    const produced =
-      holder.message ??
-      (apiBase && turn.text
-        ? {
-            q: question,
-            a: turn.text,
-            key: replyKey,
-            steps: turn.steps.map((x) => x.label),
-          }
-        : undefined);
+    if (apiBase) {
+      // An open question stays on screen until it is answered.
+      if (turn.phase === "awaiting_input") return;
+      await refreshed();
+      if (!mounted.current) return;
+      setLive(undefined);
+      if (studio) setDraftKey("draft:" + item.id);
+      if (!embedded && item !== current) visit(item);
+      return;
+    }
+    const produced = holder.message;
     if (turn.phase === "awaiting_input" || !produced) return;
     if (!turn.text && turn.phase === "stopped") {
       if (mounted.current && !retry) {
@@ -1028,6 +1069,7 @@ export function Chat({
             revision: undefined,
           }),
       citations: turn.citations.length ? turn.citations : undefined,
+      unsourced: turn.unsourced.length ? turn.unsourced : undefined,
       proposals: turn.proposals.length
         ? turn.proposals.map(({ state, ...proposal }) =>
             state === "pending" ? proposal : { ...proposal, state },
@@ -1036,106 +1078,167 @@ export function Chat({
     };
     const earlier = item === current ? item.messages || [] : [];
     const at = replace ? earlier.indexOf(replace) : -1;
-    save(
-      {
-        ...item,
-        messages:
-          at < 0
-            ? [...earlier, saved]
-            : earlier.map((m, i) => (i === at ? saved : m)),
-        matter: studio ? matter : saved.scope,
-        ids,
-        tag:
-          current?.tag === "Secundario"
-            ? "Secundario"
-            : goal
-              ? "Objetivo"
-              : "Consulta",
-      },
-      "Consulta guardada",
-      true,
-    );
+    const answered: ItemOf<"chat"> = {
+      ...(item as ItemOf<"chat">),
+      messages:
+        at < 0
+          ? [...earlier, saved]
+          : earlier.map((m, i) => (i === at ? saved : m)),
+      matter: studio ? matter : saved.scope,
+      ids,
+      tag:
+        current?.tag === "Secundario"
+          ? "Secundario"
+          : goal
+            ? "Objetivo"
+            : "Consulta",
+    };
+    saveConversation(answered, "Consulta guardada");
     if (!mounted.current) return;
     identify(item.id);
     if (studio) setDraftKey("draft:" + item.id);
     if (!embedded && item !== current) visit(item);
   }
-  function applyTool(d: Item, base = q) {
-    show("");
-    if (d.tag === "Tabular") {
-      const r = row("review", d.name, {
-        ids: ids.length ? ids : all.map((x) => x.id),
-        matter,
-        columns: lines(d.text),
-      });
-      save(r);
-      visit(r);
-      return;
-    }
-    const next = [d.text || d.name, base].filter(Boolean).join("\n\n");
-    write(next);
-    sessionStorage.setItem(draftKey, next);
-    area.current?.focus();
-  }
   const citationsOf = (m: Message) =>
-    m.citations ?? legacyCitation(m, get(m.source));
+    m.citations ??
+    (m.events ? turnFrom(m).citations : legacyCitation(m, get(m.source)));
+  const docOf = (c: StoredCitation) =>
+    c.source.type === "document" ? c.source.docId : "";
+  /**
+   * The text kept of the cited version, apart from the quote itself; `stale`
+   * when only a newer version is left to read.
+   */
+  function textOf(
+    m: Message,
+    c: StoredCitation,
+  ): { text?: string; stale?: boolean } {
+    if (c.source.type === "authority") return { text: c.text };
+    const kept =
+      c.text ?? (m.source === c.source.docId ? m.sourceText : undefined);
+    if (kept !== undefined) return { text: kept };
+    const doc = get(c.source.docId);
+    return doc ? versionOf(doc, c.source.version) : {};
+  }
   function sourceView(m: Message, c: StoredCitation): SourceView {
-    const doc = get(c.docId);
-    if (!doc) return { name: "Documento no disponible", label: 1 };
-    const exact = m.source === c.docId && m.revision !== undefined;
+    const kept = textOf(m, c);
+    const found = passageFound(c, kept);
+    if (c.source.type === "authority")
+      return {
+        name: c.source.title,
+        label: 1,
+        // Shown when nothing else was kept; it never counts as finding it.
+        text: kept.text ?? c.quote ?? "",
+        found,
+      };
+    const doc = get(c.source.docId);
+    const text = kept.text ?? "";
+    if (!doc)
+      return { name: "Documento no disponible", label: 1, text, found: false };
+    const exact = m.source === c.source.docId && m.revision !== undefined;
     return {
       name: doc.name,
-      label: exact ? m.revision! + 1 : versionOf(doc, c.version).label,
+      // Beside the editor a source is a row naming the whole document.
+      row: studio ? (doc.title ?? doc.name) : undefined,
+      label: exact ? m.revision! + 1 : versionOf(doc, c.source.version).label,
+      text,
+      found,
     };
   }
   function panelOf(m: Message, c: StoredCitation): PanelSource {
-    const doc = get(c.docId);
-    const text =
-      c.text ??
-      (m.source === c.docId ? m.sourceText : undefined) ??
-      (doc ? versionOf(doc, c.version).text : "");
-    const found = verifyQuote(text, c.quote);
+    const view = sourceView(m, c);
+    // A paged extraction separates pages with a form feed.
+    const pages = view.text!.split("\f");
+    const page = c.source.type === "document" ? c.source.page : undefined;
+    const text = (page && pages[page - 1]) || view.text!;
+    const found = verifyQuote(text, c.quote ?? "");
     return {
-      docId: c.docId,
-      ...sourceView(m, c),
+      docId: docOf(c),
+      name: view.name,
+      label: view.label,
       text,
-      verified: c.verified && found.verified,
+      pages: pages.length > 1 ? pages.length : undefined,
+      found: view.found!,
       quote: found.range
         ? text.slice(found.range.from, found.range.to)
-        : c.quote,
+        : (c.quote ?? ""),
+      citation: c,
     };
   }
+  /** Tasks open in their own view; the reader steps through the rest. */
+  const readable = (m: Message) =>
+    citationsOf(m).filter((c) => get(docOf(c))?.kind !== "task");
   function openSource(m: Message, i: number) {
-    const all = citationsOf(m);
-    const cite = all[i];
-    if (get(cite.docId)?.kind === "task") return visit(get(cite.docId)!);
-    // Tasks open in their own view; the panel steps through documents.
-    const docs = all.filter((c) => get(c.docId)?.kind !== "task");
-    view({ items: docs.map((c) => panelOf(m, c)), index: docs.indexOf(cite) });
+    const cite = citationsOf(m)[i];
+    if (get(docOf(cite))?.kind === "task") return visit(get(docOf(cite))!);
+    view({
+      message: messages.indexOf(m),
+      index: readable(m).indexOf(cite),
+    });
+  }
+  const read = source?.message !== undefined && messages[source.message];
+  const panel = source?.proposal
+    ? [source.proposal]
+    : read
+      ? readable(read).map((c) => panelOf(read, c))
+      : [];
+  /** Only a person writes their state on a citation, and it is saved. */
+  function reviewer(m: Message | undefined): Reviewer | undefined {
+    if (!m || !current) return undefined;
+    const members = list("member");
+    const who = {
+      by: memberId(p, members),
+      name: (by: string) => memberName(by, p, members),
+    };
+    if (!mayWrite(p)) return who;
+    return {
+      ...who,
+      // The server must set `by` and `at` from the session, not from here.
+      onReview: (citation, human) =>
+        accepts(
+          citation,
+          human,
+          sourceView(m, citation as StoredCitation).found!,
+        ) &&
+        void save(
+          {
+            ...current,
+            messages: (current.messages ?? []).map((x) =>
+              x === m
+                ? {
+                    ...x,
+                    citations: citationsOf(x).map((c) =>
+                      c.id === citation.id ? { ...c, human } : c,
+                    ),
+                  }
+                : x,
+            ),
+          },
+          reviewEvent(citation, human),
+          true,
+        ),
+    };
   }
   function proposalView(proposal: TurnProposal): ProposalView {
     const doc = get(proposal.docId);
     return {
       name: doc?.name ?? "Documento no disponible",
       ...contextOf(doc?.text, proposal.before),
-      canApply: doc?.kind === "doc" && !doc.trash && p.role !== "Lector",
+      canApply: doc?.kind === "doc" && !doc.trash && mayWrite(p),
     };
   }
   function viewProposal(proposal: TurnProposal) {
     const doc = get(proposal.docId);
     if (doc?.kind !== "doc") return;
     view({
-      items: [
-        {
-          docId: doc.id,
-          name: doc.name,
-          text: doc.text ?? "",
-          quote: proposal.before,
-          verified: (doc.text ?? "").includes(proposal.before),
-          label: (doc.versions?.length ?? 0) + 1,
-        },
-      ],
       index: 0,
+      proposal: {
+        docId: doc.id,
+        name: doc.name,
+        text: doc.text ?? "",
+        quote: proposal.before,
+        found: (doc.text ?? "").includes(proposal.before),
+        label: (doc.versions?.length ?? 0) + 1,
+      },
     });
   }
   /** Accepting writes the change into the document; both outcomes are remembered. */
@@ -1215,986 +1318,399 @@ export function Chat({
     );
   }
   const scopeLocked = !!chatId || !!initial || (!!ids.length && !missingMatter);
-  const scopeWhy =
-    chatId || initial
-      ? "El expediente queda fijo mientras dure la conversación, para que cada respuesta use sus propias fuentes."
-      : "Con fuentes elegidas, la consulta usa su expediente. Quítalas para elegir otro.";
-  const slash = !studio ? slashToken(q, caret) : undefined;
-  const slashItems: SlashItem[] =
-    slash && slash.from !== slashClosed
-      ? [
-          ...intents.map((intent) => ({
-            id: intent.label,
-            label: intent.label,
-            hint: "Acción",
-            run: () => insertLead(intent.lead),
-          })),
-          ...list("tool").map((tool) => ({
-            id: tool.id,
-            label: tool.name,
-            hint: "Skill",
-            run: () => applyTool(tool, withoutToken()),
-          })),
-        ]
-          .filter((item) => fold(item.label).includes(fold(slash.query)))
-          .slice(0, 8)
-      : [];
-  const slashOpen = slashItems.length > 0;
-  const slashActive = Math.min(slashPick, slashItems.length - 1);
-  function withoutToken() {
-    return slash ? q.slice(0, slash.from) + q.slice(caret) : q;
+  const paged = !embedded && !studio;
+  const confirmations = useConfirmations(current);
+  const usage = useUsage();
+  const queuedUploads = useQueuedUploads();
+  /** A stored turn keeps what a person decided on its citations. */
+  function turnAt(m: Message): Turn {
+    if (!m.events) return turnOf(m, legacyCitation(m, get(m.source)));
+    return withStored(turnFrom(m), m.citations);
   }
-  function insertLead(lead: string) {
-    const next =
-      withoutToken().slice(0, slash?.from ?? 0) +
-      lead +
-      withoutToken().slice(slash?.from ?? 0);
-    const at = (slash?.from ?? 0) + lead.length;
-    write(next);
-    sessionStorage.setItem(draftKey, next);
-    setCaret(at);
-    requestAnimationFrame(() => {
-      area.current?.focus();
-      area.current?.setSelectionRange(at, at);
-    });
-  }
-  const sheetKey = JSON.stringify([chatId, matter]);
-  const [sheets, setSheets] = useState<
-    Record<string, { title: string; text: string; open: boolean }>
-  >(() => {
-    if (!chat || embedded || studio) return {};
-    try {
-      const stored = JSON.parse(
-        sessionStorage.getItem("sheet:" + sheetKey) || "null",
-      );
-      if (
-        typeof stored?.title === "string" &&
-        typeof stored?.text === "string"
-      ) {
-        return {
-          [sheetKey]: {
-            title: stored.title,
-            text: stored.text,
-            open: stored.open === true,
-          },
-        };
-      }
-    } catch {
-      /* A malformed draft must never block access to a conversation. */
-    }
-    return {};
-  });
-  const [sheetWidth, resizeSheet] = useState(48);
-  const sheet = sheets[sheetKey];
-  useEffect(() => {
-    if (sheet && chatId)
-      sessionStorage.setItem("sheet:" + sheetKey, JSON.stringify(sheet));
-  }, [sheet, chatId, sheetKey]);
-  const excerpts = messages.flatMap((msg) => {
-    if (
-      !sheet ||
-      !msg.source ||
-      !msg.quote?.trim() ||
-      (msg.scope ?? matter) !== matter
+  const thread = [
+    ...messages.map((msg, i) => ({
+      msg,
+      key: msg.key || "m" + i,
+      i,
+    })),
+  ]
+    .concat(
+      live && !messages.some((m, i) => (m.key || "m" + i) === live.key)
+        ? [{ msg: undefined!, key: live.key, i: messages.length }]
+        : [],
     )
-      return [];
-    const doc = all.find((d) => d.id === msg.source);
-    if (
-      !doc ||
-      !doc.text?.includes(msg.quote) ||
-      doc.text !== msg.sourceText ||
-      msg.revision !== (doc.versions?.length || 0)
-    )
-      return [];
-    const citation =
-      "«" + msg.quote + "» — " + doc.name + ", versión " + (msg.revision + 1);
-    return sheet.text.includes(citation) ? [] : [citation];
-  });
-  const writing = !!sheet?.open && !embedded && !studio;
-  const sheetArea = useRef<HTMLTextAreaElement>(null);
-  function updateSheet(change: Partial<NonNullable<typeof sheet>>) {
-    setSheets((old) => ({
-      ...old,
-      [sheetKey]: {
-        ...(old[sheetKey] ?? { title: "", text: "", open: true }),
-        ...change,
-      },
-    }));
-  }
-  function openSheet(reply?: Message) {
-    updateSheet({
-      open: true,
-      ...(reply
+    .map(({ msg, key, i }) => {
+      const here = live?.key === key ? live : undefined;
+      const rerun = here?.turn.phase === "running";
+      const shown = rerun || !msg ? here?.message : msg;
+      const turn = here
         ? {
-            title: sheet?.title ?? reply.q.slice(0, 70),
-            text: [sheet?.text, reply.a].filter(Boolean).join("\n\n"),
+            ...here.turn,
+            // Once saved, the message holds what the person decided.
+            citations:
+              msg && !rerun ? turnAt(msg).citations : here.turn.citations,
+            proposals:
+              msg && !rerun ? turnAt(msg).proposals : here.turn.proposals,
           }
-        : {}),
-    });
-    requestAnimationFrame(() => {
-      const el = sheetArea.current;
-      if (el) {
-        el.focus();
-        el.setSelectionRange(el.value.length, el.value.length);
-      }
-    });
-  }
-  const caseItem = matter ? get(matter) : undefined;
-  const client = caseItem?.client ? get(caseItem.client) : undefined;
-  const nextTask = matter
-    ? list("task")
-        .filter((t) => t.matter === matter && t.status !== "Hecha")
-        .sort((a, b) => (a.date || "").localeCompare(b.date || ""))[0]
-    : undefined;
-
-  return (
-    <div
-      className={
-        "chatwrap " +
-        (embedded ? "embedded" : "") +
-        (studio ? " studioAgent" : "")
-      }
-      data-side={
-        !!studio &&
-        ((expanded && !editing) || (revision?.hasSelection && !revision.parked))
-      }
-      data-open={editing || expanded}
-      data-passage={readingPassage}
-      ref={revision?.panel}
-      data-command={editing && !revision?.parked}
-      data-reviewing={revision?.reviewing}
-      role={studio ? "region" : undefined}
-      aria-label={studio ? "Agente del documento" : undefined}
-      onKeyDown={(e) => {
-        if (
-          !studio ||
-          e.key !== "Escape" ||
-          e.nativeEvent.isComposing ||
-          pick ||
-          source
-        )
-          return;
-        e.stopPropagation();
-        if (revision) revision.escape();
-        else {
-          showPassage(false);
-          expand(false);
-          area.current?.blur();
-        }
-      }}
-    >
-      {revision?.parked ? (
-        <Btn className="outline" onClick={revision.resume}>
-          Retomar propuesta
-        </Btn>
-      ) : null}
-      <div
-        hidden={revision?.parked}
-        data-writing={writing}
-        className={"conversation " + (fresh ? "fresh" : "")}
-      >
-        {!embedded && !studio && sheet && !writing && (
-          <Btn onClick={() => openSheet()}>Retomar borrador</Btn>
-        )}
-        {studio && !editing && expanded && (
-          <div className="between threadBar">
-            <select
-              aria-label="Conversaciones del documento"
-              disabled={!!pending}
-              value={current?.id || ""}
-              onChange={(e) => {
-                showPassage(false);
-                switchThread(e.target.value);
+        : turnAt(msg!);
+      const special =
+        shown &&
+        (shown.job ||
+          shown.tasks ||
+          shown.recall ||
+          shown.ui ||
+          shown.artifact);
+      const reading =
+        source?.message === i && panel[source.index]?.citation?.id;
+      return (
+        <div key={key} className="stack turn">
+          <div className={paged ? "agUser pre" : "question pre"}>
+            {turn.question}
+          </div>
+          <div className="answer">
+            <AgentTurn
+              turn={turn}
+              animate={!!here}
+              special={
+                special && shown ? (
+                  <Response
+                    msg={shown}
+                    identity={shown.key || "reply-" + chatId + "-" + i}
+                  />
+                ) : undefined
+              }
+              source={(c) => sourceView(shown!, c)}
+              reviewer={reviewer(msg)}
+              activeCitation={reading || undefined}
+              openSource={(n) => msg && openSource(msg, n)}
+              proposal={proposalView}
+              decide={(proposal, action) =>
+                decide(msg, action, proposal.proposalId)
+              }
+              decideAll={(action) => decide(msg, action)}
+              viewProposal={viewProposal}
+              {...confirmations.handlers(msg)}
+              onCoverage={(action, jurisdiction) => {
+                if (action === "request")
+                  void requestVendor(
+                    "coverage",
+                    "Pedir a Galeeuz cobertura para " + jurisdiction,
+                    jurisdiction,
+                  );
+                else {
+                  toast("Sigue solo con los documentos del expediente.");
+                  area.current?.focus();
+                }
               }}
-            >
-              <option value="">Nueva conversación</option>
-              {threads.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.name}
-                </option>
-              ))}
-            </select>
-            {studio.passage && (
-              <Btn
-                className="passageSwitch"
-                aria-pressed={readingPassage}
-                onClick={() => showPassage(!readingPassage)}
-              >
-                {readingPassage ? "Consulta" : "Fragmento"}
-              </Btn>
-            )}
-            <Btn
-              label="Minimizar agente"
-              onClick={() => {
-                showPassage(false);
-                expand(false);
+              onAnswer={(choice) => {
+                if (!choice) return;
+                const matterId =
+                  choices[turn.ask?.choices?.indexOf(choice) ?? -1];
+                // Runs on submit, never while rendering; the rule cannot see it.
+                // eslint-disable-next-line react-hooks/refs
+                void ask(matterId ? turn.question : choice, matterId);
               }}
-            >
-              <X />
-            </Btn>
-          </div>
-        )}
-        {readingPassage && (
-          <div className="passageWorkspace">{studio?.passage}</div>
-        )}
-        {studio && expanded && fresh && !editing && !readingPassage && (
-          <div className="documentPrompts">
-            <h3>Agente de redacción</h3>
-            {studio.passage}
-            {!q && (
-              <>
-                <small>Consultar el documento completo</small>
-                {[
-                  "Resumen de este documento",
-                  "Identifica las obligaciones de cada parte",
-                  "Busca fechas y plazos",
-                ].map((prompt) => (
-                  <Btn
-                    key={prompt}
-                    className="outline"
-                    onClick={() => {
-                      write(prompt);
-                      sessionStorage.setItem(draftKey, prompt);
-                      area.current?.focus();
-                    }}
-                  >
-                    {prompt}
-                    <ArrowUpRight />
-                  </Btn>
-                ))}
-              </>
-            )}
-          </div>
-        )}
-        {studio &&
-        (editing || !expanded || fresh || readingPassage) ? null : fresh ? (
-          !embedded ? (
-            <div className="agentStart">
-              <Orb />
-              <h2>{matter ? get(matter)?.name : "¿En qué trabajamos?"}</h2>
-            </div>
-          ) : (
-            <div className="greet">
-              <Orb />
-              <h2>
-                {embedded
-                  ? get(matter)?.name || "Agente"
-                  : "Hola, " + p.name.split(" ")[0]}
-              </h2>
-              {!embedded && <p>¿Qué quieres resolver?</p>}
-            </div>
-          )
-        ) : (
-          <div className="messages" ref={scroller}>
-            {[
-              ...messages.map((msg, i) => ({
-                msg,
-                key: msg.key || "m" + i,
-                i,
-              })),
-            ]
-              .concat(
-                live &&
-                  !messages.some((m, i) => (m.key || "m" + i) === live.key)
-                  ? [{ msg: undefined!, key: live.key, i: messages.length }]
-                  : [],
-              )
-              .map(({ msg, key, i }) => {
-                const here = live?.key === key ? live : undefined;
-                const rerun = here?.turn.phase === "running";
-                const shown = rerun || !msg ? here?.message : msg;
-                const turn = here
-                  ? {
-                      ...here.turn,
-                      proposals:
-                        msg && !rerun
-                          ? turnOf(msg).proposals
-                          : here.turn.proposals,
-                    }
-                  : turnOf(msg!, legacyCitation(msg!, get(msg!.source)));
-                const special =
-                  shown &&
-                  (shown.job ||
-                    shown.tasks ||
-                    shown.recall ||
-                    shown.ui ||
-                    shown.artifact);
-                const last = i === messages.length - 1 && !!msg;
-                return (
-                  <div key={key} className="stack turn">
-                    <div className="question pre">{turn.question}</div>
-                    <div className="answer">
-                      <b className="start answerWho">
-                        <Brand />
-                        Galeeuz
-                        {shown?.generated && (
-                          <small>
-                            {shown.source
-                              ? "Respuesta generada · Verifica la cita"
-                              : "Respuesta generada sin cita verificada"}
-                          </small>
-                        )}
-                      </b>
-                      {!special && shown?.scope && get(shown.scope) && (
-                        <Btn
-                          className="start trail"
-                          onClick={() => inspect("case", shown.scope)}
-                        >
-                          {get(shown.scope)?.name}
-                          <ChevronRight />
-                        </Btn>
-                      )}
-                      <AgentTurn
-                        turn={turn}
-                        animate={!!here}
-                        special={
-                          special && shown ? (
-                            <Response
-                              msg={shown}
-                              identity={
-                                shown.key || "reply-" + chatId + "-" + i
-                              }
-                            />
-                          ) : undefined
-                        }
-                        source={(c) => sourceView(shown!, c)}
-                        openSource={(n) => msg && openSource(msg, n)}
-                        proposal={proposalView}
-                        decide={(proposal, action) =>
-                          decide(msg, action, proposal.proposalId)
-                        }
-                        decideAll={(action) => decide(msg, action)}
-                        viewProposal={viewProposal}
-                        choose={(label) => {
-                          const matterId =
-                            choices.current[
-                              turn.ask?.choices?.indexOf(label) ?? -1
-                            ];
-                          if (matterId) ask(turn.question, matterId);
-                        }}
-                        actions={
-                          msg &&
-                          !msg.job &&
-                          !msg.tasks &&
-                          !msg.recall && (
-                            <>
-                              <IconAction
-                                label="Copiar respuesta"
-                                onClick={() => copy(msg.a)}
-                              >
-                                <Copy />
-                              </IconAction>
-                              {last && (
-                                <IconAction
-                                  label={
-                                    msg.stopped
-                                      ? "Reintentar"
-                                      : "Regenerar respuesta"
-                                  }
-                                  disabled={!!pending}
-                                  onClick={() =>
-                                    ask(msg.q, msg.scope, true, msg)
-                                  }
-                                >
-                                  <RefreshCw />
-                                </IconAction>
-                              )}
-                              {!embedded &&
-                                !studio &&
-                                !msg.artifact &&
-                                (msg.scope ?? matter) === matter && (
-                                  <IconAction
-                                    label={
-                                      sheet
-                                        ? "Añadir al borrador"
-                                        : "Redactar en paralelo"
-                                    }
-                                    onClick={() => openSheet(msg)}
-                                  >
-                                    <PanelRight />
-                                  </IconAction>
-                                )}
-                              {!sheet && !msg.artifact && (
-                                <IconAction
-                                  label="Crear borrador"
-                                  onClick={() => {
-                                    const d = row(
-                                      "doc",
-                                      "Borrador · " + msg.q.slice(0, 35),
-                                      {
-                                        matter: msg.scope ?? matter,
-                                        text: msg.a,
-                                      },
-                                    );
-                                    save(d, "Borrador creado");
-                                    visit(d);
-                                  }}
-                                >
-                                  <FilePenLine />
-                                </IconAction>
-                              )}
-                            </>
-                          )
-                        }
-                      />
-                    </div>
-                  </div>
-                );
-              })}
-          </div>
-        )}
-        <div className="composeArea" hidden={readingPassage}>
-          {away && !fresh && (
-            <button
-              type="button"
-              className="jumpEnd"
-              onClick={() => jump(true)}
-            >
-              <ArrowDown aria-hidden="true" />
-              Ir al final
-            </button>
-          )}
-          {!editing && (!studio || expanded) && error && (
-            <p role="alert">{error}</p>
-          )}
-          <div
-            className="composer"
-            data-dragging={dragging || undefined}
-            onDragEnter={(e) => {
-              if (
-                editing ||
-                pending ||
-                !Array.from(e.dataTransfer.types).some(
-                  (t) => t === "Files" || t === "doc",
+              onRetry={msg ? () => ask(msg.q, msg.scope, true, msg) : undefined}
+              blocked={
+                usage.paused &&
+                i === messages.length - 1 && (
+                  <PausedActions reason={usage.paused} runId={current?.id} />
                 )
-              )
-                return;
-              dragDepth.current++;
-              drag(true);
-            }}
-            onDragLeave={() => {
-              dragDepth.current = Math.max(0, dragDepth.current - 1);
-              if (!dragDepth.current) drag(false);
-            }}
-            onDragOver={(e) => e.preventDefault()}
-            onDrop={async (e) => {
-              e.preventDefault();
-              dragDepth.current = 0;
-              drag(false);
-              if (editing || pending) return;
-              const id = e.dataTransfer.getData("doc");
-              choose([
-                ...new Set([
-                  ...ids,
-                  ...(id
-                    ? [id]
-                    : await importFiles(
-                        Array.from(e.dataTransfer.files),
-                        matter,
-                      )),
-                ]),
-              ]);
-            }}
-          >
-            {dragging && <DropOverlay />}
-            {!pending && !embedded && !studio && (
-              <div className="agentContext">
-                {invalidScope && (
-                  <div role="alert">
-                    No se pudo recuperar el alcance del borrador. Revisa el
-                    expediente y las fuentes.
-                    <Btn onClick={() => confirmScope(false)}>
-                      Confirmar alcance
-                    </Btn>
-                  </div>
-                )}
-                <div
-                  className="scopeRow"
-                  data-locked={scopeLocked || undefined}
-                >
-                  <label data-tip={scopeLocked ? scopeWhy : undefined}>
-                    {scopeLocked && <Lock aria-hidden="true" />}
-                    <span className="visually-hidden">
-                      Alcance de la consulta
-                    </span>
-                    <select
-                      value={matter}
-                      aria-describedby={
-                        scopeLocked ? slashId + "-lock" : undefined
-                      }
-                      disabled={scopeLocked}
-                      onChange={(e) => {
-                        setSourceQuery("");
-                        if (missingMatter) choose([]);
-                        setMatter(e.target.value);
-                        clarify([]);
-                        fail("");
-                      }}
+              }
+              queued={i === messages.length - 1 ? queuedUploads : 0}
+              pausedTitle={
+                usage.paused === "weekly_limit" && usage.data
+                  ? `Alcanzaron el límite semanal. Se restablece ${atShort(usage.data.week.resetsAt)}.`
+                  : undefined
+              }
+              actions={
+                !studio &&
+                msg &&
+                !msg.job &&
+                !msg.tasks &&
+                !msg.recall &&
+                turn.text &&
+                !turn.confirmation &&
+                turn.phase !== "awaiting_input" &&
+                !turn.coverage &&
+                !turn.draft && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      icon={Copy}
+                      onClick={() => copy(turn.text)}
                     >
-                      {missingMatter && (
-                        <option disabled value={matter}>
-                          Expediente no disponible
-                        </option>
+                      {turn.phase === "complete"
+                        ? "Copiar"
+                        : "Copiar texto parcial"}
+                    </Button>
+                    {msg.stopped &&
+                      mayWrite(p) &&
+                      i === messages.length - 1 && (
+                        <Button
+                          variant="ghost"
+                          icon={RefreshCw}
+                          disabled={!!pending}
+                          onClick={() => ask(msg.q, msg.scope, true, msg)}
+                        >
+                          Reintentar
+                        </Button>
                       )}
-                      <option value="">Sin expediente</option>
-                      {list("case").map((m) => (
-                        <option key={m.id} value={m.id}>
-                          {m.folio} · {m.name}
-                        </option>
-                      ))}
-                    </select>
-                  </label>
-                  {matter && !missingMatter && (
-                    <A to={"/cases/" + matter}>
-                      Ver expediente <ArrowUpRight />
-                    </A>
-                  )}
-                  {scopeLocked && (
-                    <>
-                      <span id={slashId + "-lock"} className="visually-hidden">
-                        {scopeWhy}
-                      </span>
-                      <button
-                        type="button"
-                        className="scopeChange"
+                    {turn.phase === "complete" &&
+                      mayWrite(p) &&
+                      !msg.artifact && (
+                        <Button
+                          variant="ghost"
+                          icon={FilePlus2}
+                          onClick={() => createDraft(msg, turn)}
+                        >
+                          Crear documento
+                        </Button>
+                      )}
+                    {turn.phase === "complete" && (
+                      <Button
+                        variant="ghost"
+                        icon={Download}
                         onClick={() =>
-                          chatId || initial
-                            ? go("/assistant/new/" + crypto.randomUUID())
-                            : choose([])
+                          download(msg.q.slice(0, 40) + ".txt", turn.text)
                         }
                       >
-                        {chatId || initial
-                          ? "Nueva conversación para cambiar de expediente"
-                          : "Quitar fuentes para cambiar de expediente"}
-                      </button>
-                    </>
-                  )}
-                </div>
-                <details className="sourceShelf">
-                  <summary>
-                    {ids.length
-                      ? ids.length === 1
-                        ? "1 fuente seleccionada"
-                        : ids.length + " fuentes seleccionadas"
-                      : matter
-                        ? "Fuentes del expediente"
-                        : "Fuentes del despacho"}
-                  </summary>
-                  <p>
-                    Sin selección, la consulta puede usar los documentos del
-                    ámbito indicado.
-                  </p>
-                  {(all.length > 4 || sourceQuery) && (
-                    <input
-                      type="search"
-                      aria-label="Filtrar fuentes"
-                      placeholder="Nombre o folio"
-                      value={sourceQuery}
-                      onChange={(e) => setSourceQuery(e.target.value)}
-                    />
-                  )}
-                  {matches.map((d) => (
-                    <div key={d.id} className="sourceChoice">
-                      <label>
-                        <input
-                          type="checkbox"
-                          checked={ids.includes(d.id)}
-                          onChange={(e) =>
-                            choose(
-                              e.target.checked
-                                ? [...ids, d.id]
-                                : ids.filter((i) => i !== d.id),
-                            )
-                          }
-                        />
-                        <span>
-                          {d.name}
-                          <small>
-                            {get(d.matter)?.folio || "Sin expediente"}
-                          </small>
-                        </span>
-                      </label>
-                      <Btn
-                        label={"Ver " + d.name}
-                        onClick={() => inspect("doc", d.id)}
-                      >
-                        Ver
-                      </Btn>
-                    </div>
-                  ))}
-                  {!matches.length && (
-                    <p>
-                      {sourceQuery
-                        ? "No hay coincidencias."
-                        : "No hay documentos disponibles."}
-                    </p>
-                  )}
-                </details>
-              </div>
-            )}
-            {studio && !editing && !expanded && <Brand />}
-            {revision?.header}
-            {!editing && (!studio || expanded) && selected.length > 0 && (
-              <Attachments
-                files={selected}
-                disabled={!!pending}
-                remove={(id) => choose(ids.filter((x) => x !== id))}
-              />
-            )}
-            {!revision && slashOpen && (
-              <SlashMenu
-                id={slashId}
-                items={slashItems}
-                active={slashActive}
-                choose={(item) => item.run()}
-              />
-            )}
-            <textarea
-              readOnly={revision ? revision.busy : !!pending}
-              ref={area}
-              rows={revision?.reviewing ? 3 : studio ? 1 : 2}
-              placeholder={
-                revision?.placeholder ||
-                (studio
-                  ? "Pregunta al agente…"
-                  : embedded
-                    ? "¿Qué necesitas?"
-                    : "Escribe una consulta o adjunta un documento…")
+                        Exportar
+                      </Button>
+                    )}
+                  </>
+                )
               }
-              aria-label={
-                revision
-                  ? revision.reviewing
-                    ? "Propuesta"
-                    : "Instrucción de redacción"
-                  : "Consulta"
-              }
-              onFocus={() => {
-                if (studio && !editing) expand(true);
-              }}
-              value={revision?.value ?? q}
-              role={!revision && slashOpen ? "combobox" : undefined}
-              aria-expanded={!revision && slashOpen ? true : undefined}
-              aria-controls={!revision && slashOpen ? slashId : undefined}
-              aria-activedescendant={
-                !revision && slashOpen ? slashId + "-" + slashActive : undefined
-              }
-              onSelect={(e) => setCaret(e.currentTarget.selectionStart)}
-              onChange={(e) => {
-                if (revision) return revision.change(e.target.value);
-                clarify([]);
-                fail("");
-                write(e.target.value);
-                setCaret(e.target.selectionStart);
-                pickSlash(0);
-                closeSlash(-1);
-                sessionStorage.setItem(draftKey, e.target.value);
-              }}
-              onKeyDown={(e) => {
-                // Safari reports 229 for the Enter that confirms an IME phrase.
-                const composing =
-                  e.nativeEvent.isComposing || e.keyCode === 229;
-                if (!revision && slashOpen && !composing) {
-                  const step =
-                    e.key === "ArrowDown" ? 1 : e.key === "ArrowUp" ? -1 : 0;
-                  if (step) {
-                    e.preventDefault();
-                    pickSlash(
-                      (slashActive + step + slashItems.length) %
-                        slashItems.length,
-                    );
-                    return;
-                  }
-                  if (e.key === "Enter" || e.key === "Tab") {
-                    e.preventDefault();
-                    slashItems[slashActive].run();
-                    return;
-                  }
-                  if (e.key === "Escape") {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    closeSlash(slash!.from);
-                    return;
-                  }
-                }
-                if (
-                  e.key === "Enter" &&
-                  (!revision?.reviewing || e.ctrlKey || e.metaKey) &&
-                  !e.shiftKey &&
-                  !composing
-                ) {
-                  e.preventDefault();
-                  if (revision) {
-                    if (!revision.reviewing) void revision.propose();
-                  } else ask(q);
-                }
-              }}
             />
-            {revision ? (
-              revision.footer
-            ) : studio && !expanded ? (
-              <Btn
-                label="Abrir agente"
-                className="openStudioAgent"
-                onClick={() => area.current?.focus()}
-              >
-                <ChevronUp />
-              </Btn>
-            ) : (
-              <div className="between">
-                <div className="flex">
-                  {studio?.begin && (
-                    <Btn
-                      className="outline"
-                      aria-keyshortcuts="Control+j Meta+j"
-                      onClick={studio.begin}
-                    >
-                      Editar texto
-                    </Btn>
-                  )}
-                  <Btn
-                    label="Adjuntar documentos"
-                    disabled={!!pending}
-                    onClick={() => show("Documentos")}
-                  >
-                    <Paperclip />
-                  </Btn>
-                  <Controls
-                    busy={!!pending}
-                    matter={matter}
-                    ids={ids}
-                    goal={q}
-                    insert={(v) => {
-                      const next = q ? q + "\n" + v : v;
-                      write(next);
-                      sessionStorage.setItem(draftKey, next);
-                      area.current?.focus();
-                    }}
-                    skill={applyTool}
-                    attach={(v) => choose([...new Set([...ids, ...v])])}
-                  />{" "}
-                </div>
-                <div className="flex">
-                  <Btn
-                    label={pending ? "Detener" : "Enviar"}
-                    className="send primary"
-                    disabled={!pending && (!q.trim() || invalidScope)}
-                    onClick={() => {
-                      // Stopping keeps what was written; with nothing yet, the question returns to the field.
-                      if (pending) timer.current?.abort();
-                      else ask(q);
-                    }}
-                  >
-                    {pending ? <Square /> : <ArrowUp />}
-                  </Btn>
-                </div>
-              </div>
-            )}
           </div>
         </div>
-        {fresh && !embedded && !studio && !q && (
-          <div className="agentIntents">
-            {intents.map(({ label, lead }) => (
-              <Btn
-                key={label}
-                onClick={() => {
-                  write(lead);
-                  sessionStorage.setItem(draftKey, lead);
-                  area.current?.focus();
-                }}
-              >
-                {label}
-              </Btn>
-            ))}
-          </div>
+      );
+    });
+  const latest = messages.at(-1);
+  const state = live?.turn ?? (latest && turnAt(latest));
+  const running = !!pending || state?.phase === "running";
+  const placeholder =
+    state?.phase === "awaiting_confirmation"
+      ? state.confirmation?.authority === "request"
+        ? "Pide un cambio antes de enviar"
+        : "Pide un cambio antes de confirmar"
+      : state?.phase === "awaiting_approval"
+        ? "Añade una nota para " +
+          (state.confirmation?.approval?.approver.split(" ")[0] ??
+            "quien aprueba") +
+          " o pide otra cosa"
+        : state?.phase === "awaiting_input"
+          ? "O responde con tus palabras…"
+          : running
+            ? state?.draft
+              ? "Añade una indicación mientras redacta…"
+              : undefined
+            : studio
+              ? "Pregunta o pide un cambio"
+              : messages.length || live
+                ? phone
+                  ? undefined
+                  : "Responde o pide un cambio"
+                : undefined;
+  // Beside the editor the document is the scope; naming it twice says nothing.
+  const onlyThis = studio && ids.length === 1 && ids[0] === document?.id;
+  const [opened2, openDraft] = useState<DraftView>();
+  const [closedDraft, closeDraft] = useState(false);
+  const writing = state?.draft;
+  const draft = opened2
+    ? {
+        ...opened2,
+        version: "v1 · borrador",
+        paragraphs: opened2.text.split("\n").filter(Boolean),
+      }
+    : writing && !closedDraft
+      ? {
+          docId: writing.docId,
+          title: writing.title,
+          version: writing.version,
+          paragraphs: writing.paragraphs,
+          pending: writing.pending,
+          writing: running,
+          text: writing.paragraphs.join("\n\n"),
+        }
+      : undefined;
+  function createDraft(m: Message, turn: Turn) {
+    const doc = row("doc", "Borrador · " + m.q.slice(0, 35), {
+      matter: m.scope ?? matter,
+      text: turn.text,
+    });
+    save(doc, "Borrador creado");
+    openDraft({ docId: doc.id, title: doc.name, text: turn.text });
+  }
+  function edit(value: string) {
+    clarify([]);
+    fail("");
+    write(value);
+    sessionStorage.setItem(draftKey, value);
+  }
+  async function attach(files: File[]) {
+    if (pending) return;
+    choose([...new Set([...ids, ...(await importFiles(files, matter))])]);
+  }
+  const taken = useRef(quoted);
+  useEffect(() => {
+    if (!quoted || taken.current === quoted) return;
+    taken.current = quoted;
+    // Plain text in a textarea: nothing picked is ever read as markup.
+    write((now) => "«" + quoted.text + "»\n\n" + now);
+    requestAnimationFrame(() => {
+      const box = area.current;
+      box?.focus();
+      box?.setSelectionRange(box.value.length, box.value.length);
+    });
+  }, [quoted]);
+  const composer = (
+    <>
+      {error && <p role="alert">{error}</p>}
+      {!mayWrite(p) && (
+        <p className="agNote">
+          {seesInternal(p)
+            ? "Solo lectura: puedes preguntar, no editar ni enviar."
+            : "Tu perfil es de solo lectura."}
+        </p>
+      )}
+      {invalidScope && (
+        <div role="alert">
+          No se pudo recuperar el alcance del borrador. Revisa el expediente y
+          las fuentes.
+          <Btn onClick={() => confirmScope(false)}>Confirmar alcance</Btn>
+        </div>
+      )}
+      <GraceCard />
+      <Composer
+        value={q}
+        onChange={edit}
+        onSend={() => ask(q)}
+        onStop={() => {
+          if (timer.current && !timer.current.signal.aborted)
+            timer.current.abort();
+          // A stored turn still marked as working has nothing to abort.
+          else if (current)
+            update(current.id, { messages: stopRun(current.messages ?? []) });
+        }}
+        running={running && seesInternal(p)}
+        locked={!studio && scopeLocked}
+        sourceLabel={onlyThis ? "Este documento" : undefined}
+        disabled={invalidScope || !seesInternal(p) || !!usage.paused}
+        placeholder={
+          usage.paused === "agent_read_only"
+            ? "Puedes leer conversaciones anteriores; las peticiones nuevas esperan el pago"
+            : usage.paused
+              ? "Escribe tu indicación; podrás enviarla cuando haya uso"
+              : placeholder
+        }
+        matters={list("case")
+          .filter((m) =>
+            studio ? m.id === matter : !m.archived || m.id === matter,
+          )
+          .map((m) => ({
+            id: m.id,
+            name: studio ? (m.short ?? m.name) : m.name,
+            short: m.short,
+          }))}
+        matter={matter}
+        onMatter={
+          studio
+            ? undefined
+            : (id) => {
+                if (missingMatter) choose([]);
+                setMatter(id);
+                clarify([]);
+                fail("");
+              }
+        }
+        docs={all}
+        ids={ids}
+        onIds={choose}
+        count={matter ? all.length : 0}
+        onFiles={mayWrite(p) ? (files) => void attach(files) : undefined}
+        phone={phone}
+        textareaRef={area}
+      >
+        {!current && !onlyThis && selected.length > 0 && (
+          <Attachments
+            files={selected}
+            disabled={!!pending}
+            remove={(id) => choose(ids.filter((x) => x !== id))}
+          />
         )}
+      </Composer>
+      <UsageWarning />
+      <ReadOnlyActions />
+    </>
+  );
+  if (paged)
+    return (
+      <>
+        <AgentPage
+          fresh={!messages.length && !live}
+          scroller={scroller}
+          thread={thread}
+          confirmations={confirmations}
+          draft={draft}
+          closeDraft={() => {
+            openDraft(undefined);
+            closeDraft(true);
+          }}
+          onExample={(text) => {
+            edit(text);
+            area.current?.focus();
+          }}
+          above={
+            away && messages.length > 0 ? (
+              <button
+                type="button"
+                className="jumpEnd"
+                onClick={() => jump(true)}
+              >
+                <ArrowDown aria-hidden="true" />
+                Ir al final
+              </button>
+            ) : undefined
+          }
+          composer={composer}
+        />
+        {source && panel.length > 0 && (
+          <SourceReader
+            sources={panel}
+            index={source.index}
+            go={(index) => view({ ...source, index })}
+            close={() => view(undefined)}
+            openDocument={(id) => go("/studio/" + id)}
+            notify={toast}
+            reviewer={read ? reviewer(read) : undefined}
+          />
+        )}
+      </>
+    );
+  return (
+    <div className="ed-chat" role="region" aria-label="Agente del documento">
+      <div className="agThread" ref={scroller}>
+        {thread}
       </div>
-      {writing && (
-        <section
-          className="agentSheet"
-          style={{ flexBasis: sheetWidth + "%" }}
-          aria-label="Redacción en paralelo"
-        >
-          <div className="between">
-            <strong>Borrador de trabajo</strong>
-            <Btn
-              onClick={() => {
-                updateSheet({ open: false });
-                requestAnimationFrame(() => area.current?.focus());
-              }}
-            >
-              Volver al chat
-            </Btn>
-          </div>
-          <div className="between">
-            <small>{caseItem?.name || "Sin expediente"} · Sin guardar</small>
-            <input
-              type="range"
-              className="sheetWidth"
-              aria-label="Ancho del borrador"
-              aria-valuetext={sheetWidth + " %"}
-              min="38"
-              max="62"
-              value={sheetWidth}
-              onChange={(e) => resizeSheet(Number(e.target.value))}
-            />
-          </div>
-          <input
-            aria-label="Título del borrador"
-            placeholder="Título"
-            value={sheet.title}
-            onChange={(e) => updateSheet({ title: e.target.value })}
-          />
-          {excerpts.length > 0 && (
-            <details className="sheetQuotes">
-              <summary>Insertar cita del documento</summary>
-              {[...new Set(excerpts)].map((citation) => (
-                <Btn
-                  key={citation}
-                  onClick={() => {
-                    const el = sheetArea.current;
-                    if (!el) return;
-                    const start = el.selectionStart,
-                      end = el.selectionEnd;
-                    const insert = (start ? "\n\n" : "") + citation;
-                    updateSheet({
-                      text:
-                        sheet.text.slice(0, start) +
-                        insert +
-                        sheet.text.slice(end),
-                    });
-                    requestAnimationFrame(() => {
-                      el.focus();
-                      el.setSelectionRange(
-                        start + insert.length,
-                        start + insert.length,
-                      );
-                    });
-                  }}
-                >
-                  {citation}
-                </Btn>
-              ))}
-            </details>
-          )}
-          <textarea
-            ref={sheetArea}
-            aria-label="Texto del borrador"
-            value={sheet.text}
-            onChange={(e) => updateSheet({ text: e.target.value })}
-          />
-          <div className="between">
-            <small>{sheet.text.match(/\S+/g)?.length || 0} palabras</small>
-            <Btn
-              className="primary"
-              disabled={!sheet.text.trim() || !sheet.title.trim()}
-              onClick={() => {
-                const d = row("doc", sheet.title.trim(), {
-                  matter,
-                  text: sheet.text,
-                });
-                save(d, "Borrador creado");
-                sessionStorage.removeItem("sheet:" + sheetKey);
-                visit(d);
-              }}
-            >
-              Guardar y abrir en Estudio
-            </Btn>
-          </div>
-        </section>
-      )}
-      {!writing && !embedded && !studio && matter && (
-        <aside className="agentRail" aria-label="Contexto del expediente">
-          <div className="railHead">
-            <span>Expediente</span>
-            <A to={"/cases/" + matter}>
-              Abrir <ArrowUpRight />
-            </A>
-          </div>
-          <h3>{caseItem?.name}</h3>
-          <p className="railMeta">
-            {[caseItem?.folio, caseItem?.status].filter(Boolean).join(" · ")}
-          </p>
-          <dl className="railFacts">
-            {client && (
-              <div>
-                <dt>Cliente</dt>
-                <dd>{client.name}</dd>
-              </div>
-            )}
-            {caseItem?.owner && (
-              <div>
-                <dt>Responsable</dt>
-                <dd>{caseItem.owner}</dd>
-              </div>
-            )}
-            {nextTask && (
-              <div>
-                <dt>Próximo compromiso</dt>
-                <dd>
-                  {nextTask.name}
-                  {nextTask.date ? " · " + dateLabel(nextTask.date) : ""}
-                </dd>
-              </div>
-            )}
-          </dl>
-          <div className="railSection">
-            <b>{ids.length ? "Fuentes elegidas" : "Documentos del asunto"}</b>
-            {all
-              .filter(
-                (file) =>
-                  file.matter === matter &&
-                  (!ids.length || ids.includes(file.id)),
-              )
-              .map((file) => (
-                <Btn
-                  key={file.id}
-                  className="railDoc"
-                  onClick={() => inspect("doc", file.id)}
-                >
-                  <span>
-                    {file.name}
-                    <small>Ver documento</small>
-                  </span>
-                </Btn>
-              ))}
-            {!all.some(
-              (file) =>
-                file.matter === matter &&
-                (!ids.length || ids.includes(file.id)),
-            ) && <p className="railMeta">Sin documentos disponibles.</p>}
-          </div>
-        </aside>
-      )}
-
-      {pick && (
-        <Modal title={pick} exit={() => show("")}>
-          <Multi items={all} selected={ids} set={choose} />
-          <label>
-            Subir archivos
-            <input
-              type="file"
-              multiple
-              onChange={async (e) => {
-                const added = await importFiles(
-                  Array.from(e.target.files || []),
-                  matter,
-                );
-                choose([...ids, ...added]);
-                if (added.length) show("");
-              }}
-            />
-          </label>
-          <Btn className="primary" onClick={() => show("")}>
-            Listo · {ids.length}
-          </Btn>
-        </Modal>
-      )}
-      {source && (
-        <SourcePanel
-          sources={source.items}
+      <div className="agDock">
+        {away && messages.length > 0 && (
+          <button type="button" className="jumpEnd" onClick={() => jump(true)}>
+            <ArrowDown aria-hidden="true" />
+            Ir al final
+          </button>
+        )}
+        {composer}
+      </div>
+      {source && panel.length > 0 && (
+        <SourceReader
+          sources={panel}
           index={source.index}
           go={(index) => view({ ...source, index })}
           close={() => view(undefined)}
+          openDocument={(id) => go("/studio/" + id)}
+          notify={toast}
+          reviewer={read ? reviewer(read) : undefined}
         />
       )}
     </div>

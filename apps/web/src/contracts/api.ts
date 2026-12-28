@@ -78,6 +78,9 @@ export interface Repository {
   };
   /** Synchronous hint that the data changed behind the caller's back. `false` when unknown. */
   stale(): boolean;
-  /** Calls back when another writer changed the data. Returns the unsubscribe function. */
-  watch(onChange: () => void): () => void;
+  /**
+   * Calls back when another writer changed the data, naming the entities when
+   * the adapter knows them. Returns the unsubscribe function.
+   */
+  watch(onChange: (ids?: string[]) => void): () => void;
 }
