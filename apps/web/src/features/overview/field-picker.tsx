@@ -1,3 +1,4 @@
+import type { Convention } from "../../contracts";
 import type { Editor } from "@tiptap/react";
 import { TextSelection, type Transaction } from "@tiptap/pm/state";
 import { closeHistory, isHistoryTransaction } from "@tiptap/pm/history";
@@ -10,6 +11,7 @@ import {
   fieldIdentity,
   fieldKey,
   fieldNode,
+  withConvention,
   fieldsOf,
   fieldTypes,
   formatField,
@@ -109,11 +111,13 @@ function place(panel: HTMLElement, ed: Editor, at: number) {
 export function FieldPicker({
   ed,
   matter,
+  convention,
   target,
   exit,
 }: {
   ed: Editor;
   matter?: Item;
+  convention?: Convention;
   target: FieldTarget;
   exit: () => void;
 }) {
@@ -143,7 +147,14 @@ export function FieldPicker({
     fieldKey(f.name).includes(fieldKey(query)),
   );
 
-  function apply(field: LegalField, fixed = false) {
+  function apply(chosen: LegalField, fixed = false) {
+    // A new field writes as the document does.
+    const field = edit
+      ? chosen
+      : {
+          ...withConvention({ ...chosen, value: "" }, convention),
+          value: chosen.value,
+        };
     if (ed.isDestroyed || !ed.isEditable || p.role === "Lector") return;
     if (ed.state.doc !== original || !selection.eq(ed.state.selection))
       return fail("El documento cambió. Vuelve a abrir el campo.");

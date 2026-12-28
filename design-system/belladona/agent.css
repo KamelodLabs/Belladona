@@ -4,42 +4,6 @@
    composer, provenance beside the conversation and no dashboard noise.
    ========================================================================== */
 
-.chatwrap {
-  position: relative;
-  min-width: 0;
-}
-
-.chatwrap > .conversation {
-  min-width: 0;
-}
-
-/* The intelligence mark: a quiet, luminous sphere instead of a noisy field. */
-.orb {
-  display: block;
-  width: 40px;
-  height: 40px;
-  margin: 0;
-  border-radius: 50%;
-  background: var(--agent-mark);
-}
-.agentStart .orb {
-  width: 46px;
-  height: 46px;
-  margin: 0 0 2px;
-}
-
-.agentDock .orb,
-.working .orb {
-  width: 30px;
-  height: 30px;
-  animation: none;
-}
-
-.embedded .orb {
-  width: 52px;
-  height: 52px;
-}
-
 /* Empty state ----------------------------------------------------------- */
 .conversation.fresh {
   align-items: center;
@@ -48,57 +12,10 @@
   padding: var(--space-10) var(--space-6) 64px;
   background: var(--paper);
 }
-.agentStart {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  max-width: 720px;
-  text-align: center;
-}
-
-.agentStart h2 {
-  font-family: var(--font-display);
-  font-size: clamp(28px, 3vw, 40px);
-  font-weight: 550;
-  line-height: 1.04;
-  letter-spacing: var(--tracking-display);
-  color: var(--ink);
-  text-wrap: balance;
-}
 
 /* Embedded agent (matter drawer, editor) */
-.greet {
-  text-align: center;
-}
-
-.greet .orb {
-  margin: 0 auto 10px;
-}
-
-.greet h2 {
-  font-family: var(--font-display);
-  font-size: clamp(22px, 2.4vw, 30px);
-  font-weight: 600;
-  letter-spacing: -0.035em;
-}
-
-.greet p {
-  margin-top: 6px;
-  color: var(--muted);
-  font-size: var(--text-base);
-}
 
 /* Composer -------------------------------------------------------------- */
-.composeArea {
-  width: min(100%, 760px);
-  flex: none;
-}
-
-.agentStart + .composeArea {
-  width: min(100%, 760px);
-}
 
 .composer {
   display: flex;
@@ -112,10 +29,6 @@
   transition:
     border-color var(--dur-base) var(--ease-out),
     box-shadow var(--dur-base) var(--ease-out);
-}
-
-.studioAgent[data-open="false"] .composer {
-  flex-direction: row;
 }
 
 .composer:focus-within {
@@ -143,11 +56,6 @@
   letter-spacing: -0.01em;
   field-sizing: content;
   resize: none;
-}
-
-.agentStart + .composeArea .composer > textarea {
-  min-height: 82px;
-  font-size: var(--text-xl);
 }
 
 .composer > textarea:focus-visible {
@@ -220,102 +128,6 @@
   height: 17px;
 }
 
-/* Scope and sources read as quiet pills inside the composer. */
-.shell .agentContext {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: flex-start;
-  gap: var(--space-1) 6px;
-  margin: 0 0 6px;
-  padding: 0 0 6px;
-  border-bottom: 1px solid var(--hairline);
-}
-
-.shell .agentContext .scopeRow select,
-.shell .agentContext .scopeRow a,
-.shell .agentContext summary {
-  min-height: 36px;
-  padding: 6px 11px;
-  border: 0;
-  border-radius: var(--radius-pill);
-  background: var(--soft);
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: 500;
-}
-
-.shell .agentContext .scopeRow select {
-  width: auto;
-  max-width: min(320px, 100%);
-  field-sizing: content;
-}
-
-.shell .agentContext :is(summary, select):hover {
-  background: var(--material-fill);
-  color: var(--ink);
-}
-
-.shell .agentContext .sourceShelf:not([open]) summary {
-  list-style: none;
-}
-
-.shell .agentContext summary::after {
-  content: "⌄";
-  padding-left: var(--space-1);
-  font-size: var(--text-2xs);
-}
-
-.shell .agentContext .sourceShelf[open] summary::after {
-  content: "⌃";
-}
-
-.shell .agentContext .sourceShelf[open] {
-  flex-basis: 100%;
-  max-height: min(30dvh, 260px);
-  overflow: auto;
-  padding: 10px var(--space-3);
-  border-radius: var(--radius-lg);
-  background: var(--soft);
-}
-
-.shell .agentContext .sourceShelf p {
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.sourceChoice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-xs);
-  border-top: 1px solid var(--hairline);
-}
-
-.sourceChoice label {
-  min-width: 0;
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-
-.sourceChoice button {
-  color: var(--wine);
-  min-height: 36px;
-}
-
-.shell .agentContext .sourceShelf label {
-  font-weight: 500;
-}
-
-.shell .agentContext .sourceShelf input {
-  accent-color: var(--accent);
-}
-
-.composeArea > small.center {
-  margin-top: var(--space-3);
-  font-size: var(--text-xs);
-  color: var(--subtle);
-}
-
 /* Conversation ---------------------------------------------------------- */
 .conversation:not(.fresh) {
   align-items: stretch;
@@ -333,13 +145,6 @@
   overflow: auto;
   font-size: var(--text-lg);
   scrollbar-width: thin;
-}
-
-.conversation:not(.fresh) .composeArea {
-  width: min(100%, 780px);
-  margin: 0 auto;
-  padding: 6px var(--space-6) 14px;
-  background: linear-gradient(to bottom, transparent, var(--paper) 18%);
 }
 
 .messages > .stack {
@@ -375,20 +180,6 @@
   gap: var(--space-2);
   min-width: 0;
   max-width: 100%;
-}
-
-.messages .answerWho {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-2);
-  font-size: var(--text-sm);
-  font-weight: 600;
-  color: var(--ink);
-}
-
-.messages .answerWho .emblem {
-  width: 20px;
-  height: 20px;
 }
 
 .messages .response {
@@ -455,21 +246,6 @@
   height: 15px;
 }
 
-.messages .source {
-  gap: 6px;
-  padding: 6px var(--space-3);
-  border-radius: var(--radius-pill);
-  background: var(--blush);
-  color: var(--wine);
-  font-size: var(--text-xs);
-  font-weight: 550;
-}
-
-.messages .source svg {
-  width: 14px;
-  height: 14px;
-}
-
 .working {
   display: flex;
   align-items: center;
@@ -479,120 +255,6 @@
 }
 
 /* Matter context rail (Harvey-style provenance beside the thread) ------- */
-.agentRail {
-  display: flex;
-  flex: none;
-  flex-direction: column;
-  gap: 18px;
-  width: 300px;
-  padding: 28px 22px var(--space-8);
-  overflow: auto;
-  border-left: 1px solid var(--hairline);
-  background: color-mix(in srgb, var(--soft) 72%, var(--paper));
-}
-
-.agentRail .railHead {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--space-2);
-  color: var(--muted);
-  font-size: var(--text-xs);
-}
-
-.agentRail .railHead a {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  color: var(--wine);
-  font-size: var(--text-xs);
-  font-weight: 550;
-}
-
-.agentRail .railHead svg {
-  width: 13px;
-  height: 13px;
-}
-
-.agentRail h3 {
-  font-size: var(--text-xl);
-  line-height: 1.25;
-}
-
-.agentRail .railMeta {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.agentRail .railFacts {
-  display: grid;
-  gap: 10px;
-  margin: 0;
-}
-
-.agentRail .railFacts div {
-  display: grid;
-  gap: 2px;
-}
-
-.agentRail .railFacts dt {
-  color: var(--subtle);
-  font-size: var(--text-xs);
-}
-
-.agentRail .railFacts dd {
-  margin: 0;
-  font-size: var(--text-base);
-  font-weight: 500;
-}
-
-.agentRail .railSection {
-  display: grid;
-  gap: var(--space-2);
-  padding-top: 14px;
-  border-top: 1px solid var(--hairline);
-}
-
-.agentRail .railSection > b {
-  color: var(--muted);
-  font-size: var(--text-xs);
-  font-weight: 600;
-}
-
-.agentRail .railDoc {
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  gap: 9px;
-  padding: 7px var(--space-2);
-  border-radius: var(--radius-md);
-  font-size: var(--text-sm);
-  font-weight: 450;
-  cursor: pointer;
-  justify-content: flex-start;
-  text-align: start;
-}
-
-.agentRail .railDoc:hover {
-  background: var(--material-fill);
-}
-
-.agentRail .railDoc span {
-  display: grid;
-  gap: 1px;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-
-.agentRail .railDoc small {
-  font-size: var(--text-xs);
-}
-
-@media (max-width: 1100px) {
-  .agentRail {
-    display: none;
-  }
-}
 
 /* Mobile ---------------------------------------------------------------- */
 @media (max-width: 900px) {
@@ -601,166 +263,18 @@
     padding: 28px var(--space-4) 44px;
   }
 
-  .agentStart h2 {
-    font-size: clamp(30px, 9vw, 40px);
-  }
-
-  .agentStart + .composeArea .composer {
-    padding: var(--space-3) var(--space-3) var(--space-2);
-    border-radius: var(--radius-xl);
-  }
-
   .conversation:not(.fresh) .messages {
     padding: var(--space-5) 14px var(--space-3);
-  }
-
-  .conversation:not(.fresh) .composeArea {
-    padding: 6px var(--space-3) var(--space-3);
   }
 
   .messages .question {
     max-width: 88%;
   }
 }
-
-@media (pointer: coarse) {
-  .shell .agentContext :is(summary, select, a) {
-    min-height: var(--target-min);
-  }
-}
 @media (prefers-reduced-motion: reduce) {
   .composer {
     transition: none;
   }
-}
-
-.agentIntents {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: 6px;
-}
-.agentIntents button {
-  border-radius: var(--radius-pill);
-  background: var(--soft);
-  padding: var(--space-2) 15px;
-  color: var(--ink);
-}
-.agentIntents button:hover {
-  background: var(--material-fill);
-}
-.agentSheet {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  width: 48%;
-  min-width: 0;
-  padding: var(--space-6);
-  background: var(--paper);
-  border-left: 1px solid var(--rule);
-  overflow: auto;
-}
-.agentSheet small {
-  color: var(--muted);
-  overflow-wrap: anywhere;
-}
-.agentSheet input:not([type="range"]),
-.agentSheet textarea {
-  color: var(--ink);
-  background: var(--paper);
-  border: 0;
-  border-radius: 0;
-  width: 100%;
-  padding: var(--space-3) var(--space-1);
-}
-.agentSheet input:not([type="range"]) {
-  font: 600 21px/1.4 var(--font-display);
-  border-bottom: 1px solid var(--hairline);
-}
-.agentSheet textarea {
-  flex: 1;
-  resize: none;
-  min-height: 140px;
-  font: 17px/1.7 var(--font-display);
-}
-@media (max-width: 1000px) {
-  .chatwrap > .conversation[data-writing="true"] {
-    display: none;
-  }
-  .agentSheet .sheetWidth {
-    display: none;
-  }
-  .agentSheet {
-    flex-grow: 1;
-    width: 100%;
-    padding: var(--space-4);
-    border: 0;
-  }
-}
-
-.agentSheet .sheetWidth {
-  width: 90px;
-  accent-color: var(--accent);
-  cursor: ew-resize;
-}
-.sheetQuotes {
-  font-size: var(--text-sm);
-  color: var(--accent);
-  max-height: 26%;
-  overflow: auto;
-  flex: none;
-}
-.sheetQuotes summary {
-  cursor: pointer;
-  padding: 6px 0;
-}
-.sheetQuotes button {
-  display: block;
-  height: auto;
-  white-space: normal;
-  text-align: left;
-  overflow-wrap: anywhere;
-  line-height: 1.55;
-  background: var(--soft);
-  color: var(--ink);
-  margin-block: 6px;
-  padding: 10px;
-}
-.sessionFilters {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
-  gap: var(--space-3);
-}
-.sessionFilters select,
-.memoryEntry textarea {
-  width: 100%;
-}
-.memoryEntry {
-  flex: 1;
-  min-width: 0;
-  overflow-wrap: anywhere;
-}
-.memoryEntry summary {
-  cursor: pointer;
-  padding-block: var(--space-2);
-}
-.operationReview {
-  padding: var(--space-4);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: var(--soft);
-  overflow-wrap: anywhere;
-}
-.operationReview dl {
-  margin: 0;
-}
-.operationReview dt {
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-.operationReview dd {
-  margin: var(--space-1) 0 10px;
-  white-space: pre-wrap;
 }
 
 /* ==========================================================================
@@ -772,118 +286,7 @@
   position: relative;
 }
 
-.agentTurn {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-width: 0;
-  max-width: 100%;
-}
-
 /* Status line and timeline ---------------------------------------------- */
-.turnProgress {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  max-width: 100%;
-}
-
-.turnStatus {
-  min-height: 28px;
-  padding: 2px var(--space-2) 2px 0;
-  border: 0;
-  background: transparent;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
-.turnStatus .spinner {
-  inline-size: 14px;
-  block-size: 14px;
-  flex: none;
-}
-
-.turnStatus > svg:not(.chevron) {
-  inline-size: 14px;
-  block-size: 14px;
-  flex: none;
-}
-
-button.turnStatus:hover {
-  color: var(--ink);
-}
-
-.turnProgress[data-status="done"] .turnStatus > svg:not(.chevron) {
-  color: var(--green);
-}
-
-.turnProgress[data-status="stopped"] .turnStatus {
-  color: var(--subtle);
-}
-
-.turnStepsFrame {
-  max-width: 100%;
-}
-
-.turnSteps {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  margin: var(--space-1) 0 0;
-  padding: 0 0 0 var(--space-3);
-  border-left: 2px solid var(--hairline);
-  list-style: none;
-}
-
-.turnSteps li {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  min-height: 26px;
-  color: var(--muted);
-  font-size: var(--text-sm);
-}
-
-.turnSteps li > svg {
-  inline-size: 14px;
-  block-size: 14px;
-  flex: none;
-  color: var(--subtle);
-}
-
-.turnSteps li > small {
-  color: var(--subtle);
-  font-size: var(--text-xs);
-}
-
-.turnSteps li[data-state="running"] {
-  color: var(--ink);
-}
-
-.turnSteps .stepMark {
-  display: grid;
-  place-items: center;
-  inline-size: 16px;
-  block-size: 16px;
-  margin-inline-start: auto;
-}
-
-.turnSteps .stepMark svg {
-  inline-size: 13px;
-  block-size: 13px;
-  color: var(--green);
-}
-
-.turnSteps li[data-state="failed"] .stepMark svg {
-  color: var(--warning);
-}
-
-.turnSteps .spinner {
-  inline-size: 12px;
-  block-size: 12px;
-  border-width: 1.5px;
-}
 
 /* The answer: a calm reading column ------------------------------------- */
 .answerText {
@@ -904,7 +307,7 @@ button.turnStatus:hover {
   margin-bottom: 0;
 }
 
-.answerText p {
+.answerText :is(p, .p) {
   margin: 0 0 0.85em;
   white-space: pre-line;
 }
@@ -922,7 +325,7 @@ button.turnStatus:hover {
   color: var(--subtle);
 }
 
-.answerText h4 {
+.answerText h2 {
   margin: 1.1em 0 0.4em;
   font-size: var(--text-lg);
   font-weight: var(--weight-semibold);
@@ -955,137 +358,9 @@ button.turnStatus:hover {
   font-weight: var(--weight-medium);
 }
 
-.stoppedNote {
-  margin: 0;
-  color: var(--subtle);
-  font-size: var(--text-sm);
-}
-
-/* Citation hover card ----------------------------------------------------- */
-.citeWrap {
-  position: relative;
-  display: inline-block;
-}
-
-.citeCard {
-  position: absolute;
-  z-index: var(--z-overlay);
-  inset-block-start: calc(100% + 6px);
-  inset-inline-start: 0;
-  display: grid;
-  gap: var(--space-1);
-  inline-size: min(320px, 78vw);
-  padding: var(--space-3);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-regular);
-  letter-spacing: 0;
-  line-height: var(--leading-ui);
-  text-align: start;
-  white-space: normal;
-  opacity: 1;
-  pointer-events: none;
-  transition: opacity var(--dur-fast) var(--ease-out);
-}
-
-@starting-style {
-  .citeCard {
-    opacity: 0;
-  }
-}
-
-.citeCard[data-end="true"] {
-  inset-inline-start: auto;
-  inset-inline-end: 0;
-}
-
-.citeCard strong {
-  font-weight: var(--weight-semibold);
-}
-
-.citeCard small {
-  color: var(--muted);
-}
-
-.citeCard q {
-  display: -webkit-box;
-  overflow: hidden;
-  margin-block: var(--space-1);
-  padding-inline-start: var(--space-2);
-  border-inline-start: 2px solid var(--rule);
-  color: var(--ink);
-  quotes: none;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
-}
-
-.citeCard .badge {
-  justify-self: start;
-}
-
 .badge svg {
   inline-size: 12px;
   block-size: 12px;
-}
-
-/* Sources under the answer -------------------------------------------------- */
-.turnSources {
-  max-inline-size: 68ch;
-}
-
-.turnSources .sourcesTitle {
-  margin: 0 0 var(--space-1);
-  color: var(--subtle);
-  font-size: var(--text-xs);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-label);
-  text-transform: uppercase;
-}
-
-.turnSources ol {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 2px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.messages .turnSources .source {
-  gap: var(--space-2);
-  padding: 5px var(--space-3) 5px 0;
-  border-radius: var(--radius-md);
-  background: transparent;
-  color: var(--ink);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  text-align: start;
-}
-
-.messages .turnSources .source:hover {
-  background: var(--material-fill);
-}
-
-.turnSources .source > svg {
-  color: var(--subtle);
-}
-
-.citeNum {
-  display: inline-grid;
-  place-items: center;
-  min-inline-size: 1.25rem;
-  block-size: 1.25rem;
-  border-radius: var(--radius-pill);
-  background: var(--blush);
-  color: var(--wine);
-  font-size: var(--text-2xs);
-  font-variant-numeric: tabular-nums;
-  font-weight: var(--weight-semibold);
-}
-
-.turnSources .source[data-state="unverified"] .citeNum {
-  background: color-mix(in srgb, var(--warning) 16%, transparent);
-  color: color-mix(in srgb, var(--warning) 80%, var(--ink));
 }
 
 /* Tracked changes ----------------------------------------------------------- */
@@ -1176,121 +451,7 @@ button.turnStatus:hover {
   color: var(--wine);
 }
 
-/* A question the agent asks before going on ----------------------------------- */
-.askCard {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-2);
-  max-inline-size: 68ch;
-  padding: var(--space-3) var(--space-4);
-  border: 1px solid var(--rule);
-  border-radius: var(--radius-lg);
-  background: var(--soft);
-}
-
-.askCard > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-}
-
-/* Actions: one quiet icon style --------------------------------------------- */
-.turnActions {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  min-block-size: 36px;
-  margin-inline-start: -7px;
-}
-
-.turnActions .iconAction {
-  display: grid;
-  place-items: center;
-  inline-size: 34px;
-  block-size: 34px;
-  min-block-size: 0;
-  padding: 0;
-  border-radius: var(--radius-md);
-  color: var(--subtle);
-}
-
-.turnActions .iconAction:hover:not(:disabled) {
-  background: var(--material-fill);
-  color: var(--ink);
-}
-
-.turnActions .iconAction svg {
-  inline-size: 17px;
-  block-size: 17px;
-}
-
-/* Source panel bubble ---------------------------------------------------------- */
-.sourceHost {
-  position: relative;
-}
-
-.sourceNotice {
-  display: flex;
-  align-items: center;
-  gap: var(--space-2);
-  margin: 0;
-  padding: var(--space-2) var(--space-3);
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--warning) 12%, transparent);
-  color: color-mix(in srgb, var(--warning) 80%, var(--ink));
-  font-size: var(--text-sm);
-}
-
-.sourceNotice svg {
-  inline-size: 16px;
-  block-size: 16px;
-  flex: none;
-}
-
-.citeBubble {
-  position: absolute;
-  inset: 0 auto auto 0;
-  z-index: var(--z-overlay);
-  display: flex;
-  align-items: center;
-  gap: 2px;
-  padding: 3px 4px 3px var(--space-3);
-  border: var(--hairline-width) solid var(--hairline);
-  border-radius: var(--radius-pill);
-  background: var(--sheet-fill);
-  backdrop-filter: var(--sheet-filter);
-  -webkit-backdrop-filter: var(--sheet-filter);
-  box-shadow: var(--shadow-md);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-  white-space: nowrap;
-  will-change: transform;
-}
-
-.citeBubble > span {
-  margin-inline-end: var(--space-1);
-  font-variant-numeric: tabular-nums;
-}
-
-.citeBubble button {
-  display: grid;
-  place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
-  min-block-size: 0;
-  padding: 0;
-  border-radius: 50%;
-}
-
-.citeBubble button svg {
-  inline-size: 16px;
-  block-size: 16px;
-}
-
 /* Jump to the end ------------------------------------------------------------------ */
-.composeArea {
-  position: relative;
-}
 
 .jumpEnd {
   position: absolute;
@@ -1362,91 +523,14 @@ button.turnStatus:hover {
   block-size: 22px;
 }
 
-.slashMenu {
-  position: absolute;
-  z-index: var(--z-overlay);
-  inset-inline: var(--space-2);
-  inset-block-end: calc(100% + 6px);
-  max-block-size: 264px;
-  overflow: auto;
-}
-
-.slashMenu > button {
-  display: flex;
-  align-items: baseline;
-  gap: var(--space-2);
-}
-
-.slashMenu > button small {
-  margin-inline-start: auto;
-  color: var(--subtle);
-}
-
-.slashMenu > button[aria-selected="true"] {
-  background: var(--material-fill-strong);
-}
-
-.shell .agentContext .scopeRow {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--space-1) 6px;
-}
-
-.scopeRow label {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-}
-
-.scopeRow label > svg {
-  position: absolute;
-  z-index: 1;
-  inset-block-start: 50%;
-  inset-inline-start: 11px;
-  translate: 0 -50%;
-  inline-size: 12px;
-  block-size: 12px;
-  color: var(--subtle);
-  pointer-events: none;
-}
-
-.scopeRow[data-locked] select,
-.shell .agentContext .scopeRow[data-locked] select {
-  padding-inline-start: 28px;
-  opacity: 1;
-  color: var(--ink);
-}
-
-.scopeRow .scopeChange {
-  min-block-size: 32px;
-  padding: 4px var(--space-2);
-  color: var(--wine);
-  font-size: var(--text-sm);
-  font-weight: var(--weight-medium);
-}
-
 @media (pointer: coarse) {
-  .turnActions .iconAction {
-    inline-size: var(--target-min);
-    block-size: var(--target-min);
-  }
-
   .editCard footer button,
-  .bulkBar button,
-  .scopeRow .scopeChange {
+  .bulkBar button {
     min-block-size: var(--target-min);
   }
 }
 
-@media (max-width: 900px) {
-  .turnActions {
-    flex-wrap: wrap;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .citeCard,
   .jumpEnd {
     transition: none;
   }

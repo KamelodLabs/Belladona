@@ -1,3 +1,4 @@
+import { tracks } from "../editor/tracked";
 // Applying an agent's proposed text change to a document, and showing it.
 import type { RichText } from "../../contracts";
 
@@ -45,6 +46,8 @@ export function applyEdit(
   after: string,
 ) {
   const text = doc.text ?? "";
+  // Unresolved changes are a person's to decide before anything patches them.
+  if (doc.json && tracks(doc.json)) return undefined;
   if (occurrences(text, before) !== 1) return undefined;
   const replaced = text.replace(before, () => after);
   if (!doc.json) return { text: replaced, json: undefined };

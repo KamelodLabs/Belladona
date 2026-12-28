@@ -1,228 +1,15 @@
 // How one agent turn looks: status, step timeline, answer with citations,
 // sources, tracked-change cards and questions. It renders a `Turn`, so a live
 // stream and a saved message look the same.
-import {
-  useEffect,
-  useId,
-  useRef,
-  useState,
-  type ButtonHTMLAttributes,
-  type ReactNode,
-} from "react";
-import {
-  BookOpen,
-  Check,
-  ChevronRight,
-  FileText,
-  Search,
-  Sparkles,
-  Square,
-  TriangleAlert,
-  Wrench,
-} from "lucide-react";
-import type { StepKind, StoredCitation } from "../../contracts";
-import { statusOf, type Turn, type TurnProposal } from "./agent-turn";
+import { Fragment, type ReactNode } from "react";
+import type { StoredCitation } from "../../contracts";
+import { isGeneral, TurnView, type TurnViewProps } from "../agent";
+import type { Turn, TurnProposal } from "./agent-turn";
 import { blockAt, blocksOf, type Block } from "./agent-text";
+import { StatusChip } from "@/shared/ui";
+import { CitationChip, type Reviewer, type SourceView } from "../verification";
 import { diffWords } from "./edits";
 import { useSmoothedReveal } from "./reveal";
-
-export type SourceView = { name: string; label: number };
-
-/** A quiet icon button; its name is also its tooltip. */
-export function IconAction({
-  label,
-  children,
-  ...props
-}: ButtonHTMLAttributes<HTMLButtonElement> & { label: string }) {
-  return (
-    <button
-      type="button"
-      className="iconAction"
-      aria-label={label}
-      data-tip={label}
-      {...props}
-    >
-      {children}
-    </button>
-  );
-}
-
-const stepIcons: Record<StepKind, typeof Search> = {
-  search: Search,
-  read: FileText,
-  tool: Wrench,
-  reasoning: Sparkles,
-};
-
-function Steps({ turn, id }: { turn: Turn; id: string }) {
-  return (
-    <ol className="turnSteps" id={id}>
-      {turn.steps.map((step) => {
-        const Icon = stepIcons[step.kind];
-        return (
-          <li key={step.id} data-state={step.state}>
-            <Icon aria-hidden="true" />
-            <span>{step.label}</span>
-            {step.detail && <small>{step.detail}</small>}
-            <span className="stepMark">
-              {step.state === "running" ? (
-                <span className="spinner" aria-hidden="true" />
-              ) : step.state === "failed" ? (
-                <TriangleAlert aria-label="Sin resultado" />
-              ) : (
-                <Check aria-label="Listo" />
-              )}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
-  );
-}
-
-/** Thinking, reading, writing, done; the timeline opens while the turn runs. */
-function Progress({ turn, revealed }: { turn: Turn; revealed: boolean }) {
-  const status = statusOf(turn, revealed);
-  const running = status.key !== "done" && turn.phase === "running";
-  const [manual, setManual] = useState<boolean>();
-  const open = manual ?? turn.phase === "running";
-  const id = useId();
-  const steps = turn.steps.length;
-  const label =
-    status.label +
-    (steps && !running
-      ? " · " + steps + (steps === 1 ? " paso" : " pasos")
-      : "");
-  const icon =
-    status.key === "stopped" ? (
-      <Square aria-hidden="true" />
-    ) : running || status.key === "writing" ? (
-      <span className="spinner" aria-hidden="true" />
-    ) : (
-      <Check aria-hidden="true" />
-    );
-  return (
-    <div className="turnProgress" data-status={status.key}>
-      {steps ? (
-        <button
-          type="button"
-          className={"disclosure turnStatus" + (running ? " working" : "")}
-          aria-expanded={open}
-          aria-controls={id}
-          onClick={() => setManual(!open)}
-        >
-          {icon}
-          <span role="status">{label}</span>
-          <ChevronRight className="chevron" aria-hidden="true" />
-        </button>
-      ) : (
-        <div className={"turnStatus" + (running ? " working" : "")}>
-          {icon}
-          <span role="status">{label}</span>
-        </div>
-      )}
-      {steps > 0 && (
-        <div className="collapse turnStepsFrame" data-open={open} inert={!open}>
-          <div>
-            <Steps turn={turn} id={id} />
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
-function CitationPill({
-  n,
-  citation,
-  source,
-  open,
-}: {
-  n: number;
-  citation: StoredCitation;
-  source: SourceView;
-  open: () => void;
-}) {
-  const [shown, show] = useState(false);
-  const [end, align] = useState(false);
-  const id = useId();
-  const wrap = useRef<HTMLSpanElement>(null);
-  const timer = useRef(0);
-  useEffect(() => () => clearTimeout(timer.current), []);
-  function reveal(delay: number) {
-    clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => {
-      const box = wrap.current?.getBoundingClientRect();
-      const edge = wrap.current
-        ?.closest(".messages")
-        ?.getBoundingClientRect().right;
-      align(!!box && !!edge && box.left + 320 > edge);
-      show(true);
-    }, delay);
-  }
-  function hide() {
-    clearTimeout(timer.current);
-    show(false);
-  }
-  const state = citation.verified ? "verified" : "unverified";
-  return (
-    <span
-      className="citeWrap"
-      ref={wrap}
-      onMouseEnter={() => reveal(140)}
-      onMouseLeave={hide}
-      onFocus={() => reveal(0)}
-      onBlur={hide}
-      onKeyDown={(e) => {
-        if (e.key === "Escape" && shown) {
-          e.stopPropagation();
-          hide();
-        }
-      }}
-    >
-      <button
-        type="button"
-        className="cite"
-        data-state={state}
-        aria-label={
-          "Cita " +
-          n +
-          ": " +
-          source.name +
-          (citation.verified ? "" : ". No se pudo verificar la cita")
-        }
-        aria-describedby={shown ? id : undefined}
-        onClick={open}
-      >
-        {n}
-      </button>
-      {shown && (
-        <span
-          role="tooltip"
-          id={id}
-          className="popover citeCard"
-          data-end={end}
-        >
-          <strong>{source.name}</strong>
-          <small>Versión {source.label}</small>
-          <q>{citation.quote}</q>
-          <span
-            className={"badge " + (citation.verified ? "success" : "warning")}
-          >
-            {citation.verified ? (
-              <Check aria-hidden="true" />
-            ) : (
-              <TriangleAlert aria-hidden="true" />
-            )}
-            {citation.verified
-              ? "Cita verificada"
-              : "No se pudo verificar la cita"}
-          </span>
-        </span>
-      )}
-    </span>
-  );
-}
 
 const bold = (text: string) =>
   text
@@ -240,39 +27,89 @@ function Answer({
   shown,
   source,
   openSource,
+  activeCitation,
+  reviewer,
 }: {
   turn: Turn;
   shown: number;
   source: (c: StoredCitation) => SourceView;
   openSource: (index: number) => void;
+  activeCitation?: string;
+  reviewer?: Reviewer;
 }) {
   const visible = turn.text.slice(0, shown);
   const blocks = blocksOf(visible);
   const pills = turn.citations
     .map((citation, i) => ({ citation, i }))
     .filter(({ citation }) => citation.at <= shown);
-  const at = (b: number) =>
-    pills
-      .filter(
-        ({ citation }) => blockAt(blocks, Math.min(citation.at, shown)) === b,
-      )
-      .map(({ citation, i }) => (
-        <CitationPill
-          key={citation.citationId}
-          n={i + 1}
-          citation={citation}
-          source={source(citation)}
-          open={() => openSource(i)}
-        />
-      ));
+  // A chip follows the claim it supports; a phone gives chips their own line.
+  const offsetOf = (at: number) => Math.min(at, shown);
+  const chips = (match: (offset: number) => boolean) => {
+    const cites = pills.filter(({ citation }) => match(offsetOf(citation.at)));
+    const unsourced = turn.unsourced.filter(
+      ({ to }) => to <= shown && match(to),
+    );
+    if (!cites.length && !unsourced.length) return null;
+    return (
+      <span className="cites">
+        {cites.map(({ citation, i }) => (
+          <CitationChip
+            key={citation.id}
+            citation={citation}
+            source={source(citation)}
+            total={turn.citations.length}
+            active={citation.id === activeCitation}
+            reviewer={reviewer}
+            open={() => openSource(i)}
+          />
+        ))}
+        {unsourced.map((range) => (
+          <StatusChip key={range.from} status="no-source" />
+        ))}
+      </span>
+    );
+  };
+  const at = (b: number) => chips((o) => blockAt(blocks, o) === b);
+  /** A paragraph, cut where its chips go. */
+  const paragraph = (b: Block & { kind: "p" }, i: number) => {
+    const offsets = [
+      ...pills.map(({ citation }) => offsetOf(citation.at)),
+      ...turn.unsourced.map(({ to }) => to),
+    ];
+    const cuts = [...new Set(offsets)]
+      .filter((o) => o <= shown && blockAt(blocks, o) === i)
+      .sort((x, y) => x - y);
+    let from = 0;
+    return (
+      <>
+        {cuts.map((cut) => {
+          const to = Math.min(cut - b.start, b.text.length);
+          const piece = b.text.slice(from, to);
+          from = to;
+          const bare = turn.unsourced.some((r) => r.to === cut);
+          return (
+            <Fragment key={cut}>
+              {bare ? (
+                <span className="unsourced">{bold(piece)}</span>
+              ) : (
+                bold(piece)
+              )}{" "}
+              {chips((o) => o === cut)}
+            </Fragment>
+          );
+        })}
+        {bold(b.text.slice(from))}
+      </>
+    );
+  };
   const render = (b: Block, i: number): ReactNode => {
-    const tail = at(i);
+    const tail = b.kind === "p" ? null : at(i);
     switch (b.kind) {
       case "h":
         return (
-          <h4 key={i}>
+          <h2 key={i}>
             {bold(b.text)} {tail}
-          </h4>
+          </h2>
         );
       case "ul":
       case "ol": {
@@ -313,61 +150,19 @@ function Answer({
           </div>
         );
       default:
+        // Not a `p`: a chip opens a popover, which a paragraph cannot hold.
         return (
-          <p key={i}>
-            {bold(b.text)} {tail}
-          </p>
+          <div className="p" key={i}>
+            {paragraph(b, i)}
+          </div>
         );
     }
   };
   return (
     <div className="answerText">
       {blocks.map(render)}
-      {!blocks.length && pills.length > 0 && <p>{at(-1)}</p>}
+      {!blocks.length && pills.length > 0 && <div className="p">{at(-1)}</div>}
     </div>
-  );
-}
-
-function Sources({
-  turn,
-  source,
-  openSource,
-}: {
-  turn: Turn;
-  source: (c: StoredCitation) => SourceView;
-  openSource: (index: number) => void;
-}) {
-  return (
-    <section className="turnSources" aria-label="Fuentes">
-      <p className="sourcesTitle">Fuentes</p>
-      <ol>
-        {turn.citations.map((c, i) => {
-          const view = source(c);
-          return (
-            <li key={c.citationId}>
-              <button
-                type="button"
-                className="source"
-                data-state={c.verified ? "verified" : "unverified"}
-                onClick={() => openSource(i)}
-              >
-                <BookOpen aria-hidden="true" />
-                <span className="citeNum">{i + 1}</span>
-                <span>
-                  {view.name} · {view.label}
-                </span>
-                {!c.verified && (
-                  <span className="badge warning">
-                    <TriangleAlert aria-hidden="true" />
-                    No se pudo verificar la cita
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ol>
-    </section>
   );
 }
 
@@ -380,11 +175,13 @@ export type ProposalView = {
 function EditCard({
   proposal,
   view,
+  readOnly,
   onDecide,
   onView,
 }: {
   proposal: TurnProposal;
   view: ProposalView;
+  readOnly?: boolean;
   onDecide: (action: "accept" | "reject") => void;
   onView: () => void;
 }) {
@@ -419,7 +216,7 @@ function EditCard({
       </p>
       <small>{proposal.rationale}</small>
       <footer>
-        {pending && (
+        {pending && !readOnly && (
           <>
             <button
               type="button"
@@ -442,89 +239,54 @@ function EditCard({
   );
 }
 
-function AskCard({
-  ask,
-  onChoose,
-}: {
-  ask: NonNullable<Turn["ask"]>;
-  onChoose: (choice: string) => void;
-}) {
-  const first = useRef<HTMLButtonElement>(null);
-  useEffect(() => first.current?.focus({ preventScroll: true }), []);
-  return (
-    <section className="askCard" aria-label="Pregunta del agente">
-      <b>{ask.prompt}</b>
-      <div>
-        {ask.choices?.map((choice, i) => (
-          <button
-            key={choice}
-            ref={i ? undefined : first}
-            type="button"
-            className="outline"
-            onClick={() => onChoose(choice)}
-          >
-            {choice}
-          </button>
-        ))}
-      </div>
-    </section>
-  );
-}
-
 export function AgentTurn({
   turn,
   animate,
   special,
   source,
   openSource,
+  activeCitation,
+  reviewer,
   proposal,
   decide,
   decideAll,
   viewProposal,
-  choose,
   actions,
-}: {
-  turn: Turn;
+  ...view
+}: Omit<TurnViewProps, "answer"> & {
   animate: boolean;
   /** Replaces the text for answers that are cards, tables or schedules. */
   special?: ReactNode;
   source: (c: StoredCitation) => SourceView;
   openSource: (index: number) => void;
+  activeCitation?: string;
+  reviewer?: Reviewer;
   proposal: (p: TurnProposal) => ProposalView;
   decide: (p: TurnProposal, action: "accept" | "reject") => void;
   decideAll: (action: "accept" | "reject") => void;
   viewProposal: (p: TurnProposal) => void;
-  choose: (choice: string) => void;
-  actions?: ReactNode;
 }) {
   const running = turn.phase === "running";
   const shown = useSmoothedReveal(turn.text, running, animate);
   const revealed = shown >= turn.text.length;
   const pending = turn.proposals.filter((p) => p.state === "pending");
   const settled = !running && revealed;
-  return (
-    <div className="agentTurn" data-phase={turn.phase}>
-      {(running || turn.steps.length > 0 || !revealed || animate) && (
-        <Progress turn={turn} revealed={revealed} />
-      )}
+  const answer = (
+    <>
       {special ??
         (turn.text && (
           <Answer
-            turn={turn}
+            turn={isGeneral(turn) ? { ...turn, unsourced: [] } : turn}
             shown={shown}
             source={source}
             openSource={openSource}
+            activeCitation={activeCitation}
+            reviewer={reviewer}
           />
         ))}
-      {turn.phase === "stopped" && (
-        <p className="stoppedNote">Respuesta detenida antes de terminar.</p>
-      )}
-      {settled && turn.citations.length > 0 && !special && (
-        <Sources turn={turn} source={source} openSource={openSource} />
-      )}
       {settled && turn.proposals.length > 0 && (
         <section className="editCards" aria-label="Cambios propuestos">
-          {pending.length > 1 && (
+          {pending.length > 1 && !view.readOnly && (
             <div
               className="bulkBar"
               role="group"
@@ -548,18 +310,21 @@ export function AgentTurn({
               key={p.proposalId}
               proposal={p}
               view={proposal(p)}
+              readOnly={view.readOnly}
               onDecide={(action) => decide(p, action)}
               onView={() => viewProposal(p)}
             />
           ))}
         </section>
       )}
-      {turn.phase === "awaiting_input" && turn.ask && (
-        <AskCard ask={turn.ask} onChoose={choose} />
-      )}
-      <div className="turnActions" data-ready={settled}>
-        {settled && actions}
-      </div>
-    </div>
+    </>
+  );
+  return (
+    <TurnView
+      turn={turn}
+      answer={answer}
+      actions={settled ? actions : undefined}
+      {...view}
+    />
   );
 }

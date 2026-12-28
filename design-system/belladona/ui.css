@@ -1,0 +1,1803 @@
+/* Galeeuz primitives (components spec, sections 1 to 6). Tokens only.
+   `:root` lifts each rule over the element defaults of the previous system. */
+
+:root [class*="ui-"] {
+  letter-spacing: 0;
+}
+
+/* The design draws round corners, not the previous squircle. */
+:root [class*="ui-"],
+:root [class*="ui-"]::before,
+:root [class*="ui-"]::after,
+:root dialog.ui-dialog::backdrop {
+  corner-shape: round;
+}
+
+:root [class*="ui-"] svg {
+  inline-size: 16px;
+  block-size: 16px;
+  stroke-width: 2;
+}
+
+/* Actions ----------------------------------------------------------------- */
+:root :is(.ui-btn, .ui-icon-btn) {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0 11px;
+  border: 1px solid transparent;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+  white-space: nowrap;
+  box-shadow: none;
+  transition:
+    background-color var(--dur-press) var(--ease-out),
+    transform var(--dur-press) var(--ease-out);
+}
+
+:root .ui-btn.ui-compact {
+  block-size: 28px;
+  min-block-size: 28px;
+  padding: 0 7px;
+}
+
+/* Actions of a banner or a toast breathe more than a dense 28px button. */
+:root :is(.ui-banner, .ui-toast-card) .ui-btn.ui-compact {
+  padding: 0 11px;
+}
+
+:root .ui-btn.ui-large {
+  block-size: 40px;
+  min-block-size: 40px;
+}
+
+:root .ui-btn-primary {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+:root .ui-btn-secondary {
+  border-color: var(--c-border);
+  background: var(--c-surface);
+}
+
+:root .ui-btn-danger {
+  border-color: var(--c-border);
+  background: var(--c-surface);
+  color: var(--c-issue);
+}
+
+/* Only the last step of a destructive confirmation. */
+:root .ui-btn-destroy {
+  background: var(--c-issue);
+  color: var(--c-surface);
+}
+
+:root .ui-btn-link {
+  color: var(--c-accent);
+}
+
+:root .ui-icon-btn {
+  inline-size: 32px;
+  padding: 0;
+  color: var(--c-ink-2);
+}
+
+:root .ui-icon-btn.ui-compact {
+  inline-size: 28px;
+  block-size: 28px;
+  min-block-size: 28px;
+}
+
+@media (hover: hover) {
+  :root .ui-btn-primary:is(:hover, [data-state="hover"]):not(:disabled) {
+    background: var(--c-accent-hover);
+  }
+
+  :root .ui-btn-secondary:is(:hover, [data-state="hover"]):not(:disabled) {
+    background: linear-gradient(var(--c-hover), var(--c-hover)) var(--c-surface);
+  }
+
+  :root
+    :is(.ui-btn-ghost, .ui-btn-link, .ui-icon-btn):is(
+      :hover,
+      [data-state="hover"]
+    ):not(:disabled) {
+    background: var(--c-hover);
+  }
+
+  :root .ui-btn-danger:is(:hover, [data-state="hover"]):not(:disabled) {
+    background: var(--c-issue-bg);
+  }
+}
+
+:root .ui-btn-primary:is(:active, [data-state="pressed"]):not(:disabled) {
+  background: var(--c-accent-hover);
+  box-shadow: var(--shadow-pressed);
+}
+
+:root
+  :is(.ui-btn-secondary, .ui-btn-ghost, .ui-icon-btn):is(
+    :active,
+    [data-state="pressed"]
+  ):not(:disabled) {
+  border-color: var(--c-border);
+  background:
+    linear-gradient(var(--c-hover), var(--c-hover)),
+    linear-gradient(var(--c-hover), var(--c-hover)) var(--c-surface);
+  box-shadow: var(--shadow-pressed);
+}
+
+:root .ui-btn-danger:is(:active, [data-state="pressed"]):not(:disabled) {
+  border-color: var(--c-issue);
+  background: var(--c-issue-bg);
+  box-shadow: var(--shadow-pressed);
+}
+
+:root :is(.ui-btn, .ui-icon-btn):active:not(:disabled) {
+  transform: scale(var(--press-scale));
+}
+
+:root [class*="ui-"][data-state="focus"] {
+  outline: 2px solid var(--c-accent);
+  outline-offset: 2px;
+}
+
+:root [class*="ui-"]:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.ui-hidden-label {
+  opacity: 0;
+}
+
+:root .ui-btn .ui-spin-over {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+}
+
+.ui-spin {
+  animation: ui-spin 1s linear infinite;
+}
+
+@keyframes ui-spin {
+  to {
+    rotate: 1turn;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  /* The text beside it already shows progress. */
+  .ui-spin {
+    animation: none;
+  }
+}
+
+@media (pointer: coarse) {
+  :root :is(.ui-btn, .ui-btn.ui-large) {
+    block-size: var(--target-min);
+    min-block-size: var(--target-min);
+  }
+
+  :root .ui-icon-btn {
+    inline-size: var(--target-min);
+    block-size: var(--target-min);
+    min-block-size: var(--target-min);
+  }
+}
+
+:root .ui-key {
+  display: inline-flex;
+  align-items: center;
+  block-size: 20px;
+  padding: 0 5px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-tag);
+  background: var(--c-surface);
+  color: var(--c-ink-2);
+  font-family: var(--font-ui);
+  font-size: var(--fs-11);
+  font-weight: 500;
+}
+
+@media (max-width: 768px) {
+  :root .ui-key {
+    display: none;
+  }
+}
+
+/* Fields ------------------------------------------------------------------ */
+:root .ui-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-inline-size: 0;
+}
+
+:root .ui-field-label {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+:root :is(input, select, textarea, div).ui-field-box,
+:root .ui-search {
+  inline-size: 100%;
+  max-inline-size: 100%;
+  min-block-size: 32px;
+  margin: 0;
+  padding: 0 9px;
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--r-control);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 400;
+  line-height: 18px;
+  text-align: start;
+}
+
+:root :is(input, select).ui-field-box {
+  block-size: 32px;
+}
+
+:root textarea.ui-field-box {
+  padding-block: 6px;
+}
+
+:root .ui-field-box::placeholder,
+:root .ui-search input::placeholder {
+  color: var(--c-ink-3);
+}
+
+@media (hover: hover) {
+  :root .ui-field-box:is(:hover, [data-state="hover"]):not(:disabled),
+  :root .ui-search:is(:hover, [data-state="hover"]):not([data-disabled]) {
+    border-color: var(--c-ink-3);
+  }
+}
+
+/* The inset line adds the second pixel without moving the text. */
+:root .ui-field-box:is(:focus-visible, [data-state="focus"]),
+:root .ui-search:is(:has(input:focus-visible), [data-state="focus"]) {
+  border-color: var(--c-accent);
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+:root .ui-field-box[aria-invalid="true"]:not(:focus-visible) {
+  border-color: var(--c-issue);
+}
+
+:root .ui-field-box:read-only:not(select) {
+  border-color: var(--c-hairline);
+  background: var(--c-canvas);
+  color: var(--c-ink-2);
+}
+
+:root .ui-field[data-disabled],
+:root .ui-search[data-disabled] {
+  opacity: 0.4;
+}
+
+:root .ui-field .ui-field-box:disabled {
+  border-color: var(--c-border-control);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  opacity: 1;
+}
+
+:root :is(.ui-field-error, .ui-field-help) {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .ui-field-error {
+  color: var(--c-issue);
+}
+
+:root .ui-select {
+  position: relative;
+  display: block;
+}
+
+:root select.ui-field-box {
+  padding-inline-end: 30px;
+  appearance: none;
+}
+
+:root select.ui-field-box:has(option[value=""]:checked) {
+  color: var(--c-ink-3);
+}
+
+:root .ui-select svg {
+  position: absolute;
+  inset-block-start: 9px;
+  inset-inline-end: 10px;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-3);
+  pointer-events: none;
+}
+
+:root .ui-search {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 32px;
+}
+
+:root .ui-search > svg {
+  color: var(--c-ink-3);
+}
+
+:root .ui-search input {
+  flex: 1;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  outline: none;
+  box-shadow: none;
+  appearance: none;
+}
+
+:root .ui-search input::-webkit-search-cancel-button {
+  display: none;
+}
+
+:root .ui-search .ui-icon-btn.ui-compact {
+  inline-size: 24px;
+  block-size: 24px;
+  min-block-size: 24px;
+  margin-inline-end: -4px;
+  color: var(--c-ink-2);
+}
+
+:root .ui-search .ui-icon-btn svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+@media (pointer: coarse) {
+  :root :is(input, select).ui-field-box,
+  :root .ui-search {
+    block-size: var(--target-min);
+  }
+
+  /* iOS zooms into fields under 16px. */
+  :root :is(input, select, textarea).ui-field-box,
+  :root .ui-search input {
+    font-size: 1rem;
+  }
+}
+
+/* Checkbox, radio, switch ------------------------------------------------- */
+:root .ui-choice {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  position: relative;
+  gap: 8px;
+  font-size: var(--fs-13);
+  font-weight: 400;
+  cursor: pointer;
+}
+
+/* A 24px target around the 16px box, without taking room. */
+.ui-choice::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+}
+
+:root .ui-choice:has(:disabled) {
+  cursor: not-allowed;
+}
+
+:root :is(.ui-checkbox, .ui-radio, .ui-switch) {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-content: center;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--c-border-control);
+  border-radius: var(--r-tag);
+  background: var(--c-surface);
+  appearance: none;
+  cursor: inherit;
+}
+
+/* A 24px target around the 16px box. */
+:root :is(.ui-checkbox, .ui-radio, .ui-switch)::before {
+  content: "";
+  position: absolute;
+  inset: -5px;
+}
+
+:root .ui-checkbox:is(:checked, [data-mixed]) {
+  border-color: var(--c-accent);
+  background: var(--c-accent);
+}
+
+/* The mark is the lucide check or minus, cut out of the accent box. */
+:root .ui-checkbox:is(:checked, [data-mixed])::after {
+  content: "";
+  inline-size: 12px;
+  block-size: 12px;
+  background: var(--c-on-accent);
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E")
+    center / contain no-repeat;
+}
+
+:root .ui-checkbox[data-mixed]::after {
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.5' stroke-linecap='round'%3E%3Cpath d='M5 12h14'/%3E%3C/svg%3E");
+}
+
+:root .ui-radio {
+  border-radius: var(--r-pill);
+}
+
+:root .ui-radio:checked {
+  border: 5px solid var(--c-accent);
+}
+
+:root .ui-switch {
+  display: block;
+  inline-size: 32px;
+  block-size: 20px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-border-control);
+}
+
+:root .ui-switch::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 16px;
+  block-size: 16px;
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  transition: translate var(--dur-press) var(--ease-out);
+}
+
+:root .ui-switch:checked {
+  background: var(--c-accent);
+}
+
+:root .ui-switch:checked::after {
+  translate: 12px 0;
+}
+
+:root .ui-switch:is(:focus-visible, [data-state="focus"]) {
+  border-radius: var(--r-pill);
+}
+
+@media (hover: hover) {
+  :root
+    :is(.ui-checkbox, .ui-radio):is(:hover, [data-state="hover"]):not(
+      :disabled
+    ) {
+    border-color: var(--c-accent);
+  }
+
+  :root
+    :is(.ui-checkbox:is(:checked, [data-mixed]), .ui-radio:checked):is(
+      :hover,
+      [data-state="hover"]
+    ):not(:disabled) {
+    border-color: var(--c-accent-hover);
+  }
+
+  :root
+    .ui-checkbox:is(:checked, [data-mixed]):is(
+      :hover,
+      [data-state="hover"]
+    ):not(:disabled),
+  :root .ui-switch:checked:is(:hover, [data-state="hover"]):not(:disabled) {
+    background: var(--c-accent-hover);
+  }
+
+  :root
+    .ui-switch:not(:checked):is(:hover, [data-state="hover"]):not(:disabled) {
+    background: var(--c-accent);
+  }
+}
+
+@media (pointer: coarse) {
+  :root .ui-choice {
+    min-block-size: var(--target-min);
+  }
+
+  :root :is(.ui-checkbox, .ui-radio, .ui-switch)::before {
+    inset: -14px;
+  }
+}
+
+/* Tabs -------------------------------------------------------------------- */
+:root .tabs.ui-tabs {
+  display: flex;
+  align-items: stretch;
+  gap: 20px;
+  block-size: 36px;
+  padding: 0;
+  border: 0;
+  border-block-end: 1px solid var(--c-hairline);
+  border-radius: 0;
+  background: none;
+}
+
+:root .ui-tabs > :is(a, button) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-block-end: 2px solid transparent;
+  border-radius: 0;
+  background: none;
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  font-weight: 400;
+  line-height: 18px;
+  box-shadow: none;
+}
+
+@media (hover: hover) {
+  :root .ui-tabs > :is(a, button):is(:hover, [data-state="hover"]) {
+    border-block-end-color: var(--c-border);
+    background: none;
+    color: var(--c-ink);
+  }
+}
+
+:root
+  .ui-tabs
+  > :is(a, button):is(.active, [aria-current="page"], [aria-selected="true"]) {
+  border-block-end-color: var(--c-accent);
+  background: none;
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+:root .ui-tabs > :is(a, button):is(:focus-visible, [data-state="focus"]) {
+  padding: 0 3px;
+  border: 2px solid var(--c-accent);
+  border-radius: var(--r-control);
+  outline: none;
+}
+
+/* Segmented control ------------------------------------------------------- */
+:root .ui-segmented {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 1px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-segment);
+  background: var(--c-canvas);
+}
+
+:root .ui-segment {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  block-size: 28px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  font-weight: 400;
+  line-height: 18px;
+  cursor: pointer;
+}
+
+@media (hover: hover) {
+  :root .ui-segment:is(:hover, [data-state="hover"]) {
+    background: var(--c-hover);
+  }
+}
+
+:root .ui-segment:has(:checked) {
+  background: var(--c-raised);
+  color: var(--c-ink);
+  font-weight: 600;
+  box-shadow: var(--shadow-segment);
+}
+
+:root .ui-segment:is(:has(:focus-visible), [data-state="focus"]) {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+/* Filter chip ------------------------------------------------------------- */
+:root .ui-chip {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  block-size: 28px;
+  min-block-size: 28px;
+  padding: 0 7px 0 9px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-pill);
+  background: var(--c-surface);
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  font-weight: 400;
+  line-height: 18px;
+}
+
+:root .ui-chip b {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+:root .ui-chip svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .ui-chip[data-active] {
+  border-color: var(--c-accent);
+  background: var(--c-accent-tint);
+}
+
+:root .ui-chip:is([aria-expanded="true"], [data-state="open"]) {
+  border-color: var(--c-ink-3);
+  background: linear-gradient(var(--c-hover), var(--c-hover)) var(--c-surface);
+}
+
+@media (pointer: coarse) {
+  :root .ui-segment {
+    block-size: var(--target-min);
+  }
+
+  :root .ui-chip {
+    min-block-size: var(--target-min);
+  }
+}
+
+/* Menu -------------------------------------------------------------------- */
+:root .ui-menu {
+  flex-direction: column;
+  gap: 2px;
+  inline-size: 236px;
+  margin: 0;
+  padding: 5px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  background: var(--c-raised);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-popover);
+  transition: opacity var(--dur-press) var(--ease-out);
+}
+
+:root .ui-menu[popover] {
+  position: fixed;
+  inset: auto;
+}
+
+:root .ui-menu:is(:popover-open, :not([popover])) {
+  display: flex;
+}
+
+:root .ui-menu:popover-open {
+  transition-duration: var(--dur-popover);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+:root .ui-menu-item {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 8px;
+  inline-size: 100%;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 400;
+  line-height: 18px;
+  text-align: start;
+}
+
+:root .ui-menu-item > svg {
+  color: var(--c-ink-2);
+}
+
+:root .ui-menu-item > span:empty {
+  inline-size: 16px;
+}
+
+.ui-menu-text {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ui-shortcut {
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  font-weight: 400;
+}
+
+@media (hover: hover) {
+  :root .ui-menu-item:is(:hover, [data-state="hover"]):not(:disabled) {
+    background: var(--c-hover);
+  }
+
+  :root
+    .ui-menu-item.ui-destructive:is(:hover, [data-state="hover"]):not(
+      :disabled
+    ) {
+    background: var(--c-issue-bg);
+  }
+}
+
+:root .ui-menu-item[aria-checked="true"] {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+:root .ui-menu-item[aria-checked="true"] > svg {
+  color: var(--c-accent);
+}
+
+:root .ui-menu-item.ui-destructive,
+:root .ui-menu-item.ui-destructive > svg {
+  color: var(--c-issue);
+}
+
+:root .ui-menu hr {
+  inline-size: 100%;
+  margin: 0;
+  border: 0;
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+@media (pointer: coarse) {
+  :root .ui-menu-item {
+    block-size: var(--target-min);
+  }
+}
+
+/* Tooltip ----------------------------------------------------------------- */
+.ui-tooltip-anchor {
+  position: relative;
+  display: inline-flex;
+}
+
+:root .ui-tooltip {
+  position: absolute;
+  inset-block-end: calc(100% + 6px);
+  inset-inline-start: 50%;
+  z-index: var(--z-overlay);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  inline-size: max-content;
+  max-inline-size: 240px;
+  min-block-size: 28px;
+  padding: 5px 8px;
+  border-radius: var(--r-control);
+  background: var(--c-inverse);
+  color: var(--c-on-inverse);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 18px;
+  box-shadow: none;
+  translate: -50% 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition:
+    opacity var(--dur-press) var(--ease-out),
+    visibility var(--dur-press);
+}
+
+/* A bridge over the gap, so the pointer can reach the tooltip. */
+:root .ui-tooltip::after {
+  content: "";
+  position: absolute;
+  inset: 100% 0 -6px;
+}
+
+@media (hover: hover) {
+  :root .ui-tooltip-anchor:hover .ui-tooltip {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transition-delay: var(--dur-drawer);
+  }
+}
+
+:root .ui-tooltip-anchor:has(:focus-visible) .ui-tooltip {
+  opacity: 1;
+  visibility: visible;
+  transition-delay: 0s;
+}
+
+:root .ui-tooltip-anchor[data-dismissed] .ui-tooltip {
+  visibility: hidden;
+}
+
+/* Toast ------------------------------------------------------------------- */
+:root .ui-toast {
+  position: fixed;
+  inset: 64px max(24px, var(--safe-right)) auto auto;
+  z-index: var(--z-toast);
+  inline-size: min(400px, calc(100vw - 16px));
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-card);
+  background: none;
+  box-shadow: none;
+  translate: none;
+  transition: opacity var(--dur-popover) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+:root .ui-toast[data-open="false"] {
+  opacity: 0;
+  transition-duration: var(--dur-press);
+}
+
+:root .ui-toast-card {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 7px 9px 13px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-card);
+  background: var(--c-raised);
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  line-height: 18px;
+  text-align: start;
+  box-shadow: var(--shadow-popover);
+}
+
+:root .ui-toast-card > svg {
+  color: var(--c-ink-2);
+}
+
+:root .ui-toast-card[data-tone="success"] > svg {
+  color: var(--c-verified);
+}
+
+:root .ui-toast-card[data-tone="error"] > svg {
+  color: var(--c-issue);
+}
+
+.ui-toast-text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+/* The frames draw no close button: it appears with the pointer or the focus. */
+:root .ui-toast-card .ui-toast-close {
+  position: absolute;
+  inset: -10px -10px auto auto;
+  border-color: var(--c-hairline);
+  border-radius: var(--r-pill);
+  background: var(--c-raised);
+  opacity: 0;
+}
+
+:root .ui-toast-card:is(:hover, :focus-within) .ui-toast-close {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  :root .ui-toast {
+    inset: auto 8px calc(84px + var(--safe-bottom));
+    inline-size: auto;
+  }
+
+  :root .ui-toast-card .ui-toast-close {
+    opacity: 1;
+  }
+}
+
+/* Dialog, side panel, phone sheet ----------------------------------------- */
+:root dialog.ui-dialog {
+  inline-size: min(520px, calc(100vw - 32px));
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-sheet);
+  background: var(--c-raised);
+  box-shadow: var(--shadow-overlay);
+}
+
+:root dialog.ui-dialog::backdrop {
+  background: var(--c-scrim);
+  backdrop-filter: none;
+}
+
+:root dialog.ui-dialog.ui-confirm {
+  inline-size: min(400px, calc(100vw - 32px));
+}
+
+:root .ui-dialog-head {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  block-size: 52px;
+  margin: 0;
+  padding: 0 11px 0 19px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root :is(.ui-dialog, .ui-panel) h2 {
+  flex: 1;
+  min-inline-size: 0;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+  letter-spacing: 0;
+}
+
+:root .ui-dialog-body {
+  gap: 12px;
+  padding: 20px 19px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+/* The closing actions of a form sit in the 56px footer. */
+:root .ui-dialog-body > :is(.end, form > .end:last-child):last-child,
+:root .ui-dialog-body > form:last-child > .end:last-child,
+:root .ui-dialog-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 8px -19px -20px;
+  padding: 11px 19px 12px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+:root .ui-dialog-foot {
+  margin: auto 0 0;
+}
+
+/* Written inside the body, it still spans the dialog. */
+:root .ui-dialog-body > .ui-dialog-foot {
+  margin: 8px -19px -20px;
+}
+
+:root .ui-confirm .ui-dialog-body > .end:last-child {
+  border: 0;
+}
+
+:root .ui-panel {
+  display: flex;
+  flex-direction: column;
+  inline-size: 440px;
+  max-inline-size: 100%;
+  border-inline-start: 1px solid var(--c-hairline);
+  background: var(--c-raised);
+  box-shadow: var(--shadow-panel);
+  animation: ui-panel-in var(--dur-panel) var(--ease-out);
+}
+
+@keyframes ui-panel-in {
+  from {
+    opacity: 0;
+    translate: var(--slide-distance) 0;
+  }
+}
+
+/* Opacity only: the panel fades where it stands. */
+@media (prefers-reduced-motion: reduce) {
+  :root .ui-panel {
+    --slide-distance: 0px;
+    animation-duration: var(--dur-reduced);
+  }
+}
+
+@media (max-width: 768px) {
+  :root dialog.ui-dialog {
+    inline-size: 100vw;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+  }
+
+  :root .ui-dialog .grabber::before {
+    inline-size: 36px;
+    block-size: 4px;
+  }
+}
+
+/* Banner ------------------------------------------------------------------ */
+:root .ui-banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 44px;
+  padding: 8px 32px;
+  background: var(--c-info-bg);
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .ui-banner > svg {
+  color: var(--c-info);
+}
+
+:root .ui-banner[data-tone="warning"] {
+  background: var(--c-review-bg);
+}
+
+:root .ui-banner[data-tone="warning"] > svg {
+  color: var(--c-review);
+}
+
+:root .ui-banner p {
+  flex: 1;
+}
+
+@media (max-width: 768px) {
+  :root .ui-banner {
+    padding-inline: 16px;
+  }
+}
+
+/* Status chip, document status, tag, avatar, counter ---------------------- */
+:root :is(.ui-status, .ui-doc-status) {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  block-size: 22px;
+  min-block-size: 22px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: var(--c-unverified-bg);
+  color: var(--c-unverified);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+:root :is(.ui-status, .ui-counter span) svg {
+  inline-size: 13px;
+  block-size: 13px;
+}
+
+:root .ui-status[data-status="verified"] {
+  background: var(--c-verified-bg);
+  color: var(--c-verified);
+}
+
+:root .ui-status[data-status="review"] {
+  background: var(--c-review-bg);
+  color: var(--c-review);
+}
+
+:root .ui-status[data-status="issue"] {
+  background: var(--c-issue-bg);
+  color: var(--c-issue);
+}
+
+:root .ui-status[data-status="info"] {
+  background: var(--c-info-bg);
+  color: var(--c-info);
+}
+
+:root .ui-status[data-status="no-source"] {
+  border: 1px dashed var(--c-ink-3);
+  background: var(--c-surface);
+  color: var(--c-ink-2);
+}
+
+:root .ui-doc-status {
+  padding: 0 7px;
+  border: 1px solid transparent;
+  color: var(--c-ink-2);
+}
+
+:root .ui-doc-status svg {
+  inline-size: 12px;
+  block-size: 12px;
+}
+
+:root .ui-doc-status[data-status="review"] {
+  background: var(--c-info-bg);
+  color: var(--c-info);
+}
+
+:root .ui-doc-status:is([data-status="final"], [data-status="shared"]) {
+  border-color: var(--c-border);
+  background: none;
+  color: var(--c-ink);
+}
+
+:root .ui-tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  block-size: 18px;
+  padding: 0 4px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-tag);
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+
+:root .ui-tag[data-info] {
+  border-color: var(--c-info);
+  color: var(--c-info);
+}
+
+:root .ui-avatar {
+  display: inline-grid;
+  flex: none;
+  place-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-size: var(--fs-11);
+  font-weight: 600;
+}
+
+:root .ui-avatar[data-large] {
+  inline-size: 28px;
+  block-size: 28px;
+}
+
+.ui-avatars {
+  display: inline-flex;
+  gap: 4px;
+}
+
+:root .ui-counter {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-start;
+  gap: 4px;
+  inline-size: 160px;
+  block-size: 72px;
+  padding: 11px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  color: var(--c-ink-2);
+  text-align: start;
+}
+
+:root .ui-counter b {
+  color: var(--c-ink);
+  font-size: var(--fs-22);
+  font-weight: 600;
+  line-height: 28px;
+}
+
+:root .ui-counter span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+:root .ui-counter[data-status="verified"] span {
+  color: var(--c-verified);
+}
+
+:root .ui-counter[data-status="review"] span {
+  color: var(--c-review);
+}
+
+:root .ui-counter[data-status="issue"] span {
+  color: var(--c-issue);
+}
+
+/* The inset line adds the second pixel without moving the content. */
+:root .ui-counter[aria-pressed="true"] {
+  border-color: var(--c-accent);
+  background: var(--c-surface);
+  box-shadow: inset 0 0 0 1px var(--c-accent);
+}
+
+/* Field rows -------------------------------------------------------------- */
+:root .ui-fields {
+  display: grid;
+  grid-template-columns: 88px minmax(0, 1fr);
+  gap: 6px 12px;
+  margin: 0;
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .ui-fields dt {
+  color: var(--c-ink-3);
+}
+
+:root .ui-fields dd {
+  margin: 0;
+}
+
+/* Table ------------------------------------------------------------------- */
+:root .ui-table {
+  inline-size: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--fs-13);
+  line-height: 18px;
+  text-align: start;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The frames use a 12px gap between columns: 6px on each side. */
+:root .ui-table :is(th, td) {
+  block-size: 40px;
+  padding: 0 6px;
+  overflow: hidden;
+  border: 0;
+  border-block-end: 1px solid var(--c-hairline);
+  background: none;
+  text-align: start;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ui-table :is(th, td):first-child {
+  padding-inline-start: 12px;
+}
+
+:root .ui-table :is(th, td):last-child {
+  padding-inline-end: 12px;
+}
+
+:root .ui-table th {
+  block-size: 32px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+:root .ui-table td[data-secondary] {
+  color: var(--c-ink-2);
+}
+
+:root .ui-table td[data-numeric] {
+  text-align: end;
+}
+
+/* The checkbox sits on the middle line of its row. */
+:root .ui-table .ui-choice {
+  display: flex;
+}
+
+.ui-cell-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+:root .ui-table tbody tr {
+  background: none;
+}
+
+@media (hover: hover) {
+  :root
+    .ui-table
+    tbody
+    tr:is(:hover, [data-state="hover"]):not([data-disabled]) {
+    background: var(--c-hover);
+  }
+}
+
+:root .ui-table tbody tr[aria-selected="true"] {
+  background: var(--c-accent-tint);
+}
+
+:root .ui-table tbody tr:is(:focus-visible, [data-state="focus"]) {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+:root .ui-table tbody tr[data-disabled] {
+  opacity: 0.4;
+}
+
+/* A loading row is not tabular yet: bars in a line, the last ones at the end. */
+:root .ui-skeleton-row td > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+:root .ui-skeleton-row span {
+  flex: 0 1 auto;
+  block-size: 10px;
+  border-radius: var(--r-tag);
+  background: var(--c-hover);
+}
+
+:root .ui-skeleton-row span:first-child {
+  flex: none;
+  block-size: 16px;
+}
+
+:root .ui-skeleton-row span:empty[data-gap] {
+  flex: 1;
+  background: none;
+}
+
+.ui-cell-name {
+  font-weight: 500;
+}
+
+/* Empty state and progress ------------------------------------------------ */
+:root .empty.ui-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 0;
+  padding: 32px 24px;
+  color: var(--c-ink);
+  text-align: center;
+}
+
+:root .ui-empty > svg {
+  inline-size: 24px;
+  block-size: 24px;
+  color: var(--c-ink-2);
+}
+
+:root .ui-empty > b {
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+:root .ui-empty > p {
+  max-inline-size: 420px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+/* The action sits 8px further from the text. */
+:root .ui-empty > :is(button, a) {
+  margin-block-start: 8px;
+}
+
+:root .ui-progress {
+  inline-size: 100%;
+  block-size: 4px;
+  overflow: hidden;
+  border-radius: var(--r-pill);
+  background: var(--c-hairline);
+}
+
+:root .ui-progress span {
+  display: block;
+  block-size: 100%;
+  border-radius: var(--r-pill);
+  background: var(--c-accent);
+}
+
+/* Breadcrumb, stepper, matter header -------------------------------------- */
+:root .ui-crumbs ol,
+:root .ui-crumbs li,
+:root .ui-stepper,
+:root .ui-stepper li {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .ui-crumbs ol,
+:root .ui-crumbs li {
+  gap: 8px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .ui-crumbs a {
+  min-block-size: 0;
+  color: var(--c-ink-2);
+}
+
+:root .ui-crumbs b {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+:root .ui-crumbs svg,
+:root .ui-stepper svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-3);
+}
+
+:root .ui-stepper,
+:root .ui-stepper li {
+  gap: 6px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+:root .ui-stepper {
+  block-size: 28px;
+}
+
+:root .ui-stepper .ui-stepper-label {
+  margin-inline-end: 10px;
+  color: var(--c-ink-3);
+}
+
+:root .ui-stage {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 26px;
+  min-block-size: 0;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+  color: var(--c-ink-3);
+  font: inherit;
+  white-space: nowrap;
+}
+
+:root .ui-stepper .ui-stage svg {
+  inline-size: 13px;
+  block-size: 13px;
+  color: currentcolor;
+}
+
+:root .ui-stage[data-stage="done"] {
+  color: var(--c-ink-2);
+}
+
+:root .ui-stage[data-stage="current"] {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+@media (hover: hover) {
+  :root button.ui-stage:hover {
+    background: var(--c-hover);
+  }
+}
+
+.ui-stage-dot {
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--r-pill);
+  background: currentcolor;
+}
+
+/* The legacy `header` rule centres, pads and underlines every header. */
+:root :is(.ui-matter, .ui-mobile-header) {
+  min-height: 0;
+  justify-content: flex-start;
+  margin: 0;
+}
+
+:root header.ui-matter {
+  position: static;
+  backdrop-filter: none;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  border: 0;
+  gap: 10px;
+  padding: 20px 32px 0;
+  background: var(--c-surface);
+}
+
+:root .ui-matter-title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  block-size: 32px;
+}
+
+:root .ui-matter .ui-matter-title h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-22);
+  font-weight: 600;
+  line-height: 28px;
+  letter-spacing: 0;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Pushes the team and the actions to the right. */
+:root .ui-matter-team {
+  margin-inline-start: auto;
+  padding-inline-end: 8px;
+}
+
+:root .ui-matter-meta {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .ui-matter-meta [aria-hidden] {
+  color: var(--c-ink-3);
+}
+
+/* Navigation item, collapsed rail, mobile chrome -------------------------- */
+:root .ui-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0 8px;
+  border-radius: var(--r-control);
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+  text-decoration: none;
+}
+
+:root .ui-nav-item > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .ui-nav-item > span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ui-nav-item > b,
+:root .ui-mobile-header b {
+  color: var(--c-accent);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+@media (hover: hover) {
+  :root .ui-nav-item:is(:hover, [data-state="hover"]) {
+    background: var(--c-hover);
+  }
+}
+
+:root .ui-nav-item[aria-current="page"] {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+:root .ui-nav-item[aria-current="page"] > svg {
+  color: var(--c-accent);
+}
+
+:root .ui-nav-item:is(:focus-visible, [data-state="focus"]) {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+:root .ui-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  inline-size: 56px;
+  padding: 12px 0;
+  border-inline-end: 1px solid var(--c-hairline);
+  background: var(--c-sidebar);
+}
+
+:root .ui-rail-mark,
+:root .ui-rail-user {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+:root .ui-rail-mark {
+  margin-block-end: 16px;
+  border-radius: var(--r-control);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+:root .ui-rail-user {
+  margin-block-start: auto;
+  border-radius: var(--r-pill);
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+
+:root .ui-rail nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+:root .ui-rail nav a {
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  border-radius: var(--r-control);
+  color: var(--c-ink-2);
+}
+
+:root .ui-rail nav a[aria-current="page"] {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+}
+
+:root .ui-rail svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:root .ui-tabbar {
+  display: flex;
+  align-items: flex-start;
+  block-size: 84px;
+  padding: 6px 4px 28px;
+  border-block-start: 1px solid var(--c-hairline);
+  background: var(--c-surface);
+}
+
+:root .ui-tabbar a {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  block-size: 50px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 500;
+  line-height: 14px;
+  text-decoration: none;
+}
+
+:root .ui-tabbar a[aria-current="page"] {
+  color: var(--c-accent);
+}
+
+:root .ui-tabbar svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+:root .ui-mobile-header {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: center;
+  gap: 4px;
+  block-size: 52px;
+  padding: 0 8px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .ui-mobile-header h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-17);
+  font-weight: 600;
+  line-height: 22px;
+  letter-spacing: 0;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .ui-mobile-header > button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  inline-size: 44px;
+  block-size: 44px;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--c-ink);
+}
+
+:root .ui-mobile-header .ui-icon-btn svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+:root .ui-mobile-header > button > svg {
+  inline-size: 20px;
+  block-size: 20px;
+}
+
+:root .ui-mobile-header > .ui-icon-btn > svg {
+  inline-size: 22px;
+  block-size: 22px;
+}
+
+/* A toast sits beside an open side panel, never over its tabs or close. ----- */
+@media (min-width: 900px) {
+  :root :is(.inspector, .ui-panel) {
+    anchor-name: --side-panel;
+  }
+
+  :root .ui-toast {
+    right: calc(anchor(--side-panel left, 0px) + max(24px, var(--safe-right)));
+  }
+}
