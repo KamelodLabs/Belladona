@@ -1,195 +1,6 @@
-/* ==========================================================================
-   Galeeuz · Cross-surface Apple polish
-   Aligns the editor chrome and floating agent affordances with the new
-   light, hairline-driven product layer without touching editor mechanics.
-   ========================================================================== */
-
-/* Floating agent affordance: a glass circle in the corner, not a side tab. */
-.agentDock {
-  position: fixed;
-  z-index: var(--z-sticky);
-  top: auto;
-  right: max(var(--space-5), var(--safe-right));
-  bottom: max(22px, var(--safe-bottom));
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 46px;
-  padding: 0;
-  border: 1px solid var(--hairline);
-  border-radius: 50%;
-  background: var(--paper);
-  box-shadow: var(--shadow-md);
-}
-
-.agentDock:hover {
-  background: var(--paper);
-  box-shadow: var(--shadow-lg);
-}
-
-.agentDock .orb {
-  width: 26px;
-  height: 26px;
-}
-
-/* Studio chrome: light translucent toolbar instead of the legacy dark bar. */
-.shell:has(.studioHeader) .studioHeader,
-.shell.writingShell:has(.studioHeader) .studioHeader {
-  min-height: 56px;
-  border-bottom: 1px solid var(--hairline);
-  background: var(--bar-fill);
-  color: var(--ink);
-  backdrop-filter: var(--bar-filter);
-}
-
-.shell:has(.studioHeader) .studioHeader .documentTitle a,
-.shell.writingShell .studioHeader .documentTitle a {
-  color: var(--muted);
-}
-
-.shell:has(.studioHeader) .studioHeader .documentTitle h1,
-.shell.writingShell .studioHeader .documentTitle h1 {
-  color: var(--ink);
-  font-weight: 600;
-  letter-spacing: -0.02em;
-}
-
-.shell:has(.studioHeader)
-  .studioHeader
-  :is(.documentStart, .flex)
-  > button:not(:hover),
-.shell.writingShell
-  .studioHeader
-  :is(.documentStart, .flex)
-  > button:not(:hover),
 .shell.writingShell main:has(.studioHeader) .deskMenu:not(:hover) {
   color: var(--ink);
   background: transparent;
-}
-
-.shell:has(.studioHeader)
-  .studioHeader
-  :is(.documentStart, .flex)
-  > button:hover,
-.shell.writingShell .studioHeader :is(.documentStart, .flex) > button:hover {
-  color: var(--ink);
-  background: var(--material-fill);
-}
-
-.shell:has(.studioHeader) .studioHeader .writingBar,
-.shell.writingShell .studioHeader .writingBar {
-  border-radius: var(--radius-lg);
-  background: var(--soft);
-  color: var(--ink);
-}
-
-.shell:has(.studioHeader) .studioHeader .editorMenu,
-.shell.writingShell .studioHeader .editorMenu {
-  color: var(--ink);
-}
-
-.shell:has(.studioHeader)
-  .studioHeader
-  > .flex
-  > button[aria-label="Compartir"],
-.shell.writingShell
-  .studioHeader
-  > .flex
-  > button[aria-label="Compartir"]:not(:hover) {
-  border-radius: var(--radius-md);
-  background: var(--accent-fill);
-  color: var(--on-accent);
-}
-
-.shell:has(.studioHeader)
-  .studioHeader
-  > .flex
-  > button[aria-label="Compartir"]:hover,
-.shell.writingShell
-  .studioHeader
-  > .flex
-  > button[aria-label="Compartir"]:hover {
-  background: color-mix(in srgb, var(--accent-fill) 86%, var(--shade));
-  color: var(--on-accent);
-}
-
-@media screen and (max-width: 900px) {
-  .shell.writingShell .studioHeader {
-    background: var(--bar-fill);
-    color: var(--ink);
-  }
-
-  .shell.writingShell .studioHeader .documentTitle h1,
-  .shell.writingShell
-    .studioHeader
-    :is(.documentStart, .flex)
-    > button:not(:hover) {
-    color: var(--ink);
-  }
-
-  .shell.writingShell .studioHeader .documentTitle a {
-    color: var(--muted);
-  }
-
-  .writingShell .mobile:has(+ .studioHeader) > button {
-    background: var(--paper);
-    color: var(--ink);
-  }
-}
-
-/* Editor workbench accents now follow the single blue accent. */
-
-.desk .formatDesk .markRow button[aria-pressed="true"] {
-  background: var(--ink);
-  color: var(--paper);
-}
-
-.desk .stageBody h2 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  letter-spacing: -0.025em;
-}
-
-/* ==========================================================================
-   Studio · one calm desk
-   Header (mode, compact tools, actions) · outline | page | inspector ·
-   a quiet status row and an agent dock. Everything else appears on demand.
-   ========================================================================== */
-
-/* Header ------------------------------------------------------------------ */
-.studioHeader {
-  flex-wrap: nowrap;
-}
-
-.modeSwitch {
-  flex: none;
-  align-self: center;
-}
-
-.modeSwitch button {
-  min-block-size: 30px;
-}
-
-.studioHeader .writingBar {
-  justify-content: center;
-}
-
-.reviewBar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  flex: none;
-  padding: var(--space-1) var(--space-3);
-  border-block-end: var(--hairline-width) solid var(--hairline);
-  background: var(--soft);
-  font-size: var(--text-sm);
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.reviewBar button {
-  flex: none;
-  min-block-size: var(--control-height);
 }
 
 /* Desk -------------------------------------------------------------------- */
@@ -207,24 +18,6 @@
   background: var(--sidebar-fill);
   -webkit-backdrop-filter: var(--bar-filter);
   backdrop-filter: var(--bar-filter);
-}
-
-.outline .documentMap {
-  min-block-size: 0;
-  padding: var(--space-3);
-  gap: var(--space-3);
-}
-
-.outline .documentMap > .between {
-  display: flex;
-  padding-inline-end: 0;
-}
-
-.outline .documentMap > .between b {
-  font-family: var(--font-display);
-  font-size: var(--text-md);
-  font-weight: var(--weight-semibold);
-  letter-spacing: var(--tracking-title);
 }
 
 .outline .handle {
@@ -269,33 +62,6 @@
   font-size: var(--text-2xs);
   line-height: 16px;
   text-align: center;
-}
-
-.inspector .formatDesk {
-  display: block;
-  padding: 0;
-  border: 0;
-  background: none;
-}
-
-.inspector .formatDesk > .segmented {
-  margin-block-end: var(--space-3);
-}
-
-.sourceRow {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: var(--space-1);
-  border-block-end: var(--hairline-width) solid var(--hairline);
-}
-
-.sourceRow > button:first-child {
-  justify-content: flex-start;
-  min-inline-size: 0;
-  text-align: start;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 
 /* Page ---------------------------------------------------------------------
@@ -376,82 +142,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.saveState {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  min-inline-size: 12ch;
-}
-
-.saveState::before {
-  content: "";
-  inline-size: 6px;
-  block-size: 6px;
-  border-radius: 50%;
-  background: var(--green);
-  transition: background-color var(--dur-base) var(--ease-out);
-}
-
-.saveState[data-error="true"] {
-  color: var(--danger);
-}
-
-.saveState[data-error="true"]::before {
-  background: var(--danger);
-}
-
 /* Agent dock · a compact pill that grows into the conversation ------------- */
-.desk .studioAgent.chatwrap:not([data-command="true"]) {
-  position: relative;
-  inset: auto;
-  inline-size: 100%;
-  inset-inline: auto;
-  flex: none;
-  justify-content: center;
-  padding: var(--space-2) var(--space-3);
-  background: var(--canvas);
-  border-block-start: 0;
-  transition: max-height var(--dur-sheet) var(--ease-drawer);
-}
-
-.desk .studioAgent.chatwrap[data-open="false"] {
-  max-block-size: 64px;
-  overflow: hidden;
-}
-
-.desk .studioAgent.chatwrap[data-open="false"][data-command="false"] {
-  position: relative;
-  inset: auto;
-  inline-size: 100%;
-  background: var(--canvas);
-}
-
-.desk .studioAgent[data-open="false"] .conversation {
-  inline-size: min(100%, 560px);
-  max-inline-size: 560px;
-  margin-inline: auto;
-}
-
-.desk .studioAgent[data-open="false"] .composer {
-  border: var(--hairline-width) solid var(--rule);
-  border-radius: var(--radius-pill);
-  background: var(--paper);
-  box-shadow: var(--shadow-sm);
-}
-
-.desk .studioAgent[data-open="false"] .composer:focus-within {
-  box-shadow:
-    var(--shadow-md),
-    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
-}
-
-.desk
-  .studioAgent[data-open="true"]:not(
-    [data-side="true"],
-    [data-command="true"]
-  ) {
-  max-block-size: min(46dvh, 52%);
-}
 
 .desk .editing:has(.studioAgent[data-open="false"]) .status {
   padding-inline-end: var(--space-3);
@@ -459,15 +150,6 @@
 }
 
 @media screen and (min-width: 1200px) {
-  .desk[data-workspace="true"]
-    .editing
-    .studioAgent[data-open="false"][data-command="false"] {
-    position: relative;
-    inline-size: 100%;
-    padding: var(--space-2) var(--space-3);
-    background: var(--canvas);
-  }
-
   .desk[data-workspace="true"]
     .editing:has(.studioAgent[data-open="false"])
     .status {
@@ -478,42 +160,6 @@
 
 /* Phones · one panel at a time, sheets, 44 px targets ----------------------- */
 @media (max-width: 900px) {
-  .studioHeader {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    gap: var(--space-1) var(--space-2);
-    padding: var(--space-2) var(--space-3);
-  }
-
-  .studioHeader .documentStart {
-    inline-size: auto;
-  }
-
-  .studioHeader .modeSwitch {
-    grid-column: 1 / -1;
-    grid-row: 2;
-    inline-size: 100%;
-  }
-
-  .studioHeader .modeSwitch button {
-    flex: 1;
-    justify-content: center;
-    min-block-size: var(--target-min);
-  }
-
-  .studioHeader .writingBar {
-    grid-column: 1 / -1;
-    grid-row: 3;
-    justify-content: flex-start;
-    min-inline-size: 0;
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .studioHeader button[aria-label="Compartir"] {
-    display: none;
-  }
-
   .desk .canvas {
     padding: var(--space-2);
   }
@@ -521,10 +167,6 @@
   .desk .status {
     flex-wrap: nowrap;
     overflow: hidden;
-  }
-
-  .desk .studioAgent.chatwrap {
-    padding: var(--space-2);
   }
 
   .inspector,

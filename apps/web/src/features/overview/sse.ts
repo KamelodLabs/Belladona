@@ -96,8 +96,6 @@ export function httpTurns(
     },
     stop: (chatId: string, turnId: string) =>
       post(`${chatId}/turns/${turnId}/stop`),
-    answer: (chatId: string, turnId: string, inputId: string, value: string) =>
-      post(`${chatId}/turns/${turnId}/input`, { inputId, value }),
     /** Every event of the turn once, resuming after a dropped connection. */
     async *events(
       chatId: string,

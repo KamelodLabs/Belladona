@@ -1,0 +1,549 @@
+/* Comparison of two versions: bar, synchronised panes, ruler and panel. */
+/* The comparison takes the whole window: no sidebar, frame or margin. */
+:root .shell:has(.cmp) {
+  display: block;
+  padding: 0;
+}
+
+:root .shell:has(.cmp) > :is(aside, nav),
+:root .shell:has(.cmp) > main > :not(.cmp) {
+  display: none;
+}
+
+:root .shell:has(.cmp) > main {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  overflow: visible;
+}
+
+:root .cmp {
+  display: flex;
+  flex-direction: column;
+  block-size: 100dvh;
+  overflow: clip;
+  background: var(--c-canvas);
+  color: var(--c-ink);
+  font: 13px/16px var(--font-ui);
+}
+
+:root .cmp :is(h1, h2, p, ol) {
+  margin: 0;
+  padding: 0;
+  font-family: var(--font-ui);
+  letter-spacing: normal;
+  list-style: none;
+}
+
+/* The legacy page headers are sticky and tall. */
+:root .cmp :is(header, .cmp-pane > header) {
+  position: static;
+  min-block-size: 0;
+  margin: 0;
+}
+
+:root .cmp small {
+  display: inline;
+}
+
+:root .cmp h2 {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+:root .cmp .cmp-bar {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  block-size: 52px;
+  padding: 0 16px;
+  border-block-end: 1px solid var(--c-hairline);
+  background: var(--c-surface);
+}
+
+:root .cmp-bar > .ui-icon-btn {
+  margin-inline-end: -2px;
+}
+
+:root .cmp-bar > a {
+  color: var(--c-ink-2);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+:root .cmp-bar > svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-3);
+}
+
+:root .cmp .cmp-bar h1 {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 20px;
+}
+
+:root .cmp-pills {
+  position: absolute;
+  inset-inline-start: 50%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  translate: -50%;
+}
+
+:root .cmp-pills > svg {
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .cmp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  block-size: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-control);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font: 13px/16px var(--font-ui);
+  white-space: nowrap;
+}
+
+:root .cmp-pill span {
+  color: var(--c-ink-2);
+  font-size: 12px;
+}
+
+:root .cmp-pill svg {
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+
+:root .cmp-bar > .ui-segmented {
+  margin-inline-start: auto;
+}
+
+:root .cmp-bar > .ui-btn {
+  margin-inline-start: 4px;
+}
+
+:root .cmp-state {
+  display: grid;
+  flex: 1;
+  place-content: center;
+  justify-items: center;
+  padding: 24px;
+  background: var(--c-surface);
+}
+
+:root .cmp-state select {
+  inline-size: 300px;
+  max-inline-size: 100%;
+}
+
+:root .cmp-body {
+  display: flex;
+  overflow: clip;
+  flex: 1;
+  min-block-size: 0;
+}
+
+:root .cmp-pane {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+}
+
+:root .cmp .cmp-pane > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  block-size: 36px;
+  padding: 0 16px;
+  border-block-end: 1px solid var(--c-hairline);
+  background: var(--c-sunken);
+}
+
+:root .cmp-pane > header span {
+  color: var(--c-ink-3);
+  font-size: 12px;
+}
+
+:root .cmp-pane > header .cmp-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+:root .cmp-sync svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .cmp-scroll {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+  padding: 16px;
+  scrollbar-width: none;
+}
+
+/* Document sheets stay light in dark mode. */
+:root .cmp-sheet {
+  min-block-size: 100%;
+  margin-block-end: 16px;
+  padding: 32px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-tag, 2px);
+  background: var(--c-paper);
+  color: var(--c-ink);
+  font: 13px/21px var(--font-doc);
+  font-optical-sizing: none;
+}
+
+:root .cmp-sheet p {
+  min-block-size: 21px;
+  margin: 0 0 10px;
+  font: inherit;
+  white-space: pre-wrap;
+}
+
+:root .cmp-sheet p[data-heading] {
+  font-weight: 700;
+}
+
+:root .cmp[data-view="inline"] .cmp-sheet {
+  inline-size: 720px;
+  max-inline-size: 100%;
+  margin-inline: auto;
+  padding: 48px 72px;
+  font-size: 16px;
+  line-height: 26px;
+}
+
+:root .cmp[data-view="inline"] .cmp-sheet p {
+  min-block-size: 26px;
+  margin-block-end: 14px;
+}
+
+:root .cmp-sheet :is(ins, del) {
+  border-radius: 2px;
+  scroll-margin: 96px;
+}
+
+:root .cmp-sheet ins {
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+:root .cmp-sheet del {
+  background: var(--c-issue-bg);
+  color: var(--c-issue);
+  text-decoration: line-through;
+  text-decoration-thickness: 1.5px;
+}
+
+:root .cmp-sheet del + span + ins,
+:root .cmp-sheet del + ins {
+  margin-inline-start: 0;
+}
+
+:root .cmp-sheet [data-moved] {
+  background: var(--c-info-bg);
+  color: var(--c-info);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+:root .cmp-sheet [data-focus] {
+  outline: 1px solid var(--c-accent);
+}
+
+:root .cmp-ruler {
+  overflow: clip;
+  position: relative;
+  flex: none;
+  inline-size: 24px;
+  border-inline: 1px solid var(--c-hairline);
+  background: var(--c-sunken);
+}
+
+:root .cmp-ruler button {
+  position: absolute;
+  inset-inline-start: 1px;
+  display: grid;
+  place-items: center;
+  inline-size: 20px;
+  block-size: 20px;
+  margin-block-start: -10px;
+  padding: 0;
+  border: 1.5px solid transparent;
+  border-radius: 4px;
+  background: none;
+}
+
+:root .cmp-ruler button::before {
+  content: "";
+  inline-size: 12px;
+  block-size: 4px;
+  border-radius: 2px;
+  background: var(--c-accent);
+}
+
+:root .cmp-ruler button[data-type="del"]::before {
+  background: var(--c-issue);
+}
+
+:root .cmp-ruler button[data-type="moved"]::before {
+  background: var(--c-info);
+}
+
+:root .cmp-ruler button[data-type="format"]::before {
+  background: var(--c-ink-3);
+}
+
+:root .cmp-ruler button[aria-current] {
+  border-color: var(--c-accent);
+}
+
+:root .cmp-panel {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  inline-size: 376px;
+  min-block-size: 0;
+  border-inline-start: 1px solid var(--c-hairline);
+  background: var(--c-surface);
+}
+
+:root .cmp-brief {
+  flex: none;
+  padding: 17px 16px 16px;
+  border-block-end: 1px solid var(--c-hairline);
+  background: var(--c-sunken);
+}
+
+:root .cmp-brief p {
+  margin-block: 8px;
+  color: var(--c-ink-2);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root .cmp-brief li {
+  display: grid;
+  grid-template-columns: 18px 1fr;
+  gap: 8px;
+  margin-block-start: 8px;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root .cmp-brief li b {
+  display: grid;
+  place-items: center;
+  block-size: 18px;
+  border-radius: 4px;
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-size: 11px;
+}
+
+:root .cmp-brief small {
+  margin-inline-start: 4px;
+  font-size: 12px;
+}
+
+:root .cmp-count {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  gap: 10px 8px;
+  padding: 14px 16px 12px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .cmp-count > span {
+  color: var(--c-ink-3);
+  font-size: 12px;
+}
+
+:root .cmp-count .ui-choice {
+  grid-column: 1 / -1;
+  min-block-size: 16px;
+  gap: 8px;
+}
+
+:root .cmp-list {
+  position: relative;
+  flex: 1;
+  overflow: auto;
+}
+
+:root .cmp-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 16px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .cmp-list li[data-current] {
+  background: var(--c-accent-tint);
+}
+
+:root .cmp-list .ui-choice {
+  min-block-size: 16px;
+}
+
+:root .cmp-list a {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-content: start;
+  gap: 0 8px;
+  min-block-size: 0;
+  padding: 0;
+  flex: 1;
+  min-inline-size: 0;
+  color: var(--c-ink);
+  line-height: 20px;
+  text-decoration: none;
+}
+
+:root .cmp-list a b {
+  color: var(--c-accent);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+}
+
+:root .cmp-list a b[data-type="del"] {
+  color: var(--c-issue);
+}
+
+:root .cmp-list a b[data-type="moved"] {
+  color: var(--c-info);
+}
+
+:root .cmp-list a b[data-type="format"] {
+  color: var(--c-ink-2);
+}
+
+:root .cmp-list a small {
+  color: var(--c-ink-3);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+:root .cmp-list a span {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .cmp-list a span[data-before] {
+  color: var(--c-ink-2);
+}
+
+:root .cmp-panel > footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 36px;
+  padding: 0 16px;
+  border-block-start: 1px solid var(--c-hairline);
+  background: var(--c-sunken);
+  font-size: 12px;
+}
+
+:root .cmp-panel > footer span {
+  color: var(--c-ink-3);
+}
+
+@media (max-width: 1100px) {
+  :root .cmp-pills {
+    position: static;
+    translate: none;
+    margin-inline-start: auto;
+  }
+
+  :root .cmp-bar > a {
+    display: none;
+  }
+}
+
+/* Not drawn: on a narrow screen the sheets and the list share one column. */
+@media (max-width: 900px) {
+  :root .cmp {
+    block-size: auto;
+    min-block-size: 100dvh;
+    overflow: visible;
+  }
+
+  :root .cmp-bar {
+    flex-wrap: wrap;
+    block-size: auto;
+    padding-block: 8px;
+  }
+
+  :root .cmp-pills {
+    flex-wrap: wrap;
+    margin-inline-start: 0;
+  }
+
+  :root .cmp-body {
+    flex-direction: column;
+  }
+
+  :root .cmp-pane {
+    flex: none;
+    block-size: 60dvh;
+  }
+
+  :root .cmp-ruler {
+    display: none;
+  }
+
+  :root .cmp-panel {
+    inline-size: auto;
+    block-size: 80dvh;
+  }
+}
+
+/* The empty states: a narrow note, with its actions set well apart. */
+:root .cmp-state .ui-empty > p {
+  max-inline-size: 320px;
+}
+
+:root .cmp-state .ui-empty > :is(button, a, select) {
+  margin-block-start: 86px;
+}
+
+:root .cmp-state .ui-empty > select + label {
+  margin-block-start: 2px;
+}
+
+:root .cmp-state .ui-empty {
+  padding-block-start: 64px;
+}

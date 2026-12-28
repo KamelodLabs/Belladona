@@ -13,8 +13,8 @@ appearance:
   supported:
     - light
     - dark
-  deferred:
     - system
+  deferred:
     - amoled
 density:
   default: standard
@@ -28,7 +28,7 @@ resolver:
   result: product-layer
   limitations:
     - KDL 2.0.0-dev.1 resolves only the A0/Native preview.
-    - System appearance is deferred; light is declared explicitly.
+    - System appearance follows the OS in the browser; light is the default.
     - The product stylesheet resolves light and dark. AMOLED is disabled.
 license:
   status: internal-use

@@ -1,31 +1,4 @@
-.drawer:has(> .stack > :is(.reader, .comparison)) {
-  width: min(100vw, 1024px);
-  background: var(--soft);
-  overscroll-behavior: contain;
-  scroll-padding-top: 90px;
-}
-.drawer:has(> .stack > .comparison) {
-  width: min(100vw, 1300px);
-}
-.drawer > .stack:has(> .reader, > .comparison) {
-  padding-top: 0;
-}
-.drawer > .stack:has(> .reader, > .comparison) > .between:first-child {
-  position: sticky;
-  top: 0;
-  z-index: 2;
-  padding-block: 14px;
-  background: var(--soft);
-}
-.drawer > .stack:has(> .reader, > .comparison) > .between:first-child h2 {
-  font-size: var(--text-xl);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-.reader,
-.comparisonPages {
+.reader {
   container-type: inline-size;
   min-width: 0;
   width: 100%;
@@ -53,9 +26,9 @@
   padding: clamp(24px, 6cqw, 68px) clamp(18px, 7.5cqw, 80px);
   border: 1px solid var(--rule);
   border-radius: var(--radius-xs);
-  font:
-    17px/1.7 Georgia,
-    serif;
+  background: var(--stock);
+  color: var(--print-ink);
+  font: 17px/1.7 var(--font-doc);
   box-shadow: 0 3px 10px var(--shadow-faint);
   overflow-wrap: anywhere;
   white-space: pre-wrap;
@@ -140,23 +113,6 @@ img.viewer {
   background: var(--soft);
   overflow-wrap: anywhere;
 }
-.comparisonPages.pair .readerPaper {
-  padding: clamp(18px, 3cqw, 44px);
-}
-.comparison .between,
-.comparison .flex {
-  flex-wrap: wrap;
-}
-.comparison .line a {
-  overflow-wrap: anywhere;
-}
-.comparison .pair select {
-  max-width: 100%;
-  width: 100%;
-}
-.portal:has(.reader) {
-  width: min(960px, 100%);
-}
 @container (max-width:520px) {
   .readerPaper h1 {
     font-size: 1.45em;
@@ -173,14 +129,593 @@ img.viewer {
     min-width: var(--target-min);
     min-height: var(--target-min);
   }
-  .drawer > .stack:has(> .reader, > .comparison) {
-    padding-inline: 10px;
-    gap: 10px;
-  }
   .drawer:has(> .stack > .reader) {
     border-radius: 0;
   }
-  .comparisonPages.pair {
-    grid-template-columns: minmax(0, 1fr);
+}
+
+/* Verification and sources (components spec, section 9). ------------------ */
+.citeWrap {
+  display: inline-flex;
+}
+
+:root .cites {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  vertical-align: 0.1em;
+  white-space: normal;
+}
+
+:root .cite {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 18px;
+  block-size: 18px;
+  min-block-size: 18px;
+  padding: 0 5px;
+  border: 0;
+  border-radius: var(--r-cite);
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-family: var(--font-ui);
+  font-size: var(--fs-11);
+  font-variant-numeric: tabular-nums;
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: 0;
+}
+
+/* A 24px target around the 18px chip. */
+:root .cite::before {
+  content: "";
+  position: absolute;
+  inset: -3px;
+}
+
+@media (hover: hover) {
+  :root .cite:hover {
+    background: var(--c-highlight);
+  }
+}
+
+:root .cite[data-problem] {
+  background: var(--c-issue-bg);
+  color: var(--c-issue);
+}
+
+:root .cite[data-active] {
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+}
+
+.citeLabel {
+  display: none;
+}
+
+/* The popover of one citation. */
+:root .sourcePopover {
+  inline-size: min(360px, calc(100vw - 16px));
+  max-block-size: calc(100dvh - 16px);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  background: var(--c-raised);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-popover);
+  font-family: var(--font-ui);
+  font-size: var(--fs-12);
+  font-weight: 400;
+  letter-spacing: 0;
+  line-height: 16px;
+  text-align: start;
+  text-wrap: wrap;
+  white-space: normal;
+  transition:
+    opacity var(--dur-popover) var(--ease-out),
+    scale var(--dur-popover) var(--ease-out);
+  transform-origin: top left;
+
+  @starting-style {
+    opacity: 0;
+    scale: 0.96;
+  }
+}
+
+:root .sourcePopover[popover] {
+  position: fixed;
+  inset: auto;
+}
+
+:root .sourcePopover[data-authority] {
+  inline-size: min(400px, calc(100vw - 16px));
+}
+
+:root .sourcePopover > * + * {
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+.sourceHead {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 16px;
+}
+
+.sourceHead > div {
+  display: grid;
+  min-inline-size: 0;
+}
+
+.sourceHead strong {
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 17px;
+}
+
+.sourceHead small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+
+.sourceQuote {
+  display: grid;
+  gap: 6px;
+  /* The border takes the sixteenth pixel. */
+  padding: 12px 15px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+.sourceQuote > small {
+  color: var(--c-ink-3);
+  font-size: var(--fs-13);
+}
+
+.sourceQuote :is(q, p) {
+  margin: 0;
+  quotes: none;
+}
+
+.sourceQuote q {
+  display: block;
+  padding: 6px 8px;
+  border-radius: var(--r-control);
+  background: var(--c-highlight);
+}
+
+/* A card on its own; inside the popover it is one more row. */
+.checks {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-card);
+  color: var(--c-ink);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .sourcePopover .checks {
+  padding: 9px 16px 10px;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+.checks b {
+  color: var(--c-ink-2);
+  font-weight: 500;
+}
+
+:root .checks ul {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .checks li {
+  display: grid;
+  grid-template-columns: 14px 84px 1fr;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+}
+
+.checks li > span:first-of-type {
+  color: var(--c-ink-2);
+}
+
+:root .checks svg {
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+
+:root .checks [data-result="partial"] svg {
+  color: var(--c-review);
+}
+
+:root .checks [data-result="failed"] svg {
+  color: var(--c-issue);
+}
+
+:root .checks [data-result="not_checked"] svg {
+  color: var(--c-ink-3);
+}
+
+:root
+  .sourcePopover
+  .checks
+  [data-check="currency"][data-result="failed"]
+  > span:last-child {
+  color: var(--c-issue);
+}
+
+.sourceReview,
+.sourceFoot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 7px 16px;
+  color: var(--c-ink-2);
+}
+
+/* Their buttons stand closer to the edge than the text does. */
+.sourceReview {
+  padding-inline-end: 12px;
+}
+
+.sourceFoot {
+  padding-inline-end: 8px;
+  min-block-size: 43px;
+}
+
+/* The source beside the conversation. */
+:root .sourceReader {
+  position: fixed;
+  inset: 52px 0 0 auto;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(460px, 100vw);
+  block-size: auto;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  border-inline-start: 1px solid var(--c-hairline);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  font-family: var(--font-ui);
+  letter-spacing: 0;
+  outline: none;
+  transition:
+    opacity var(--dur-panel) var(--ease-out),
+    translate var(--dur-panel) var(--ease-out);
+
+  @starting-style {
+    opacity: 0;
+    translate: 24px 0;
+  }
+}
+
+/* The reader takes the side of the matter context and of a narrow popover. */
+
+:root .sourceReader > header:first-child {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-block-size: 58px;
+  padding: 9px 12px 7px 15px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+.sourceReader > header > div {
+  display: grid;
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.sourceReader h2 {
+  margin: 0;
+  overflow: hidden;
+  font-family: var(--font-ui);
+  font-size: var(--fs-13);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 17px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sourceReader header small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+.sourceReader > nav {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 48px;
+  padding: 0 12px 0 16px;
+  border-block-end: 1px solid var(--c-hairline);
+  font-size: var(--fs-12);
+  font-weight: 500;
+}
+
+.sourceReader > nav > .ui-status {
+  margin-inline-start: auto;
+}
+
+.sourceBody {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-block-size: 0;
+  overflow: auto;
+  padding: 20px 23px 0;
+  background: var(--c-sunken);
+}
+
+:root .sourceReader .readerPaper {
+  flex: 1 0 auto;
+  inline-size: min(412px, 100%);
+  padding: 39px 35px;
+  border: 1px solid var(--c-hairline);
+  border-radius: 0;
+  background: var(--c-paper);
+  color: var(--c-paper-ink);
+  box-shadow: none;
+  font-family: var(--font-doc);
+  font-size: var(--fs-13);
+  line-height: 22px;
+  white-space: pre-wrap;
+}
+
+:root .sourceReader .readerPaper p {
+  margin: 0 0 14px;
+  line-height: inherit;
+  /* The page wraps as printed, without evening out its lines. */
+  text-wrap: wrap;
+}
+
+:root .sourceReader .readerPaper mark {
+  display: block;
+  padding: 6px 8px;
+  border-radius: var(--r-control);
+  background: var(--c-highlight);
+  color: inherit;
+  outline-offset: 2px;
+}
+
+.sourceReader .sourceNotice {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 8px 12px;
+  border-radius: var(--r-control);
+  background: var(--c-review-bg);
+  color: var(--c-review);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+.sourceReader .sourceNotice svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+.sourceReader > footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-block-size: 56px;
+  padding: 0 16px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+:root .sourceReader :is(.sourceBack, .sourceCopy),
+.sourceSheet {
+  display: none;
+}
+
+@media (max-width: 768px) {
+  :root .cites {
+    display: flex;
+    gap: 8px;
+    margin-block-start: 6px;
+  }
+
+  :root .cite {
+    gap: 6px;
+    block-size: 28px;
+    min-block-size: 28px;
+    padding: 0 8px;
+    font-size: var(--fs-12);
+  }
+
+  :root .cite::before {
+    inset: -8px 0;
+  }
+
+  .citeLabel {
+    display: inline;
+    font-weight: 500;
+  }
+
+  :root .sourceReader {
+    inset: env(safe-area-inset-top, 0) 0 0;
+    z-index: 60;
+    inline-size: auto;
+    border: 0;
+    border-radius: 16px 16px 0 0;
+    box-shadow: 0 -54px 0 var(--c-canvas);
+  }
+
+  :root .sourceReader mark:focus-visible {
+    outline: none;
+  }
+
+  :root .sourceReader > header:first-child {
+    min-block-size: 60px;
+    padding: 7px 8px;
+    gap: 4px;
+  }
+
+  /* One line, cut at a word, as the frame draws it. */
+  .sourceReader h2 {
+    block-size: 20px;
+    font-size: var(--fs-15);
+    line-height: 20px;
+    text-overflow: clip;
+    white-space: normal;
+  }
+
+  :root .sourceReader :is(.sourceBack, .sourceCopy) {
+    display: inline-flex;
+  }
+
+  :root .sourceReader > header > .ui-tag,
+  :root .sourceReader > header > [aria-label="Cerrar"],
+  :root .sourceReader > nav,
+  :root .sourceReader > footer {
+    display: none;
+  }
+
+  .sourceBody {
+    padding: 12px;
+  }
+
+  :root .sourceReader .readerPaper {
+    padding: 23px 19px;
+    font-size: 0.875rem;
+    line-height: 24px;
+  }
+
+  :root .sourceReader .readerPaper p {
+    margin-block-end: 12px;
+  }
+
+  .sourceSheet {
+    display: block;
+    flex: none;
+    padding: 7px 16px max(28px, env(safe-area-inset-bottom));
+    border-block-start: 1px solid var(--c-hairline);
+    font-size: var(--fs-12);
+    line-height: 16px;
+  }
+
+  .sourceSheet > b {
+    display: block;
+    color: var(--c-ink-2);
+    font-weight: 500;
+  }
+
+  .sourceSheet ul {
+    display: grid;
+    gap: 4px;
+    margin: 4px 0 0;
+    padding: 0 0 6px;
+    border-block-end: 1px solid var(--c-hairline);
+    list-style: none;
+  }
+
+  .sourceSheet li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin: 0;
+  }
+
+  :root .sourceSheet li svg {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    color: var(--c-ink-2);
+  }
+
+  :root .sourceSheet li:not([data-result="passed"]) svg {
+    color: var(--c-review);
+  }
+
+  .sourcePager {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-block-start: 10px;
+  }
+
+  .sourcePager > div {
+    display: grid;
+    justify-items: center;
+    gap: 4px;
+  }
+
+  .sourcePager b {
+    font-size: var(--fs-13);
+    font-weight: 600;
+    line-height: 17px;
+  }
+
+  :root .sourcePager > .ui-btn {
+    inline-size: 44px;
+    block-size: 44px;
+    min-block-size: 44px;
+    padding: 0;
+  }
+
+  .sourceActions {
+    display: flex;
+    gap: 8px;
+    margin-block-start: 10px;
+  }
+
+  :root .sourceActions > .ui-btn.ui-large {
+    flex: 1;
+    block-size: 48px;
+    min-block-size: 48px;
+    font-weight: 500;
+  }
+
+  :root .sourceReader :is(.sourceBack, .sourceCopy) {
+    inline-size: 44px;
+    block-size: 44px;
+    min-block-size: 44px;
+    color: var(--c-ink);
+  }
+
+  :root .sourceReader :is(.sourceBack, .sourceCopy) svg,
+  :root .sourcePager > .ui-btn svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  :root .sourceSheet li svg {
+    stroke-width: 2;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root .sourcePopover,
+  :root .sourceReader {
+    scale: none;
+    translate: none;
+    transition: opacity var(--dur-reduced) ease-out;
   }
 }
