@@ -1,9 +1,17 @@
 import { expect, test } from "vitest";
 import fixture from "../../contracts/fixtures/turn.json";
 import type { AgentEvent } from "../../contracts";
-import { newTurn, reduceTurn, statusOf, turnOf } from "./agent-turn";
+import { newTurn, reduceTurn, turnOf } from "./agent-turn";
 
 const events = fixture as AgentEvent[];
+const passed = { result: "passed" } as const;
+const checks = {
+  origin: passed,
+  verbatim: passed,
+  support: passed,
+  currency: passed,
+  at: 1,
+};
 const run = (list: AgentEvent[]) => list.reduce(reduceTurn, newTurn());
 
 test("el reductor reconstruye el turno completo del contrato", () => {
@@ -19,10 +27,13 @@ test("el reductor reconstruye el turno completo del contrato", () => {
     ["s3", "tool", "failed", "Sin vencimientos"],
     ["s4", "reasoning", "done", undefined],
   ]);
-  expect(turn.citations.map((c) => [c.citationId, c.verified, c.at])).toEqual([
-    ["c1", true, turn.text.length],
-    ["c2", false, turn.text.length],
+  expect(
+    turn.citations.map((c) => [c.id, c.checks.verbatim.result, c.at]),
+  ).toEqual([
+    ["c1", "passed", turn.text.length],
+    ["c2", "failed", turn.text.length],
   ]);
+  expect(turn.unsourced).toEqual([{ from: 0, to: 27 }]);
   expect(turn.proposals).toEqual([
     expect.objectContaining({ proposalId: "p1", state: "pending" }),
   ]);
@@ -67,40 +78,6 @@ test("un paso que termina sin haber empezado se ignora", () => {
   expect(turn.steps).toEqual([]);
 });
 
-test("el estado pasa de pensar a leer, escribir y listo", () => {
-  const at = (n: number, revealed = true) =>
-    statusOf(run(events.slice(0, n)), revealed).key;
-  expect(at(1)).toBe("thinking");
-  expect(at(4)).toBe("reading");
-  expect(at(8)).toBe("thinking");
-  expect(at(10)).toBe("writing");
-  const complete = run([
-    ...events.slice(0, 11),
-    { seq: 12, turnId: "turn0", type: "turn_done", reason: "complete" },
-  ]);
-  expect(statusOf(complete, false).key).toBe("writing");
-  expect(statusOf(complete, true).key).toBe("done");
-});
-
-test("el estado nombra cuántos documentos se leen", () => {
-  expect(statusOf(run(events.slice(0, 4)), false).label).toBe(
-    "Leyendo 1 documento",
-  );
-});
-
-test("detenido y con error tienen su propio estado", () => {
-  const stop = (reason: "stopped" | "error") =>
-    statusOf(
-      run([
-        ...events.slice(0, 10),
-        { seq: 11, turnId: "turn0", type: "turn_done", reason },
-      ]),
-      true,
-    ).key;
-  expect(stop("stopped")).toBe("stopped");
-  expect(stop("error")).toBe("error");
-});
-
 test("un mensaje guardado se reconstruye como turno terminado", () => {
   const turn = turnOf({
     q: "¿Qué dice?",
@@ -109,11 +86,14 @@ test("un mensaje guardado se reconstruye como turno terminado", () => {
     stopped: true,
     citations: [
       {
-        citationId: "c1",
-        docId: "d",
-        version: 1,
+        id: "c1",
+        number: 1,
+        source: { type: "document", docId: "d", version: 1 },
         quote: "Texto",
-        verified: true,
+        language: "es",
+        location: "located",
+        checks,
+        human: { state: "unverified" },
         at: 6,
       },
     ],

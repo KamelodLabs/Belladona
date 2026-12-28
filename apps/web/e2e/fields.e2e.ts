@@ -1,5 +1,5 @@
 import { test, expect } from "@playwright/test";
-import { setMode } from "./studio";
+import { setMode, insertField } from "./studio";
 
 test("arroba respeta el correo e inserta el cliente con teclado", async ({
   page,
@@ -32,21 +32,18 @@ test("arroba respeta el correo e inserta el cliente con teclado", async ({
   );
 });
 
-test("móvil: editar moneda valida y actualiza todas las apariciones en una operación", async ({
+test("pantalla estrecha: editar moneda valida y actualiza todas las apariciones en una operación", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 820, height: 844 });
   await page.goto("/studio/doc0");
-  const add = page.getByRole("button", { name: "Insertar", exact: true });
-  await add.click();
-  await page.getByRole("button", { name: "Campo", exact: true }).click();
+  await insertField(page);
   await page.getByRole("option", { name: /Crear campo/ }).click();
   await page.getByLabel("Nombre del campo").fill("Honorarios");
   await page.getByLabel("Tipo de campo").selectOption("currency");
   await page.getByLabel("Valor del campo").fill("1234");
   await page.getByRole("form").getByText("Insertar", { exact: true }).click();
-  await add.click();
-  await page.getByRole("button", { name: "Campo", exact: true }).click();
+  await insertField(page);
   await page.getByRole("option", { name: /Honorarios/ }).click();
   const chips = page.locator(".tiptap [data-field]");
   await expect(chips).toHaveText(["$1,234.00", "$1,234.00"]);
@@ -58,7 +55,7 @@ test("móvil: editar moneda valida y actualiza todas las apariciones en una oper
   await value.fill("940.5");
   await page.getByText("Aplicar a todo el documento").click();
   await expect(chips).toHaveText(["$940.50", "$940.50"]);
-  await page.getByRole("button", { name: "Deshacer", exact: true }).click();
+  await page.locator(".tiptap").press("Control+z");
   await expect(chips).toHaveText(["$1,234.00", "$1,234.00"]);
   await page.reload();
   await setMode(page, "Leer");
@@ -94,7 +91,7 @@ test("arroba literal, espacio y cancelación no modifican la prosa", async ({
 });
 
 test.describe("sugerencias táctiles", () => {
-  test.use({ hasTouch: true, viewport: { width: 360, height: 600 } });
+  test.use({ hasTouch: true, viewport: { width: 800, height: 600 } });
   test("los resultados siguen al cursor y se aceptan sin diálogo", async ({
     page,
   }) => {

@@ -1,0 +1,1826 @@
+/* Expedientes: list, clients, archive, matter, new matter and sharing. */
+
+:root .mx-page {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 20px 24px 24px;
+}
+
+:root .mx-center {
+  flex: 1;
+  justify-content: center;
+}
+
+:root .mx-gap {
+  flex: 1;
+}
+
+:root :is(.mx-toolbar, .mx-tools) {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+:root .mx-toolbar {
+  margin-block-end: 12px;
+}
+
+/* Gives up room to long filter names before the row wraps. */
+:root .mx-toolbar .mx-search {
+  flex: 1.2 1 96px;
+  min-inline-size: 96px;
+  max-inline-size: 148px;
+}
+
+:root .mx-toolbar .mx-search.mx-wide {
+  flex: none;
+  inline-size: 264px;
+  max-inline-size: none;
+  margin-inline-start: 16px;
+}
+
+/* Tables ------------------------------------------------------------------ */
+:root .mx-table {
+  inline-size: 100%;
+  margin: 0;
+  border: 0;
+  border-collapse: collapse;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .mx-table :is(th, td) {
+  block-size: auto;
+  padding: 0 0 0 12px;
+  border: 0;
+  border-block-end: 1px solid var(--c-hairline);
+  background: none;
+  color: var(--c-ink-2);
+  font-weight: 400;
+  letter-spacing: 0;
+  text-align: start;
+  text-transform: none;
+  vertical-align: middle;
+  white-space: nowrap;
+}
+
+:root .mx-table thead th {
+  block-size: 31px;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+:root .mx-table tbody td {
+  block-size: 50px;
+}
+
+:root .mx-table small {
+  display: block;
+  overflow: hidden;
+  color: var(--c-ink-3);
+  font-size: var(--fs-11);
+  font-weight: 400;
+  line-height: 14px;
+  text-overflow: ellipsis;
+}
+
+:root .mx-table :is(.mx-ink, .mx-ink span) {
+  color: var(--c-ink);
+}
+
+:root :is(.mx-table, .mx-foot, .mx-rows) :is(a, button:not([class*="ui-"])),
+:root .mx-head button {
+  display: inline;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-tag);
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  text-decoration: none;
+}
+
+:root .mx-table thead button svg {
+  inline-size: 12px;
+  block-size: 12px;
+  margin-inline-start: 4px;
+  vertical-align: -2px;
+}
+
+@media (hover: hover) {
+  :root .mx-table tbody tr:not(.mx-group, .mx-nested):hover {
+    background: var(--c-hover);
+  }
+}
+
+:root .mx-foot {
+  margin: 0;
+  padding: 13px 0 0;
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-intro {
+  margin: 0 0 15px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .mx-clear {
+  align-self: flex-start;
+  margin-block-start: 11px;
+}
+
+:root .mx-noresults {
+  display: flex;
+  justify-content: center;
+  padding-block-start: 126px;
+}
+
+/* Matter list: 250 150 134 142 140 138 128 62 */
+:root .mx-matters :is(th, td):nth-child(1) {
+  inline-size: 21.85%;
+}
+
+:root .mx-matters :is(th, td):nth-child(2) {
+  inline-size: 13.11%;
+}
+
+:root .mx-matters :is(th, td):nth-child(3) {
+  inline-size: 11.71%;
+}
+
+:root .mx-matters :is(th, td):nth-child(4) {
+  inline-size: 12.41%;
+}
+
+:root .mx-matters :is(th, td):nth-child(5) {
+  inline-size: 12.24%;
+}
+
+:root .mx-matters :is(th, td):nth-child(6) {
+  inline-size: 12.06%;
+  padding-inline-start: 10px;
+}
+
+:root .mx-matters :is(th, td):nth-child(7) {
+  inline-size: 11.19%;
+  padding-inline-start: 10px;
+}
+
+:root .mx-matters :is(th, td):nth-child(8) {
+  padding-inline-start: 12px;
+}
+
+:root .mx-table :is(th, td).mx-end {
+  padding-inline-end: 12px;
+  text-align: end;
+}
+
+:root .mx-matters td:first-child,
+:root .mx-matters td:first-child a {
+  overflow: hidden;
+  color: var(--c-ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+:root .mx-matters td:first-child a {
+  display: block;
+}
+
+:root .mx-stagecell {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 4px;
+  color: var(--c-ink) !important;
+  white-space: nowrap;
+}
+
+:root .mx-stagecell svg {
+  inline-size: 12px;
+  block-size: 12px;
+  color: var(--c-ink-3);
+}
+
+:root .mx-table .mx-due b {
+  display: block;
+  color: var(--c-ink);
+  font-weight: 500;
+}
+
+:root .mx-table .mx-due[data-tone] b {
+  font-weight: 600;
+}
+
+:root
+  :is(.mx-due[data-tone="review"], .mx-due[data-tone="review"] :is(b, small)) {
+  color: var(--c-review) !important;
+}
+
+:root
+  :is(.mx-due[data-tone="issue"], .mx-due[data-tone="issue"] :is(b, small)) {
+  color: var(--c-issue) !important;
+}
+
+/* The note may run into the avatar column, as the design lets it. */
+:root .mx-matters .mx-due small {
+  overflow: visible;
+}
+
+:root .mx-table .mx-due b[data-none] {
+  color: var(--c-ink-3);
+}
+
+:root .mx-matters :is(th, td):nth-child(8) {
+  padding-inline-start: 10px;
+}
+
+/* Clients ----------------------------------------------------------------- */
+:root .mx-clients > thead th:nth-child(1) {
+  inline-size: 39.86%;
+}
+
+:root .mx-clients > thead th:nth-child(2) {
+  inline-size: 30.75%;
+}
+
+:root .mx-clients > thead th:nth-child(3) {
+  inline-size: 14.15%;
+}
+
+:root .mx-clients > tbody > tr > td {
+  block-size: 52px;
+}
+
+:root .mx-clients tr[data-open] {
+  background: var(--c-sunken);
+}
+
+:root .mx-clients button.mx-expand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-ink);
+}
+
+:root .mx-clients .mx-expand svg {
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .mx-clients :is(.mx-expand span, .mx-contact) {
+  color: var(--c-ink);
+  font-weight: 500;
+}
+
+:root .mx-clients button.mx-contact {
+  display: block;
+  font-weight: 400;
+}
+
+:root .mx-clients .mx-nested > td {
+  padding: 0;
+  border: 0;
+}
+
+:root .mx-nested thead th {
+  block-size: 28px;
+  font-size: var(--fs-11);
+}
+
+:root .mx-nested tbody td {
+  block-size: 40px !important;
+}
+
+:root .mx-nested table :is(th, td):nth-child(1) {
+  inline-size: 53.14%;
+  padding-inline-start: 48px;
+}
+
+:root .mx-nested td:first-child a {
+  color: var(--c-ink);
+  font-weight: 500;
+}
+
+:root .mx-nested table :is(th, td):nth-child(2) {
+  inline-size: 8.74%;
+  padding-inline-start: 10px;
+}
+
+:root .mx-nested table :is(th, td):nth-child(3) {
+  inline-size: 16.78%;
+  padding-inline-start: 10px;
+}
+
+:root .mx-nested table :is(th, td):nth-child(4) {
+  inline-size: 15.9%;
+  padding-inline-start: 10px;
+}
+
+:root .mx-nested table :is(th, td):nth-child(5) {
+  padding-inline-start: 12px;
+}
+
+/* Archive ----------------------------------------------------------------- */
+:root .mx-archive :is(th, td):nth-child(1) {
+  inline-size: 32.52%;
+}
+
+:root .mx-archive :is(th, td):nth-child(2) {
+  inline-size: 22.38%;
+}
+
+:root .mx-archive :is(th, td):nth-child(3) {
+  inline-size: 20.63%;
+}
+
+:root .mx-archive :is(th, td):nth-child(4) {
+  inline-size: 12.6%;
+}
+
+:root .mx-archive td {
+  block-size: 52px;
+}
+
+:root .mx-archive td:first-child {
+  color: var(--c-ink);
+  font-weight: 500;
+}
+
+:root .mx-archive td:last-child {
+  padding-inline-end: 12px;
+  text-align: end;
+}
+
+/* Archive confirmation ---------------------------------------------------- */
+:root dialog.mx-confirm {
+  inline-size: min(480px, calc(100vw - 32px));
+  margin: 260px auto auto;
+  padding: 15px;
+  border: 1px solid var(--c-accent);
+  border-radius: var(--r-card);
+  background: var(--c-surface);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-overlay);
+}
+
+:root dialog.mx-confirm::backdrop {
+  background: var(--c-scrim);
+  backdrop-filter: none;
+}
+
+:root .mx-confirm h2 {
+  margin: 0 0 12px;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+:root .mx-confirm h3 {
+  margin: 0 0 6px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+:root .mx-confirm ul {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+
+:root .mx-confirm li {
+  display: flex;
+  gap: 8px;
+  margin: 0;
+  padding-inline-end: 12px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .mx-confirm li svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .mx-confirm ul[data-no] svg {
+  color: var(--c-ink-3);
+}
+
+:root .mx-confirm p {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin: 0;
+}
+
+/* Matter header ----------------------------------------------------------- */
+:root .appTitleText {
+  margin: 0;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+:root .mx-matter {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+:root .mx-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+:root :is(.mx-short, .mx-only-narrow, .mx-props-link) {
+  display: none;
+}
+
+/* Summary ----------------------------------------------------------------- */
+:root .mx-body {
+  padding: 24px 32px;
+}
+
+:root .mx-body[data-tab="docs"],
+:root
+  .mx-body:is([data-tab="work"], [data-tab="agenda"], [data-tab="activity"]) {
+  padding-block-start: 16px;
+}
+
+:root .mx-summary {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 300px;
+  gap: 32px;
+}
+
+:root .mx-main {
+  display: flex;
+  flex-direction: column;
+  gap: 28px;
+  min-inline-size: 0;
+}
+
+:root .mx-main section {
+  margin: 0;
+  padding: 0;
+}
+
+:root .mx-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 32px;
+  border-block-end: 1px solid var(--c-hairline);
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root :is(.mx-head, .mx-props) h2 {
+  margin: 0;
+  color: var(--c-ink);
+  font-size: var(--fs-15);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 20px;
+}
+
+:root :is(.mx-rows, .mx-facts) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .mx-rows li {
+  display: grid;
+  grid-template-columns: 16px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 12px;
+  block-size: 56px;
+  margin: 0;
+  padding-block-end: 1px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .mx-rows li > svg {
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .mx-rows :is(b, small) {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .mx-rows b {
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .mx-rows small {
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-rows li.mx-step {
+  grid-template-columns: 16px minmax(0, 1fr) 135px 129px;
+}
+
+:root .mx-step .mx-due {
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-step .mx-due[data-tone] {
+  font-weight: 600;
+}
+
+:root .mx-act {
+  display: flex;
+  justify-content: flex-end;
+}
+
+:root .mx-rows li.mx-work {
+  grid-template-columns: 16px minmax(0, 1fr) auto;
+}
+
+:root .mx-chips {
+  display: inline-flex;
+  gap: 12px;
+}
+
+:root .mx-facts {
+  padding-block-start: 8px;
+}
+
+:root .mx-facts li {
+  position: relative;
+  min-block-size: 26px;
+  margin: 0;
+  padding-inline-start: 12px;
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  line-height: 26px;
+}
+
+:root .mx-facts li::before {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block-start: 11px;
+  inline-size: 4px;
+  block-size: 4px;
+  border-radius: 50%;
+  background: var(--c-ink-3);
+  content: "";
+}
+
+:root button.mx-cite {
+  display: inline-block;
+  min-inline-size: 18px;
+  min-block-size: 0;
+  block-size: 18px;
+  margin-inline-start: 6px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: var(--r-cite);
+  background: var(--c-accent-tint);
+  box-shadow: none;
+  color: var(--c-accent);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 18px;
+  vertical-align: 1px;
+}
+
+:root .mx-note {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-block-size: 32px;
+  margin: 6px 0 0;
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root :is(.mx-none, .mx-text) {
+  margin: 0;
+  padding: 16px 0;
+  color: var(--c-ink-3);
+  font-size: var(--fs-13);
+}
+
+:root .mx-props {
+  padding: 6px 0 0 23px;
+  border-inline-start: 1px solid var(--c-hairline);
+}
+
+:root .mx-props h2 {
+  margin-block-end: 6px;
+}
+
+:root .mx-props dl {
+  margin: 0;
+}
+
+:root .mx-props dl + dl {
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+:root .mx-props dl div {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 12px;
+  padding-block: 7px;
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-props :is(dt, dd) {
+  margin: 0;
+  font-weight: 400;
+}
+
+:root .mx-props dt {
+  color: var(--c-ink-3);
+}
+
+:root .mx-props dd {
+  padding-inline-end: 5px;
+  color: var(--c-ink);
+}
+
+:root .mx-props p {
+  margin: 0;
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-props .mx-access-label {
+  margin-block-start: 14px;
+  color: var(--c-ink-3);
+}
+
+:root .mx-props .mx-access {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-block: 7px 4px;
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .mx-access svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .mx-props .mx-access-note {
+  color: var(--c-ink-3);
+}
+
+/* Pills ------------------------------------------------------------------- */
+:root .mx-tools {
+  margin-block-end: 12px;
+}
+
+:root .mx-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+:root .mx-pills button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  block-size: 32px;
+  min-block-size: 0;
+  padding: 0 11px;
+  border: 1px solid var(--c-border);
+  border-radius: 16px;
+  background: var(--c-surface);
+  box-shadow: none;
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .mx-pills button small {
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+}
+
+:root .mx-pills button[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--c-accent-tint);
+  color: var(--c-accent);
+  font-weight: 600;
+}
+
+:root .mx-pills button[aria-pressed="true"] small {
+  color: var(--c-accent);
+}
+
+/* Documents --------------------------------------------------------------- */
+:root .mx-doctools .mx-search {
+  inline-size: 264px;
+}
+
+:root .mx-docs :is(th, td):nth-child(1) {
+  inline-size: 40px;
+  padding-inline-start: 12px;
+}
+
+:root .mx-docs :is(th, td):nth-child(2) {
+  padding-inline-start: 0;
+}
+
+:root .mx-docs thead th:nth-child(3) {
+  inline-size: 84px;
+}
+
+:root .mx-docs thead th:nth-child(4) {
+  inline-size: 160px;
+}
+
+:root .mx-docs thead th:nth-child(5) {
+  inline-size: 132px;
+}
+
+:root .mx-docs thead th:nth-child(6) {
+  inline-size: 174px;
+}
+
+:root .mx-docs thead th {
+  block-size: 32px;
+}
+
+:root .mx-docs tbody td {
+  block-size: 40px;
+}
+
+:root .mx-docs tr[data-selected] {
+  background: var(--c-accent-tint);
+}
+
+:root .mx-docs .mx-group td {
+  block-size: 36px;
+  background: var(--c-sunken);
+}
+
+:root .mx-docs .mx-group button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding-inline-start: 2px;
+  color: var(--c-ink-2);
+}
+
+:root .mx-docs .mx-group button {
+  margin-inline-start: -3px;
+}
+
+:root .mx-docs td:first-child > * {
+  margin-block-start: 3px;
+}
+
+:root .mx-docs .mx-group svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:root .mx-docs .mx-group b {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+:root .mx-docs .mx-group small {
+  display: inline;
+  font-size: var(--fs-12);
+}
+
+:root .mx-docs td.mx-name {
+  padding-inline-start: 22px;
+}
+
+:root .mx-name button {
+  color: var(--c-ink) !important;
+  font-weight: 500 !important;
+}
+
+:root .mx-docs .mx-name small {
+  display: inline;
+  margin-inline-start: 8px;
+  font-size: var(--fs-12);
+}
+
+:root .mx-ext {
+  display: inline-block;
+  margin-inline-end: 8px;
+  padding: 0 4px;
+  border: 1px solid var(--c-border);
+  border-radius: var(--r-tag);
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+:root .mx-who {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+:root .mx-bulk {
+  position: fixed;
+  z-index: 6;
+  inset-block-end: 28px;
+  inset-inline-start: calc(50% + 166px);
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  block-size: 48px;
+  padding: 0 8px 0 15px;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  background: var(--c-raised);
+  box-shadow: var(--shadow-popover);
+  font-size: var(--fs-13);
+  white-space: nowrap;
+  translate: -50%;
+}
+
+:root .mx-bulk b {
+  margin-inline-end: 16px;
+  font-weight: 600;
+}
+
+:root .mx-doctools .ui-menu {
+  inline-size: 344px;
+  margin-block-start: 18px;
+}
+
+/* Work and agenda --------------------------------------------------------- */
+:root :is(.mx-worklist, .mx-agenda) thead th {
+  block-size: 32px;
+}
+
+:root :is(.mx-worklist, .mx-agenda) tbody td {
+  block-size: 56px;
+}
+
+:root .mx-worklist :is(th, td):nth-child(1) {
+  inline-size: 40.8%;
+}
+
+:root .mx-worklist :is(th, td):nth-child(2) {
+  inline-size: 16.13%;
+  padding-inline-start: 12px;
+}
+
+:root .mx-worklist :is(th, td):nth-child(3) {
+  inline-size: 11.7%;
+}
+
+:root .mx-worklist td:first-child > svg {
+  float: inline-start;
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 9px 8px 0 0;
+}
+
+:root .mx-worklist :is(tbody tr) {
+  cursor: pointer;
+}
+
+:root :is(.mx-worklist, .mx-agenda) td button {
+  display: block;
+  overflow: hidden;
+  max-inline-size: 100%;
+}
+
+:root :is(.mx-worklist, .mx-agenda) td button b {
+  display: block;
+  overflow: hidden;
+  color: var(--c-ink);
+  font-weight: 500;
+  text-overflow: ellipsis;
+}
+
+:root :is(.mx-worklist, .mx-agenda) td button small {
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-agenda :is(th, td):nth-child(1) {
+  inline-size: 40px;
+}
+
+:root .mx-agenda :is(th, td):nth-child(2) {
+  padding-inline-start: 0;
+}
+
+:root .mx-agenda thead th:nth-child(3) {
+  inline-size: 132px;
+}
+
+:root .mx-agenda thead th:nth-child(4) {
+  inline-size: 132px;
+}
+
+:root .mx-agenda thead th:nth-child(5) {
+  inline-size: 122px;
+}
+
+:root .mx-agenda thead th:nth-child(6) {
+  inline-size: 152px;
+}
+
+:root .mx-agenda tbody td {
+  block-size: 52px;
+}
+
+:root .mx-agenda .mx-group th {
+  block-size: 36px;
+  background: var(--c-sunken);
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+:root .mx-agenda .mx-group small {
+  display: inline;
+  margin-inline-start: 8px;
+  font-size: var(--fs-12);
+}
+
+:root .mx-agenda .mx-group[data-tone="issue"] span {
+  color: var(--c-issue);
+}
+
+:root .mx-agenda .mx-due b {
+  font-weight: 400;
+}
+
+:root .mx-agenda .mx-due[data-tone] b {
+  font-weight: 600;
+}
+
+/* Activity ---------------------------------------------------------------- */
+:root .mx-activity {
+  max-inline-size: 760px;
+}
+
+:root .mx-activity section {
+  margin: 0;
+  padding: 16px 0 0;
+}
+
+:root .mx-activity section + section {
+  padding-block-start: 3px;
+}
+
+:root .mx-activity h2 {
+  margin: 0;
+  padding-block-end: 7px;
+  border-block-end: 1px solid var(--c-hairline);
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 16px;
+}
+
+:root .mx-activity ol {
+  margin: 0;
+  padding: 13px 0 0;
+  list-style: none;
+}
+
+:root .mx-activity li {
+  display: grid;
+  grid-template-columns: 40px 24px minmax(0, 1fr);
+  gap: 12px;
+  align-items: start;
+  min-block-size: 59px;
+  margin: 0;
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .mx-activity time {
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-activity li > span:last-child > * {
+  display: block;
+}
+
+:root .mx-activity b {
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+:root .mx-activity small {
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-agent {
+  display: grid;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border: 1px solid var(--c-border);
+  border-radius: 50%;
+  color: var(--c-accent);
+}
+
+:root .mx-agent svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+/* Sharing ----------------------------------------------------------------- */
+:root .mx-away {
+  position: fixed;
+  z-index: 19;
+  inset: 0;
+}
+
+:root .mx-popover {
+  position: absolute;
+  z-index: 20;
+  inset-block-start: 72px;
+  inset-inline-end: 88px;
+  inline-size: min(440px, calc(100% - 16px));
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  background: var(--c-raised);
+  box-shadow: var(--shadow-overlay);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-popover > h2 {
+  margin: 0;
+  padding: 16px 15px 15px;
+  border-block-end: 1px solid var(--c-hairline);
+  outline: none;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  line-height: 20px;
+}
+
+:root .mx-share-body {
+  padding: 4px 15px;
+}
+
+:root .mx-people {
+  padding: 13px 15px 7px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+:root .mx-popover h3 {
+  margin: 0 0 2px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 16px;
+}
+
+:root .mx-popover ul {
+  margin: 0 0 8px;
+  padding: 0;
+  list-style: none;
+}
+
+:root .mx-popover li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  min-block-size: 20px;
+}
+
+:root .mx-popover li > svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+
+:root .mx-warning {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 10px;
+  border-radius: var(--r-control);
+  background: var(--c-review-bg);
+}
+
+:root .mx-warning svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-review);
+}
+
+:root .mx-popover ul.mx-links {
+  margin: 0;
+}
+
+:root .mx-popover .mx-links li {
+  justify-content: space-between;
+  min-block-size: 56px;
+}
+
+:root .mx-links :is(b, small) {
+  display: block;
+}
+
+:root .mx-links b {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .mx-links small {
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+}
+
+:root .mx-popover .mx-people ul {
+  margin: 0;
+}
+
+:root .mx-popover .mx-people li {
+  min-block-size: 28px;
+  font-size: var(--fs-13);
+}
+
+:root .mx-people small {
+  margin-inline-start: auto;
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+}
+
+:root .mx-share-foot {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 12px 11px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+/* New matter -------------------------------------------------------------- */
+:root dialog.ui-dialog:has(.mx-form) {
+  inline-size: min(640px, calc(100vw - 32px));
+  max-inline-size: none;
+  max-block-size: calc(100dvh - 40px);
+  margin: 20px auto auto;
+  border-radius: var(--r-sheet);
+}
+
+/* The sheet has no rule under its name and 24px around the form. */
+@media (min-width: 769px) {
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head {
+    block-size: auto;
+    padding: 23px 23px 0;
+    border: 0;
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-body {
+    padding: 10px 23px 21px;
+  }
+}
+
+:root .mx-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+:root .mx-form .ui-field {
+  gap: 4px;
+}
+
+:root .mx-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: start;
+  gap: 12px;
+}
+
+:root button.mx-newclient {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 0;
+  margin-block-start: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: var(--c-accent);
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+:root .mx-newclient svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .mx-client-field {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+:root .mx-client-field .ui-field {
+  align-self: stretch;
+}
+
+:root .mx-help {
+  margin: 0;
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-conflict {
+  padding: 8px 10px;
+  border-radius: var(--r-control);
+  background: var(--c-unverified-bg);
+  color: var(--c-ink);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .mx-conflict[data-full] {
+  padding: 12px;
+  border-radius: var(--r-card);
+}
+
+:root .mx-conflict p {
+  margin: 0;
+}
+
+:root .mx-conflict p + p {
+  margin-block-start: 6px;
+}
+
+:root .mx-conflict-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--c-unverified);
+}
+
+:root .mx-conflict[data-full] .mx-conflict-title {
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .mx-conflict-title svg {
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .mx-conflict-title b {
+  font-weight: 600;
+}
+
+:root .mx-conflict-title button {
+  min-block-size: 0;
+  margin-inline-start: auto;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font-size: var(--fs-12);
+  font-weight: 500;
+  line-height: 16px;
+}
+
+:root .mx-conflict-actions {
+  display: flex;
+  gap: 8px;
+}
+
+:root .mx-conflict[data-result="clear"] {
+  background: var(--c-verified-bg);
+}
+
+:root .mx-conflict[data-result="clear"] .mx-conflict-title {
+  color: var(--c-verified);
+}
+
+:root .mx-conflict[data-result="possible"] {
+  background: var(--c-review-bg);
+}
+
+:root .mx-conflict[data-result="possible"] .mx-conflict-title {
+  color: var(--c-review);
+}
+
+:root .mx-conflict[data-result="waived"] {
+  background: var(--c-info-bg);
+}
+
+:root .mx-conflict[data-result="waived"] .mx-conflict-title {
+  color: var(--c-info);
+}
+
+:root .mx-waiver {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+:root .mx-waiver .ui-field {
+  align-self: stretch;
+}
+
+:root label.mx-drop {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  block-size: 42px;
+  flex: none;
+  margin: 0;
+  border: 2px dashed var(--c-hairline);
+  border-radius: var(--r-card);
+  background: var(--c-sunken);
+  color: var(--c-ink);
+  font-size: var(--fs-13);
+  cursor: pointer;
+}
+
+:root .mx-drop svg {
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--c-ink-2);
+}
+
+:root .mx-drop b {
+  overflow: hidden;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .mx-drop small {
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+}
+
+:root .mx-drop:focus-within {
+  outline: 2px solid var(--c-accent);
+}
+
+:root .mx-form-end {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Narrow: the rail takes the sidebar's place ------------------------------ */
+@media (max-width: 1279px) {
+  :root :is(.mx-summary) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  :root .mx-props {
+    padding: 0;
+    border: 0;
+    border-block-start: 1px solid var(--c-hairline);
+    padding-block-start: 16px;
+  }
+
+  :root .mx-props:not(:target) {
+    display: none;
+  }
+
+  :root :is(.mx-props-link, .mx-short) {
+    display: inline;
+  }
+
+  :root .mx-actions .ui-btn.mx-share,
+  :root .mx-actions .mx-requests > .ui-status,
+  :root .mx-long {
+    display: none;
+  }
+
+  :root .mx-only-narrow {
+    display: flex;
+  }
+
+  :root .mx-bulk {
+    inset-inline-start: calc(50% + 28px);
+  }
+
+  :root .mx-popover {
+    inset-inline-end: 32px;
+  }
+}
+
+@media (max-width: 1279px) and (min-width: 769px) {
+  :root :is(.mx-scroll, .mx-body) {
+    overflow-x: auto;
+  }
+
+  :root .mx-matters {
+    min-inline-size: 1000px;
+  }
+}
+
+/* Phone ------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  :root .mx-page {
+    padding: 12px 16px 24px;
+  }
+
+  :root .mx-toolbar .mx-search,
+  :root .mx-toolbar .mx-search.mx-wide,
+  :root .mx-doctools .mx-search {
+    flex-basis: 100%;
+    inline-size: 100%;
+    max-inline-size: none;
+    margin-inline-start: 0;
+  }
+
+  :root .mx-scroll,
+  :root .mx-body {
+    overflow-x: auto;
+  }
+
+  /* Frame WNmxV: the first column stays, the rest scrolls under it. */
+  :root .mx-scroll > .mx-table > * > tr > :first-child:not([colspan]) {
+    position: sticky;
+    inset-inline-start: 0;
+    z-index: 1;
+    inline-size: 184px;
+    background: var(--c-surface);
+  }
+
+  :root .mx-matters {
+    min-inline-size: 1000px;
+  }
+
+  :root :is(.mx-clients, .mx-archive, .mx-worklist, .mx-agenda) {
+    min-inline-size: 760px;
+  }
+
+  /* The files of a matter keep the name and the review state. */
+  :root .mx-docs thead th:nth-child(2) {
+    padding-inline-start: 8px;
+  }
+
+  :root .mx-docs {
+    inline-size: 100%;
+    table-layout: auto;
+  }
+
+  :root
+    .mx-docs
+    :is(thead th, tbody tr:not(.mx-group) td):is(
+      :nth-child(3),
+      :nth-child(5),
+      :nth-child(6)
+    ) {
+    display: none;
+  }
+
+  :root .mx-docs thead th:nth-child(4) {
+    inline-size: 116px;
+  }
+
+  :root .mx-docs td.mx-name {
+    inline-size: 100%;
+    padding-inline-start: 8px;
+    overflow-wrap: anywhere;
+    white-space: normal;
+  }
+
+  :root .mx-matter .ui-matter {
+    gap: 4px;
+    padding: 16px 16px 0;
+  }
+
+  :root .mx-matter :is(.ui-matter-team, .mx-actions, .ui-stepper) {
+    display: none;
+  }
+
+  :root .mx-matter .ui-matter-meta [aria-hidden] {
+    display: inline;
+  }
+
+  :root .mx-matter .ui-tabs {
+    gap: 0;
+    block-size: 48px;
+    margin-block-start: 12px;
+    padding: 2px;
+    overflow-x: auto;
+    border: 0;
+    border-radius: var(--r-segment);
+    background: var(--c-canvas);
+  }
+
+  :root .mx-matter .ui-tabs > a {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0 7px;
+    border: 0;
+    border-radius: var(--r-control);
+    font-size: var(--fs-13);
+  }
+
+  :root .mx-matter .ui-tabs > a[aria-current="page"] {
+    background: var(--c-raised);
+    box-shadow: var(--shadow-segment);
+  }
+
+  :root .mx-body,
+  :root .mx-body[data-tab] {
+    padding: 12px 16px 24px;
+  }
+
+  :root .mx-phone h2 {
+    margin: 0;
+    padding-block: 8px 4px;
+    color: var(--c-ink-2);
+    font-size: var(--fs-12);
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 16px;
+  }
+
+  :root .mx-phone ul {
+    margin: 0 0 4px;
+    padding: 0;
+    list-style: none;
+  }
+
+  :root .mx-phone li {
+    margin: 0;
+    border-block-end: 1px solid var(--c-hairline);
+  }
+
+  :root .mx-phone li :is(button, b, small) {
+    text-align: start;
+  }
+
+  :root .mx-phone li > button,
+  :root .mx-phone li.mx-request {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    inline-size: 100%;
+    min-block-size: 59px;
+    padding: 0;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    color: var(--c-ink);
+  }
+
+  :root .mx-phone li.mx-request {
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 0;
+  }
+
+  :root .mx-phone li :is(b, small) {
+    display: block;
+  }
+
+  :root .mx-phone b {
+    font-size: var(--fs-15);
+    font-weight: 500;
+    line-height: 22px;
+  }
+
+  :root .mx-phone small {
+    color: var(--c-ink-2);
+    font-size: var(--fs-13);
+    line-height: 18px;
+  }
+
+  :root .mx-phone .mx-request small {
+    color: var(--c-issue);
+  }
+
+  :root .mx-phone .mx-due {
+    color: var(--c-ink-2);
+    font-size: var(--fs-13);
+  }
+
+  :root .mx-phone li > button.mx-phone-doc {
+    justify-content: flex-start;
+  }
+
+  :root .mx-popover {
+    position: fixed;
+    inset: auto 0 0;
+    inline-size: 100%;
+    max-block-size: 85dvh;
+    overflow: auto;
+  }
+
+  :root .mx-bulk {
+    inset-inline: 8px;
+    inset-block-end: 80px;
+    overflow-x: auto;
+    translate: none;
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) {
+    inline-size: 100%;
+    max-block-size: 100dvh;
+    block-size: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+
+  :root .mx-form-phone .ui-field-box {
+    block-size: 44px;
+  }
+}
+
+/* The frames give the buttons of "Qué sigue" more room than a table row. */
+:root .mx-act .ui-btn {
+  padding-inline: 12px;
+}
+
+@media (min-width: 769px) {
+  :root .mx-summary[data-readonly] li.mx-step {
+    grid-template-columns: 16px minmax(0, 1fr) 135px 0;
+  }
+
+  :root .mx-summary[data-readonly] .mx-note {
+    min-block-size: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  :root .mx-matter .ui-matter .ui-tag {
+    display: none;
+  }
+
+  :root .mx-matter .ui-matter-meta {
+    gap: 4px;
+  }
+
+  :root .mx-matter .ui-matter .ui-tabs > a {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding: 0 7px;
+    border: 0;
+    border-radius: var(--r-control);
+  }
+
+  :root .mx-phone .mx-due {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  :root .mx-phone li > button > span:first-child {
+    min-inline-size: 0;
+  }
+
+  :root .mx-phone li > button:not(.mx-phone-doc) > span:first-child {
+    flex: 1;
+  }
+
+  /* The new matter page: close on the left, its name in the middle. */
+  :root dialog.ui-dialog:has(.mx-form) > [class*="grabber"] {
+    display: none;
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head {
+    flex-direction: row-reverse;
+    padding-inline: 14px;
+    text-align: center;
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head > :not(button) {
+    flex: 1;
+    padding-inline-end: 38px;
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .mx-form {
+    margin: -5px -4px 0;
+  }
+
+  :root .mx-form-phone .ui-select svg {
+    inset-block-start: 15px;
+  }
+
+  :root .mx-matter .ui-matter .ui-tabs {
+    margin-block-start: 6px;
+  }
+
+  :root .mx-matter .mx-body {
+    padding-block-start: 6px;
+  }
+}
+
+@media (max-width: 768px) {
+  :root .appTitleText,
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head > :not(button) {
+    font-size: var(--fs-17);
+  }
+
+  :root dialog.ui-dialog:has(.mx-form) .ui-dialog-head button svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  :root .mx-form-phone {
+    gap: 12px;
+  }
+
+  :root .mx-phone h2 {
+    padding-block: 8px 6px;
+  }
+
+  :root .mx-phone li.mx-request {
+    min-block-size: 67px;
+  }
+
+  :root .mx-phone .mx-request small,
+  :root .mx-phone .mx-phone-doc small {
+    font-size: var(--fs-12);
+    line-height: 16px;
+  }
+
+  :root .mx-phone .mx-ext {
+    margin: 0;
+  }
+}
+
+/* The legacy header rule wraps; a wrapped column grows as wide as its content. */
+:root .mx-matter header.ui-matter {
+  flex-wrap: nowrap;
+}
+
+/* Long names and folios shorten or wrap; they never widen the page. */
+:root .mx-matter .ui-matter-title h1 {
+  min-inline-size: 0;
+}
+
+@media (max-width: 768px) {
+  :root .mx-matter .ui-matter-meta {
+    flex-wrap: wrap;
+  }
+}
+
+/* Both empty states of the list keep their sentence on one line. */
+:root :is(.mx-center, .mx-noresults) .ui-empty > p {
+  max-inline-size: 600px;
+}

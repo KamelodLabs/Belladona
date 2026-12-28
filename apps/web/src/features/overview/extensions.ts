@@ -1,4 +1,5 @@
 import { paragraphStyle, textStyle } from "./typography";
+import { Deletion, Insertion } from "../editor/tracked";
 import { Node, Extension, Mark } from "@tiptap/core";
 import Document from "@tiptap/extension-document";
 import Paragraph from "@tiptap/extension-paragraph";
@@ -374,6 +375,8 @@ export const extensions = [
   pageBreak,
   typography,
   paragraphSpacing,
+  Insertion,
+  Deletion,
   ...referenceTypes.map(reference),
   fieldClipboard,
   localMedia,

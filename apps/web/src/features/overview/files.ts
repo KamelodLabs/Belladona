@@ -1,18 +1,14 @@
+import { mayWrite } from "./model";
+import { byline, stamp } from "../editor/tracked";
 import { paragraphStyle, textStyle } from "./typography";
 import { withClauseHeadings } from "./clauses";
 import { dimensions, outputPaper } from "./paper";
 import { zipSync, strToU8, unzipSync, strFromU8 } from "fflate";
 import type { JSONContent } from "@tiptap/core";
-import { row, type Item } from "./model";
+import { row, snapshot, type Item, derived } from "./model";
 import { pendingFields } from "./legal-fields";
 import { repository } from "./repository";
-import {
-  acceptsDelivery,
-  currentWorkspace,
-  download,
-  save,
-  toast,
-} from "./store";
+import { currentWorkspace, download, save, toast } from "./store";
 
 export const original = (id: string) => repository.files.get(id);
 export function plain(text: string): JSONContent {
@@ -54,6 +50,25 @@ function wordStyle(marks: JSONContent["marks"] = []) {
         : "",
   ].join("");
 }
+/** A tracked run stays tracked in Word, with its author and time. */
+function trackedRun(n: JSONContent, run: string, next: () => number) {
+  // Struck first, so text one author proposed and another struck keeps both.
+  for (const type of ["deletion", "insertion"]) {
+    const mark = n.marks?.find((m) => m.type === type);
+    if (!mark) continue;
+    const tag = type === "insertion" ? "w:ins" : "w:del";
+    const author = xml(byline(mark.attrs?.author)).replaceAll('"', "&quot;");
+    const date = stamp(mark.attrs?.at).toISOString();
+    if (tag === "w:del")
+      run = run
+        .replace("<w:t ", "<w:delText ")
+        .replace("</w:t>", "</w:delText>");
+    run = `<${tag} w:id="${next()}" w:author="${author}" w:date="${date}">${run}</${tag}>`;
+  }
+  return run;
+}
+let changeId = 0;
+const nextChange = () => ++changeId;
 function toWord(n: JSONContent, quote = false): string {
   if (n.type === "templateVariable")
     return toWord({ type: "text", text: n.attrs?.label, marks: n.marks });
@@ -86,12 +101,14 @@ function toWord(n: JSONContent, quote = false): string {
     .join("");
   if (n.type === "text" || n.type === "mention" || n.type === "inlineMath") {
     const marks = wordStyle(n.marks);
-    return (
+    return trackedRun(
+      n,
       "<w:r><w:rPr>" +
-      marks +
-      '</w:rPr><w:t xml:space="preserve">' +
-      xml(n.text || n.attrs?.latex || n.attrs?.label || "") +
-      "</w:t></w:r>"
+        marks +
+        '</w:rPr><w:t xml:space="preserve">' +
+        xml(n.text || n.attrs?.latex || n.attrs?.label || "") +
+        "</w:t></w:r>",
+      nextChange,
     );
   }
   if (n.type === "hardBreak") return "<w:r><w:br/></w:r>";
@@ -155,6 +172,7 @@ const wordMime =
 const twips = (mm: number) => Math.round((mm * 1440) / 25.4);
 
 export function word(d: Item) {
+  changeId = 0;
   const p = outputPaper(d.paper);
   const { width, height } = dimensions(p);
   const files: Record<string, Uint8Array> = {};
@@ -270,7 +288,7 @@ export function readWord(bytes: Uint8Array) {
 }
 function targetName(name: string, matter?: string, parent?: string) {
   const db = currentWorkspace();
-  if (db.prefs.role === "Lector") throw Error("Tu perfil es de solo lectura");
+  if (!mayWrite(db.prefs)) throw Error("Tu perfil es de solo lectura");
   const items = db.items.filter((d) => !d.trash);
   if (matter && !items.some((d) => d.kind === "case" && d.id === matter))
     throw Error("El expediente ya no está disponible");
@@ -348,42 +366,39 @@ export async function importFiles(
   files: File[],
   matter?: string,
   parent?: string,
-  delivery?: { share: Item; staged: Item[] },
+  /** Takes the errors instead of the toast. */
+  report?: (message: string) => void,
 ) {
   const ids: string[] = [];
   const errors: string[] = [];
   for (const f of files) {
     try {
-      if (!delivery) targetName(f.name, matter, parent);
+      targetName(f.name, matter, parent);
       const data = await extractFile(f);
       if (data.text.length > 300000)
         throw Error("El texto supera los 300 000 caracteres de la demo");
-      const d = row(delivery ? "delivery" : "doc", f.name, {
+      const d = row("doc", f.name, {
         ...data,
         matter,
         parent,
         size: f.size,
-        status: delivery ? "Por revisar" : "Original",
+        status: "Original",
       });
       d.file = d.id;
-      if (delivery && !acceptsDelivery(delivery.share)) break;
       await repository.files.put(d.id, f);
-      if (delivery) delivery.staged.push(d);
-      else {
-        // The folder, role or sibling names can change while IndexedDB writes.
-        try {
-          d.name = targetName(f.name, matter, parent);
-        } catch (error) {
-          await discardUploads([d]);
-          throw error;
-        }
-        save(
-          d,
-          d.name === f.name
-            ? "Archivo incorporado"
-            : "Se conservó el original. Nueva copia: " + d.name,
-        );
+      // The folder, role or sibling names can change while IndexedDB writes.
+      try {
+        d.name = targetName(f.name, matter, parent);
+      } catch (error) {
+        await discardUploads([d]);
+        throw error;
       }
+      save(
+        d,
+        d.name === f.name
+          ? "Archivo incorporado"
+          : "Se conservó el original. Nueva copia: " + d.name,
+      );
       ids.push(d.id);
     } catch (e) {
       errors.push(
@@ -393,12 +408,48 @@ export async function importFiles(
       );
     }
   }
-  if (errors.length)
+  if (errors.length && report) report(errors.join(" · "));
+  else if (errors.length)
     toast(
       errors.slice(0, 4).join(" · ") +
         (errors.length > 4 ? " · " + (errors.length - 4) + " errores más" : ""),
     );
   return ids;
+}
+/** Reads a file as the next version of a document; the old one is kept. */
+export async function addVersion(id: string, f: File) {
+  const db = currentWorkspace();
+  const d = db.items.find((i) => i.id === id);
+  if (!mayWrite(db.prefs)) throw Error("Tu perfil es de solo lectura");
+  if (d?.kind !== "doc" || d.trash)
+    throw Error("El documento ya no está disponible");
+  const data = await extractFile(f);
+  const file = crypto.randomUUID();
+  await repository.files.put(file, f);
+  save(
+    {
+      ...d,
+      ...data,
+      json: undefined,
+      // The second language translated the text that is being replaced.
+      parallel: undefined,
+      ...derived,
+      size: f.size,
+      file,
+      owner: db.prefs.name,
+      origin: "Subida por " + db.prefs.name,
+      versions: [
+        ...(d.versions ?? []),
+        {
+          ...snapshot(d, d.owner ?? db.prefs.name),
+          origin: d.origin,
+          at: d.at,
+        },
+      ],
+    },
+    "Versión incorporada",
+    true,
+  );
 }
 // Only newly allocated, uncommitted upload IDs are eligible for rollback.
 export const discardUploads = (staged: Item[]) =>
@@ -418,12 +469,4 @@ export async function getFile(d: Item, raw = false) {
     );
   if (d.file && (raw || !d.json)) return downloadOriginal(d);
   download(d.name.replace(/\.docx$/i, "") + ".docx", word(d));
-}
-export function csv(name: string, rows: string[][]) {
-  const encode = (s: string) =>
-    '"' + (/^[=+@\-\t\r]/.test(s) ? "'" : "") + s.replaceAll('"', '""') + '"';
-  download(
-    name + ".csv",
-    "\uFEFF" + rows.map((a) => a.map(encode).join(",")).join("\r\n"),
-  );
 }

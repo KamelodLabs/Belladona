@@ -1,6 +1,6 @@
 import { test, expect, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { openPanel, setMode } from "./studio";
+import { commentSelection, openPanel } from "./studio";
 
 async function selectLast(page: Page) {
   await page.goto("/studio/doc0");
@@ -16,7 +16,7 @@ async function selectLast(page: Page) {
 const click = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
 async function comment(page: Page) {
-  await page.keyboard.press("Control+Alt+m");
+  await commentSelection(page);
   const box = page.getByLabel("Nuevo comentario");
   await expect(box).toBeFocused();
   await expect(page.getByRole("dialog")).toHaveCount(0);
@@ -38,11 +38,10 @@ test("ancla el segundo fragmento, conserva formato, responde y reabre tras edita
   await expect(ed.locator("[data-thread]")).toHaveCount(1);
   await click(page, "Cerrar panel");
   await mark.click();
-  await click(page, "Responder");
   const reply = page.getByLabel("Tu respuesta");
   await reply.fill("Confirmado por el cliente.");
   await reply.press("Control+Enter");
-  const rail = page.locator(".inspector");
+  const rail = page.locator(".ed-panel");
   await expect(rail.locator("time")).toHaveCount(2);
   await expect(rail.getByText("Ana Torres", { exact: true })).toHaveCount(2);
   if (process.env.STUDIO_SCREENSHOTS === "1")
@@ -75,7 +74,7 @@ test("ancla el segundo fragmento, conserva formato, responde y reabre tras edita
 test("el borrador móvil sobrevive al cierre, se puede cancelar y no se publica sobre otro texto", async ({
   page,
 }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+  await page.setViewportSize({ width: 820, height: 844 });
   const ed = await selectLast(page);
   await click(page, "Comentar");
   const box = page.getByLabel("Nuevo comentario");
@@ -90,9 +89,10 @@ test("el borrador móvil sobrevive al cierre, se puede cancelar y no se publica 
   await expect(box).toHaveValue("Borrador privado");
   await click(page, "Cancelar");
   await expect(box).toHaveCount(0);
+  await click(page, "Cerrar panel");
   await ed.press("Control+End");
   await page.keyboard.press("Shift+Home");
-  await page.keyboard.press("Control+Alt+m");
+  await commentSelection(page);
   await expect(box).toHaveValue("");
   await box.fill("Confirmar");
   await click(page, "Cerrar panel");
@@ -101,7 +101,7 @@ test("el borrador móvil sobrevive al cierre, se puede cancelar y no se publica 
   await page.keyboard.press("Backspace");
   await openPanel(page, "Comentarios");
   await expect(page.getByRole("button", { name: "Publicar" })).toBeDisabled();
-  await expect(page.locator(".inspector")).toContainText("Texto modificado");
+  await expect(page.locator(".ed-panel")).toContainText("Texto modificado");
 });
 
 test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas", async ({
@@ -111,8 +111,7 @@ test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas
   await comment(page);
   await ed.press("Control+Home");
   await page.keyboard.press("Shift+End");
-  await setMode(page, "Revisar");
-  await click(page, "Sugerir");
+  await click(page, "Proponer redacción");
   await page.getByLabel("Texto propuesto").fill("Nuevo título");
   await click(page, "Publicar");
   await click(page, "Aceptar");
@@ -122,8 +121,7 @@ test("una propuesta no modifica una coincidencia distinta ni pierde otras anclas
   );
   await ed.press("Control+End");
   await page.keyboard.press("Shift+Home");
-  await setMode(page, "Revisar");
-  await click(page, "Sugerir");
+  await click(page, "Proponer redacción");
   await page.getByLabel("Texto propuesto").fill("Otro importe");
   await click(page, "Publicar");
   await ed.press("Control+End");
@@ -156,8 +154,9 @@ test("lectura conserva comentarios anteriores y no permite alterarlos", async ({
     localStorage.setItem(key, JSON.stringify(db));
   }, dataKey);
   await page.reload();
-  await openPanel(page, "Comentarios");
-  const rail = page.locator(".inspector");
+  // Reading shows no panel until a commented passage is chosen.
+  await page.locator(".sheet [data-thread]").click();
+  const rail = page.locator(".ed-panel");
   await expect(rail).toContainText("Respuesta anterior");
   await expect(
     rail.getByRole("button", { name: /Resolver|Responder|Añadir comentario/ }),

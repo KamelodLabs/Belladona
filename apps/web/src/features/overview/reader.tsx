@@ -1,3 +1,4 @@
+import { byline, stamp } from "../editor/tracked";
 import { paragraphStyle, textStyle } from "./typography";
 import { useState, useEffect, useRef, Fragment, type ReactNode } from "react";
 import type { JSONContent } from "@tiptap/core";
@@ -149,6 +150,22 @@ export function rich(node: JSONContent): ReactNode {
   }
   for (const mark of node.marks || []) {
     switch (mark.type) {
+      case "insertion":
+      case "deletion": {
+        const Tag = mark.type === "insertion" ? "ins" : "del";
+        const by = byline(mark.attrs?.author);
+        const when = stamp(mark.attrs?.at);
+        body = (
+          <Tag
+            data-author={by}
+            dateTime={when.toISOString()}
+            title={`${by} · ${when.toLocaleDateString("es-MX")}`}
+          >
+            {body}
+          </Tag>
+        );
+        break;
+      }
       case "legalStyle":
         body = <span style={textStyle(mark.attrs)}>{body}</span>;
         break;
@@ -281,6 +298,7 @@ export function DocumentReader({
       ) : (
         <article
           className="readerPaper"
+          data-theme="light"
           style={{ fontSize: (17 * zoom) / 100 + "px" }}
         >
           {doc.json ? (

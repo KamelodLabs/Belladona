@@ -1,5 +1,14 @@
 [
   {
+    "id": "compare:doc0:0:doc0:1:mem0",
+    "kind": "compared",
+    "name": "compare:doc0:0:doc0:1",
+    "at": 1767261600000,
+    "member": "mem0",
+    "matter": "exp0",
+    "changes": ["change1"]
+  },
+  {
     "id": "cli0",
     "kind": "client",
     "name": "Constructora del Norte",
@@ -47,8 +56,15 @@
       "content": [
         {
           "type": "heading",
-          "attrs": { "level": 1 },
-          "content": [{ "type": "text", "text": "Contrato de suministro" }]
+          "attrs": {
+            "level": 1
+          },
+          "content": [
+            {
+              "type": "text",
+              "text": "Contrato de suministro"
+            }
+          ]
         }
       ]
     },
@@ -80,7 +96,12 @@
         "body": "Confirmar con el cliente.",
         "author": "Diego Ruiz",
         "at": 1767261000000,
-        "replies": [{ "body": "Confirmado.", "author": "Ana Torres" }]
+        "replies": [
+          {
+            "body": "Confirmado.",
+            "author": "Ana Torres"
+          }
+        ]
       }
     ]
   },
@@ -163,7 +184,10 @@
     "matter": "exp0",
     "ids": ["doc0"],
     "columns": ["Vigencia", "Renovación"],
-    "cells": { "doc0-0": "Doce meses", "doc0-0-note": "Verificado" },
+    "cells": {
+      "doc0-0": "Doce meses",
+      "doc0-0-note": "Verificado"
+    },
     "checked": ["doc0-0"],
     "tag": "Tabla",
     "access": "Despacho",
@@ -220,5 +244,130 @@
     "parent": "share0",
     "owner": "Ana Torres",
     "trash": false
+  },
+  {
+    "id": "firm",
+    "kind": "firm",
+    "name": "Despacho",
+    "at": 1767261600000,
+    "data": {
+      "name": "Torres Legal",
+      "taxId": "",
+      "phone": "",
+      "address": "",
+      "zone": "",
+      "retention": "",
+      "language": "es-MX",
+      "autonomy": "ask",
+      "ownerId": "ana",
+      "members": [],
+      "invitations": [],
+      "playbooks": [],
+      "templates": [],
+      "jobs": [],
+      "areas": [],
+      "rules": [],
+      "audit": []
+    }
+  },
+  {
+    "id": "usage",
+    "kind": "usage",
+    "name": "Uso del despacho",
+    "at": 1767261600000,
+    "data": {
+      "planId": "esencial",
+      "cadence": "monthly",
+      "zone": "America/Mexico_City",
+      "week": {
+        "startedAt": 1767261600000,
+        "resetsAt": 1767866400000
+      },
+      "used": 62,
+      "members": {
+        "ms": 18
+      },
+      "workspace": {
+        "byKind": {
+          "table_review": 24,
+          "agent": 21,
+          "drafting": 8,
+          "scheduled": 4,
+          "document_processing": 5
+        },
+        "byMatter": [],
+        "weeks": []
+      },
+      "own": {
+        "byKind": {
+          "table_review": 1,
+          "agent": 5,
+          "drafting": 1,
+          "scheduled": 0,
+          "document_processing": 1
+        },
+        "byMatter": [
+          {
+            "name": "Sin expediente",
+            "percent": 1
+          }
+        ],
+        "weeks": []
+      },
+      "allocation": {
+        "period": "2026-12",
+        "rows": []
+      },
+      "billing": {
+        "state": "active",
+        "nextCharge": "2027-02-01"
+      },
+      "receiptsEmail": "facturacion@torres.mx",
+      "receipts": [],
+      "resets": []
+    }
+  },
+  {
+    "id": "inbox",
+    "kind": "inbox",
+    "name": "inbox",
+    "at": 1767261600000,
+    "data": {
+      "notices": [],
+      "archived": []
+    }
+  },
+  {
+    "id": "agenda",
+    "kind": "agenda",
+    "name": "agenda",
+    "at": 1767261600000,
+    "data": {
+      "proposals": []
+    }
+  },
+  {
+    "id": "note0",
+    "kind": "note",
+    "name": "Plazo",
+    "at": 1767261600000,
+    "member": "ms",
+    "matter": "exp0",
+    "text": "Plazo de aviso: 30 días"
+  },
+  {
+    "id": "job0",
+    "kind": "job",
+    "name": "Pendientes",
+    "at": 1767261600000,
+    "member": "ms",
+    "job": {
+      "id": "job0",
+      "goal": "Pendientes",
+      "matter": "",
+      "ids": [],
+      "next": "2027-01-01T10:00",
+      "repeat": "Una vez"
+    }
   }
 ]

@@ -26,11 +26,21 @@ test("una respuesta local produce el flujo completo y válido", async () => {
           steps: ["Buscar en 2 documentos", "Contrastar la cita"],
           citations: [
             {
-              citationId: "c1",
-              docId: "d",
-              version: 1,
+              id: "c1",
+              number: 1,
+              source: { type: "document", docId: "d", version: 1 },
               quote: "La renovación",
-              verified: true,
+              language: "es",
+              location: "located",
+              checks: {
+                origin: { result: "passed" },
+                verbatim: { result: "passed" },
+                support: { result: "not_checked" },
+                currency: { result: "not_checked" },
+                at: 1,
+              },
+              // A message cannot put a human state on the wire.
+              human: { state: "verified", by: "m", at: 1 },
               at: 0,
             },
           ],
@@ -63,7 +73,7 @@ test("una respuesta local produce el flujo completo y válido", async () => {
     ...Array(events.filter((e) => e.type === "content_delta").length).fill(
       "content_delta",
     ),
-    "citation",
+    "cited",
     "edit_proposal",
     "turn_done",
   ]);
