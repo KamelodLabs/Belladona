@@ -1,6 +1,12 @@
 // The local engine as an event producer. It yields the contract's turn events
 // (contracts/agent.ts), so the interface cannot tell it from the Go backend.
-import type { AgentEvent, Message, StepKind } from "../../contracts";
+import type {
+  AgentEvent,
+  Citation,
+  Message,
+  StepKind,
+  StoredCitation,
+} from "../../contracts";
 import { fold } from "./model";
 
 type Distribute<T> = T extends unknown ? Omit<T, "seq" | "turnId"> : never;
@@ -131,16 +137,18 @@ export async function* turnEvents(options: {
     await pause(gap * options.pace());
   }
   if (signal?.aborted) return yield stop();
-  for (const c of message.citations ?? [])
-    yield stamp({
-      type: "citation",
-      citationId: c.citationId,
-      docId: c.docId,
-      version: c.version,
-      quote: c.quote,
-      verified: c.verified,
-      range: c.range,
-    });
+  for (const stored of message.citations ?? []) {
+    const citation: Partial<StoredCitation> & Citation = {
+      ...stored,
+      human: { state: "unverified" },
+    };
+    // The answer offset and the captured text stay with the saved message.
+    delete citation.at;
+    delete citation.text;
+    yield stamp({ type: "cited", citation });
+  }
+  for (const range of message.unsourced ?? [])
+    yield stamp({ type: "unsourced", ...range });
   for (const p of message.proposals ?? [])
     yield stamp({
       type: "edit_proposal",

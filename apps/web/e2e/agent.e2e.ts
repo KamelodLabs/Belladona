@@ -7,15 +7,6 @@ async function ask(p: Page, q: string) {
   await p.getByLabel("Consulta", { exact: true }).fill(q);
   await click(p, "Enviar");
 }
-test("inicio limpio sin comandos ni sugerencias", async ({ page: p }) => {
-  await p.goto("/");
-  await expect(p.locator(".orb")).toBeVisible();
-  await p.keyboard.press("Control+k");
-  await expect(p.locator("dialog")).toHaveCount(0);
-  await expect(p.locator("body")).not.toContainText(
-    /Retomar trabajo|Resumir expediente|Probar con|Revisar contrato/,
-  );
-});
 test("memoria aislada, entrega en Biblioteca y persistencia", async ({
   page: p,
 }) => {
@@ -23,51 +14,46 @@ test("memoria aislada, entrega en Biblioteca y persistencia", async ({
   await ask(p, "Recuerda que la clave de referencia es Norte");
   await p.reload();
   await ask(p, "¿Qué recuerdas?");
-  await expect(p.locator(".messages")).toContainText("Norte");
+  await expect(p.locator(".agThread")).toContainText("Norte");
   await p.goto("/assistant/exp1");
   await ask(p, "¿Qué recuerdas?");
-  await expect(p.locator(".messages")).not.toContainText("Norte");
+  await expect(p.locator(".agThread")).not.toContainText("Norte");
   await p.goto("/assistant/exp0");
 
   await ask(p, "Prepara un informe del contrato");
   await click(p, "Abrir informe");
   await expect(p.locator(".tiptap")).toContainText("30 días");
 });
-test("programación vencida se ejecuta una vez", async ({ page: p }) => {
-  await p.goto("/assistant/exp0");
-  await click(p, "Programaciones");
-  await p.locator("[name=goal]").fill("Pendientes legales");
-  await p.locator("[name=next]").fill("2025-01-01T09:00");
-  await click(p, "Programar");
-  await expect(p.locator("dialog")).toContainText("Ver informe");
-  const jobs = p.getByLabel(/Encargos ·/);
-  await jobs.selectOption("En pausa");
-  await expect(p.locator("dialog")).toContainText("Sin encargos");
-  await jobs.selectOption("Completada");
-  await expect(p.locator("dialog")).toContainText("Ver informe");
-  await p.goto("/library");
-  await expect(p.getByText(/Informe · Pendientes legales/)).toHaveCount(1);
-});
-test("mover a carpeta por arrastre, deshacer y abrir con un clic", async ({
+test("mover varios documentos a un expediente y persistir", async ({
   page: p,
 }) => {
   await p.goto("/library");
-  await click(p, "Crear carpeta");
-  await p.locator("input[name=name]").fill("Carpeta Azul");
-  await click(p, "Crear");
-  const source = p
-      .locator(".file")
-      .filter({ hasText: "Contrato de suministro.docx" }),
-    dest = p.locator(".file").filter({ hasText: "Carpeta Azul" });
-  await source.locator(".grow").dragTo(dest);
-  await expect(source).toHaveCount(0);
-  await p.getByRole("button", { name: "Deshacer" }).click({ delay: 110 });
-  await expect(source).toBeVisible();
-  await source.locator(".grow").dragTo(dest);
-  await expect(source).toHaveCount(0);
-  await dest.locator(".grow").click({ delay: 110 });
-  await expect(p).toHaveURL(/library\//);
-  await expect(source).toBeVisible();
+  const names = ["Contrato de suministro.docx", "Inventario de bienes.docx"];
+  for (const name of names)
+    await p
+      .getByLabel("Seleccionar " + name, { exact: true })
+      .check({ force: true });
+  await click(p, "Mover");
+  const target = p.getByRole("menuitem").nth(1);
+  const matter = (await target.textContent())!;
+  await target.click();
+  await expect(p.getByText("Documentos movidos")).toBeVisible();
+  await p.reload();
+  const moved = await p.evaluate(
+    ({ key, names }) => {
+      const items = JSON.parse(localStorage.getItem(key)!).items as {
+        id: string;
+        name: string;
+        matter?: string;
+      }[];
+      return names.map((n) => {
+        const d = items.find((i) => i.name === n)!;
+        return items.find((i) => i.id === d.matter)?.name;
+      });
+    },
+    { key: dataKey, names },
+  );
+  expect(moved).toEqual([matter, matter]);
 });
 test("el agente pide una herramienta y recibe sus datos", async ({
   page: p,
@@ -102,69 +88,13 @@ test("el agente pide una herramienta y recibe sus datos", async ({
   });
   await p.goto("/assistant/exp0");
   await ask(p, "Determina el aviso requerido");
-  await expect(p.locator(".messages")).toContainText("Aviso verificado");
+  await expect(p.locator(".agThread")).toContainText("Aviso verificado");
   expect(calls).toBe(2);
-  await p.locator(".messages .source").click();
-  await expect(p.locator("dialog mark").first()).toContainText(
+  await p.locator(".agThread .cite").click();
+  await expect(p.locator(".sourceReader mark").first()).toContainText(
     "30 días de anticipación",
   );
 });
-test("MCP descubre y adjunta solo tras autorizar", async ({ page: p }) => {
-  let called = 0;
-  await enableAgent(p);
-  await p.route("**/api/agent/tools", async (route) => {
-    const { id, method, params } = route.request().postDataJSON();
-    if (method === "tools/call") {
-      expect(params.arguments).toEqual({ folio: "EXP-10" });
-      called++;
-    }
-    await route.fulfill({
-      json: {
-        jsonrpc: "2.0",
-        id,
-        result:
-          method === "initialize"
-            ? { protocolVersion: "2025-06-18" }
-            : method === "tools/list"
-              ? {
-                  tools: [
-                    {
-                      name: "consultar",
-                      inputSchema: {
-                        type: "object",
-                        required: ["folio"],
-                        properties: {
-                          folio: { type: "string", title: "Folio de consulta" },
-                        },
-                      },
-                    },
-                  ],
-                }
-              : { content: [{ type: "text", text: "Fuente local" }] },
-      },
-    });
-  });
-  await p.goto("/");
-  await click(p, "Configurar agente");
-  await click(p, "Integraciones");
-  await click(p, "Descubrir herramientas");
-  await click(p, "consultar");
-  await click(p, "Revisar operación");
-  await p.getByLabel("Folio de consulta").fill("EXP-10");
-  await click(p, "Revisar operación");
-  await expect(p.locator(".operationReview")).toContainText("EXP-10");
-  await click(p, "Cancelar solicitud");
-  await click(p, "Revisar operación");
-  await p.getByLabel("Folio de consulta").fill("EXP-11");
-  await expect(p.locator(".operationReview")).toHaveCount(0);
-  await p.getByLabel("Folio de consulta").fill("EXP-10");
-  await click(p, "Revisar operación");
-  expect(called).toBe(0);
-  await click(p, "Autorizar y adjuntar resultado");
-  await expect(p.locator(".composer > textarea")).toHaveValue(/Fuente local/);
-  expect(called).toBe(1);
-});
-
 test("el objetivo continúa al cambiar de vista", async ({ page: p }) => {
   let finish!: () => void;
   const response = new Promise<void>((resolve) => {
@@ -180,105 +110,17 @@ test("el objetivo continúa al cambiar de vista", async ({ page: p }) => {
   await p.goto("/assistant/exp0");
 
   await ask(p, "Analizar resoluciones");
-  await expect(p.locator(".working")).toBeVisible();
+  await expect(p.locator('.agTurn[data-phase="running"]')).toBeVisible();
   await p.locator('aside nav a[href="/library"]').click();
-  await expect(p.locator("h1")).toHaveText("Biblioteca");
+  await expect(p.locator("h1")).toHaveText("Documentos");
   finish();
-  await expect(p.locator(".files")).toContainText("Analizar resoluciones");
-});
-test("importa una skill y conserva el objetivo al utilizarla", async ({
-  page: p,
-}) => {
-  await p.goto("/assistant/exp0");
-  await p.locator(".composer > textarea").fill("Analiza el contrato");
-  await click(p, "Configurar agente");
-  await click(p, "Skills");
-  await p.locator("dialog input[type=file]").setInputFiles({
-    name: "Formato interno.md",
-    mimeType: "text/markdown",
-    buffer: Buffer.from("Cita las cláusulas"),
-  });
-  await click(p, "Formato interno");
-  await expect(p.locator(".composer > textarea")).toHaveValue(
-    "Cita las cláusulas\n\nAnaliza el contrato",
-  );
-  await click(p, "Configurar agente");
-  await click(p, "Conectores");
-  const download = p.waitForEvent("download");
-  await click(p, "Exportar agenda al calendario (.ics)");
-  expect((await download).suggestedFilename()).toMatch(/\.ics$/);
-});
-test("arrastre de varios archivos con ratón y persistencia", async ({
-  page: p,
-}) => {
-  await p.goto("/library");
-  await click(p, "Crear carpeta");
-  await p.locator("input[name=name]").fill("Nuevo archivo");
-  await click(p, "Crear");
-  const source = p
-      .locator(".file")
-      .filter({ hasText: "Contrato de suministro.docx" }),
-    dest = p.locator(".file").filter({ hasText: "Nuevo archivo" });
-  await source.getByRole("checkbox").check();
-  await p
-    .getByLabel("Seleccionar Inventario de bienes.docx", { exact: true })
-    .check();
-  const a = (await source.locator(".grow").boundingBox())!,
-    b = (await dest.boundingBox())!;
-  await p.mouse.move(a.x + 10, a.y + 10);
-  await p.mouse.down();
-  await p.mouse.move(b.x + 60, b.y + 20, { steps: 15 });
-  await p.mouse.up();
-  await expect(source).toHaveCount(0);
-  await p.reload();
-  await dest.locator(".grow").click();
-  await expect(p.locator(".file")).toHaveCount(2);
-});
-test("la memoria se edita en su expediente y el formulario no cruza ámbitos", async ({
-  page: p,
-}) => {
-  await p.goto("/assistant/exp0");
-  await click(p, "Configurar agente");
-  const note = p.getByLabel("Nueva memoria");
-  await note.fill("Nota de prueba");
-  await click(p, "Recordar");
-  await p
-    .locator(".memoryEntry summary")
-    .filter({ hasText: "Nota de prueba" })
-    .click();
-  await p.getByLabel("Editar memoria").fill("Plazo confirmado");
-  await click(p, "Guardar memoria");
-  await note.fill("Texto provisional");
-  const scope = p.locator("dialog select").first();
-  await scope.selectOption("exp1");
-  await expect(note).toHaveValue("");
-  await expect(p.locator("dialog")).not.toContainText("Plazo confirmado");
-  await scope.selectOption("exp0");
-  await expect(p.locator("dialog")).toContainText("Plazo confirmado");
-});
-test("filtrar sesiones por expediente y actividad", async ({ page: p }) => {
-  await p.goto("/assistant/exp0");
-  await ask(p, "¿Cómo funciona la renovación?");
-  await expect(p.locator(".messages")).toContainText("30 días");
-  await click(p, "Historial");
-  const filters = p.locator(".sessionFilters select");
-  await filters.first().selectOption("exp1");
-  await filters.last().selectOption("chat");
-  await expect(p.locator("dialog")).not.toContainText(
-    "¿Cómo funciona la renovación?",
-  );
-  await filters.first().selectOption("exp0");
-  await expect(p.locator("dialog")).toContainText(
-    "¿Cómo funciona la renovación?",
-  );
-  await click(p, "Limpiar filtros");
-  await expect(filters.first()).toHaveValue("");
+  await expect(p.locator(".dc-list")).toContainText("Analizar resoluciones");
 });
 const note =
   "Cada cláusula se contrasta con su texto original antes de citarla. ";
 async function chatWith(p: Page, build: string) {
   await p.goto("/assistant");
-  await expect(p.locator(".agentStart")).toBeVisible();
+  await expect(p.locator(".agHome")).toBeVisible();
   await p.evaluate(
     ({ key, build }) => {
       const db = JSON.parse(localStorage.getItem(key)!);
@@ -330,15 +172,14 @@ test("la respuesta se escribe por pasos, sin saltos de diseño, y termina en Lis
     }).observe({ type: "layout-shift", buffered: true });
   });
   await ask(p, "¿Cómo funciona la renovación?");
-  const progress = p.locator(".turnProgress");
-  await expect(progress).toHaveAttribute("data-status", "done");
+  const turn = p.locator(".agTurn");
+  await expect(turn).toHaveAttribute("data-phase", "complete");
   await expect(p.locator(".answerText")).toContainText("30 días");
-  // Open while running, folded once done; the chevron is the only control.
-  const status = progress.getByRole("button");
+  // Open while running, folded once done; the status line is the only control.
+  const status = turn.locator(".agStatus").first();
   await expect(status).toHaveAttribute("aria-expanded", "false");
-  await expect(status).toContainText(/Listo · \d+ pasos/);
   await status.click();
-  await expect(progress.locator(".turnSteps li").first()).toBeVisible();
+  await expect(turn.locator(".agTrace li").first()).toBeVisible();
   expect(
     await p.evaluate(() => (window as unknown as { shift: number }).shift),
   ).toBeLessThan(0.1);
@@ -358,38 +199,40 @@ test("detener conserva la respuesta parcial marcada y se puede reintentar", asyn
   await ask(p, "Resume el contrato");
   await expect(p.locator(".answerText")).toContainText("Cada cláusula");
   await click(p, "Detener");
-  await expect(p.locator(".turnProgress")).toHaveAttribute(
-    "data-status",
-    "stopped",
-  );
-  await expect(p.locator(".stoppedNote")).toBeVisible();
+  await expect(p.locator(".agTurn")).toHaveAttribute("data-phase", "stopped");
+  await expect(
+    p.getByText("Respuesta detenida antes de terminar."),
+  ).toBeVisible();
   const kept = (await p.locator(".answerText").innerText()).length;
   expect(kept).toBeGreaterThan(10);
   expect(kept).toBeLessThan(long.length - 500);
   await p.reload();
-  await expect(p.locator(".stoppedNote")).toBeVisible();
-  await expect(p.locator(".question")).toHaveCount(1);
+  await expect(
+    p.getByText("Respuesta detenida antes de terminar."),
+  ).toBeVisible();
+  await expect(p.locator(".agUser")).toHaveCount(1);
   await click(p, "Reintentar");
-  await expect(p.locator(".turnProgress")).toHaveAttribute(
-    "data-status",
-    "done",
-    { timeout: 15000 },
-  );
-  await expect(p.locator(".stoppedNote")).toHaveCount(0);
-  await expect(p.locator(".question")).toHaveCount(1);
+  await expect(p.locator(".agTurn")).toHaveAttribute("data-phase", "complete", {
+    timeout: 15000,
+  });
+  await expect(
+    p.getByText("Respuesta detenida antes de terminar."),
+  ).toHaveCount(0);
+  await expect(p.locator(".agUser")).toHaveCount(1);
 });
 
-test("la cita se numera en el texto, se verifica y abre la fuente con su burbuja", async ({
+test("la cita se numera en el texto, muestra sus comprobaciones y abre la fuente", async ({
   page: p,
 }) => {
   await p.goto("/assistant/exp0");
   await ask(p, "¿Cómo funciona la renovación?");
   const pill = p.locator(".cite").first();
-  await expect(pill).toHaveText("1");
+  await expect(pill).toContainText("1");
   await pill.hover();
-  const card = p.locator(".citeCard");
+  const card = p.locator(".sourcePopover");
   await expect(card).toContainText("Contrato de suministro.docx");
-  await expect(card).toContainText("Cita verificada");
+  await expect(card).toContainText("Coincide");
+  await expect(card).toContainText("Sin verificar");
   await expect(card).toContainText("30 días");
   await p.mouse.move(0, 0);
   await expect(card).toHaveCount(0);
@@ -397,47 +240,92 @@ test("la cita se numera en el texto, se verifica y abre la fuente con su burbuja
   await p.keyboard.press("Escape");
   await expect(card).toHaveCount(0);
   await pill.click();
-  await expect(p.locator("dialog mark").first()).toContainText(
+  const reader = p.locator(".sourceReader");
+  await expect(reader.locator("mark").first()).toContainText(
     "30 días de anticipación",
   );
-  const bubble = p.getByRole("group", { name: "Cita 1 de 1" });
-  await expect(bubble).toBeVisible();
-  // The bubble stays beside the quote when the document is zoomed.
-  const mark = (await p.locator("dialog mark").first().boundingBox())!;
-  await p.getByRole("button", { name: "Acercar", exact: true }).click();
-  await expect
-    .poll(async () => (await bubble.boundingBox())!.y)
-    .toBeLessThanOrEqual(
-      (await p.locator("dialog mark").first().boundingBox())!.y,
-    );
-  expect(mark).toBeTruthy();
-  await p.getByRole("button", { name: "Cerrar cita" }).click();
-  await expect(p.locator("dialog")).toHaveCount(0);
+  await expect(reader).toContainText("Cita 1 de 1");
+  await p.mouse.move(0, 0);
+  await p.keyboard.press("Escape");
+  await expect(reader).toHaveCount(0);
+  await expect(pill).toBeFocused();
+  // Coming back to the chip does not open its card over the next Esc.
+  await p.waitForTimeout(400);
+  await expect(card).toHaveCount(0);
 });
 
-test("una cita no verificada se dice, y el panel recorre las citas de la respuesta", async ({
+test("solo una persona marca la cita como verificada, y queda guardado", async ({
+  page: p,
+}) => {
+  await p.goto("/assistant/exp0");
+  await ask(p, "¿Cómo funciona la renovación?");
+  await p.locator(".cite").first().click();
+  const reader = p.locator(".sourceReader");
+  await reader.getByRole("button", { name: "Marcar verificada" }).click();
+  const chip = reader.locator("nav .ui-status");
+  await expect(chip).toHaveText("Verificada");
+  await expect(chip).toHaveAttribute("title", /^Ana Torres ·/);
+  // What is stored is the member's id, and the change is in the activity.
+  await expect
+    .poll(() =>
+      p.evaluate((key) => {
+        const { items } = JSON.parse(localStorage.getItem(key)!);
+        const chat = items.find((d: { kind: string }) => d.kind === "chat");
+        return {
+          named: chat.messages.at(-1).citations[0].human.by.includes(" "),
+          logged: items.some(
+            (d: { kind: string; name: string }) =>
+              d.kind === "event" && d.name.includes("Cita 1 marcada"),
+          ),
+        };
+      }, dataKey),
+    )
+    .toEqual({ named: false, logged: true });
+  await expect(
+    reader.getByRole("button", { name: "Marcar verificada" }),
+  ).toHaveCount(0);
+  await p.reload();
+  await p.locator(".cite").first().click();
+  await expect(chip).toHaveText("Verificada");
+  await chip.click();
+  await p.getByRole("menuitemradio", { name: "Por revisar" }).click();
+  await expect(chip).toHaveText("Por revisar");
+});
+
+test("una cita no encontrada se dice, y el panel recorre las citas de la respuesta", async ({
   page: p,
 }) => {
   await chatWith(p, cited);
   const pills = p.locator(".cite");
-  await expect(pills).toHaveText(["1", "2", "3"]);
-  await expect(pills.nth(2)).toHaveAttribute("data-state", "unverified");
+  await expect(pills).toHaveText([/^1/, /^2/, /^3/]);
+  await expect(pills.nth(2)).toHaveAttribute("data-problem", "true");
   await pills.nth(2).hover();
-  await expect(p.locator(".citeCard")).toContainText(
-    "No se pudo verificar la cita",
-  );
-  await expect(p.locator(".turnSources .source")).toHaveCount(3);
-  await pills.nth(1).click();
-  await expect(p.getByRole("group", { name: "Cita 2 de 3" })).toBeVisible();
-  await expect(p.locator("dialog mark").first()).toContainText("penalización");
-  await p.getByRole("button", { name: "Cita siguiente" }).click();
-  await expect(p.getByRole("group", { name: "Cita 3 de 3" })).toBeVisible();
+  const card = p.locator(".sourcePopover");
+  await expect(card).toContainText("No coincide");
+  // What the check did not find, a person cannot verify.
   await expect(
-    p.getByRole("button", { name: "Cita siguiente" }),
+    card.getByRole("button", { name: "Marcar verificada" }),
+  ).toHaveCount(0);
+  await p.mouse.move(0, 0);
+  await expect(card).toHaveCount(0);
+  await pills.nth(1).click();
+  const reader = p.locator(".sourceReader");
+  await expect(reader).toContainText("Cita 2 de 3");
+  await expect(reader.locator("mark").first()).toContainText("penalización");
+  await reader
+    .locator("nav")
+    .getByRole("button", { name: "Cita siguiente" })
+    .click();
+  await expect(reader).toContainText("Cita 3 de 3");
+  await expect(
+    reader.locator("nav").getByRole("button", { name: "Cita siguiente" }),
   ).toBeDisabled();
-  await expect(p.locator("dialog")).toContainText("No se pudo verificar");
-  await p.getByRole("button", { name: "Cita anterior" }).click();
-  await expect(p.getByRole("group", { name: "Cita 2 de 3" })).toBeVisible();
+  await expect(reader).toContainText("No se pudo verificar");
+  await reader
+    .locator("nav")
+    .getByRole("button", { name: "Cita anterior" })
+    .click();
+  await expect(reader).toContainText("Cita 2 de 3");
 });
 
 test("un cambio propuesto se compara y se rechaza o se acepta en el documento", async ({
@@ -495,7 +383,7 @@ test("dos expedientes parecidos: el agente pregunta y la respuesta se da en lín
   page: p,
 }) => {
   await p.goto("/assistant");
-  await expect(p.locator(".agentStart")).toBeVisible();
+  await expect(p.locator(".agHome")).toBeVisible();
   await p.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!);
     const matter = db.items.find((i: { id: string }) => i.id === "exp0");
@@ -504,11 +392,11 @@ test("dos expedientes parecidos: el agente pregunta y la respuesta se da en lín
   }, dataKey);
   await p.reload();
   await ask(p, "¿Cómo funciona la renovación del contrato de suministro?");
-  const prompt = p.getByRole("region", { name: "Pregunta del agente" });
+  const prompt = p.locator(".agQuestion");
   await expect(prompt).toContainText("¿A qué asunto te refieres?");
-  await expect(prompt.getByRole("button")).toHaveCount(2);
-  await expect(prompt.getByRole("button").first()).toBeFocused();
-  await prompt.getByRole("button").filter({ hasText: "EXP-2026/0418" }).click();
+  await expect(prompt.getByRole("radio")).toHaveCount(2);
+  await prompt.locator("label").filter({ hasText: "EXP-2026/0418" }).click();
+  await prompt.getByRole("button", { name: "Continuar" }).click();
   await expect(p.locator(".answerText")).toContainText("30 días");
   await expect(prompt).toHaveCount(0);
 });

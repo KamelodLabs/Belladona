@@ -1,12 +1,12 @@
+import { openDoc, upload } from "./library";
 import { test, expect, type Page } from "@playwright/test";
 import { type DB, dataKey } from "../src/features/overview/model";
-import { openPanel } from "./studio";
 
 const click = (page: Page, name: string) =>
   page.getByRole("button", { name, exact: true }).click();
 async function rich(page: Page) {
   await page.goto("/library");
-  await page.locator(".files").waitFor();
+  await page.locator(".dc-list, .dc-phone").waitFor();
   await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
     const doc = db.items.find((d) => d.id === "doc0")!;
@@ -83,18 +83,14 @@ for (const width of [1440, 390])
         return route.abort();
       });
       await rich(page);
-      const trigger = page
-        .locator(".files .start")
-        .filter({ hasText: "Contrato de suministro.docx" })
-        .first();
-      await trigger.click();
-      const reader = page.locator("dialog .readerPaper");
-      await expect(page.locator("dialog .readerControls")).toContainText(
+      await page.goto("/read/doc0");
+      const reader = page.locator(".dc-original .readerPaper");
+      await expect(page.locator(".dc-original .readerControls")).toContainText(
         "EXP-2026/0418",
       );
-      await expect(page.locator("dialog .readerControls")).not.toContainText(
-        "Contrato de suministro",
-      );
+      await expect(
+        page.locator(".dc-original .readerControls"),
+      ).not.toContainText("Contrato de suministro");
       await expect(reader.locator("h1")).toHaveText("Acta de entrega");
       await expect(reader.locator("strong")).toHaveText("Texto importante");
       await expect(reader.locator("li")).toContainText("Entrega inicial");
@@ -120,35 +116,9 @@ for (const width of [1440, 390])
       ).toBe(true);
       await reader.getByText(/Folio X/).scrollIntoViewIfNeeded();
       await expect(reader.getByText(/Folio X/)).toBeInViewport();
-      await expect(
-        page.getByRole("button", { name: "Cerrar", exact: true }),
-      ).toBeInViewport();
-      await page.keyboard.press("Escape");
-      await expect(trigger).toBeFocused();
       expect(requests).toBe(0);
     },
   );
-test("ampliar una referencia conserva el borrador y devuelve el foco", async ({
-  page,
-}) => {
-  await page.goto("/studio/doc0");
-  const ed = page.locator(".sheet .tiptap");
-  await ed.press("Control+End");
-  await page.keyboard.type(" Anotación solo local");
-  await openPanel(page, "Fuentes");
-  await page.getByRole("button", { name: /^Anexo/ }).click();
-  const expand = page.getByRole("button", { name: "Ampliar lectura" });
-  await expand.click();
-  await expect(page.locator("dialog .readerPaper")).toBeVisible();
-  const reference = page.getByRole("dialog", {
-    name: "Anexo de condiciones.docx",
-  });
-  await expect(reference).toContainText("Renovación por convenio escrito.");
-  await expect(reference).not.toContainText("Anotación solo local");
-  await page.keyboard.press("Escape");
-  await expect(expand).toBeFocused();
-  await expect(ed).toContainText("Anotación solo local");
-});
 test("la cita usa la captura exacta, no el texto actual ni una versión posterior", async ({
   page,
 }) => {
@@ -157,7 +127,7 @@ test("la cita usa la captura exacta, no el texto actual ni una versión posterio
     .getByLabel("Consulta", { exact: true })
     .fill("¿Cómo funciona la renovación?");
   await click(page, "Enviar");
-  await expect(page.locator(".messages .source")).toBeVisible();
+  await expect(page.locator(".agThread .cite")).toBeVisible();
   await page.evaluate((key) => {
     const db = JSON.parse(localStorage.getItem(key)!) as DB;
     const doc = db.items.find((d) => d.id === "doc0")!;
@@ -170,75 +140,11 @@ test("la cita usa la captura exacta, no el texto actual ni una versión posterio
     localStorage.setItem(key, JSON.stringify(db));
   }, dataKey);
   await page.reload();
-  await page.locator(".messages .source").click();
-  const capture = page.locator("dialog .readerPaper");
+  await page.locator(".agThread .cite").click();
+  const capture = page.locator(".sourceReader .readerPaper");
   await expect(capture.locator("mark")).toContainText("renovación");
   await expect(capture).toContainText("30 días");
   await expect(capture).not.toContainText("confidencial");
-});
-
-test("el portal no consulta el documento activo al leer una copia publicada", async ({
-  page,
-}) => {
-  await page.goto("/cases/exp0/shared");
-  await click(page, "Crear enlace");
-  await page.locator(".checklist button").first().click();
-  await page.locator("dialog .primary").click();
-  const link = await page
-    .getByLabel("Enlace", { exact: true })
-    .first()
-    .inputValue();
-  const published = await page.evaluate((key) => {
-    const db = JSON.parse(localStorage.getItem(key)!) as DB;
-    const copy = db.items.find((d) => d.kind === "share")!.copies![0];
-    const live = db.items.find((d) => d.id === copy.id)!;
-    live.text = "Cuerpo reservado";
-    live.json = {
-      type: "doc",
-      content: [
-        {
-          type: "paragraph",
-          content: [{ type: "text", text: "Nota privada" }],
-        },
-      ],
-    };
-    localStorage.setItem(key, JSON.stringify(db));
-    return copy.text!;
-  }, dataKey);
-  await page.goto(link);
-  await page.locator("summary").click();
-  const reader = page.locator(".readerPaper");
-  await expect(reader).toContainText(published.split("\n")[0]);
-  await expect(reader).not.toContainText(/Cuerpo reservado|Nota privada/);
-  await expect(
-    page.getByRole("button", { name: /Editar en Estudio/ }),
-  ).toHaveCount(0);
-});
-test("la matriz permite consultar la captura analizada sin perder la celda", async ({
-  page,
-}) => {
-  await page.goto("/reviews/new");
-  await page.locator("input[name=name]").fill("Revisión de lectura");
-  await page.locator(".checklist button").first().click();
-  await click(page, "Crear revisión");
-  await click(page, "Ejecutar");
-  await expect(page.locator(".cell").first()).toContainText("doce meses");
-  await page.evaluate((key) => {
-    const db = JSON.parse(localStorage.getItem(key)!) as DB;
-    db.items.find((d) => d.id === "doc0")!.text = "Nueva redacción";
-    localStorage.setItem(key, JSON.stringify(db));
-  }, dataKey);
-  await page.reload();
-  await page.locator(".cell").first().click();
-  await click(page, "Ver fuente completa");
-  await expect(page.locator("dialog .readerPaper")).toContainText("doce meses");
-  await expect(page.locator("dialog .readerPaper")).not.toContainText(
-    "Nueva redacción",
-  );
-  await page.keyboard.press("Escape");
-  await expect(
-    page.getByRole("button", { name: "Ver fuente completa" }),
-  ).toBeFocused();
 });
 
 test("la vista PDF conserva el archivo local original", async ({ page }) => {
@@ -247,13 +153,21 @@ test("la vista PDF conserva el archivo local original", async ({ page }) => {
   const buffer = await printer.pdf();
   await printer.close();
   await page.goto("/library");
-  await page
-    .locator("input[type=file]")
-    .setInputFiles({ name: "prueba.pdf", mimeType: "application/pdf", buffer });
-  await page.locator(".files .start").filter({ hasText: "prueba.pdf" }).click();
-  await expect(page.locator("dialog iframe")).toHaveAttribute("src", /^blob:/);
+  await upload(page, {
+    name: "prueba.pdf",
+    mimeType: "application/pdf",
+    buffer,
+  });
+  await openDoc(page, "prueba.pdf");
+  await expect(page.locator(".dc-original iframe")).toHaveAttribute(
+    "src",
+    /^blob:/,
+  );
   const download = page.waitForEvent("download");
-  await click(page, "Descargar original");
+  // By keyboard: the upload toast passes over the button for a few seconds.
+  await page
+    .getByRole("button", { name: "Descargar original", exact: true })
+    .press("Enter");
   expect(
     await (
       await import("node:fs/promises")

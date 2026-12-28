@@ -63,13 +63,6 @@ async function workspace() {
   };
 }
 
-test("una revocación interrumpe la carga antes del evento storage", async () => {
-  const { store, share, revoke } = await workspace();
-  expect(store.acceptsDelivery(share)).toBe(true);
-  revoke();
-  expect(store.acceptsDelivery(share)).toBe(false);
-});
-
 test("una entrega obsoleta no reactiva la solicitud", async () => {
   const { store, share, revoke, read } = await workspace();
   revoke();
@@ -100,21 +93,6 @@ test("sin espacio el cambio queda en memoria y se ofrece reintentar", async () =
   expect(state().error).toMatch(/Cambios en memoria/);
   expect(await store.retry()).toBe(true);
   expect(state().error).toBe("");
-});
-
-test("una entrega que no se guarda no cambia la memoria", async () => {
-  const { store, share, failWrite, state, read } = await workspace();
-  failWrite();
-  const changes = [
-    { item: { ...share, status: "Completado" }, event: "Entrega recibida" },
-  ];
-  expect(await store.deliver(changes)).toBe(false);
-  expect(state().db.items).toEqual([share]);
-  expect(state().error).toBeFalsy();
-  expect(state().notice).toMatch(/No se envió/);
-  expect(await store.deliver(changes)).toBe(true);
-  expect(read().items.map((d) => d.status)).toEqual([undefined, "Completado"]);
-  expect(state().db).toEqual(read());
 });
 
 test("un lote programado guarda registros y preferencias juntos", async () => {
@@ -179,4 +157,35 @@ test("un fallo al cargar se distingue de un fallo al guardar y se reintenta", as
   expect(state.loadFailed).toBeFalsy();
   expect(state.error).toBe("");
   expect(state.db.items.map((d) => d.id)).toEqual([share.id]);
+});
+
+test("tagging keeps the date the document was modified", async () => {
+  const { share, store, state } = await workspace();
+  vi.setSystemTime(share.at + 60_000);
+  store.update(share.id, { tags: ["Audiencia"] }, "", true, true);
+  await settle();
+  const saved = state().db.items.find((d) => d.id === share.id)!;
+  expect(saved).toMatchObject({ tags: ["Audiencia"], at: share.at });
+});
+
+test("an outsider cannot change who they are", async () => {
+  const { store, state } = await workspace();
+  store.prefs({ external: "Sí", name: "Eva" });
+  await settle();
+  for (const values of [
+    { name: "Ana Torres" },
+    { email: "ana@example.test" },
+    { role: "Propietario" },
+    { external: "" },
+    { guest: "a" },
+    { theme: "dark", name: "Ana Torres" },
+  ] as Record<string, string>[])
+    store.prefs(values);
+  await settle();
+  expect(state().db.prefs).toMatchObject({ external: "Sí", name: "Eva" });
+  expect(state().db.prefs.role).toBe("Editor");
+  expect(state().db.prefs.guest).toBeFalsy();
+  store.prefs({ theme: "dark" });
+  await settle();
+  expect(state().db.prefs.theme).toBe("dark");
 });

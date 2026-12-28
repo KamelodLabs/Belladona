@@ -2,12 +2,14 @@
 // Go backend both feed `reduceTurn`; the interface renders only its result.
 import type {
   AgentEvent,
+  Confirmation,
   ApiError,
   Message,
   StepKind,
   StoredCitation,
   StoredProposal,
 } from "../../contracts";
+import { unverified } from "../verification";
 import { stepKind } from "./turn-stream";
 
 export type TurnStep = {
@@ -27,13 +29,44 @@ export type Turn = {
   steps: TurnStep[];
   text: string;
   citations: StoredCitation[];
+  unsourced: { from: number; to: number }[];
   proposals: TurnProposal[];
-  ask?: { inputId: string; prompt: string; choices?: string[] };
+  ask?: Body<"ask_input">;
   error?: ApiError;
-  phase: "running" | "complete" | "stopped" | "error" | "awaiting_input";
+  progress?: Body<"progress">;
+  sources?: Body<"source_read">[];
+  toVerify?: string[];
+  receipt?: Body<"scope_receipt">;
+  law?: string;
+  coverage?: Body<"no_coverage">;
+  confirmation?: Confirmation;
+  draft?: Body<"draft">;
+  pause?: Body<"paused">;
+  resumed?: "person" | "paid_reset" | "ceiling_raised";
+  phase:
+    | "running"
+    | "complete"
+    | "stopped"
+    | "error"
+    | "awaiting_input"
+    | "awaiting_confirmation"
+    | "awaiting_approval"
+    | "paused";
   /** Last applied `seq`; an event at or below it is a replay. */
   seq: number;
 };
+
+type Body<T extends AgentEvent["type"]> = Omit<
+  Extract<AgentEvent, { type: T }>,
+  "seq" | "turnId" | "type"
+>;
+function body<E extends AgentEvent>(event: E) {
+  const rest: Partial<E> = { ...event };
+  delete rest.seq;
+  delete rest.turnId;
+  delete rest.type;
+  return rest as Omit<E, "seq" | "turnId" | "type">;
+}
 
 export const newTurn = (question = ""): Turn => ({
   id: "",
@@ -42,13 +75,17 @@ export const newTurn = (question = ""): Turn => ({
   steps: [],
   text: "",
   citations: [],
+  unsourced: [],
   proposals: [],
   phase: "running",
   seq: 0,
 });
 
 export function reduceTurn(turn: Turn, event: AgentEvent): Turn {
-  if (turn.phase !== "running" || event.seq <= turn.seq) return turn;
+  // A paused turn takes one thing: somebody resuming it.
+  const resumes = turn.phase === "paused" && event.type === "resumed";
+  if ((turn.phase !== "running" && !resumes) || event.seq <= turn.seq)
+    return turn;
   const next = { ...turn, seq: event.seq };
   switch (event.type) {
     case "turn_start":
@@ -88,24 +125,22 @@ export function reduceTurn(turn: Turn, event: AgentEvent): Turn {
       };
     case "content_delta":
       return { ...next, text: turn.text + event.text };
-    case "citation":
-      return turn.citations.some((c) => c.citationId === event.citationId)
+    case "cited":
+      return turn.citations.some((c) => c.id === event.citation.id)
         ? next
         : {
             ...next,
             citations: [
               ...turn.citations,
-              {
-                citationId: event.citationId,
-                docId: event.docId,
-                version: event.version,
-                quote: event.quote,
-                verified: event.verified,
-                range: event.range,
-                at: turn.text.length,
-              },
+              // Whatever the event says: only a person verifies.
+              { ...event.citation, human: unverified, at: turn.text.length },
             ],
           };
+    case "unsourced":
+      return {
+        ...next,
+        unsourced: [...turn.unsourced, { from: event.from, to: event.to }],
+      };
     case "edit_proposal":
       return {
         ...next,
@@ -122,57 +157,38 @@ export function reduceTurn(turn: Turn, event: AgentEvent): Turn {
         ],
       };
     case "ask_input":
+      return { ...next, ask: body(event) };
+    case "progress":
+      return { ...next, progress: body(event) };
+    case "source_read":
       return {
         ...next,
-        ask: {
-          inputId: event.inputId,
-          prompt: event.prompt,
-          choices: event.choices,
-        },
+        sources: [
+          ...(turn.sources ?? []).filter((s) => s.docId !== event.docId),
+          body(event),
+        ],
       };
+    case "to_verify":
+      return { ...next, toVerify: event.items };
+    case "scope_receipt":
+      return { ...next, receipt: body(event) };
+    case "applied_law":
+      return { ...next, law: event.text };
+    case "no_coverage":
+      return { ...next, coverage: body(event) };
+    case "confirmation":
+      return { ...next, confirmation: event.confirmation };
+    case "draft":
+      return { ...next, draft: body(event) };
+    case "paused":
+      return { ...next, pause: body(event) };
+    case "resumed":
+      return { ...next, phase: "running", resumed: event.cause };
     case "error":
       return { ...next, error: event.error };
     case "turn_done":
       return { ...next, phase: event.reason };
   }
-}
-
-export type Status = {
-  key:
-    | "thinking"
-    | "reading"
-    | "writing"
-    | "done"
-    | "stopped"
-    | "error"
-    | "waiting";
-  label: string;
-};
-/** `revealed` is whether the smoothed text has caught up with the stream. */
-export function statusOf(turn: Turn, revealed: boolean): Status {
-  switch (turn.phase) {
-    case "stopped":
-      return { key: "stopped", label: "Detenido" };
-    case "error":
-      return { key: "error", label: "No se pudo completar" };
-    case "awaiting_input":
-      return { key: "waiting", label: "Esperando tu respuesta" };
-    case "complete":
-      return revealed
-        ? { key: "done", label: "Listo" }
-        : { key: "writing", label: "Escribiendo" };
-  }
-  if (turn.text) return { key: "writing", label: "Escribiendo" };
-  const reading = turn.steps.filter((s) => s.kind === "read");
-  if (reading.some((s) => s.state === "running"))
-    return {
-      key: "reading",
-      label:
-        "Leyendo " +
-        reading.length +
-        (reading.length === 1 ? " documento" : " documentos"),
-    };
-  return { key: "thinking", label: "Pensando" };
 }
 
 /** A stored message as a finished turn, so one view renders live and saved answers. */
@@ -187,6 +203,7 @@ export function turnOf(msg: Message, fallback: StoredCitation[] = []): Turn {
     })),
     text: msg.a,
     citations: msg.citations ?? fallback,
+    unsourced: msg.unsourced ?? [],
     proposals: (msg.proposals ?? []).map((p) => ({
       ...p,
       state: p.state ?? "pending",

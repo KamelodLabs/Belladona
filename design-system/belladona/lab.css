@@ -1,0 +1,304 @@
+/* The development-only component page: the layout of the state frames. */
+.lab-gallery {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 32px;
+  block-size: 100dvh;
+  padding: 16px;
+  overflow: auto;
+  background: var(--c-canvas);
+}
+
+.lab-frame {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  padding: 32px;
+  background: var(--c-surface);
+  color: var(--c-ink);
+}
+
+:root .lab-frame > h2 {
+  font-size: var(--fs-17);
+  font-weight: 600;
+  line-height: 21px;
+  letter-spacing: 0;
+}
+
+:root .lab-frame[data-gap="24"] > h2 {
+  line-height: 22px;
+}
+
+.lab-note {
+  color: var(--c-ink-3);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+  letter-spacing: 0;
+}
+
+/* Only the captions of these frames are letterspaced. */
+.lab-frame[data-gap="24"] .lab-note {
+  letter-spacing: 0.2px;
+}
+
+.lab-text {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+  letter-spacing: 0;
+}
+
+.lab-row {
+  display: flex;
+  row-gap: 16px;
+}
+
+.lab-cell {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
+  min-inline-size: 0;
+}
+
+.lab-cell > span:first-child:not(.ui-tooltip, .lab-ring) {
+  color: var(--c-ink-3);
+  font-size: var(--fs-11);
+  line-height: 14px;
+  letter-spacing: 0;
+}
+
+.lab-cell > :is(.ui-btn, .ui-icon-btn) {
+  align-self: flex-start;
+}
+
+.lab-top {
+  align-items: flex-start;
+  column-gap: 24px;
+}
+
+#PQDUo .lab-text {
+  color: var(--c-ink-3);
+}
+
+.lab-body {
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+.lab-ring {
+  display: inline-flex;
+  align-self: flex-start;
+  padding: 4px;
+}
+
+:root .lab-bare .ui-tabs {
+  gap: 24px;
+  border: 0;
+}
+
+.lab-segments {
+  display: flex;
+  align-self: flex-start;
+  gap: 16px;
+  padding: 4px;
+  border-radius: var(--r-segment);
+  background: var(--c-canvas);
+}
+
+.lab-floating {
+  display: flex;
+  align-items: flex-start;
+  gap: 32px;
+  block-size: 174px;
+  padding: 4px 8px 24px;
+}
+
+.lab-floating > .lab-still {
+  flex: none;
+}
+
+.lab-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.lab-share {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lab-rail {
+  display: flex;
+  block-size: 560px;
+}
+
+:root .lab-panel.ui-panel {
+  anchor-name: none;
+}
+
+:root .ui-tooltip.lab-still {
+  position: static;
+  translate: none;
+  opacity: 1;
+  visibility: visible;
+}
+
+.lab-dialog {
+  display: flex;
+  flex-direction: column;
+  inline-size: 520px;
+  block-size: 268px;
+  overflow: hidden;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-sheet);
+  background: var(--c-raised);
+  box-shadow: var(--shadow-overlay);
+}
+
+:root .lab-panel.ui-panel {
+  block-size: 480px;
+  animation: none;
+}
+
+.lab-docked {
+  position: fixed;
+  inset: 52px 0 0 auto;
+  z-index: var(--z-overlay);
+  display: flex;
+}
+
+/* A popover drawn in place, to compare it with its frame. */
+:root .lab-popover {
+  inline-size: 360px;
+}
+
+:root .lab-popover[data-plain] {
+  inline-size: 380px;
+  margin-inline-start: 8px;
+}
+
+/* Frame LqssD */
+:root .lab-cells {
+  box-sizing: border-box;
+  inline-size: 1440px;
+  padding: 32px;
+  background: var(--c-canvas);
+}
+
+:root .lab-cells > h2 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 30px;
+}
+
+:root .lab-cells > p {
+  margin: 4px 0 18px;
+  font-size: var(--fs-13);
+  line-height: 18px;
+  color: var(--c-ink-2);
+}
+
+:root .lab-cells > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  grid-auto-rows: minmax(229px, auto);
+  gap: 19px 15px;
+}
+
+:root .lab-cells article {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: 17px 16px;
+  border: 1px solid var(--c-hairline);
+  border-radius: 12px;
+  background: var(--c-surface);
+}
+
+:root .lab-cells h3 {
+  margin: 0 0 9px;
+  font-size: var(--fs-15);
+  line-height: 20px;
+}
+
+:root .lab-cells article > p {
+  margin: 0 0 10px;
+  font-size: var(--fs-12);
+  line-height: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .lab-cells small {
+  margin-block-start: 10px;
+  font-size: var(--fs-12);
+  line-height: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .lab-cells .lab-cell {
+  inline-size: 210px;
+  border-block-start: 1px solid var(--c-hairline);
+  border-inline-start: 1px solid var(--c-hairline);
+}
+
+:root .lab-cells .lab-cell + .lab-cell {
+  margin-block-start: 10px;
+}
+
+:root .lab-cells .lab-cell td {
+  inline-size: 209px;
+  height: 55px;
+}
+
+:root .lab-cells td[data-state="problem"] {
+  background: var(--c-issue-bg);
+  box-shadow: inset 0 0 0 1px var(--c-issue);
+}
+
+:root .lab-cells .lab-next {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin-block-start: 10px;
+}
+
+:root .lab-cells .lab-next small {
+  margin: 0;
+}
+
+:root .lab-cells > div {
+  margin-block-start: 3px;
+}
+
+:root .lab-cells .tr-bars {
+  inline-size: 150px;
+}
+
+:root .lab-cells .tr-bars i {
+  background: var(--c-accent-tint);
+}
+
+:root .lab-cells .tr-running > svg {
+  color: var(--c-accent);
+}
+
+:root .lab-cells td[data-run="not_found"] .tr-side {
+  grid-template-rows: 16px;
+  align-content: start;
+}
+
+:root .lab-cells td[aria-selected="true"] {
+  background: var(--c-surface);
+}
+
+:root .lab-cells .lab-cell + .lab-cell .tr-side {
+  display: none;
+}

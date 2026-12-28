@@ -18,7 +18,7 @@ for (const route of [
         route === "studio/doc0"
           ? ".tiptap"
           : route === "p/invalid"
-            ? ".portal"
+            ? "main h1"
             : "header h1",
       )
       .first()

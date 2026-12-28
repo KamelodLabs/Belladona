@@ -156,12 +156,24 @@ test("la cabecera se imprime como texto y nunca como reglas de estilo", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
-  await page.getByRole("button", { name: "Archivo", exact: true }).click();
-  await page.getByText("Configurar página", { exact: true }).click();
-  await page
-    .getByLabel("Encabezado", { exact: true })
-    .fill('";} } .sheet{display:none!important} /* </style>');
-  await page.getByRole("button", { name: "Aplicar", exact: true }).click();
+  // Nothing on screen edits a header; a stored one must still print as text.
+  await page.locator(".sheet .tiptap").waitFor();
+  await page.evaluate(() => {
+    const db = JSON.parse(localStorage.getItem("galeeuz-workspace-v1")!);
+    db.items.find((i: { id: string }) => i.id === "doc0").paper = {
+      size: "A4",
+      landscape: false,
+      top: 20,
+      bottom: 20,
+      left: 20,
+      right: 20,
+      header: '";} } .sheet{display:none!important} /* </style>',
+      footer: "",
+      numbering: "none",
+    };
+    localStorage.setItem("galeeuz-workspace-v1", JSON.stringify(db));
+  });
+  await page.reload();
   await page.emulateMedia({ media: "print" });
   await expect(page.locator(".sheet")).toBeVisible();
 });

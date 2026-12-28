@@ -30,16 +30,14 @@ test("sin red, un fallo de agente conserva la consulta y permite volver a consul
   await expect(input(page)).toHaveValue(question);
   await page.context().setOffline(true);
   await button(page, "Enviar").click();
-  await expect(page.locator(".chatwrap").getByRole("alert")).toContainText(
-    "agente",
-  );
+  await expect(page.locator("main").getByRole("alert")).toContainText("agente");
   await expect(input(page)).toHaveValue(question);
   await page.context().setOffline(false);
   await page.unroute("**/api/agent/status");
   await page.reload();
   await button(page, "Enviar").click();
-  await expect(page.locator(".messages")).toContainText("30 días");
-  await page.locator(".messages .source").first().click();
+  await expect(page.locator(".agThread")).toContainText("30 días");
+  await page.locator(".agThread .cite").first().click();
   await expect(page.locator("mark").first()).toContainText(/renovación/i);
   expect(calls).toBe(1);
 });
@@ -63,27 +61,20 @@ test("respuestas inválidas no filtran detalles y un reintento recupera la consu
   await input(page).fill(question);
   for (let i = 0; i < 2; i++) {
     await button(page, "Enviar").click();
-    await expect(page.locator(".chatwrap").getByRole("alert")).toContainText(
+    await expect(page.locator("main").getByRole("alert")).toContainText(
       "agente",
     );
-    await expect(
-      page.locator(".chatwrap").getByRole("alert"),
-    ).not.toContainText("dato interno");
+    await expect(page.locator("main").getByRole("alert")).not.toContainText(
+      "dato interno",
+    );
     await expect(input(page)).toHaveValue(question);
   }
 
   await button(page, "Enviar").click();
-  await expect(page.locator(".messages")).toContainText("Respuesta válida");
+  await expect(page.locator(".agThread")).toContainText("Respuesta válida");
   expect(attempts).toBe(3);
   const draft = "Otra consulta todavía sin enviar";
   await input(page).fill(draft);
-  // Regenerating replaces the answer in place and leaves the draft alone.
-  await button(page, "Regenerar respuesta").click();
-  await expect(
-    page.getByRole("button", { name: "Regenerar respuesta", exact: true }),
-  ).toHaveCount(1);
-  await expect(page.locator(".question")).toHaveCount(1);
-  await expect(input(page)).toHaveValue(draft);
   await page.reload();
   await expect(input(page)).toHaveValue(draft);
 });
@@ -119,13 +110,13 @@ test("detener libera la selección y una respuesta tardía no borra el reintento
     await expect(input(page)).toHaveValue(question);
     await expect(button(page, "Adjuntar documentos")).toBeEnabled();
     await button(page, "Enviar").click();
-    await expect(page.locator(".messages")).toContainText("Resultado correcto");
+    await expect(page.locator(".agThread")).toContainText("Resultado correcto");
   } finally {
     release();
   }
   await page.reload();
-  await expect(page.locator(".messages .question")).toHaveCount(1);
-  await expect(page.locator(".messages")).not.toContainText("Respuesta tardía");
+  await expect(page.locator(".agThread .agUser")).toHaveCount(1);
+  await expect(page.locator(".agThread")).not.toContainText("Respuesta tardía");
 });
 
 test("si otra pestaña cambia la fuente, la respuesta queda descartada y la consulta disponible", async ({
@@ -160,7 +151,7 @@ test("si otra pestaña cambia la fuente, la respuesta queda descartada y la cons
   } finally {
     release();
   }
-  await expect(page.locator(".chatwrap").getByRole("alert")).toContainText(
+  await expect(page.locator("main").getByRole("alert")).toContainText(
     "fuentes cambiaron",
   );
   await expect(input(page)).toHaveValue(question);
