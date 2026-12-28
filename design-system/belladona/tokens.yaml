@@ -14,15 +14,16 @@ appearance:
     - dark
 tokens:
   color:
-    canvas: var(--canvas)
-    surface: var(--surface)
-    ink: var(--ink)
-    secondary: var(--secondary)
-    action: var(--action)
-    focus: var(--focus)
+    canvas: var(--c-canvas)
+    surface: var(--c-surface)
+    ink: var(--c-ink)
+    secondary: var(--c-ink-2)
+    action: var(--c-accent)
+    focus: var(--c-accent)
   font:
     display: var(--kdl-identity-font-display)
     interface: var(--kdl-identity-font-interface)
+    document: var(--font-doc)
   type:
     scale: var(--text-2xs) … var(--text-5xl)
     leading: var(--leading-display) … var(--leading-reading)

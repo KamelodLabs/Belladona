@@ -1,0 +1,1194 @@
+/* ==========================================================================
+   Galeeuz · Application frame
+   The sidebar, top bar and phone chrome around every screen (frames q4mvpX,
+   J1ke9g and their dark copies). Loads last.
+   ========================================================================== */
+:root .shell.app {
+  display: grid;
+  grid-template-columns: 248px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 0;
+  block-size: 100dvh;
+  padding: 0;
+  background: var(--c-surface);
+}
+
+/* Sidebar --------------------------------------------------------------- */
+:root .appSide {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-block-size: 0;
+  padding: 8px;
+  overflow: auto;
+  border-inline-end: 1px solid var(--c-hairline);
+  background: var(--c-sidebar);
+  backdrop-filter: blur(24px);
+}
+
+:root .appFirm {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  block-size: 44px;
+  min-block-size: 44px;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink);
+  text-align: start;
+}
+
+:root .appFirm > b,
+:root .appAccount > span > b,
+:root .appAccount small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .appFirm > b {
+  flex: 1;
+  font-size: var(--fs-13);
+  font-weight: 600;
+  line-height: 18px;
+}
+
+:root .appFirm > svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+
+:root .appMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 24px;
+  block-size: 24px;
+  border-radius: var(--r-control);
+  background: var(--c-accent);
+  color: var(--c-on-accent);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+:root .appSide nav {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  overflow: visible;
+}
+
+:root .appRecent h2 {
+  margin: 0;
+  padding: 20px 8px 4px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 14px;
+}
+
+:root .appRecent a {
+  display: block;
+  flex: none;
+  block-size: 32px;
+  overflow: hidden;
+  padding: 0 8px;
+  border-radius: var(--r-control);
+  color: var(--c-ink-2);
+  font-size: var(--fs-13);
+  line-height: 32px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .appAccount {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  inline-size: 100%;
+  block-size: 44px;
+  margin-block-start: auto;
+  padding: 0 8px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink);
+  text-align: start;
+}
+
+:root .appSide > .appAccount::before {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: -8px;
+  border-block-start: 1px solid var(--c-hairline);
+  content: "";
+}
+
+:root .appAccount > span:nth-child(2) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+:root .appAccount > span > b {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .appAccount small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  line-height: 14px;
+}
+
+:root .appAccount > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+@media (hover: hover) {
+  :root :is(button.appFirm, .appAccount, .appRecent a):hover {
+    background: var(--c-hover);
+  }
+}
+
+:root .appAccount[aria-expanded="true"] {
+  background: var(--c-hover);
+}
+
+:root .ui-menu[aria-label="Cuenta"] {
+  inline-size: 280px;
+  margin-block-start: 8px;
+  padding: 6px;
+}
+
+:root .appIdentity {
+  margin: 0 0 4px;
+  padding: 8px 10px 10px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .appIdentity b,
+:root .appIdentity small {
+  display: block;
+  line-height: 18px;
+}
+
+:root .appIdentity b {
+  font-size: var(--fs-13);
+  font-weight: 600;
+}
+
+:root .appIdentity small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+
+/* Main and top bar ------------------------------------------------------ */
+:root .shell.app > main {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+  min-block-size: 0;
+  overflow: auto;
+  border: 0;
+  border-radius: 0;
+  background: var(--c-surface);
+  box-shadow: none;
+}
+
+:root .shell.app .appTop {
+  position: sticky;
+  z-index: 5;
+  inset-block-start: 0;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+  block-size: 52px;
+  min-block-size: 52px;
+  padding: 0 16px 0 24px;
+  border-block-end: 1px solid var(--c-hairline);
+  background: var(--c-surface);
+  backdrop-filter: none;
+}
+
+:root .appTitle {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+:root .shell.app .appTop h1 {
+  margin: 0;
+  overflow: hidden;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .shell.app .appTop .ui-crumbs h1,
+:root .shell.app .appTop .ui-crumbs a {
+  font-size: var(--fs-13);
+  line-height: 18px;
+}
+
+:root .appActions {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 12px;
+}
+
+:root .shell.app .notFound {
+  display: grid;
+  flex: 1;
+  place-items: center;
+}
+
+/* Editor: the sidebar waits behind a button. */
+:root .shell.app.writingShell {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+:root .shell.app.writingShell > .appSide {
+  display: none;
+}
+
+:root .shell.app.writingShell.opened > .appSide {
+  position: fixed;
+  z-index: 30;
+  inset-block: 0;
+  inset-inline-start: 0;
+  display: flex;
+  inline-size: 248px;
+  background: var(--c-surface);
+  box-shadow: var(--shadow-overlay);
+}
+
+:root .appScrim {
+  position: fixed;
+  z-index: 29;
+  inset: 0;
+  border: 0;
+  background: var(--c-scrim);
+}
+
+@media print {
+  :root :is(.appSide, .appTop) {
+    display: none !important;
+  }
+}
+
+/* The frames set their text without the tracking of the older screens. */
+:root :is(.appSide, .appTop, .ui-menu) {
+  letter-spacing: normal;
+}
+
+:root .appRecent a {
+  font-weight: 400;
+}
+
+:root .ui-menu[aria-label="Cuenta"] .ui-menu-item {
+  padding: 0 8px 0 7px;
+}
+
+/* Command trigger and palette (frames FMfJZ and eFQ0H) ------------------ */
+:root .appSearchTrigger {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 8px;
+  inline-size: 232px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0 6px 0 10px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: var(--c-canvas);
+  color: var(--c-ink-3);
+  font-size: var(--fs-13);
+  font-weight: 400;
+  letter-spacing: normal;
+}
+
+:root .appSearchTrigger > svg {
+  flex: none;
+  inline-size: 14px;
+  block-size: 14px;
+}
+
+:root .appSearchTrigger > span {
+  flex: 1;
+  text-align: start;
+}
+
+:root dialog.appPalette {
+  inset: 120px 0 auto;
+  inline-size: 640px;
+  max-inline-size: calc(100vw - 32px);
+  max-block-size: calc(100dvh - 152px);
+  margin: 0 auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  background: var(--c-raised);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-overlay);
+  letter-spacing: normal;
+  animation: none;
+  transition: none;
+}
+
+:root dialog.appPalette[open] {
+  display: flex;
+  flex-direction: column;
+}
+
+:root dialog.appPalette::backdrop {
+  background: var(--c-scrim);
+  backdrop-filter: none;
+  animation: none;
+}
+
+:root .appPalette .appQuery {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 10px;
+  block-size: 52px;
+  padding: 0 21px 0 15px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .appQuery > svg {
+  flex: none;
+  inline-size: 18px;
+  block-size: 18px;
+  color: var(--c-ink-2);
+}
+
+:root .appQuery input {
+  flex: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: var(--c-ink);
+  font-size: var(--fs-15);
+  box-shadow: none;
+}
+
+:root .appPalette [role="listbox"] {
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0;
+}
+
+:root .appPalette [role="listbox"] > div {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin-block-end: 2px;
+  padding: 0 7px;
+}
+
+:root #app-results small[aria-hidden] {
+  display: block;
+  padding: 18px 8px 4px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+  font-weight: 600;
+  line-height: 14px;
+}
+
+/* The first group sits closer to the query. */
+:root #app-results > div:first-child small[aria-hidden] {
+  padding-block-start: 11px;
+}
+
+:root .appResult {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-block-size: 36px;
+  padding: 0 8px;
+  border-radius: var(--r-control);
+  cursor: pointer;
+  font-size: var(--fs-13);
+}
+
+:root .appResult > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root .appResult > span:nth-of-type(1) {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+:root .appResult b,
+:root .appResult span > small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:root .appResult b {
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .appResult span > small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .appResult:has(span > small) {
+  min-block-size: 53px;
+}
+
+:root .appResult mark {
+  border-radius: 2px;
+  background: var(--c-highlight);
+  color: var(--c-ink);
+  font-weight: 600;
+}
+
+:root .appResult > .appMeta {
+  flex: none;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+
+:root .appResult:has(span > small) > .appMeta {
+  align-self: flex-start;
+  margin-block-start: 9px;
+}
+
+:root .appResult[aria-selected="true"] {
+  background: var(--c-accent-tint);
+}
+
+:root .appResult[aria-selected="true"] > svg {
+  color: var(--c-accent);
+}
+
+:root .appPalette [role="listbox"] > .appAsk {
+  margin: 8px 0 0;
+  padding: 7px;
+  border-block-start: 1px solid var(--c-hairline);
+}
+
+:root .appPalette footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  block-size: 36px;
+  padding: 0 15px;
+  border-block-start: 1px solid var(--c-hairline);
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+}
+
+:root .appPalette footer > span {
+  margin-inline-end: 10px;
+}
+
+/* Bandeja (frames H9gtVj, X46Jq and M8kuGn) ----------------------------- */
+:root .appBell {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  inline-size: 44px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink-2);
+}
+
+:root .appBell > svg {
+  inline-size: 16px;
+  block-size: 16px;
+}
+
+:root .appBell > b {
+  color: var(--c-accent);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  line-height: 16px;
+}
+
+:root .appBell[aria-expanded="true"] {
+  background: var(--c-accent-tint);
+}
+
+:root .appInbox[popover] {
+  position: fixed;
+  inset: 50px 12px auto auto;
+  inline-size: 428px;
+  max-inline-size: calc(100vw - 24px);
+  max-block-size: calc(100dvh - 62px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid var(--c-hairline);
+  border-radius: var(--r-panel);
+  background: var(--c-raised);
+  color: var(--c-ink);
+  box-shadow: var(--shadow-overlay);
+  letter-spacing: normal;
+}
+
+:root .appInbox:popover-open {
+  display: flex;
+  flex-direction: column;
+}
+
+:root .appInbox > header {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  block-size: 44px;
+  min-block-size: 44px;
+  margin: 0;
+  padding: 0 15px;
+  border-block-end: 1px solid var(--c-hairline);
+}
+
+:root .appInbox > header h2 {
+  margin: 0;
+  font-size: var(--fs-15);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 20px;
+}
+
+:root .appInbox > header span {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+}
+
+:root .appInbox > footer {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  block-size: 36px;
+  padding: 0 15px;
+  border-block-start: 1px solid var(--c-hairline);
+  color: var(--c-ink-2);
+  font-size: var(--fs-11);
+}
+
+:root .appInbox > footer > span {
+  margin-inline-end: 10px;
+}
+
+:root .appInbox > .ui-empty {
+  min-block-size: 0;
+  padding: 31px 24px;
+  border-block-end: 0;
+}
+
+:root .appNotices {
+  min-block-size: 0;
+  overflow: auto;
+  padding: 0 7px 3px;
+}
+
+:root .appNotices h3 {
+  margin: 0;
+  padding: 12px 8px 6px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 16px;
+}
+
+:root .appNotices section + section h3 {
+  padding-block-start: 16px;
+}
+
+:root .appNotices ul {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+:root .appNotices li {
+  display: flex;
+  gap: 10px;
+  padding: 10px 8px;
+  border-radius: var(--r-segment);
+}
+
+:root .appNotices li:is(:focus, :focus-within) {
+  background: var(--c-hover);
+}
+
+:root .appNotices li > svg {
+  flex: none;
+  inline-size: 16px;
+  block-size: 16px;
+  color: var(--c-ink-2);
+}
+
+:root
+  .appNotices
+  li:is([data-type="confirmation"], [data-type="approval"])
+  > svg,
+:root .appNotices li[data-type="reset_request"] > svg,
+:root .appNotices li[data-type="runs_ready"] > svg {
+  color: var(--c-accent);
+}
+
+:root
+  .appNotices
+  li:is(
+    [data-type="review_finished"],
+    [data-type="deadline_soon"],
+    [data-type^="usage"],
+    [data-type="limit_reached"],
+    [data-type="ceiling_reached"]
+  )
+  > svg {
+  color: var(--c-review);
+}
+
+:root .appNotices li[data-type="deadline_recalculated"] > svg {
+  color: var(--c-info);
+}
+
+:root
+  .appNotices
+  li:is([data-type="read_failed"], [data-type="payment_failed"])
+  > svg {
+  color: var(--c-issue);
+}
+
+:root .appNotices li > div {
+  min-inline-size: 0;
+}
+
+/* Compact buttons of a notice have 12 of side padding. */
+:root .appNotices li .ui-btn.ui-compact {
+  padding: 0 12px;
+}
+
+:root .appNotices b,
+:root .appNotices small {
+  display: block;
+  line-height: 16px;
+}
+
+:root .appNotices b {
+  font-size: var(--fs-13);
+  font-weight: 500;
+  line-height: 18px;
+}
+
+:root .appNotices small {
+  margin-block-start: 4px;
+  color: var(--c-ink-3);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .appNotices li > div > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-block-start: 8px;
+}
+
+:root .appRunning {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 10px 8px 0;
+  font-size: var(--fs-13);
+}
+
+/* Collapsed rail (frames B5Xdre and Ly88B) ------------------------------ */
+:root .shell.app:has(> .ui-rail) {
+  grid-template-columns: 56px minmax(0, 1fr);
+}
+
+:root .appAccountMark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  min-block-size: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--r-pill);
+  background: none;
+}
+
+:root .ui-rail .appAccountMark {
+  margin-block-start: auto;
+}
+
+@media (max-width: 1279px) {
+  :root .appSearchTrigger {
+    justify-content: center;
+    inline-size: 32px;
+    padding: 0;
+  }
+
+  :root .appSearchTrigger > :is(span, kbd) {
+    display: none;
+  }
+}
+
+@media (max-width: 1279px) {
+  :root .appSearchTrigger {
+    color: var(--c-ink-2);
+  }
+}
+
+:root .appSheetOnly,
+:root .appIdentity > .ui-avatar {
+  display: none;
+}
+
+/* Phone ----------------------------------------------------------------- */
+@media (max-width: 768px) {
+  :root .shell.app,
+  :root .shell.app:has(> .ui-rail) {
+    display: flex;
+    flex-direction: column;
+  }
+
+  :root .shell.app > main {
+    flex: 1;
+  }
+
+  :root .shell.app .ui-mobile-header {
+    position: sticky;
+    z-index: 5;
+    inset-block-start: 0;
+    flex: none;
+    background: var(--c-surface);
+  }
+
+  :root .shell.app .ui-mobile-header .appTitle {
+    text-align: center;
+  }
+
+  :root .shell.app .ui-mobile-header h1 {
+    margin: 0;
+    overflow: hidden;
+    font-size: var(--fs-17);
+    font-weight: 600;
+    letter-spacing: 0;
+    line-height: 22px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  :root .shell.app > main > .appActions {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 8px 16px;
+  }
+
+  :root .shell.app > main > .appActions:empty {
+    display: none;
+  }
+
+  :root .shell.app > .ui-tabbar {
+    flex: none;
+    padding-block: 5px max(28px, env(safe-area-inset-bottom));
+    letter-spacing: normal;
+  }
+
+  :root .shell.app.writingShell > .ui-tabbar {
+    display: none;
+  }
+
+  /* Account sheet (frame BmwVU). */
+  :root .ui-menu[aria-label="Cuenta"] {
+    inset: auto 0 0 !important;
+    inline-size: 100%;
+    max-inline-size: 100%;
+    margin: 0;
+    padding: 24px 16px 32px;
+    border: 0;
+    border-radius: var(--r-sheet) var(--r-sheet) 0 0;
+    gap: 0;
+  }
+
+  :root .ui-menu[aria-label="Cuenta"]::backdrop {
+    background: var(--c-scrim);
+  }
+
+  :root .ui-menu[aria-label="Cuenta"]::before {
+    position: absolute;
+    inset-block-start: 8px;
+    inset-inline-start: calc(50% - 18px);
+    inline-size: 36px;
+    block-size: 4px;
+    border-radius: var(--r-pill);
+    background: var(--c-border);
+    content: "";
+  }
+
+  :root .appIdentity {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    column-gap: 12px;
+    align-items: center;
+    padding: 0 0 18px;
+    border: 0;
+  }
+
+  :root .appIdentity > .ui-avatar {
+    display: grid;
+    grid-row: span 2;
+  }
+
+  :root .appSheetOnly {
+    display: inline;
+    margin-inline-start: auto;
+    float: inline-end;
+    inline-size: 16px;
+    block-size: 16px;
+    color: var(--c-ink-2);
+  }
+
+  :root .appIdentity b {
+    color: var(--c-ink);
+    font-size: var(--fs-15);
+    line-height: 18px;
+  }
+
+  :root .ui-menu[aria-label="Cuenta"] .ui-menu-item {
+    gap: 12px;
+    block-size: 44px;
+    min-block-size: 44px;
+    padding: 0 4px;
+    border-radius: 0;
+    font-size: var(--fs-15);
+  }
+
+  :root .ui-menu[aria-label="Cuenta"] .ui-menu-item:not(:last-child) {
+    margin-block-end: 12px;
+    border-block-end: 1px solid var(--c-hairline);
+  }
+
+  :root .ui-menu[aria-label="Cuenta"] .ui-menu-item > svg {
+    inline-size: 20px;
+    block-size: 20px;
+  }
+
+  /* Search page (frames WS9Nl, u6Cu2 and pwpcx). */
+  :root .appSearch {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    inline-size: 100%;
+    padding: 0;
+    letter-spacing: normal;
+  }
+
+  :root .appSearchBar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 14px;
+    align-items: flex-start;
+    block-size: 60px;
+    padding: 8px 19px 0 12px;
+    border-block-end: 1px solid var(--c-hairline);
+  }
+
+  :root .appSearchBar .appQuery {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    gap: 8px;
+    block-size: 44px;
+    padding: 0 12px;
+    border-radius: var(--r-control);
+    background: var(--c-hover);
+  }
+
+  :root .appSearchBar .appQuery input {
+    block-size: 44px;
+  }
+
+  :root .appSearchBar input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  :root .appSearchBar > button {
+    min-block-size: 44px;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--c-accent);
+    font-size: var(--fs-13);
+    font-weight: 500;
+  }
+
+  :root .appSearch .ui-empty {
+    margin: 0;
+    padding: 162px 48px 0;
+    border: 0;
+    background: none;
+    text-align: center;
+  }
+
+  :root .appSearch #app-results > div small[aria-hidden] {
+    display: block;
+    block-size: 38px;
+    padding: 16px 16px 0;
+  }
+
+  :root .appSearch .ui-empty p {
+    max-inline-size: none;
+    text-wrap: wrap;
+  }
+
+  :root .appSearch .appResult {
+    gap: 12px;
+    min-block-size: 56px;
+    padding: 0 16px;
+    border-block-end: 1px solid var(--c-hairline);
+    border-radius: 0;
+    font-size: var(--fs-13);
+  }
+
+  :root .appSearch .appResult b {
+    line-height: 18px;
+  }
+
+  :root .appSearch .appResult span > small {
+    font-size: var(--fs-12);
+    line-height: 16px;
+  }
+
+  :root .appSearch .appResult:not(:has(small)) {
+    min-block-size: 48px;
+  }
+
+  /* The phone frame draws every notice icon in the accent colour. */
+  :root .appInboxPage .appNotices li[data-type] > svg {
+    color: var(--c-accent);
+  }
+
+  /* Bandeja page (frame L7cd8D). The full card is one tap away. */
+  :root .appInboxPage .appNotices .ui-btn-ghost {
+    display: none;
+  }
+
+  :root .appInboxPage {
+    inline-size: 100%;
+    padding: 0 16px 16px;
+    letter-spacing: normal;
+  }
+
+  :root .appInboxPage .appNotices {
+    overflow: visible;
+    padding: 7px 0 0;
+  }
+
+  :root .appInboxPage .appNotices h3 {
+    display: none;
+  }
+
+  :root .appInboxPage .appNotices ul {
+    gap: 0;
+  }
+
+  :root .appInboxPage .appNotices li {
+    gap: 12px;
+    padding: 14px 0 13px;
+    border-block-end: 1px solid var(--c-hairline);
+    border-radius: 0;
+  }
+
+  :root .appInboxPage .appNotices li:focus-within {
+    background: none;
+  }
+
+  :root .appInboxPage .appNotices li > svg {
+    inline-size: 18px;
+    block-size: 18px;
+  }
+
+  :root .appInboxPage .appNotices b {
+    font-size: var(--fs-15);
+    font-weight: 600;
+    line-height: 20px;
+  }
+
+  :root .appInbox .appNotices small,
+  :root .appInboxPage .appNotices small {
+    font-size: var(--fs-13);
+    line-height: 18px;
+  }
+
+  :root .appInboxPage .appNotices small {
+    margin-block-start: 2px;
+  }
+
+  :root .appInboxPage .appNotices li .ui-btn.ui-compact {
+    block-size: 44px;
+    min-block-size: 44px;
+  }
+}
+
+/* Workspace switcher (frame QCZJb) -------------------------------------- */
+:root .ui-menu[aria-label="Cambiar de despacho"] {
+  inline-size: 300px;
+  margin-block-start: -5px;
+  padding: 5px;
+}
+
+:root .ui-menu[aria-label="Cambiar de despacho"] > p {
+  margin: 0;
+  padding: 8px 10px 5px;
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  line-height: 16px;
+}
+
+:root .ui-menu[aria-label="Cambiar de despacho"] > p:last-child {
+  padding-block: 8px;
+}
+
+:root .appFirmRow {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  block-size: 50px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: var(--r-control);
+  background: none;
+  color: var(--c-ink);
+  text-align: start;
+}
+
+:root .appFirmRow b,
+:root .appFirmRow small {
+  display: block;
+  line-height: 18px;
+}
+
+:root .appFirmRow b {
+  font-size: var(--fs-13);
+  font-weight: 500;
+}
+
+:root .appFirmRow small {
+  color: var(--c-ink-2);
+  font-size: var(--fs-12);
+  font-weight: 400;
+  line-height: 16px;
+}
+
+:root .appFirmRow > svg {
+  inline-size: 14px;
+  block-size: 14px;
+  color: var(--c-ink-2);
+}
+
+:root .appFirmRow[aria-checked="true"] {
+  background: var(--c-accent-tint);
+}
+
+:root .appFirmRow:focus-visible {
+  outline: 2px solid var(--c-accent);
+  outline-offset: -2px;
+}
+
+/* Offline (frame Zag29) ------------------------------------------------- */
+:root .appOffline .ui-banner {
+  gap: 8px;
+  min-block-size: 44px;
+  padding: 6px 24px;
+  border-radius: 0;
+  letter-spacing: normal;
+}
+
+:root .appOffline .ui-banner p {
+  flex: 1;
+}
+
+:root .appOffline .ui-banner .ui-btn.ui-compact {
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--c-ink);
+}
+
+:root main > .ui-tabs {
+  margin: 32px 32px 0;
+}
+
+:root main > section.stack > .ui-tabs:first-child {
+  margin: -14px -14px 0;
+}
+
+:root #main-content:focus {
+  outline: none;
+}
+
+/* Paper flows across pages: no app grid or scroller may clip it. */
+@media print {
+  :root .shell.app,
+  :root .shell.app.writingShell,
+  :root .shell.app > main {
+    display: block;
+    block-size: auto;
+    min-block-size: 0;
+    overflow: visible;
+  }
+}

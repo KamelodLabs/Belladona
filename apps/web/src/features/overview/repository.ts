@@ -5,9 +5,13 @@ import {
   type Mutation,
   type Repository,
 } from "../../contracts";
+import { migrateChecks } from "../verification";
+import { migrateReview } from "../table-review/migrate";
 import { apiBase } from "./config";
 import { httpRepository } from "./http-repository";
-import { dataKey, seed, type DB } from "./model";
+import { dataKey, type DB } from "./model";
+import { sample as workspace } from "./sample";
+import { workspaceData } from "./workspaces";
 
 const fail = (code: ErrorCode, message: string) =>
   new RepositoryError(code, message);
@@ -30,6 +34,18 @@ export function apply(db: DB, mutations: Mutation[]): DB {
     if (m.op === "put") items = [m.entity, ...items];
   }
   return { items, prefs };
+}
+
+/** Every stored record, page by page. */
+export async function everything(repository: Repository) {
+  const items: Entity[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await repository.list({ cursor, limit: 500 });
+    items.push(...page.items);
+    cursor = page.nextCursor ?? undefined;
+  } while (cursor);
+  return items;
 }
 
 const fileDatabase = "galeeuz-originals";
@@ -65,23 +81,32 @@ async function files<T>(
  */
 export function localRepository(
   storage: () => Storage = () => localStorage,
-  sample: () => DB = seed,
+  sample: () => DB = workspace,
+  key = dataKey,
 ): Repository {
   // The payload this tab last read or wrote. `undefined` until a read succeeds.
   let raw: string | undefined;
   let db: DB | undefined;
   function read() {
     try {
-      const saved = storage().getItem(dataKey);
+      const saved = storage().getItem(key);
       if (db && saved === raw) return db;
       raw = db = undefined;
       const next: DB = saved !== null ? JSON.parse(saved) : sample();
       if (!Array.isArray(next.items) || !next.prefs) throw Error();
+      // Old citations carried `verified`; it was a machine check, not a person.
+      next.items = next.items.map((d) =>
+        d.kind === "chat" && d.messages
+          ? { ...d, messages: migrateChecks(d.messages) }
+          : d.kind === "review"
+            ? migrateReview(d)
+            : d,
+      );
       // Discard obsolete workstation configuration before the next save or export.
       for (const key of ["ollama", "mcpUrl", "provider"])
         delete next.prefs[key];
       raw = saved ?? JSON.stringify(next);
-      if (saved === null) storage().setItem(dataKey, raw);
+      if (saved === null) storage().setItem(key, raw);
       return (db = next);
     } catch {
       raw = db = undefined;
@@ -93,7 +118,7 @@ export function localRepository(
   }
   function stale() {
     try {
-      return !db || storage().getItem(dataKey) !== raw;
+      return !db || storage().getItem(key) !== raw;
     } catch {
       return true;
     }
@@ -104,7 +129,7 @@ export function localRepository(
     const next = change(db!);
     const text = JSON.stringify(next);
     try {
-      storage().setItem(dataKey, text);
+      storage().setItem(key, text);
     } catch {
       throw fail("unavailable", "No hay espacio en el almacenamiento local.");
     }
@@ -187,7 +212,7 @@ export function localRepository(
     stale,
     watch(onChange) {
       const changed = (e: StorageEvent) => {
-        if (e.key === dataKey || e.key === null) onChange();
+        if (e.key === key || e.key === null) onChange();
       };
       window.addEventListener("storage", changed);
       return () => window.removeEventListener("storage", changed);
@@ -195,5 +220,12 @@ export function localRepository(
   };
 }
 
+/** The server renders no data, so it needs no workspace. */
+function local() {
+  if (typeof sessionStorage === "undefined") return localRepository();
+  const { key, sample } = workspaceData();
+  return localRepository(() => localStorage, sample, key);
+}
+
 /** The single place that selects the adapter. Unset means local storage. */
-export const repository = apiBase ? httpRepository(apiBase) : localRepository();
+export const repository = apiBase ? httpRepository(apiBase) : local();

@@ -1,69 +1,29 @@
 import { expect, test } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
-import { openOutline, openPanel, outline } from "./studio";
+import { openExport, openOutline, outline } from "./studio";
 
-test("la cabecera ocupa una sola fila y la entrega vive en el panel", async ({
+test("la barra ocupa una fila y exportar ofrece Word y PDF", async ({
   page,
 }) => {
   await page.goto("/studio/doc0");
   await page.locator(".sheet .tiptap").waitFor();
-  const header = page.locator("header");
-  await expect(header.locator(".toolbar")).toBeVisible();
-  await expect(page.getByLabel("Panel lateral")).toHaveCount(0);
-  await expect(page.getByLabel("Descargar", { exact: true })).toHaveCount(0);
-  const menu = await openPanel(page, "Entrega");
-  await expect(menu.getByText("Guardar en Word")).toBeVisible();
-  await expect(menu.getByRole("button", { name: /JSON/i })).toHaveCount(0);
-  if (process.env.STUDIO_SCREENSHOTS === "1")
-    await page.screenshot({
-      animations: "disabled",
-      path: ".cache/legal-delivery.png",
-    });
+  await expect(page.locator("header.ed-bar")).toHaveCSS("height", "52px");
+  const dialog = await openExport(page);
+  await expect(dialog.getByRole("radio")).toHaveCount(3);
   await page.evaluate(() => {
     window.print = () => {
-      document.body.dataset.print = "requested";
+      document.body.dataset.printed = "requested";
     };
   });
-  await menu.getByText("Imprimir / PDF").click();
-  await expect(page.locator("body")).toHaveAttribute("data-print", "requested");
+  await dialog.getByText("PDF limpio").click();
+  await dialog.getByRole("button", { name: "Exportar PDF" }).click();
+  await expect(page.locator("body")).toHaveAttribute(
+    "data-printed",
+    "requested",
+  );
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".inspector")).toBeHidden();
+  await expect(page.locator(".ed-panel")).toBeHidden();
   await expect(outline(page)).toBeHidden();
-});
-test("el explorador importa originales en el asunto y consulta sin cambiar de documento", async ({
-  page,
-}) => {
-  await page.goto("/studio/doc0");
-  const explorer = await openPanel(page, "Fuentes");
-  const name =
-    "Convenio de colaboración para la prestación de servicios jurídicos.txt";
-  await explorer.locator("input[type=file]").setInputFiles({
-    name,
-    mimeType: "text/plain",
-    buffer: Buffer.from("Texto de referencia"),
-  });
-  await expect(explorer.getByText(name, { exact: true })).toBeVisible();
-  await expect(
-    explorer.getByText("Contrato de suministro.docx", { exact: true }),
-  ).toHaveCount(0);
-  await expect(explorer.getByText(/Sucesión/)).toHaveCount(0);
-  const reference = explorer.getByRole("button", { name, exact: true });
-  if (process.env.STUDIO_SCREENSHOTS === "1")
-    await page.screenshot({
-      animations: "disabled",
-      path: ".cache/legal-explorer.png",
-    });
-  await reference.click();
-  await expect(page.locator(".inspector")).toContainText("Texto de referencia");
-  await expect(page.getByLabel("Documento fuente")).toHaveCount(0);
-  await expect(page).toHaveURL(/studio\/doc0$/);
-  await page.getByLabel("Cerrar panel").click();
-  await openPanel(page, "Fuentes");
-  await page.getByRole("button", { name: "Abrir documento: " + name }).click();
-  await openPanel(page, "Entrega");
-  const original = page.waitForEvent("download");
-  await page.getByRole("button", { name: "Descargar original" }).click();
-  expect((await original).suggestedFilename()).toBe(name);
 });
 test("el índice salta al título exacto incluso si se repite", async ({
   page,
@@ -105,25 +65,6 @@ test("el índice salta al título exacto incluso si se repite", async ({
   ).toBe(true);
 });
 
-test("la Biblioteca ofrece formatos finales sin abrir una vista previa al desplegar Avanzado", async ({
-  page,
-}) => {
-  await page.goto("/library");
-  const doc = page
-    .locator(".file")
-    .filter({ hasText: "Contrato de suministro.docx" })
-    .first();
-  await doc.getByRole("button", { name: "Descargar", exact: true }).click();
-  const menu = page.locator(".editorMenu:popover-open");
-  await expect(menu.getByText("Word (.docx)")).toBeVisible();
-  await expect(menu.getByRole("button", { name: /json/i })).toHaveCount(0);
-  await menu.locator("summary").click();
-  await expect(page.getByRole("dialog")).toHaveCount(0);
-  await expect(menu.getByText("Copia editable (.json)")).toBeVisible();
-  await menu.getByRole("link", { name: /imprimir o guardar PDF/ }).click();
-  await expect(page).toHaveURL(/studio\/doc0$/);
-});
-
 test("las acciones de entrega y edición no se superponen al cambiar de ancho", async ({
   page,
 }) => {
@@ -134,7 +75,10 @@ test("las acciones de entrega y edición no se superponen al cambiar de ancho", 
   )
     .getByRole("button", { name: "Ocultar esquema" })
     .click();
-  for (const width of [320, 390, 768, 901, 1081, 1280, 1440]) {
+  // An open sheet covers the bar by design: close the panel as well.
+  await page.getByRole("button", { name: "Cerrar panel" }).click();
+  // Phones only read: the editor bar starts above them.
+  for (const width of [769, 901, 1081, 1280, 1440]) {
     await page.setViewportSize({ width, height: 820 });
     const header = page.locator("header");
     expect(
@@ -167,7 +111,6 @@ test("el PDF A4 deja margen para imprimir sin controles ni doble sangría", asyn
 }) => {
   await page.goto("/studio/doc0");
   await page.locator(".sheet .tiptap h1").waitFor();
-  await openPanel(page, "Fuentes");
   const data = await page.pdf({
     format: "A4",
     path:

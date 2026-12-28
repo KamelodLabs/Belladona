@@ -35,6 +35,14 @@ license texts are stored beside each font.
 The pinned acquisition details, source URLs, versions, axes and hashes are recorded in
 `apps/web/public/kdl/fonts/PROVENANCE.json`.
 
+The product interface and legal documents use two further families, downloaded at build time by
+`next/font/google` and served by the app. Both are licensed under the SIL Open Font License,
+Version 1.1.
+
+- Inter. Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter). OFL-1.1.
+- Source Serif 4. Copyright 2014 - 2023 Adobe (http://www.adobe.com/), with Reserved Font Name
+  'Source'. OFL-1.1. See https://github.com/adobe-fonts/source-serif.
+
 ## Lucide icons
 
 Selected icon paths were derived from `lucide-static` 1.82.0, published by the Lucide project at

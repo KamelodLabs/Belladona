@@ -1,8 +1,8 @@
+import { openDoc, upload } from "./library";
 import { readFile } from "node:fs/promises";
 import { expect, test, type Page } from "@playwright/test";
 import { dataKey, type DB } from "../src/features/overview/model";
 
-const files = (page: Page) => page.locator("input[type=file]").first();
 const fixture = (name: string, text: string) => ({
   name,
   mimeType: "text/plain",
@@ -18,11 +18,12 @@ test("la biblioteca distingue colisiones incluso tras recargar y conserva ambos 
   page,
 }) => {
   await page.goto("/library");
-  await files(page).setInputFiles(fixture("Prueba.txt", "original uno"));
-  await expect(page.locator(".files")).toContainText("Prueba.txt");
+  await upload(page, fixture("Prueba.txt", "original uno"));
+  await expect(page.locator(".dc-list")).toContainText("Prueba.txt");
   await page.reload();
-  await files(page).setInputFiles(fixture("prueba.txt", "original dos"));
-  await expect(page.locator(".files")).toContainText("prueba (2).txt");
+  await upload(page, fixture("prueba.txt", "original dos"));
+  await page.getByRole("button", { name: "Conservar ambos" }).click();
+  await expect(page.locator(".dc-list")).toContainText("prueba (2).txt");
   const found = (await records(page)).filter((i) =>
     i.name.toLowerCase().startsWith("prueba"),
   );
@@ -34,17 +35,17 @@ test("un archivo inválido no se oculta entre éxitos y el límite admite 300 00
   page,
 }) => {
   await page.goto("/library");
-  await files(page).setInputFiles([
+  await upload(page, [
     fixture("falso.png", "texto"),
     fixture("binario.exe", "x"),
     fixture("largo.txt", "z".repeat(300001)),
     fixture("válido.txt", "a".repeat(300000)),
   ]);
-  await expect(page.locator(".files")).toContainText("válido.txt");
-  const notice = page.locator(".toast");
+  await expect(page.locator(".dc-list")).toContainText("válido.txt");
+  const notice = page.locator(".dc-tray");
   for (const name of ["falso.png", "binario.exe", "largo.txt"]) {
     await expect(notice).toContainText(name);
-    await expect(page.locator(".files")).not.toContainText(name);
+    await expect(page.locator(".dc-list")).not.toContainText(name);
   }
   expect(
     (await records(page)).find((i) => i.name === "válido.txt")?.text?.length,
@@ -64,19 +65,16 @@ test("una imagen escaneada en PDF conserva el original y avisa que no tiene OCR"
   const buffer = await printer.pdf();
   await printer.close();
   await page.goto("/library");
-  await files(page).setInputFiles({
+  await upload(page, {
     name: "Escaneado.pdf",
     mimeType: "application/pdf",
     buffer,
   });
-  await expect(page.locator(".files")).toContainText("PDF sin capa de texto", {
+  await expect(page.locator(".dc-tray")).toContainText("Escaneo sin texto", {
     timeout: 12000,
   });
-  await page
-    .locator(".files .start")
-    .filter({ hasText: "Escaneado.pdf" })
-    .click();
-  await expect(page.locator("dialog")).toContainText("OCR");
+  await openDoc(page, "Escaneado.pdf");
+  await expect(page.locator(".dc-original")).toContainText("OCR");
   const pending = page.waitForEvent("download");
   await page.getByRole("button", { name: "Descargar original" }).click();
   expect(await readFile(await (await pending).path())).toEqual(buffer);
@@ -86,7 +84,7 @@ test("20 MB exactos pasan a validación de contenido y un byte adicional se rech
   page,
 }) => {
   await page.goto("/library");
-  await files(page).evaluate((input) => {
+  await page.locator("main input[type=file]").evaluate((input) => {
     const dt = new DataTransfer();
     for (const size of [20000000, 20000001])
       dt.items.add(
@@ -97,9 +95,13 @@ test("20 MB exactos pasan a validación de contenido y un byte adicional se rech
     (input as HTMLInputElement).files = dt.files;
     input.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await expect(page.locator(".toast")).toContainText("300 000");
-  await expect(page.locator(".toast")).toContainText("20 MB");
-  await expect(page.locator(".files")).not.toContainText("2000000");
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Subir", exact: true })
+    .click();
+  await expect(page.locator(".dc-tray")).toContainText("300 000");
+  await expect(page.locator(".dc-tray")).toContainText("20 MB");
+  await expect(page.locator(".dc-list")).not.toContainText("2000000");
 });
 
 test("PDF mixto y largo distinguen extracción parcial de documento completo", async ({
@@ -126,22 +128,24 @@ test("PDF mixto y largo distinguen extracción parcial de documento completo", a
   const long = await printer.pdf();
   await printer.close();
   await page.goto("/library");
-  await files(page).setInputFiles([
+  await upload(page, [
     { name: "Mixto.pdf", mimeType: "application/pdf", buffer: mixed },
     { name: "Extenso.pdf", mimeType: "application/pdf", buffer: long },
   ]);
-  await expect(page.locator(".files")).toContainText("PDF con texto parcial", {
-    timeout: 15000,
-  });
-  await expect(page.locator(".files")).toContainText("Primeras 120 páginas", {
+  await expect(page.locator(".dc-tray")).toContainText(
+    "PDF con texto parcial",
+    {
+      timeout: 15000,
+    },
+  );
+  await expect(page.locator(".dc-tray")).toContainText("Primeras 120 páginas", {
     timeout: 20000,
   });
   const found = (await records(page)).find((i) => i.name === "Extenso.pdf");
   expect(found?.text).toContain("Cláusula 120");
   expect(found?.text).not.toContain("Cláusula 121");
-  await page
-    .locator(".files .start")
-    .filter({ hasText: "Extenso.pdf" })
-    .click();
-  await expect(page.locator("dialog")).toContainText("primeras 120 páginas");
+  await openDoc(page, "Extenso.pdf");
+  await expect(page.locator(".dc-original")).toContainText(
+    "primeras 120 páginas",
+  );
 });

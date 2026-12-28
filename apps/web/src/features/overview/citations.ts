@@ -45,12 +45,21 @@ export function versionOf(doc: Source, version: number) {
     : { text: doc.text ?? "", label, stale: true };
 }
 
-/** What a citation needs to open its source: the text, version and found range. */
-export function sourceOf(citation: StoredCitation, doc: Source | undefined) {
-  if (!doc) return undefined;
-  const found = versionOf(doc, citation.version);
-  const text = citation.text ?? found.text;
-  return { ...found, text, ...verifyQuote(text, citation.quote) };
+/**
+ * Whether the quote is where the citation says, in text kept apart from it: the
+ * cited version, on the cited page.
+ */
+export function passageFound(
+  citation: StoredCitation,
+  { text, stale }: { text?: string; stale?: boolean },
+) {
+  if (text === undefined || stale) return false;
+  if (citation.checks.verbatim.result !== "passed") return false;
+  const pages = text.split("\f");
+  const page =
+    citation.source.type === "document" ? citation.source.page : undefined;
+  const where = page !== undefined && pages.length > 1 ? pages[page - 1] : text;
+  return !!where && verifyQuote(where, citation.quote ?? "").verified;
 }
 
 /** Messages saved before citations were stored carry one in their source fields. */
@@ -59,17 +68,26 @@ export function legacyCitation(
   doc: (Source & { id: string; kind: string }) | undefined,
 ): StoredCitation[] {
   if (!doc || !msg.source || !msg.quote) return [];
-  const task = doc.kind !== "doc";
-  const check = task
-    ? { verified: true }
-    : verifyQuote(msg.sourceText, msg.quote);
+  // A task holds no text to compare: it is its own source.
+  const found =
+    doc.kind !== "doc" || verifyQuote(msg.sourceText, msg.quote).verified;
+  const version = doc.versions?.[msg.revision ?? -1]?.at ?? doc.at ?? 0;
   return [
     {
-      citationId: "c1",
-      docId: doc.id,
-      version: doc.versions?.[msg.revision ?? -1]?.at ?? doc.at ?? 0,
+      id: "c1",
+      number: 1,
+      source: { type: "document", docId: doc.id, version },
       quote: msg.quote,
-      ...check,
+      language: "es",
+      location: found ? "located" : "not_located",
+      checks: {
+        origin: { result: "passed" },
+        verbatim: { result: found ? "passed" : "failed" },
+        support: { result: "not_checked" },
+        currency: { result: "not_checked" },
+        at: version,
+      },
+      human: { state: "unverified" },
       at: msg.a.length,
     },
   ];

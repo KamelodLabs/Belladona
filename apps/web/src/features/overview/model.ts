@@ -1,8 +1,12 @@
+import type { Records } from "../../contracts";
+import { shareState } from "../matters/model";
+import { tracks, baselineOf } from "../editor/tracked";
 import type {
   Entity,
   EntityOf,
   Kind,
   Preferences,
+  RichText,
   Version,
 } from "../../contracts";
 export type {
@@ -32,6 +36,11 @@ export type ItemOf<K extends Kind> =
   IsUnion<K> extends true ? Extract<Item, { kind: K }> : EntityOf<K>;
 export type DB = { items: Item[]; prefs: Preferences };
 export const uid = () => crypto.randomUUID();
+/** What one of the workspace records holds, such as the inbox. */
+export const held = <K extends keyof Records>(items: Item[], kind: K) => {
+  const record = items.find((d) => d.id === kind && d.kind === kind);
+  return (record as { data?: Records[K] } | undefined)?.data;
+};
 export const row = <K extends Kind>(
   kind: K,
   name: string,
@@ -61,50 +70,13 @@ export const fold = (s = "") =>
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .toLowerCase();
-export function matchesRecord(
-  query: string,
-  item: Item,
-  linked?: Item,
-  extra: (string | undefined)[] = [],
-) {
-  const client =
-    item.kind === "case" &&
-    linked?.kind === "client" &&
-    !linked.trash &&
-    linked.id === item.client
-      ? linked
-      : undefined;
-  const key = fold(query.trim());
-  const fields = [
-    item.name,
-    item.folio,
-    item.tag,
-    item.owner,
-    item.place,
-    item.email,
-    item.phone,
-    client?.name,
-    client?.email,
-    client?.phone,
-    ...extra,
-  ];
-  if (fold(fields.join(" ")).includes(key)) return true;
-  const digits = key.replace(/\D/g, "");
-  return (
-    !!digits &&
-    /^[+\d\s().-]+$/.test(key) &&
-    [item.phone, client?.phone].some((phone) =>
-      phone?.replace(/\D/g, "").includes(digits),
-    )
-  );
-}
 export const lines = (text = "") =>
   text
     .split("\n")
     .map((x) => x.trim())
     .filter(Boolean);
 export const snapshot = (
-  d: Pick<EntityOf<"doc">, "name" | "text" | "json" | "paper">,
+  d: Pick<EntityOf<"doc">, "name" | "text" | "json" | "paper" | "parallel">,
   author: string,
   label?: string,
 ): Version => ({
@@ -113,6 +85,10 @@ export const snapshot = (
   name: d.name,
   text: d.text || "",
   json: d.json,
+  ...(d.parallel && {
+    parallel: d.parallel.json,
+    parallelReview: d.parallel.review ?? 0,
+  }),
   paper: d.paper,
   at: Date.now(),
 });
@@ -135,17 +111,244 @@ export function caseCopy(doc: Item, matter: string) {
     status: doc.file && !doc.json ? "Original" : "Borrador",
   });
 }
+/** What describes one text of a document and lies about any other. */
+export const derived = {
+  facts: undefined,
+  redline: undefined,
+  briefing: undefined,
+  sheets: undefined,
+  excerpt: undefined,
+  outline: undefined,
+  pageCount: undefined,
+  pending: undefined,
+  review: undefined,
+};
+/** `fields` plus the clearing of what the old text described. */
+export function withoutStale(d: Item, fields: Partial<Item>): Partial<Item> {
+  return d.kind === "doc" && "text" in fields && fields.text !== d.text
+    ? ({ ...derived, ...fields } as Partial<Item>)
+    : fields;
+}
+const textOf = (n: RichText): string =>
+  n.text ?? (n.content ?? []).map(textOf).join(n.type === "doc" ? "\n" : "");
+/**
+ * Who may see what the firm keeps to itself: comments, versions, change authors
+ * and agent reasons. This only hides them on screen: the server must strip
+ * `notes` (and the rest) from documents it returns to guests and externals.
+ */
+export const seesInternal = (p: { guest?: string; external?: string }) =>
+  !p.guest && p.external !== "Sí";
+
+/**
+ * Who may change the firm's records and decide on the agent's work: not a
+ * `Lector`, not an outsider. The ports refuse the same; screens ask here so
+ * they offer no control that would be refused.
+ */
+export const mayWrite = (p: {
+  role?: string;
+  guest?: string;
+  external?: string;
+}) => p.role !== "Lector" && seesInternal(p);
+
+/** The only fields an outsider gets; a new field is hidden until listed. */
+const outsiderFields = {
+  case: ["id", "kind", "name", "at", "short", "owner", "folio"],
+  doc: [
+    ...["id", "kind", "name", "at", "matter", "docType", "type", "size"],
+    ...["owner", "status", "stage", "language", "convention", "paper"],
+  ],
+  // No notes, linked documents or how a deadline was calculated.
+  task: [
+    ...["id", "kind", "name", "at", "matter", "date", "zone", "instant"],
+    ...["series", "frequency", "owner", "tag", "status"],
+  ],
+} as const;
+/** Read from the current text, so only theirs while nothing is pending. */
+const currentText = [
+  ...["text", "json", "file", "sheets", "excerpt", "outline", "pageCount"],
+  ...["title", "detail", "note", "format"],
+] as const;
+
+const pick = (from: object, keys: readonly string[]) =>
+  Object.fromEntries(
+    keys
+      .filter((k) => k in from)
+      .map((k) => [k, (from as Record<string, unknown>)[k]]),
+  );
+
+/*
+ * The one rule for people outside the firm. A link guest sees no task; an
+ * external sees the confirmed tasks and deadlines of their matters. They see a
+ * document only when it
+ * was shared with them, and never anything pending in it (the agreed baseline,
+ * or no text at all). Shared means, for a link guest, the copy inside an open
+ * share (never the live document), and for an external, the matters their
+ * member id is assigned to. No signal means not visible. The server must
+ * enforce the same rule and field allowlist and derive identity from the
+ * session: this client view is not the control.
+ */
+
+/** A document as an outsider may read it: listed fields only. */
+export function shown<T extends Item | Entity>(
+  p: { guest?: string; external?: string },
+  d: T,
+): T {
+  if (seesInternal(p) || d.kind !== "doc") return d;
+  const doc = d as EntityOf<"doc">;
+  const tracked = (json?: RichText) => !!json && tracks(json);
+  const pending =
+    doc.baseline !== undefined ||
+    tracked(doc.json) ||
+    tracked(doc.parallel?.json) ||
+    (doc.pending ?? 0) > 0 ||
+    !!doc.redline?.length ||
+    !!doc.conflicts?.length;
+  const base = pending ? baselineOf(doc) : undefined;
+  const agreed = base && !tracked(base.json) ? base : undefined;
+  return {
+    ...pick(doc, outsiderFields.doc),
+    ...(!pending
+      ? pick(doc, currentText)
+      : agreed
+        ? { text: agreed.text, json: agreed.json }
+        : { stage: "review" }),
+    // Only how many there are: that is the version number.
+    versions: doc.versions?.map((v) => ({
+      name: doc.name,
+      text: "",
+      at: v.at,
+    })),
+  } as T;
+}
+
+/**
+ * What an outsider's screens are given: what was shared with them and its
+ * matter, and for an external its dates. Every other kind, known or not, is not there.
+ */
+export function visible<T extends Item | Entity>(
+  p: { guest?: string; external?: string; name?: string; email?: string },
+  items: T[],
+): T[] {
+  if (seesInternal(p)) return items;
+  const live = items.filter((d) => !d.trash);
+  const members = live.filter((d) => d.kind === "member") as {
+    id: string;
+    name: string;
+    email?: string;
+  }[];
+  // Matters store names today: one that two members share, or that nobody has,
+  // is nobody's.
+  const only = (found: { id: string }[]) =>
+    found.length === 1 ? found[0]!.id : undefined;
+  const me = only(
+    members.filter((m) => (p.email ? m.email === p.email : m.name === p.name)),
+  );
+  const isMe = (entry?: string) =>
+    !!me &&
+    !!entry &&
+    (entry === me || only(members.filter((m) => m.name === entry)) === me);
+  const matters = new Set(
+    (live.filter((d) => d.kind === "case") as EntityOf<"case">[])
+      .filter((m) =>
+        p.guest
+          ? m.id === p.guest
+          : [m.owner, ...(m.team ?? []), ...(m.readers ?? [])].some(isMe),
+      )
+      .map((m) => m.id),
+  );
+  // A link guest gets what the share copied. There is no code to enter in here,
+  // so a share that asks for one stays shut: only the portal can satisfy it. A
+  // share with a link secret asks for one even if it does not say so.
+  const today = day();
+  const shares = (
+    live.filter((d) => d.kind === "share") as EntityOf<"share">[]
+  ).filter(
+    (s) =>
+      s.matter === p.guest &&
+      !s.pin &&
+      !s.requiresCode &&
+      !s.token &&
+      shareState(s, today) === "open",
+  );
+  return live.flatMap((d) => {
+    if (d.kind === "case")
+      return matters.has(d.id) ? [pick(d, outsiderFields.case) as T] : [];
+    if (d.kind === "task") {
+      const task = d as EntityOf<"task">;
+      // A date nobody confirmed is pending, so it is not theirs yet.
+      return !p.guest &&
+        task.confirmed !== false &&
+        task.matter &&
+        matters.has(task.matter)
+        ? [pick(task, outsiderFields.task) as T]
+        : [];
+    }
+    if (d.kind !== "doc") return [];
+    const doc = d as EntityOf<"doc">;
+    if (doc.type === "agent-report" || doc.tag === "Seguimiento") return [];
+    if (!p.guest)
+      return doc.matter && matters.has(doc.matter) ? [shown(p, d)] : [];
+    if (doc.matter !== p.guest) return [];
+    const copy = shares
+      .flatMap((s) => (s.ids?.includes(doc.id) ? (s.copies ?? []) : []))
+      .filter((c) => c.id === doc.id)
+      .sort((a, b) => b.at - a.at)[0];
+    return copy
+      ? [
+          {
+            id: doc.id,
+            kind: "doc",
+            name: copy.name,
+            matter: doc.matter,
+            text: copy.text,
+            at: copy.at,
+          } as T,
+        ]
+      : [];
+  });
+}
+
+/** A new first text leaves an untouched second column to be checked. */
+export function stale<T extends Item | Entity>(
+  before: Item | undefined,
+  next: T,
+): T {
+  if (before?.kind !== "doc" || next.kind !== "doc") return next;
+  const same = (a: unknown, b: unknown) =>
+    JSON.stringify(a) === JSON.stringify(b);
+  if (
+    !next.parallel ||
+    !same(before.parallel, next.parallel) ||
+    (same(before.json, next.json) && before.text === next.text)
+  )
+    return next;
+  return { ...next, parallel: { ...next.parallel, review: 1 } };
+}
+
 export function publish(items: Item[], share: Pick<Item, "matter" | "ids">) {
   return items
     .filter(
       (d) =>
         d.kind === "doc" &&
         d.tag !== "Seguimiento" &&
+        !(d.json && tracks(d.json)) &&
+        !d.conflicts?.length &&
+        !(d.parallel && tracks(d.parallel.json)) &&
+        d.parallel?.review === undefined &&
         !d.trash &&
         d.matter === share.matter &&
         share.ids?.includes(d.id),
     )
-    .map((d) => row("doc", d.name, { id: d.id, text: d.text, at: d.at }));
+    .map((d) =>
+      row("doc", d.name, {
+        id: d.id,
+        // Both languages go out; `parallel` is a text of its own.
+        text: d.parallel
+          ? [d.text, textOf(d.parallel.json)].join("\n")
+          : d.text,
+        at: d.at,
+      }),
+    );
 }
 export function seed(): DB {
   const items: Item[] = [];
@@ -349,3 +552,7 @@ export const stages = [
   "Sentencia",
   "Cerrado",
 ];
+
+/** A label is metadata: it never moves the "Modificado" date. */
+export const keepsDate = (fields: object) =>
+  Object.keys(fields).join() === "tags";

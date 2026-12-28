@@ -1,5 +1,14 @@
 export type * from "./entities";
+export type * from "./resources";
 export type * from "./agent";
+export type * from "./verification";
 export * from "./api";
 export * from "./validate";
 export * from "./review";
+export * from "./firm";
+export * from "./usage";
+export type * from "./auth";
+export type * from "./portal";
+export type * from "./confirmation";
+export type * from "./matter";
+export type * from "./vendor";

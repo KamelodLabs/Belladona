@@ -39,10 +39,6 @@ export function marginIssue(p: Paper) {
     return "Deja al menos 6 cm de ancho y alto para el texto.";
   return "";
 }
-export function templatePaper(p?: Paper) {
-  return p && { ...p, header: "", footer: "" };
-}
-
 // Old documents have no paper entry. Reject malformed stored values before
 // inserting any dimensions or positions into a stylesheet or a Word part.
 export function outputPaper(p?: Paper): Paper {
